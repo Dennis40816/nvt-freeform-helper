@@ -111,6 +111,77 @@ public sealed class DxfAssignmentConflictBehaviorTests
         Assert.Null(snapshot.CadOutputFwDiffAssignmentDecisionsByCadId[neighbour].RepairSuggestionDiffIndex);
     }
 
+    // The pad that loses its diff leaves its row short of one active diff. That row must not
+    // then suggest a diff which a manual override already holds.
+    [AvaloniaFact]
+    public async Task RowShiftSuggestionAfterConflictResolutionDoesNotNameAHeldDiffAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var dxfPath = files.PathFor("input.dxf");
+        TestFiles.WriteText(dxfPath, BuildDxf(
+            ("loser", [(0, 0), (8, 0), (8, 10), (0, 10)]),
+            ("neighbour", [(8, 2), (20, 2), (20, 0), (30, 0), (30, 10), (8, 10)]),
+            ("manual", [(20, 10), (30, 10), (30, 20), (20, 20)])));
+        var model = files.CreateViewModel();
+        using (FreeformHelperViewModelPrivateAccess.UndoSuppression(model).Enter())
+        {
+            model.PickOpenDxfPathAsync = () => Task.FromResult<string?>(dxfPath);
+            model.ActiveAreaWidth = 30;
+            model.ActiveAreaHeight = 20;
+            model.GridAlignmentMode = GridAlignmentMode.FromPanelAa;
+            model.GridPaddingPercent = 0;
+            model.RecalcBoundsOnLayerFilter = false;
+            model.SelectedScanOrder = ScanOrder.LeftToRight_BottomToTop;
+            model.CadOutputFwDiffAutoMode = CadOutputFwDiffAutoMode.BestMatchDirect;
+            model.AutoReplayStep2AfterProjectLoad = false;
+            model.NotchPreviewAutoPlayEnabled = false;
+            var cascade = Assert.Single(model.CascadeIcSettings);
+            cascade.XChannels = 3;
+            cascade.YChannels = 2;
+        }
+
+        await FreeformHelperViewModelTests.WaitForGridRebuildAsync(model);
+        await model.OpenDxfCommand.ExecuteAsync(null);
+        await FreeformHelperViewModelTests.WaitForGridRebuildAsync(model);
+        var loser = Assert.Single(model.CadPads, static pad => pad.Layer == "loser").Id;
+        var neighbour = Assert.Single(model.CadPads, static pad => pad.Layer == "neighbour").Id;
+        var manual = Assert.Single(model.CadPads, static pad => pad.Layer == "manual").Id;
+        model.SetCadOutputFwDiffIndexOverride(manual, 0);
+        var maskPath = files.PathFor("mask.csv");
+        // The second CSV row is the bottom grid row, so this turns off diff 2.
+        TestFiles.WriteText(maskPath, "Xch:\"3\",Ych:\"2\"\ntimestamp(0:0:0),DiffData,10,10,10\n10,10,0\n");
+        model.PickOpenRegularVisibilityMaskPathAsync = () => Task.FromResult<string?>(maskPath);
+        await model.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
+        await model.MatchCommand.ExecuteAsync(null);
+
+        var snapshot = FreeformHelperViewModelPrivateAccess.BuildWorkflowDataSnapshot(model);
+        Assert.Equal(loser, Assert.Single(Assert.IsType<CadOutputFwDiffIndexMap>(snapshot.CadOutputFwDiffIndexByCadId).Conflicts).CadPadId);
+        Assert.True(model.TryGetCadOutputFwDiffIndex(manual, out var manualDiff));
+        Assert.Equal(0, manualDiff);
+        Assert.True(model.TryGetCadOutputFwDiffIndex(neighbour, out var neighbourDiff));
+        Assert.Equal(1, neighbourDiff);
+        var decision = snapshot.CadOutputFwDiffAssignmentDecisionsByCadId[neighbour];
+        Assert.Equal(2, decision.RawSeed.BestMatchFwDiffIndex);
+        Assert.Equal(1, decision.MaskedSeed.BestMatchFwDiffIndex);
+        Assert.Null(decision.RepairSuggestionDiffIndex);
+    }
+
+    private static string BuildDxf(params (string Layer, (double X, double Y)[] Points)[] pads)
+    {
+        var lines = new List<string> { "0", "SECTION", "2", "ENTITIES" };
+        foreach (var (layer, points) in pads)
+        {
+            lines.AddRange(["0", "LWPOLYLINE", "8", layer, "70", "1", "90", points.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+            foreach (var (x, y) in points)
+            {
+                lines.AddRange(["10", x.ToString(System.Globalization.CultureInfo.InvariantCulture), "20", y.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+            }
+        }
+
+        lines.AddRange(["0", "ENDSEC", "0", "EOF"]);
+        return string.Join("\r\n", lines) + "\r\n";
+    }
+
     [AvaloniaTheory]
     [InlineData(CadOutputFwDiffAutoMode.BestMatchDirect)]
     public async Task MatchReportsLowerCoveragePadAsUnresolvedAndManualOverrideWinsAsync(CadOutputFwDiffAutoMode mode)
