@@ -19,6 +19,11 @@ public static class ProjectFileMigrator
 
         file.Settings ??= new ProjectSettings();
         EnsureSettingsNotNull(file.Settings);
+        if ((int)file.Settings.Notch.ComputationMode == 0)
+        {
+            file.Settings.Notch.ComputationMode = NotchComputationMode.CadAllocation;
+            file.MigrationNotice = "This project used the removed legacy computation mode. It now uses the current mode, so exported results can differ.";
+        }
 
         file.UiSnapshot ??= new ProjectUiSnapshot();
         EnsureUiSnapshotNotNull(file.UiSnapshot);
