@@ -207,7 +207,7 @@ Notes:
 
 ### Freeform and Notch
 - Freeform auto-detection now supports XWay/YWay, with the option to enable XYWay auto-detection.
-- The Legacy notch flow is retained; Notch mode can switch between the old and new flows (as a refactoring transition).
+- Notch generation has one flow. The Legacy flow and its mode switch are removed. Loading a project that used Legacy mode shows a notice that exported results can differ.
 - AFEIndex has been retired; core keys have converged on `(IcIndex, DiffIndex)` and geometry allocation.
 - Step3 overlay has converged on layer policy (`ToRegularLabel / ToFullSeed / ToFullCandidate / ToFullFinal`).
 - The Step3 stage display contract is mutually exclusive:
