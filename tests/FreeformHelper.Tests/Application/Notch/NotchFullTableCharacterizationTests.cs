@@ -196,7 +196,6 @@ public sealed class NotchFullTableCharacterizationTests
             ThresholdQ7 = 0,
             ThresholdPercentV22 = 0,
             NullValue = NotchEdgeCaseHarness.NullDiff,
-            LenScale = 10,
         },
     };
 

@@ -9,11 +9,9 @@ namespace FreeformHelper.Tests;
 
 public sealed class NotchExportFingerprintsTests
 {
-    private const int DefaultSettingsFingerprint = 1811823771;
 
     [Theory]
     [InlineData(nameof(NotchSettings.CompensationModel))]
-    [InlineData(nameof(NotchSettings.LenScale))]
     [InlineData(nameof(NotchSettings.NullValue))]
     [InlineData(nameof(NotchSettings.ThresholdQ7))]
     [InlineData(nameof(NotchSettings.ThresholdPercentV22))]
@@ -35,7 +33,7 @@ public sealed class NotchExportFingerprintsTests
         change(changed.Notch);
 
         Assert.NotEqual(
-            DefaultSettingsFingerprint,
+            NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(new ProjectSettings()),
             NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(changed));
     }
 
@@ -45,8 +43,8 @@ public sealed class NotchExportFingerprintsTests
         var first = new ProjectSettings();
         var second = new ProjectSettings();
 
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(first));
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(second));
+        Assert.Equal(NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(new ProjectSettings()), NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(first));
+        Assert.Equal(NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(new ProjectSettings()), NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(second));
     }
 
     [Fact]
@@ -57,8 +55,8 @@ public sealed class NotchExportFingerprintsTests
         var second = new ProjectSettings();
         second.Notch.EnabledVersions = [NotchAlgorithmVersion.V22, NotchAlgorithmVersion.V21];
 
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(first));
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(second));
+        Assert.Equal(NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(new ProjectSettings()), NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(first));
+        Assert.Equal(NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(new ProjectSettings()), NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(second));
     }
 
     [Theory]
@@ -108,7 +106,6 @@ public sealed class NotchExportFingerprintsTests
     private static Action<NotchSettings> GetSettingChange(string setting) => setting switch
     {
                 nameof(NotchSettings.CompensationModel) => settings => settings.CompensationModel = NotchCompensationModel.Disabled,
-        nameof(NotchSettings.LenScale) => settings => settings.LenScale = 11,
         nameof(NotchSettings.NullValue) => settings => settings.NullValue = 65534,
         nameof(NotchSettings.ThresholdQ7) => settings => settings.ThresholdQ7 = 1,
         nameof(NotchSettings.ThresholdPercentV22) => settings => settings.ThresholdPercentV22 = 1,

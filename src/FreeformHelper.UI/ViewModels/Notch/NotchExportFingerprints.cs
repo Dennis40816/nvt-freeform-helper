@@ -17,7 +17,6 @@ internal static class NotchExportFingerprints
             var hash = 17;
             hash = (hash * 31) + (int)notch.ComputationMode;
             hash = (hash * 31) + (int)notch.CompensationModel;
-            hash = (hash * 31) + notch.LenScale;
             hash = (hash * 31) + notch.NullValue;
             hash = (hash * 31) + notch.ThresholdQ7;
             hash = (hash * 31) + notch.ThresholdPercentV22.GetHashCode();

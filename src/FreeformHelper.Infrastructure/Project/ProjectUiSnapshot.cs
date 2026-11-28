@@ -339,10 +339,7 @@ public sealed class UiNotchSnapshot
         get => _enabledVersions is null ? null : new List<string>(_enabledVersions);
         set => _enabledVersions = value is null ? null : new List<string>(value);
     }
-    /// <summary>
-    /// Gets or sets the length scale value displayed in the UI for notch calculations.
-    /// </summary>
-    public int LenScale { get; set; }
+
     /// <summary>
     /// Gets or sets the null value representation displayed in the UI for notch tables.
     /// </summary>

@@ -94,7 +94,6 @@ public static class UiSnapshotPersistenceContract
             },
             [typeof(UiNotchSnapshot)] = new[]
             {
-                nameof(UiNotchSnapshot.LenScale),
                 nameof(UiNotchSnapshot.NullValue),
                 nameof(UiNotchSnapshot.ThresholdQ7),
                 nameof(UiNotchSnapshot.ThresholdPercentV22),

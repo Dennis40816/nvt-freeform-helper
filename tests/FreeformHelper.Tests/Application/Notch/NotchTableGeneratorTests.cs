@@ -380,7 +380,6 @@ public sealed partial class NotchTableGeneratorTests
             {
                 ComputationMode = NotchComputationMode.CadAllocation,
                 EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V22 },
-                LenScale = 7,
                 NullValue = 54321,
             },
         });

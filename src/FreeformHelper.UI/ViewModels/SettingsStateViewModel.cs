@@ -80,7 +80,6 @@ internal sealed partial class SettingsStateViewModel
         nameof(FreeformHelperViewModel.CadOutputFwDiffIndexAnchorCadId),
         nameof(FreeformHelperViewModel.EnableV21),
         nameof(FreeformHelperViewModel.EnableV22),
-        nameof(FreeformHelperViewModel.LenScale),
         nameof(FreeformHelperViewModel.NullValue),
         nameof(FreeformHelperViewModel.NotchThresholdQ7),
         nameof(FreeformHelperViewModel.NotchThresholdPercent),

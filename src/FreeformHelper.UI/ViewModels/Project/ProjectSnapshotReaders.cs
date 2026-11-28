@@ -74,14 +74,12 @@ internal sealed class ProjectSnapshotReaders(
     }
 
     public sealed class NotchReaders(
-        Func<decimal> lenScale,
         Func<decimal> nullValue,
         Func<decimal> thresholdQ7,
         Func<decimal> thresholdPercent,
         Func<bool> linkThresholds,
         Func<bool> enableToFull)
     {
-        public Func<decimal> LenScale { get; } = lenScale;
         public Func<decimal> NullValue { get; } = nullValue;
         public Func<decimal> ThresholdQ7 { get; } = thresholdQ7;
         public Func<decimal> ThresholdPercent { get; } = thresholdPercent;

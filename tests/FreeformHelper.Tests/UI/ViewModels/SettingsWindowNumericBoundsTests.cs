@@ -17,13 +17,11 @@ namespace FreeformHelper.Tests;
 public sealed class SettingsWindowNumericBoundsTests
 {
     // Covered elsewhere or without a Settings control: CascadeNum and the per-IC channel totals (large values make
-    // the grid rebuild very slow), the hidden LenScale and the CAD pad anchor.
     private static readonly string[] _notCovered =
     [
         nameof(SettingsWindowViewModel.CascadeNum),
         nameof(SettingsWindowViewModel.XChannels),
         nameof(SettingsWindowViewModel.YChannels),
-        nameof(SettingsWindowViewModel.LenScale),
         nameof(SettingsWindowViewModel.CadOutputFwDiffIndexAnchorCadId),
         nameof(SettingsWindowViewModel.GridPaddingPercent),
     ];
