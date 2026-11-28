@@ -8,8 +8,8 @@
     <StyleInclude Source="avares://FreeformHelper.UI/Styles/ExportNotchRows.axaml"/>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{StaticResource Space6}">
-    <Border Classes="workspaceTableHeader">
-      <Grid ColumnSpacing="{StaticResource Space6}">
+    <Border Classes="workspaceTableHeader exportRowsHeader">
+      <Grid ColumnSpacing="{StaticResource Space6}" Margin="{StaticResource Inset1}">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="{StaticResource NotchExportIntegratedCheckWidth}"/>
           <ColumnDefinition Width="{StaticResource NotchExportIntegratedRowWidth}"/>
@@ -73,7 +73,7 @@
             <ContentControl Classes="exportIcGroup" Content="{Binding VisibleGroup}" IsVisible="{Binding HasVisibleGroup}">
               <ContentControl.ContentTemplate>
                 <DataTemplate x:DataType="viewModels:NotchExportIcGroupViewModel">
-                  <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" Padding="{StaticResource Inset4}">
+                  <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" Padding="{StaticResource Inset10_4}">
                     <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{StaticResource Space6}">
                       <TextBlock Text="{Binding HeaderText}" FontWeight="SemiBold" VerticalAlignment="Center"
                                  Foreground="{DynamicResource NfcTextBrush}"/>

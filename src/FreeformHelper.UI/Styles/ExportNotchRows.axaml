@@ -11,6 +11,7 @@
       </ResourceDictionary.MergedDictionaries>
       <!-- This view keeps the soft choice-row fill; the application default is None. -->
       <x:String x:Key="Nvt.Controls.RestFillMode">Soft</x:String>
+      <Thickness x:Key="Nvt.ExportRows.GroupMargin">0,5</Thickness>
     </ResourceDictionary>
   </Styles.Resources>
   <StyleInclude Source="avares://Nvt.Core.Avalonia/Theme/ChoiceStyles.axaml"/>
@@ -62,6 +63,12 @@
   <Style Selector="CheckBox.exportRowCheck /template/ Border#ChoiceRow">
     <Setter Property="Tag" Value="None"/>
   </Style>
+  <Style Selector="CheckBox.exportRowCheck /template/ Border#ChoiceIndicator">
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.exportRowsHeader Button.columnFilter">
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+  </Style>
   <!-- The first item of an IC group also holds the group header. Core draws selection on the whole item,
        so these rows draw the fill, the selection mark and the focus ring on the data row only. -->
   <Style Selector="ListBox.notchExportRows ListBoxItem">
@@ -77,7 +84,7 @@
     <Setter Property="IsVisible" Value="False"/>
   </Style>
   <Style Selector="ListBox.notchExportRows ContentControl.exportIcGroup">
-    <Setter Property="Margin" Value="{DynamicResource Nvt.List.RowPadding}"/>
+    <Setter Property="Margin" Value="{DynamicResource Nvt.ExportRows.GroupMargin}"/>
   </Style>
   <!-- Core sets the state colors on the item. The data row and its mark read them from there. -->
   <Style Selector="ListBox.notchExportRows ListBoxItem Border.exportRowFill">
@@ -90,6 +97,9 @@
     <Setter Property="MinHeight" Value="{DynamicResource NfcControlHeight}"/>
     <Setter Property="Padding" Value="{DynamicResource Nvt.List.RowPadding}"/>
     <Setter Property="CornerRadius" Value="{DynamicResource Nvt.Shape.ControlCornerRadius}"/>
+  </Style>
+  <Style Selector="ListBox.notchExportRows Border.exportRowFill > Grid > TextBlock">
+    <Setter Property="Padding" Value="{DynamicResource Inset2}"/>
   </Style>
   <Style Selector="ListBox.notchExportRows Border.exportRowMark">
     <Setter Property="IsVisible" Value="False"/>
@@ -114,18 +124,5 @@
   </Style>
   <Style Selector="ListBox.notchExportRows ListBoxItem:focus-visible:not(:disabled) Border.exportRowFocus">
     <Setter Property="IsVisible" Value="True"/>
-  </Style>
-  <Style Selector="ListBox.notchExportRows ListBoxItem:selected CheckBox.exportRowCheck">
-    <Setter Property="Foreground" Value="{DynamicResource Nvt.List.SelectedLabelBrush}"/>
-  </Style>
-  <Style Selector="ListBox.notchExportRows ListBoxItem:selected CheckBox.exportRowCheck /template/ Border#ChoiceIndicator">
-    <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource Nvt.List.SelectedLabelBrush}"/>
-  </Style>
-  <Style Selector="ListBox.notchExportRows ListBoxItem:selected CheckBox.exportRowCheck /template/ Path#ChoiceCheck">
-    <Setter Property="Stroke" Value="{DynamicResource Nvt.List.SelectedLabelBrush}"/>
-  </Style>
-  <Style Selector="ListBox.notchExportRows ListBoxItem:selected CheckBox.exportRowCheck /template/ Border#ChoiceRow">
-    <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
   </Style>
 </Styles>

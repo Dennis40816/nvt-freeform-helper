@@ -1,16 +1,14 @@
 <UserControl x:CompileBindings="False" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
+             xmlns:corePrimitives="using:Nvt.Core.Avalonia.Primitives"
              x:Class="FreeformHelper.UI.Views.SettingsSections.SettingsStep4SectionView">
   <StackPanel Classes="settingsPage">
     <Border Classes="settingsSectionBlock">
       <StackPanel Spacing="{StaticResource Space12}">
-        <StackPanel Spacing="{StaticResource Space4}">
-          <SelectableTextBlock Classes="settingsSectionTitle"
-                               Text="Mapping score weights"/>
-          <SelectableTextBlock Classes="settingsSectionMeta"
-                               Text="Geometry score weights for mapping diagnostics."/>
-        </StackPanel>
+        <SelectableTextBlock Classes="settingsSectionTitle"
+                             Text="Mapping score weights"
+                             ToolTip.Tip="Geometry score weights for mapping diagnostics."/>
         <Grid ColumnDefinitions="1*,1*"
               RowDefinitions="Auto,Auto,Auto"
               ColumnSpacing="{StaticResource Space12}"
@@ -19,7 +17,7 @@
                   Grid.Column="0"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="Weight IoU" Tip="Mapping score weight for geometric overlap quality between CAD and regular pads."/>
+              <corePrimitives:InfoLabel Text="Weight IoU" Tip="Mapping score weight for geometric overlap quality between CAD and regular pads."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="10"
                                        SmallChange="0.05"
@@ -32,7 +30,7 @@
                   Grid.Column="1"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="Weight distance" Tip="Mapping score weight for CAD/regular centroid distance."/>
+              <corePrimitives:InfoLabel Text="Weight distance" Tip="Mapping score weight for CAD/regular centroid distance."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="10"
                                        SmallChange="0.05"
@@ -45,7 +43,7 @@
                   Grid.Column="0"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="Weight area" Tip="Mapping score weight for CAD/regular area similarity."/>
+              <corePrimitives:InfoLabel Text="Weight area" Tip="Mapping score weight for CAD/regular area similarity."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="10"
                                        SmallChange="0.05"
@@ -58,7 +56,7 @@
                   Grid.Column="1"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="Candidate number" Tip="How many geometry candidates are retained for Step 4 mapping diagnostics."/>
+              <corePrimitives:InfoLabel Text="Candidate number" Tip="How many geometry candidates are retained for Step 4 mapping diagnostics."/>
               <controls:NumberScrubber Minimum="1"
                                        Maximum="400"
                                        SmallChange="1"
@@ -70,7 +68,7 @@
                   Grid.Column="0"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="Low confidence threshold" Tip="Mappings below this confidence are flagged for review."/>
+              <corePrimitives:InfoLabel Text="Low confidence threshold" Tip="Mappings below this confidence are flagged for review."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="1"
                                        SmallChange="0.01"
@@ -83,7 +81,7 @@
                   Grid.Column="1"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="Ambiguous margin (best - 2nd)" Tip="If best score minus second score is below this margin, mapping is flagged ambiguous."/>
+              <corePrimitives:InfoLabel Text="Ambiguous margin (best - 2nd)" Tip="If best score minus second score is below this margin, mapping is flagged ambiguous."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="1"
                                        SmallChange="0.01"
@@ -98,12 +96,9 @@
 
     <Border Classes="settingsSectionBlock">
       <StackPanel Spacing="{StaticResource Space12}">
-        <StackPanel Spacing="{StaticResource Space4}">
-          <SelectableTextBlock Classes="settingsSectionTitle"
-                               Text="CAD Output FW Diff diagnostics"/>
-          <SelectableTextBlock Classes="settingsSectionMeta"
-                               Text="CAD output FW diff numbering and visibility."/>
-        </StackPanel>
+        <SelectableTextBlock Classes="settingsSectionTitle"
+                             Text="CAD Output FW Diff diagnostics"
+                             ToolTip.Tip="CAD output FW diff numbering and visibility."/>
         <Grid ColumnDefinitions="1*,1*"
               RowDefinitions="Auto,Auto"
               ColumnSpacing="{StaticResource Space12}"
@@ -112,9 +107,10 @@
                   Grid.Column="0"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="CAD Output FW Diff strategy" Tip="Strategy used to assign CAD Output FW Diff indices from geometry seed and overrides."/>
+              <corePrimitives:InfoLabel Text="CAD Output FW Diff strategy" Tip="Strategy used to assign CAD Output FW Diff indices from geometry seed and overrides. Future validation path: reserved for CSV-confirmed geometry seed."/>
               <ComboBox ItemsSource="{Binding CadOutputFwDiffAutoModeOptions}"
-                        SelectedItem="{Binding SelectedCadOutputFwDiffAutoModeOption, Mode=TwoWay}">
+                        SelectedItem="{Binding SelectedCadOutputFwDiffAutoModeOption, Mode=TwoWay}"
+                        ToolTip.Tip="{Binding SelectedCadOutputFwDiffAutoModeOption.Description}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate>
                     <SelectableTextBlock Text="{Binding Display}"
@@ -122,16 +118,13 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <SelectableTextBlock Classes="stepNote"
-                                   Text="{Binding SelectedCadOutputFwDiffAutoModeOption.Description}"
-                                   TextWrapping="Wrap"/>
             </StackPanel>
           </Border>
           <Border Grid.Row="0"
                   Grid.Column="1"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <controls:SettingsInfoLabel Text="CAD Output FW Diff start" Tip="Starting index for automatic CAD Output FW Diff numbering."/>
+              <corePrimitives:InfoLabel Text="CAD Output FW Diff start" Tip="Starting index for automatic CAD Output FW Diff numbering."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="1000000"
                                        SmallChange="1"
@@ -142,24 +135,12 @@
           <Border Grid.Row="1"
                   Grid.Column="0"
                   Classes="settingsFieldTile">
-            <StackPanel Classes="panelFormField">
-              <SelectableTextBlock Text="Future validation path"/>
-              <SelectableTextBlock Classes="stepNote"
-                                   Text="Reserved for CSV-confirmed geometry seed."
-                                   TextWrapping="Wrap"/>
-            </StackPanel>
-          </Border>
-          <Border Grid.Row="1"
-                  Grid.Column="1"
-                  Classes="settingsFieldTile">
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="{StaticResource Space10}">
               <StackPanel Grid.Column="0"
-                          Classes="panelFormField">
-                <controls:SettingsInfoLabel Text="Show CAD Output FW Diff markers" Tip="Display CAD output diff markers on canvas; mapping data is unchanged."/>
-                <SelectableTextBlock Classes="stepNote"
-                                     Text="Display only; mapping result unchanged."
-                                     TextWrapping="Wrap"/>
+                          Classes="panelFormField"
+                          VerticalAlignment="Center">
+                <corePrimitives:InfoLabel Text="Show CAD Output FW Diff markers" Tip="Display CAD output diff markers on canvas; mapping data is unchanged."/>
               </StackPanel>
               <ToggleSwitch Grid.Column="1"
                             IsChecked="{Binding ShowDiffIndexOverlay, Mode=TwoWay}"
