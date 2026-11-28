@@ -379,7 +379,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             .ToFrozenDictionary();
 
         var snapshot = new WorkflowDataSnapshot(
-            _cadOutputFwDiffIndexByCadId.ToFrozenDictionary(),
+            new CadOutputFwDiffIndexMap(_cadOutputFwDiffIndexByCadId, CadIndexMaps.AssignmentConflicts),
             _latestCadOutputFwDiffAssignmentDecisionsByCadId.ToFrozenDictionary(),
             _cadIcIndexByCadId.ToFrozenDictionary(),
             _cadDisplayIndexByCadId.ToFrozenDictionary(),

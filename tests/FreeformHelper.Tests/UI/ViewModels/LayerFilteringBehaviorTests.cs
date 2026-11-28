@@ -77,8 +77,8 @@ public sealed class LayerFilteringBehaviorTests
         var fixedId = vm.CadPads.Single(pad => pad.Layer == "fixed").Id;
         var repairId = vm.CadPads.Single(pad => pad.Layer == "repair").Id;
         Assert.True(vm.TryGetCadOutputFwDiffIndex(fixedId, out var originalFixed));
-        Assert.True(vm.TryGetCadOutputFwDiffIndex(repairId, out var originalRepair));
-        Assert.Equal(originalFixed, originalRepair);
+        // Both pads have the same best match, so only one of them holds the diff before the mask is imported.
+        Assert.False(vm.TryGetCadOutputFwDiffIndex(repairId, out _));
 
         await vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
 
@@ -87,7 +87,7 @@ public sealed class LayerFilteringBehaviorTests
         Assert.Equal(originalFixed, unchangedFixed);
         Assert.True(vm.TryGetCadOutputFwDiffIndex(repairId, out var repaired));
         Assert.Equal(vm.RegularPads.Single(pad => pad.Col == 1).DiffIndex, repaired);
-        Assert.NotEqual(originalRepair, repaired);
+        Assert.NotEqual(originalFixed, repaired);
         Assert.Null(vm.GetCadOutputFwDiffIndexOverride(repairId));
         var summary = vm.GetCadOutputFwDiffAssignmentDecisionSummarySnapshot();
         Assert.Equal("csv-constrained", summary.Mode);
@@ -102,15 +102,14 @@ public sealed class LayerFilteringBehaviorTests
         var vm = await OpenWorkspaceAsync(includeOccupiedPad: true);
         var repairId = vm.CadPads.Single(pad => pad.Layer == "repair").Id;
         var occupiedId = vm.CadPads.Single(pad => pad.Layer == "occupied").Id;
-        Assert.True(vm.TryGetCadOutputFwDiffIndex(repairId, out var originalRepair));
+        // The repair pad shares its best match with the fixed pad and holds no diff.
+        Assert.False(vm.TryGetCadOutputFwDiffIndex(repairId, out _));
         Assert.True(vm.TryGetCadOutputFwDiffIndex(occupiedId, out var originalOccupied));
-        Assert.NotEqual(originalRepair, originalOccupied);
 
         await vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
 
         Assert.True(vm.RegularMask.IsEnabled);
-        Assert.True(vm.TryGetCadOutputFwDiffIndex(repairId, out var unchangedRepair));
-        Assert.Equal(originalRepair, unchangedRepair);
+        Assert.False(vm.TryGetCadOutputFwDiffIndex(repairId, out _));
         Assert.True(vm.TryGetCadOutputFwDiffIndex(occupiedId, out var unchangedOccupied));
         Assert.Equal(originalOccupied, unchangedOccupied);
         var summary = vm.GetCadOutputFwDiffAssignmentDecisionSummarySnapshot();

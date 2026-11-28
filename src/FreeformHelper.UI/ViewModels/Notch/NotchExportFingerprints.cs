@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 
@@ -64,6 +65,17 @@ internal static class NotchExportFingerprints
             {
                 hash = (hash * 31) + pair.Key;
                 hash = (hash * 31) + pair.Value;
+            }
+
+            if (cadOutputFwDiffIndexByCadId is CadOutputFwDiffIndexMap assignmentMap)
+            {
+                foreach (var conflict in assignmentMap.Conflicts.OrderBy(static conflict => conflict.CadPadId)
+                             .ThenBy(static conflict => conflict.IcIndex).ThenBy(static conflict => conflict.DiffIndex))
+                {
+                    hash = (hash * 31) + conflict.CadPadId;
+                    hash = (hash * 31) + conflict.IcIndex;
+                    hash = (hash * 31) + conflict.DiffIndex;
+                }
             }
 
             return hash;

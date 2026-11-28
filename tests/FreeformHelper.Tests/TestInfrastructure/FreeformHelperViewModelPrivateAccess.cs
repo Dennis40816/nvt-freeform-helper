@@ -100,6 +100,10 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildWorkflowDataSnapshot")]
     public static extern WorkflowDataSnapshot BuildWorkflowDataSnapshot(FreeformHelperViewModel viewModel);
 
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "RefreshStep4DuplicateDiffGroups")]
+    public static extern void RefreshStep4DuplicateDiffGroups(FreeformHelperViewModel viewModel,
+        IReadOnlyList<CadPad>? orderedVisiblePads = null, WorkflowDataSnapshot? workflowSnapshot = null);
+
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BumpNotchExportGridFingerprint")]
     public static extern void BumpNotchExportGridFingerprint(FreeformHelperViewModel viewModel);
 

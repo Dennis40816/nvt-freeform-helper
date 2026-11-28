@@ -8,6 +8,15 @@ namespace FreeformHelper.UI.ViewModels;
 
 internal static class NotchGenerationLog
 {
+    internal static void LogDiagnostics(Logger logger, string operationLabel, IReadOnlyList<string> diagnostics)
+    {
+        if (diagnostics.Count > 0)
+        {
+            logger.Warn(CultureInfo.InvariantCulture, "{0} diagnostics: count={1}, samples={2}.",
+                operationLabel, diagnostics.Count, string.Join("; ", diagnostics.Take(5)));
+        }
+    }
+
     internal static void LogPhaseTimings(Logger logger, string operationLabel, NotchGenerationPhaseTimings phaseTimings)
     {
         logger.Info(

@@ -17,7 +17,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private readonly Dictionary<int, NotchExportIcGroupViewModel> _groupByIcIndex = new();
     private readonly Dictionary<NotchExportColumnFilterField, HashSet<string>> _columnFilters = new();
     private readonly List<NotchExportRowItemViewModel> _allRows = new();
-    private readonly NotchToFullCoverageAudit _toFullCoverageAudit;
+    private readonly NotchTable _sourceTable;
     private readonly ObservableCollection<NotchExportRowItemViewModel> _rows = new();
     private readonly ObservableCollection<NotchExportIcGroupViewModel> _icGroups = new();
     private readonly ObservableCollection<NotchExportRowItemViewModel> _workspaceLinkedRows = new();
@@ -120,7 +120,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
             _selectedVersionOption = pinnedVersionOption;
         }
 
-        _toFullCoverageAudit = table.ToFullCoverageAudit;
+        _sourceTable = table;
 
         var rows = table.Rows
             .Select((row, index) => new NotchExportRowItemViewModel(index, row))
@@ -271,14 +271,14 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     public string WorkspaceSelectionSummaryText => BuildWorkspaceSelectionSummaryText();
     public bool CanHidePanelForInspect => _hidePanelForInspectRequested is not null;
     public string RestoreShortcutHintText => _restoreShortcutHintText;
-    public bool HasToFullCoverageWarning => _toFullCoverageAudit.HasMissingCoverage;
-    public bool HasToFullCoveragePass => _toFullCoverageAudit.HasExpectations && !_toFullCoverageAudit.HasMissingCoverage;
-    public bool HasNoToFullCoverageExpectations => !_toFullCoverageAudit.HasExpectations;
-    public bool HasToFullCoverageMissingList => _toFullCoverageAudit.HasMissingCoverage;
-    public string ToFullCoverageBadgeText => BuildToFullCoverageBadgeText(_toFullCoverageAudit);
-    public string ToFullCoverageSummaryText => BuildToFullCoverageSummaryText(_toFullCoverageAudit);
-    public string ToFullCoverageDetailText => BuildToFullCoverageDetailText(_toFullCoverageAudit);
-    public string ToFullCoverageMissingListText => BuildToFullCoverageMissingListText(_toFullCoverageAudit);
+    public bool HasToFullCoverageWarning => _sourceTable.ToFullCoverageAudit.HasMissingCoverage;
+    public bool HasToFullCoveragePass => _sourceTable.ToFullCoverageAudit.HasExpectations && !_sourceTable.ToFullCoverageAudit.HasMissingCoverage;
+    public bool HasNoToFullCoverageExpectations => !_sourceTable.ToFullCoverageAudit.HasExpectations;
+    public bool HasToFullCoverageMissingList => _sourceTable.ToFullCoverageAudit.HasMissingCoverage;
+    public string ToFullCoverageBadgeText => BuildToFullCoverageBadgeText(_sourceTable.ToFullCoverageAudit);
+    public string ToFullCoverageSummaryText => BuildToFullCoverageSummaryText(_sourceTable.ToFullCoverageAudit);
+    public string ToFullCoverageDetailText => BuildToFullCoverageDetailText(_sourceTable.ToFullCoverageAudit);
+    public string ToFullCoverageMissingListText => BuildToFullCoverageMissingListText(_sourceTable.ToFullCoverageAudit);
     public bool HasSimulationSafetyAudit => _simulationSafetyAudit?.HasCells == true;
     public bool HasNoSimulationSafetyAudit => !HasSimulationSafetyAudit;
     public bool IsExportBlockedBySimulationSafety => _simulationSafetyAudit?.HasViolations == true;
@@ -295,7 +295,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         var rows = _allRows
             .Select(row => new NotchExportRowSelectionPolicy.RowChoice(row.RowIndex, row.Row, row.IsSelected))
             .ToList();
-        return NotchExportRowSelectionPolicy.Build(rows, SelectedVersionOption.Value);
+        return NotchExportRowSelectionPolicy.Build(rows, SelectedVersionOption.Value, _sourceTable.Diagnostics);
     }
 
     public void AttachSimulationSafetyAudit(SimulationSafetyAuditResult? audit)

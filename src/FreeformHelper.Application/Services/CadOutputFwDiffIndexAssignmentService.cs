@@ -11,7 +11,9 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         GridSettings gridSettings,
         CadOutputFwDiffAutoMode autoMode,
         IReadOnlyDictionary<int, int?> strictDiffByCadId,
-        IReadOnlyDictionary<int, int>? manualOverrides = null)
+        IReadOnlyDictionary<int, int>? manualOverrides = null,
+        IReadOnlyDictionary<int, double>? seedRegularCoverageByCadId = null,
+        bool deferConflictResolution = false)
     {
         ArgumentNullException.ThrowIfNull(orderedPads);
         ArgumentNullException.ThrowIfNull(gridSettings);
@@ -46,7 +48,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
 
         if (grid is null || grid.Rows <= 0 || grid.Cols <= 0)
         {
-            return AssignWithoutGrid(
+            var result = AssignWithoutGrid(
                 orderedPads,
                 autoMode,
                 strictDiffByCadId,
@@ -55,9 +57,10 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                 cadIcIndexByCadId,
                 conflictSamples,
                 unmatchedSamples);
+            return deferConflictResolution ? result : ResolveConflicts(result, orderedPads, null, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
         }
 
-        return AssignWithGridDirect(
+        var gridResult = AssignWithGridDirect(
             orderedPads,
             grid,
             gridSettings,
@@ -68,6 +71,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
             cadIcIndexByCadId,
             conflictSamples,
             unmatchedSamples);
+        return deferConflictResolution ? gridResult : ResolveConflicts(gridResult, orderedPads, grid, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
     }
 
     private static CadOutputFwDiffIndexAssignmentResult AssignWithGridDirect(
@@ -240,4 +244,9 @@ public sealed record CadOutputFwDiffIndexAssignmentResult(
     int AnchorAppliedCount,
     int AnchorIgnoredCount,
     int RowSequenceAppliedCount,
-    int RowSequenceFallbackCount);
+    int RowSequenceFallbackCount)
+{
+    public IReadOnlyList<CadOutputFwDiffConflict> Conflicts { get; init; } = Array.Empty<CadOutputFwDiffConflict>();
+
+    public IReadOnlyList<int> ConflictCadPadIds => Conflicts.Select(static conflict => conflict.CadPadId).ToArray();
+}

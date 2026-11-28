@@ -36,6 +36,7 @@ public sealed class DxfDuplicateGroupSelectionBehaviorTests
             await vm.OpenDxfCommand.ExecuteAsync(null);
             await WaitForGridRebuildAsync(vm);
             await vm.MatchCommand.ExecuteAsync(null);
+            DxfCharacterizationWorkspace.ShowExternalDuplicateGroup(vm, static pad => pad.Layer == "signal");
             var group = Assert.Single(vm.Step4DuplicateDiffGroups);
             var expectedIds = vm.CadPads.Where(static pad => pad.Layer == "signal")
                 .Select(static pad => pad.Id).Order().ToArray();

@@ -18,13 +18,14 @@ public static class NotchExportRowSelectionPolicy
         return isChecked && MatchesVersion(rowVersion, scope);
     }
 
-    public static NotchTable Build(IReadOnlyList<RowChoice> rows, NotchAlgorithmVersion? scope)
+    public static NotchTable Build(IReadOnlyList<RowChoice> rows, NotchAlgorithmVersion? scope,
+        IReadOnlyList<string>? diagnostics = null)
     {
         var selected = rows
             .Where(row => IsEligible(row.IsChecked, row.Row.Version, scope))
             .OrderBy(row => row.Ordinal)
             .Select(row => row.Row)
             .ToList();
-        return new NotchTable(selected);
+        return new NotchTable(selected, diagnostics: diagnostics);
     }
 }
