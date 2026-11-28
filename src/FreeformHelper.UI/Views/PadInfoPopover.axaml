@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:FreeformHelper.UI.ViewModels"
              xmlns:views="clr-namespace:FreeformHelper.UI.Views.PadInfoSections"
              x:Class="FreeformHelper.UI.Views.PadInfoPopover">
-  <Border Classes="padInfoPanel" PointerPressed="OnPopoverPointerPressed">
+  <Border Classes="padInfoPanel padInfoPopoverPanel" PointerPressed="OnPopoverPointerPressed">
     <Grid RowDefinitions="*,Auto">
       <ContentControl Grid.Row="0" Content="{Binding}">
         <ContentControl.DataTemplates>
