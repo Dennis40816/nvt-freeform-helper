@@ -62,7 +62,7 @@ public sealed partial class NotchTableGenerator
                     continue;
                 }
 
-                if (!CanBuildLegacyRow(version, reg, matchedCad))
+                if (!CanBuildVersionRow(version, reg, matchedCad))
                 {
                     continue;
                 }
@@ -97,17 +97,6 @@ public sealed partial class NotchTableGenerator
             settings.NullValue,
             settings.ThresholdQ7,
             ResolveEffectiveV22ThresholdPercent(settings));
-
-    private static bool CanBuildLegacyRow(
-        NotchAlgorithmVersion version,
-        RegularPad regularPad,
-        CadPad? cadPad) =>
-        version switch
-        {
-            NotchAlgorithmVersion.V21 => V21NotchAlgorithm.CanHandle(regularPad),
-            NotchAlgorithmVersion.V22 => V22LegacyRowStrategy.CanHandle(regularPad, cadPad),
-            _ => false,
-        };
 
     private static NotchTableRow BuildLegacyRow(
         NotchAlgorithmVersion version,

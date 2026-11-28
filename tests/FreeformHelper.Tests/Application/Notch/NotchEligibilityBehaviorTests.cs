@@ -11,6 +11,29 @@ namespace FreeformHelper.Tests;
 public sealed class NotchEligibilityBehaviorTests
 {
     [Theory]
+    [InlineData(FreeformType.None)]
+    [InlineData(FreeformType.XWay)]
+    [InlineData(FreeformType.YWay)]
+    [InlineData(FreeformType.XYWay)]
+    public void EvaluateEligibility_CurrentMode_PreservesVersionFreeformRule(FreeformType freeform)
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(1, 1, 10, 10);
+        var cad = TestGeometryFactory.CreateCadPad(7, "PAD", 0, 0, 10, 6);
+        grid.Pads[0].Freeform = freeform;
+        grid.Pads[0].MatchedCadPadId = cad.Id;
+        var result = new NotchTableGenerator().EvaluateCadRowEligibility(cad, grid,
+            CreateSettings(NotchComputationMode.CadAllocation));
+        NotchAlgorithmVersion[] expected = freeform switch
+        {
+            FreeformType.None => [],
+            FreeformType.XYWay => [NotchAlgorithmVersion.V21],
+            _ => [NotchAlgorithmVersion.V21, NotchAlgorithmVersion.V22],
+        };
+        Assert.Equal(expected, result.EligibleVersions);
+        Assert.Equal(expected.Length, result.EstimatedRowCount);
+    }
+
+    [Theory]
     [InlineData(NotchComputationMode.CadAllocation, 20d, FreeformType.XWay, 7, "No regular overlap.")]
     [InlineData(NotchComputationMode.LegacyRegularAnchor, 0d, FreeformType.None, 7, "No matched freeform regular.")]
     [InlineData(NotchComputationMode.LegacyRegularAnchor, 0d, FreeformType.XWay, null, "No matched freeform regular.")]

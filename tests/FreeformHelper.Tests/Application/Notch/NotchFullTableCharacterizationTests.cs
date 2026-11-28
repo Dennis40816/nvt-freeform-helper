@@ -1,4 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using System.Text;
+using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
@@ -33,6 +35,41 @@ public sealed class NotchFullTableCharacterizationTests
 
             return scenarios;
         }
+    }
+
+    public static TheoryData<string, string, NotchExportProfile> CScenarios
+    {
+        get
+        {
+            var data = new TheoryData<string, string, NotchExportProfile>();
+            string[] inputs = ["guard-continuation", "coverage-gaps", "guard-floor"];
+            foreach (var input in inputs)
+            {
+                foreach (var request in new[] { "V21", "V22" })
+                {
+                    foreach (var profile in Enum.GetValues<NotchExportProfile>())
+                    {
+                        data.Add(input, request, profile);
+                    }
+                }
+            }
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(CScenarios))]
+    public void Export_CurrentMode_PreservesEveryCByte(string input, string request, NotchExportProfile profile)
+    {
+        using var culture = TestCulture.UseEnUs();
+        var scenario = CreateScenario(input);
+        scenario.Settings.Notch.EnabledVersions = Versions(request);
+        var table = Generate(new NotchTableGenerator(), scenario);
+        var text = NotchTableExporter.ExportAsCInitializer(table, scenario.Cad, scenario.Grid,
+            scenario.Settings, profile);
+        // Base64 preserves CRLF, header comments, encoding and the final newline exactly.
+        NotchFullTableBaseline.Match($"current-c-{input}-{request}-{profile}.txt",
+            Convert.ToBase64String(Encoding.UTF8.GetBytes(text)) + "\n");
     }
 
     [Theory]

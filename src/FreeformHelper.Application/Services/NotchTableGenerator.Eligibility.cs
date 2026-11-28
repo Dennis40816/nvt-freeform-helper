@@ -7,6 +7,18 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class NotchTableGenerator
 {
+    private static bool CanBuildVersionRow(
+        NotchAlgorithmVersion version,
+        RegularPad regularPad,
+        CadPad? cadPad) =>
+        version switch
+        {
+            NotchAlgorithmVersion.V21 => regularPad.Freeform != FreeformType.None,
+            NotchAlgorithmVersion.V22 => cadPad is not null &&
+                regularPad.Freeform is FreeformType.XWay or FreeformType.YWay,
+            _ => false,
+        };
+
     private NotchCadRowEligibility EvaluateCadAllocationEligibility(
         CadPad cadPad,
         RegularGrid grid,
@@ -36,7 +48,7 @@ public sealed partial class NotchTableGenerator
                 continue;
             }
 
-            if (!CanBuildLegacyRow(version, anchor, cadPad))
+            if (!CanBuildVersionRow(version, anchor, cadPad))
             {
                 blocked.Add($"{version.ToDisplayLabel()}: freeform not compatible ({anchor.Freeform})");
                 continue;
@@ -100,7 +112,7 @@ public sealed partial class NotchTableGenerator
                 continue;
             }
 
-            var countForVersion = candidates.Count(reg => CanBuildLegacyRow(version, reg, cadPad));
+            var countForVersion = candidates.Count(reg => CanBuildVersionRow(version, reg, cadPad));
             if (countForVersion <= 0)
             {
                 continue;
