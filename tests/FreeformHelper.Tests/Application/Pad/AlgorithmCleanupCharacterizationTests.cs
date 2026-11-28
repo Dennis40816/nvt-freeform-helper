@@ -88,7 +88,7 @@ public sealed class AlgorithmCleanupCharacterizationTests
     }
 
     [Fact]
-    public void GridLookupsKeepTheirDifferentClampsForMismatchedEdgeCounts()
+    public void GridLookupsFindTheOverlappingCellForMismatchedEdgeCounts()
     {
         var pads = Enumerable.Range(0, 10).Select(index => Regular(index, index, index + 1)).ToArray();
         pads[9] = Regular(9, 100, 101);
@@ -98,7 +98,9 @@ public sealed class AlgorithmCleanupCharacterizationTests
         var range = RegularGridCandidateQuery.GetCandidateRange(grid, new Rect2(100.5, 0.5, 100.5, 0.5));
 
         Assert.Equal(9, cell.Col);
-        Assert.Equal(1, range.colMin);
+        // Cell 9 overlaps the query, so the candidate range must not stop at the last edge.
+        Assert.Equal(9, range.colMin);
+        Assert.Equal(9, range.colMax);
     }
 
     private static RegularPad Regular(int id, double minX, double maxX) => new(0, id, id, Rect(minX, maxX)) { DiffIndex = id };
