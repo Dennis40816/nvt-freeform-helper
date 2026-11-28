@@ -118,7 +118,7 @@ public sealed class SimulationWorkspaceUseCaseTests
             NullDiffValue,
             SourceRevision: 1,
             ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-            ComputationMode: NotchComputationMode.LegacyRegularAnchor);
+            ComputationMode: NotchComputationMode.CadAllocation);
         var scenario = SimulationWorkspaceUseCase.BuildManualScenario(
             session,
             NotchAlgorithmVersion.V21,

@@ -219,35 +219,6 @@ public sealed partial class NotchTableExporterTests
         Assert.Equal(expected.Length, actual.Length);
         Assert.Equal(expected, actual);
     }
-
-    [Fact]
-    public void ExportAsCInitializer_GccRuntimeMatchesCSharpSimulationForV21LegacyRegularAnchor_WhenGccIsAvailable()
-    {
-        if (!IsGccAvailable())
-        {
-            return;
-        }
-
-        var grid = CreateRuntimeParityGrid();
-        var table = CreateRuntimeParityLegacyV21Table();
-        var expected = SimulateWithCSharp(
-            grid,
-            table,
-            NotchAlgorithmVersion.V21,
-            NotchComputationMode.LegacyRegularAnchor);
-        var generatedSource = FirmwareExportTestSupport.ExportSparseFirmwareSample(
-            table,
-            CreateCadSetWithIcCount(2),
-            grid,
-            CreateProjectSettings(NotchComputationMode.LegacyRegularAnchor),
-            NotchExportProfile.Debug);
-
-        var actual = RunCProgramWithGcc(CreateV21RuntimeParityHarnessSource(generatedSource));
-
-        Assert.Equal(new double[] { 75, 50, 13, 80, -11, 30 }, expected);
-        Assert.Equal(expected, actual);
-    }
-
     [Fact]
     public void ExportAsCInitializer_GccAndCSharpSimulationMatchV21Q7BoundaryContract_WhenGccIsAvailable()
     {

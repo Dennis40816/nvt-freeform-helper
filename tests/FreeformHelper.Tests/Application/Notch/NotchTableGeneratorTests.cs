@@ -58,7 +58,6 @@ public sealed partial class NotchTableGeneratorTests
 
     private static readonly int[] _crossIcIndices = [0, 1];
 
-    private static readonly int[] _expectedLegacyDiffSet = [0, 1];
     private static readonly int[] _cadPadIds200 = [200];
     private static readonly int[] _cadPadIds201 = [201];
     private static readonly string[] _expectedCadAllocationGenerationPhases =
@@ -78,61 +77,6 @@ public sealed partial class NotchTableGeneratorTests
         "V22|IC0|DIFF20|REG1|CAD7|20,150,10,75,65535,0,0",
         "V21|IC0|DIFF20|REG1|CAD7|20,150,150,10,1,96,65535,0,0",
     ];
-
-    [Fact]
-    public void Generate_CadAllocationMode_ProducesFewerRowsThanLegacy_WhenCadSpansMultipleRegularPads()
-    {
-        var grid = CreateGrid(rows: 1, cols: 2);
-        var cad = CreateCadWithBounds(0, 0, 20, 10); // two regular pads share one CAD pad
-
-        var matchSettings = new MatchingSettings
-        {
-            Mode = MatchMode.LegacyOverlap,
-            MatchThreshold = 0.35,
-            FreeformAxisThreshold = 0.2,
-            EnableAutoDetectXy = false
-        };
-
-        var matchResult = PadMatcher.Match(cad, grid);
-        TestInfrastructure.FreeformDetectorTestSupport.AutoTag(grid, matchSettings, matchResult);
-
-        var legacySettings = new ProjectSettings
-        {
-            Matching = matchSettings,
-            Notch = new NotchSettings
-            {
-                ComputationMode = NotchComputationMode.LegacyRegularAnchor,
-                EnabledVersions = new HashSet<NotchAlgorithmVersion>
-                {
-                    NotchAlgorithmVersion.V21,
-                    NotchAlgorithmVersion.V22
-                }
-            }
-        };
-
-        var allocationSettings = new ProjectSettings
-        {
-            Matching = matchSettings,
-            Notch = new NotchSettings
-            {
-                ComputationMode = NotchComputationMode.CadAllocation,
-                EnabledVersions = new HashSet<NotchAlgorithmVersion>
-                {
-                    NotchAlgorithmVersion.V21,
-                    NotchAlgorithmVersion.V22
-                }
-            }
-        };
-
-        var generator = new NotchTableGenerator();
-        var legacyTable = generator.Generate(cad, grid, legacySettings);
-        var allocationTable = generator.Generate(cad, grid, allocationSettings);
-
-        Assert.Equal(4, legacyTable.Rows.Count); // 2 regular pads * (V21 + V22)
-        Assert.Equal(2, allocationTable.Rows.Count); // 1 CAD anchor * (V21 + V22)
-        Assert.All(allocationTable.Rows, row => Assert.Equal(cad.Pads[0].Id, row.CadPadId));
-    }
-
     [Fact]
     public void Generate_CadAllocationMode_UsesGeometryAnchor_WhenLegacyMatchMissing()
     {
@@ -424,7 +368,7 @@ public sealed partial class NotchTableGeneratorTests
         });
     }
 
-    private static (RegularGrid Grid, CadPadSet Cad, ProjectSettings Settings) CreateLegacyTriangleScenario()
+    private static (RegularGrid Grid, CadPadSet Cad, ProjectSettings Settings) CreateCurrentTriangleScenario()
     {
         var grid = CreateGrid();
         var cad = CreateCadRightTriangleHalfCell();
@@ -434,7 +378,7 @@ public sealed partial class NotchTableGeneratorTests
         {
             Notch = new NotchSettings
             {
-                ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                ComputationMode = NotchComputationMode.CadAllocation,
                 EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V22 },
                 LenScale = 7,
                 NullValue = 54321,
@@ -442,7 +386,7 @@ public sealed partial class NotchTableGeneratorTests
         });
     }
 
-    private static (RegularGrid Grid, CadPadSet Cad) CreateTwoRegularLegacyScenario()
+    private static (RegularGrid Grid, CadPadSet Cad) CreateTwoRegularCurrentScenario()
     {
         var grid = CreateGrid(rows: 1, cols: 2);
         var cad = CreateCadWithBounds(0, 0, 20, 10);

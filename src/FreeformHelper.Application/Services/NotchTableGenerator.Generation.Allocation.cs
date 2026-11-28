@@ -1,4 +1,3 @@
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -149,38 +148,6 @@ public sealed partial class NotchTableGenerator
             .ThenBy(allocation => allocation.Pad.DiffIndex)
             .Select(allocation => allocation.Pad)
             .First();
-    }
-
-    private static Dictionary<int, double> BuildCadMaxAllocation(Dictionary<int, CadPad> cadById, RegularGrid grid)
-    {
-        var result = new Dictionary<int, double>();
-
-        foreach (var reg in grid.Pads)
-        {
-            if (reg.MatchedCadPadId is null || reg.MatchScore <= 0)
-            {
-                continue;
-            }
-
-            if (!cadById.TryGetValue(reg.MatchedCadPadId.Value, out var cad))
-            {
-                continue;
-            }
-
-            var current = result.TryGetValue(cad.Id, out var maxRatio) ? maxRatio : 0.0;
-            var overlap = Polygon2.IntersectionAreaWithRect(cad.Polygon, reg.Bounds);
-            var ratio = overlap / Math.Max(cad.Area, 1e-12);
-            if (ratio > current)
-            {
-                result[cad.Id] = ratio;
-            }
-            else if (!result.ContainsKey(cad.Id))
-            {
-                result[cad.Id] = current;
-            }
-        }
-
-        return result;
     }
 
     private sealed record CadAllocationProfile(

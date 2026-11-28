@@ -22,7 +22,7 @@ internal static class NotchFirmwareCExporter
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(settings);
         var nullValue = settings.Notch.NullValue;
-        var projection = NotchExportRangeCheck.ProjectAndValidate(table, grid, settings, nullValue, profile);
+        var projection = NotchExportRangeCheck.ProjectAndValidate(table, grid, nullValue, profile);
 
         if (projection.V22Nodes.Count > 0)
         {

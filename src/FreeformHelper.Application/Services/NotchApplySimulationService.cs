@@ -1,4 +1,3 @@
-using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.Application.Services;
@@ -46,7 +45,6 @@ public static class NotchApplySimulationService
                 request.Table.Rows,
                 request.NullDiffValue,
                 ResolveIcCount(request),
-                request.ComputationMode,
                 diagnostics);
             var firmwareEvaluation = NotchV21FirmwareEvaluator.Apply(
                 firmwareProjection,
@@ -611,8 +609,6 @@ public static class NotchApplySimulationService
         var contractText = request.Version switch
         {
             NotchAlgorithmVersion.V22 => "V2.2 diff-centric apply",
-            NotchAlgorithmVersion.V21 when request.ComputationMode == NotchComputationMode.LegacyRegularAnchor =>
-                "V2.1 legacy firmware apply",
             NotchAlgorithmVersion.V21 => "V2.1 projected apply (v2.2 canonical)",
             _ => string.Empty,
         };

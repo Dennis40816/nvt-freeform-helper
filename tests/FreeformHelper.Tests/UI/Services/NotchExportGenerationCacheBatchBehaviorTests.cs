@@ -13,7 +13,7 @@ namespace FreeformHelper.Tests;
 public sealed class NotchExportGenerationCacheBatchBehaviorTests
 {
     [Fact]
-    public async Task AcquireBatch_AfterStoringTableWithSameIdentity_ResolvesBatchAndStopsReturningOldTableAsync()
+    public async Task AcquireBatch_ResolvesBatchAndTracksProjectedRowsAsync()
     {
         using var culture = TestCulture.UseEnUs();
         var (cad, grid, settings) = CreateScenario();
@@ -21,10 +21,6 @@ public sealed class NotchExportGenerationCacheBatchBehaviorTests
         var generated = generator.GenerateCadAllocationResolvedBatch(cad, grid, settings);
         var fingerprint = NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(settings);
         var cache = new NotchExportGenerationCacheService();
-        cache.Store(17UL, 34UL, 3, fingerprint, generated.Table);
-        Assert.True(cache.TryGet(17UL, 34UL, 3, fingerprint, out var original));
-        Assert.Same(generated.Table, original);
-
         var lease = cache.AcquireCadAllocationResolvedBatch(
             cache.CaptureGenerationEpoch(), 17UL, 34UL, 3, fingerprint, settings,
             () => Task.FromResult(generated.Batch));
@@ -38,13 +34,10 @@ public sealed class NotchExportGenerationCacheBatchBehaviorTests
             projected.Rows.Select(static row => row.Values));
         Assert.NotEmpty(projected.Rows);
         Assert.True(cache.TryUpdateProjectedRowCount(cache.CaptureGenerationEpoch(), batch, projected.Rows.Count));
-        Assert.False(cache.TryGet(17UL, 34UL, 3, fingerprint, out var staleTable, out var lookup));
-        Assert.Null(staleTable);
-        Assert.Equal(NotchExportGenerationCacheLookupStatus.Empty, lookup.Status);
         var snapshot = cache.GetSnapshot();
         Assert.True(snapshot.HasEntry);
         Assert.Equal(projected.Rows.Count, snapshot.EntryRowCount);
-        Assert.Equal(2, snapshot.StoreCount);
+        Assert.Equal(1, snapshot.StoreCount);
     }
 
     [Fact]

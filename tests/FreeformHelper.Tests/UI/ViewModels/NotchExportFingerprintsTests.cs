@@ -12,7 +12,6 @@ public sealed class NotchExportFingerprintsTests
     private const int DefaultSettingsFingerprint = 1811823771;
 
     [Theory]
-    [InlineData(nameof(NotchSettings.ComputationMode))]
     [InlineData(nameof(NotchSettings.CompensationModel))]
     [InlineData(nameof(NotchSettings.LenScale))]
     [InlineData(nameof(NotchSettings.NullValue))]
@@ -108,8 +107,7 @@ public sealed class NotchExportFingerprintsTests
 
     private static Action<NotchSettings> GetSettingChange(string setting) => setting switch
     {
-        nameof(NotchSettings.ComputationMode) => settings => settings.ComputationMode = NotchComputationMode.LegacyRegularAnchor,
-        nameof(NotchSettings.CompensationModel) => settings => settings.CompensationModel = NotchCompensationModel.Disabled,
+                nameof(NotchSettings.CompensationModel) => settings => settings.CompensationModel = NotchCompensationModel.Disabled,
         nameof(NotchSettings.LenScale) => settings => settings.LenScale = 11,
         nameof(NotchSettings.NullValue) => settings => settings.NullValue = 65534,
         nameof(NotchSettings.ThresholdQ7) => settings => settings.ThresholdQ7 = 1,

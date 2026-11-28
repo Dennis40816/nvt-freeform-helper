@@ -62,10 +62,10 @@ public sealed class NotchExportHelperBehaviorTests
     }
 
     [AvaloniaFact]
-    public async Task Simulation_LegacyIndependentV22Threshold_AdmitsRowsUntilThresholdsAreLinkedAsync()
+    public async Task Simulation_CurrentIndependentV22Threshold_AdmitsRowsUntilThresholdsAreLinkedAsync()
     {
         using var culture = TestCulture.UseEnUs();
-        using var files = new LegacyNotchGenerationTestScope();
+        using var files = new CurrentNotchGenerationTestScope();
         var vm = await files.CreateAsync();
         vm.LinkNotchThresholds = false;
         vm.NotchThresholdPercent = 0m;
@@ -74,7 +74,7 @@ public sealed class NotchExportHelperBehaviorTests
         var independent = await vm.CreateSimulationWorkspaceSessionAsync(silent: true);
 
         Assert.NotNull(independent);
-        Assert.Equal(2, independent.Table.Rows.Count);
+        Assert.Single(independent.Table.Rows);
         Assert.All(independent.Table.Rows, row => Assert.Equal(NotchAlgorithmVersion.V22, row.Version));
         var beforeLink = vm.GetNotchExportGenerationCacheMetrics();
 
@@ -85,7 +85,7 @@ public sealed class NotchExportHelperBehaviorTests
         Assert.Equal(100m, vm.NotchThresholdPercent);
         Assert.Equal("Simulation: no notch rows generated under current settings.", vm.LastSimulationWorkspaceAttemptMessage);
         var afterLink = vm.GetNotchExportGenerationCacheMetrics();
-        Assert.Equal(beforeLink.MissCount + 1, afterLink.MissCount);
-        Assert.Equal(beforeLink.HitCount, afterLink.HitCount);
+        Assert.Equal(beforeLink.MissCount, afterLink.MissCount);
+        Assert.Equal(beforeLink.HitCount + 1, afterLink.HitCount);
     }
 }

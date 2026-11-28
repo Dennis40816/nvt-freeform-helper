@@ -169,7 +169,6 @@ public sealed partial class NotchTableExporterTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 0, 100, 100, 100)]
     [InlineData(NotchAlgorithmVersion.V22, NotchComputationMode.CadAllocation, 100, 0, 0, 100)]
     public void ExportAndSimulation_PreserveUint16MaxDiffWhenSentinelIsAdjacent(
         NotchAlgorithmVersion version,
@@ -222,7 +221,6 @@ public sealed partial class NotchTableExporterTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchAlgorithmVersion.V22, NotchComputationMode.CadAllocation)]
     public void ExportAsCInitializer_DoesNotEnumerateTheIgnoredActiveRegularSet(
         NotchAlgorithmVersion version,

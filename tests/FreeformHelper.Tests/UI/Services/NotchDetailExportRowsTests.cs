@@ -16,7 +16,6 @@ public sealed class NotchDetailExportRowsTests
 {
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
     public void DetailMatchesExportIncludingTheFirmwareDiffProjection(bool projectDiff)
     {
         var panel = NotchHolePanelFixture.Build([NotchHolePanelFixture.Circle(27, 27, 4.2)],
@@ -112,11 +111,10 @@ public sealed class NotchDetailExportRowsTests
 
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
     public void UnsupportedModeKeepsTodaysContentAndSaysWhatIsNeeded(bool legacy)
     {
         var (cad, grid, settings) = NotchRowExplanationFixture.Create();
-        settings.Notch.ComputationMode = legacy ? NotchComputationMode.LegacyRegularAnchor : NotchComputationMode.CadAllocation;
+        settings.Notch.ComputationMode = legacy ? NotchComputationMode.CadAllocation : NotchComputationMode.CadAllocation;
         settings.Notch.EnabledVersions.Clear();
         settings.Notch.EnabledVersions.Add(legacy ? NotchAlgorithmVersion.V22 : NotchAlgorithmVersion.V21);
 
@@ -140,7 +138,7 @@ public sealed class NotchDetailExportRowsTests
         var table = new NotchTable([row]);
 
         var selected = NotchV22ExportRows.Project(table.Rows, 65535, profile);
-        var exported = NotchExportRangeCheck.ProjectAndValidate(table, grid, settings, 65535, profile);
+        var exported = NotchExportRangeCheck.ProjectAndValidate(table, grid, 65535, profile);
 
         Assert.Equal(count, selected.Length);
         Assert.Equal(count, exported.V22Nodes.Sum(static nodes => nodes.Count));

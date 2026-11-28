@@ -11,10 +11,10 @@ using static FreeformHelper.Tests.FreeformHelperViewModelTests;
 namespace FreeformHelper.Tests;
 
 [Collection("HeadlessUiSerial")]
-public sealed class NotchLegacyGenerationBehaviorTests
+public sealed class NotchCurrentGenerationBehaviorTests
 {
     [AvaloniaFact]
-    public async Task CreateSimulationSession_RepeatedLegacyRequest_ReusesTableAndPreservesPreviewRowsAsync()
+    public async Task CreateSimulationSession_RepeatedCurrentRequest_ReusesBatchAndPreservesPreviewRowsAsync()
     {
         using var culture = TestCulture.UseEnUs();
         var dxfPath = CreateTempDxfFile(("signal", 0, 0, 20, 10));
@@ -27,10 +27,9 @@ public sealed class NotchLegacyGenerationBehaviorTests
                 {
                     Notch = new NotchSettings
                     {
-                        ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                        ComputationMode = NotchComputationMode.CadAllocation,
                         EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V22 },
                         LinkVersionThresholds = false,
-                        LenScale = 7,
                         NullValue = 54321,
                     },
                 },
@@ -38,7 +37,7 @@ public sealed class NotchLegacyGenerationBehaviorTests
             var vm = await CreateNotchExportCacheViewModelAsync(dxfPath, projectPath);
             var first = await vm.CreateSimulationWorkspaceSessionAsync(silent: true);
             Assert.NotNull(first);
-            Assert.Equal(NotchComputationMode.LegacyRegularAnchor, first.ComputationMode);
+            Assert.Equal(NotchComputationMode.CadAllocation, first.ComputationMode);
             Assert.NotEmpty(first.Table.Rows);
             Assert.All(first.Table.Rows, static row => Assert.Equal(NotchAlgorithmVersion.V22, row.Version));
             var originalRows = vm.RegularPads

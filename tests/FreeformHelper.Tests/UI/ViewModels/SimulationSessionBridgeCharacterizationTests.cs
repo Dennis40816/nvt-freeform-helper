@@ -88,7 +88,7 @@ public sealed class SimulationSessionBridgeCharacterizationTests
     public async Task EmptyGenerationReportsNoRowsBeforeFinalizationAsync(bool silent)
     {
         using var culture = TestCulture.UseEnUs();
-        using var files = new LegacyNotchGenerationTestScope();
+        using var files = new CurrentNotchGenerationTestScope();
         var vm = await files.CreateAsync();
         Assert.NotNull(await vm.CreateSimulationWorkspaceSessionAsync(false));
         vm.ClearStep2ResultCommand.Execute(null);

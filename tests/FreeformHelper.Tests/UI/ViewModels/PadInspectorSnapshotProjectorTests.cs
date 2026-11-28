@@ -137,11 +137,11 @@ public sealed class PadInspectorSnapshotProjectorTests
         }
 
         var result = PadInspectorSnapshotProjector.BuildNotch(
-            resolved, includeExpensiveDetails, precomputed, BuildDiagnostics, NotchComputationMode.LegacyRegularAnchor);
+            resolved, includeExpensiveDetails, precomputed, BuildDiagnostics, NotchComputationMode.CadAllocation);
 
         Assert.Equal(expected, result.Diagnostics);
         Assert.Equal(expectedCalls, diagnosticsCalls);
-        Assert.Equal(NotchComputationMode.LegacyRegularAnchor, result.ComputationMode);
+        Assert.Equal(NotchComputationMode.CadAllocation, result.ComputationMode);
         Assert.Same(resolved.TargetAllocation.TargetCoverageProjection, result.TargetCoverageProjection);
     }
 }

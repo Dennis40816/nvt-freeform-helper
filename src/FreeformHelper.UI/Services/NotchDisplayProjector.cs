@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Application.Settings;
 using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Services;
@@ -36,15 +35,13 @@ internal static partial class NotchDisplayProjector
                     area.EffectiveArea)).ToList(),
                 target.RegularPadIds)).ToList(),
             notch.Diagnostics,
-            notch.TargetCoverageProjection,
-            notch.ComputationMode);
+            notch.TargetCoverageProjection);
     }
 
     public static NotchDisplayProjection Build(
         NotchV22CompensationResult compensation,
         NotchV22TargetAllocationSummary? allocation = null,
-        string? diagnostics = null,
-        NotchComputationMode computationMode = NotchComputationMode.CadAllocation)
+        string? diagnostics = null)
     {
         ArgumentNullException.ThrowIfNull(compensation);
         return Build(
@@ -68,8 +65,7 @@ internal static partial class NotchDisplayProjector
                     area.EffectiveArea)).ToList(),
                 target.RegularPadIds)).ToList(),
             diagnostics,
-            allocation?.TargetCoverageProjection,
-            computationMode);
+            allocation?.TargetCoverageProjection);
     }
 
     public static NotchDisplayProjection Build(
@@ -80,8 +76,7 @@ internal static partial class NotchDisplayProjector
         double? stage3Area,
         IReadOnlyList<NotchDisplayTargetInput>? targets,
         string? diagnostics,
-        NotchV22TargetCoverageProjection? targetCoverageProjection = null,
-        NotchComputationMode computationMode = NotchComputationMode.CadAllocation)
+        NotchV22TargetCoverageProjection? targetCoverageProjection = null)
     {
         var targetItems = targets ?? Array.Empty<NotchDisplayTargetInput>();
         var parsedEntries = ParseDiagnosticEntries(diagnostics);
@@ -102,9 +97,7 @@ internal static partial class NotchDisplayProjector
             effectiveTargetCoverageProjection.DisplayCombinedRatio,
             effectiveTargetCoverageProjection.HasCombinedOverflowRisk);
         IReadOnlySet<(int IcIndex, int DiffIndex)>? emittedTargetKeys =
-            (computationMode == NotchComputationMode.CadAllocation
-                ? targetCoverageProjection?.HasEmittedTargetMembership == true
-                : effectiveTargetCoverageProjection.RawCombinedPercent.HasValue)
+            targetCoverageProjection?.HasEmittedTargetMembership == true
                 ? effectiveTargetCoverageProjection.EmittedTargets
                     .Where(target => effectiveTargetCoverageProjection.RawCombinedPercent.HasValue ||
                                      target.PassesStrictThreshold)

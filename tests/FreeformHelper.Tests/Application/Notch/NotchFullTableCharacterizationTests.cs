@@ -19,7 +19,7 @@ public sealed class NotchFullTableCharacterizationTests
         {
             string[] inputs =
                 ["multi-ic-ties", "grouped-chunks", "guard-continuation", "coverage-gaps", "guard-floor", "triangle-threshold"];
-            NotchComputationMode[] modes = [NotchComputationMode.CadAllocation, NotchComputationMode.LegacyRegularAnchor];
+            NotchComputationMode[] modes = [NotchComputationMode.CadAllocation];
             string[] requests = ["V21", "V22", "V22-V21"];
             var scenarios = new TheoryData<string, NotchComputationMode, string>();
             foreach (var input in inputs)

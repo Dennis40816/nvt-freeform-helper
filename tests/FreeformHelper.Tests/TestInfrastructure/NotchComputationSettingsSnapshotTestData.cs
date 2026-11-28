@@ -15,7 +15,7 @@ internal static class NotchComputationSettingsSnapshotTestData
         {
             Notch = new NotchSettings
             {
-                ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                ComputationMode = NotchComputationMode.CadAllocation,
                 CompensationModel = NotchCompensationModel.ConservativeNoGain,
                 EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V21 },
                 LenScale = 23,
