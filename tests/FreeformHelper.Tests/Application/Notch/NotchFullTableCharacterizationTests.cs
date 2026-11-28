@@ -13,23 +13,19 @@ namespace FreeformHelper.Tests;
 
 public sealed class NotchFullTableCharacterizationTests
 {
-    public static TheoryData<string, NotchComputationMode, string> Scenarios
+    public static TheoryData<string, string> Scenarios
     {
         get
         {
             string[] inputs =
                 ["multi-ic-ties", "grouped-chunks", "guard-continuation", "coverage-gaps", "guard-floor", "triangle-threshold"];
-            NotchComputationMode[] modes = [NotchComputationMode.CadAllocation];
             string[] requests = ["V21", "V22", "V22-V21"];
-            var scenarios = new TheoryData<string, NotchComputationMode, string>();
+            var scenarios = new TheoryData<string, string>();
             foreach (var input in inputs)
             {
-                foreach (var mode in modes)
+                foreach (var request in requests)
                 {
-                    foreach (var request in requests)
-                    {
-                        scenarios.Add(input, mode, request);
-                    }
+                    scenarios.Add(input, request);
                 }
             }
 
@@ -74,28 +70,24 @@ public sealed class NotchFullTableCharacterizationTests
 
     [Theory]
     [MemberData(nameof(Scenarios))]
-    public void Generate_AllRowsAndCoverage_MatchCheckedInBaseline(string input, NotchComputationMode mode, string request)
+    public void Generate_AllRowsAndCoverage_MatchCheckedInBaseline(string input, string request)
     {
         using var culture = TestCulture.UseEnUs();
         var scenario = CreateScenario(input);
-        scenario.Settings.Notch.ComputationMode = mode;
         scenario.Settings.Notch.EnabledVersions = Versions(request);
         var generator = new NotchTableGenerator();
         var fresh = Generate(generator, scenario);
         var snapshot = NotchFullTableBaseline.Serialize(fresh);
 
         NotchFullTableBaseline.Equal(snapshot, NotchFullTableBaseline.Serialize(Generate(generator, scenario)), "repeat Generate");
-        if (mode == NotchComputationMode.CadAllocation)
+        AssertCadAllocationRoutes(scenario, snapshot);
+        if (input == "coverage-gaps")
         {
-            AssertCadAllocationRoutes(scenario, snapshot);
-            if (input == "coverage-gaps")
-            {
-                Assert.True(fresh.ToFullCoverageAudit.HasMissingCoverage);
-                Assert.Contains(fresh.ToFullCoverageAudit.MissingGaps, static gap => gap.CadPadIds.Count > 1);
-            }
+            Assert.True(fresh.ToFullCoverageAudit.HasMissingCoverage);
+            Assert.Contains(fresh.ToFullCoverageAudit.MissingGaps, static gap => gap.CadPadIds.Count > 1);
         }
 
-        NotchFullTableBaseline.Match($"{input}-{mode}-{request}.txt", snapshot);
+        NotchFullTableBaseline.Match($"{input}-CadAllocation-{request}.txt", snapshot);
     }
 
     [Theory]

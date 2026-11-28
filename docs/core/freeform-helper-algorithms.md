@@ -134,10 +134,8 @@ If the main decision is `None` and `EnableFreeformEdgeSpecialization` is enabled
 - Avoid false positives from tiny displacements on "both left and right + both top and bottom"
 - Retain only clear single-axis/dual-axis offsets and assign `XWay/YWay/XYWay`
 
-### 4.3 legacy fallback
-If there is no `PadMatchResult`, fall back to the old logic:
-- Derive `xSpread/ySpread` from the row/col span of matched regulars
-- Use the same threshold to determine the direction
+### 4.3 Missing overlap evidence
+Null match results or empty CAD-to-regular links return no assignments. Primary match IDs, scores and row/column spans are not evidence. Applying empty assignments clears automatic tags; load replay and explicit Step 2 enforce their existing prerequisites before detection.
 
 ## 5. Step3 Notch 2.2 Compensation and Preview
 Main entry points:
@@ -277,17 +275,14 @@ Main entry points:
 - facade：`NotchExportService`
   - `src/FreeformHelper.UI/Services/NotchExportService.cs`
 
-### 7.1 Two Computation Modes
-Determined by `NotchSettings.ComputationMode`:
-- `LegacyRegularAnchor`
-- `CadAllocation` (default)
-  - `src/FreeformHelper.Application/Settings/NotchSettings.cs`
+### 7.1 Computation mode
+`CadAllocation` is the only mode. Project migration converts old numeric mode `0` to `1` and publishes a visible/console notice after load. Obsolete `lenScale` fields are ignored.
 
 ### 7.2 CadAllocation Mode (Main Path)
 Flow:
 1. Calculate allocations (overlap/cadArea) for each CAD
 2. Select the anchor regular (prefer freeform with a matching matchedCadId)
-3. Decide whether to output a row based on the version gate + strategy `CanHandle`
+3. Decide whether to output a row based on the version threshold + shared `CanBuildVersionRow` eligibility
 4. v2.2 uses diff-centric candidate aggregation
 
 ### 7.3 gate threshold
@@ -321,14 +316,8 @@ The output row payload is `NotchV22Node` (7 ints):
 Type:
 - `src/FreeformHelper.Domain/Notch/NotchV22Node.cs`
 
-### 7.5 Legacy Strategies (Compatibility)
-- `V21NotchAlgorithm`: traditional 9-column format
-  - `src/FreeformHelper.Application/Services/NotchAlgorithms/V21NotchAlgorithm.cs`
-- `V22LegacyRowStrategy`: a 9-column v2.2 compatibility row in the legacy path; not the canonical V2.2 owner
-  - `src/FreeformHelper.Application/Services/NotchAlgorithms/V22LegacyRowStrategy.cs`
-
-Removed:
-- The partially supported legacy `v3.1 / V31` path was removed in beta0.7. The formal Step5 output retains only `v2.1 / v2.2`.
+### 7.5 Firmware projections
+V21 and V22 remain supported final output versions of the shared CadAllocation path. `NotchV21FirmwareProjector` owns the V21 Q7 ABI projection; `NotchV22FirmwareProjector` owns V22 percent normalization. There are no legacy regular-anchor row builders.
 
 ## 8. Workflow Invalidation and Consistency
 Core rules:

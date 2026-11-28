@@ -88,7 +88,7 @@ public sealed class ProjectSettingsValidationBehaviorTests
                 {
                     ThresholdPercentV22 = useUpperLimits ? 100 : 0,
                     MultiOwnerStrictOverlapPercent = useUpperLimits ? 100 : 0,
-                    ComputationMode = useUpperLimits ? NotchComputationMode.CadAllocation : NotchComputationMode.CadAllocation,
+                    ComputationMode = NotchComputationMode.CadAllocation,
                     CompensationModel = useUpperLimits ? NotchCompensationModel.Disabled : NotchCompensationModel.ConservativeNoGain,
                     ExportProfile = useUpperLimits ? NotchExportProfile.Debug : NotchExportProfile.Release,
                 },

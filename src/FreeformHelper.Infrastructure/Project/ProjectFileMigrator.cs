@@ -4,7 +4,7 @@ namespace FreeformHelper.Infrastructure.Project;
 
 /// <summary>
 /// Centralizes project file migration and normalization rules.
-/// Append-only schema policy: never remove legacy fields; prefer migrating in place and preserving unknown JSON.
+/// Known retired settings are migrated or ignored before validation.
 /// </summary>
 public static class ProjectFileMigrator
 {

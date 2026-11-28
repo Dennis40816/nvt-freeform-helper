@@ -10,11 +10,9 @@ This diagram shows how canonical candidates are formed. The key point is that th
 flowchart LR
     ENTRY["GenerateCurrentNotchTableAsync<br/>UI command entry"]:::entry
 
-    subgraph MODE["Generation mode"]
+    subgraph MODE["Canonical generation"]
         direction TB
-        M1{"Mode selected?"}:::decision
         M2["CadAllocation<br/>default canonical path"]:::compute
-        M3["LegacyRegularAnchor<br/>compatibility path"]:::legacy
     end
 
     subgraph CAND["Canonical candidate build"]
@@ -33,23 +31,18 @@ flowchart LR
         F3["Warnings<br/>visible before payload"]:::artifact
     end
 
-    ENTRY --> M1
-    M1 -- "CadAllocation" --> M2 --> C1 --> C2 --> C3 --> C4 --> C5
-    M1 -- "Legacy" --> M3
+    ENTRY --> M2 --> C1 --> C2 --> C3 --> C4 --> C5
     C3 --> F1 --> F2 --> F3
     F2 --> C5
 
     N1["Source diff fallback is allowed only when CAD output mapping is missing."]:::note
-    N2["Legacy path remains compatibility behavior; new optimization should target CadAllocation first."]:::note
     C2 -.-> N1
-    M3 -.-> N2
 
     classDef entry fill:#F5F3FF,stroke:#7C3AED,color:#1E1B4B,stroke-width:1.5px;
     classDef compute fill:#ECFDF5,stroke:#059669,color:#052E2B;
     classDef decision fill:#FEF3C7,stroke:#D97706,color:#3A2A0A;
     classDef contract fill:#EEF2FF,stroke:#4F46E5,color:#1E1B4B,stroke-width:1.5px;
     classDef gate fill:#FFF7ED,stroke:#EA580C,color:#431407,stroke-width:1.5px;
-    classDef legacy fill:#F8FAFC,stroke:#64748B,color:#334155,stroke-dasharray: 5 4;
     classDef artifact fill:#F0FDFA,stroke:#0D9488,color:#042F2E,stroke-width:1.5px;
     classDef note fill:#FFFBEB,stroke:#D97706,color:#3A2A0A,stroke-dasharray: 4 3;
 ```

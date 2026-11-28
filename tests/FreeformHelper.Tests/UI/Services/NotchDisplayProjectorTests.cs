@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;

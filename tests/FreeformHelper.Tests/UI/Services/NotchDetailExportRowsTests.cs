@@ -2,7 +2,6 @@
 
 using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
@@ -109,14 +108,12 @@ public sealed class NotchDetailExportRowsTests
         Assert.Same(cad, detail.CadPad);
     }
 
-    [Theory]
-    [InlineData(false)]
-    public void UnsupportedModeKeepsTodaysContentAndSaysWhatIsNeeded(bool legacy)
+    [Fact]
+    public void UnsupportedVersionKeepsTodaysContentAndSaysWhatIsNeeded()
     {
         var (cad, grid, settings) = NotchRowExplanationFixture.Create();
-        settings.Notch.ComputationMode = legacy ? NotchComputationMode.CadAllocation : NotchComputationMode.CadAllocation;
         settings.Notch.EnabledVersions.Clear();
-        settings.Notch.EnabledVersions.Add(legacy ? NotchAlgorithmVersion.V22 : NotchAlgorithmVersion.V21);
+        settings.Notch.EnabledVersions.Add(NotchAlgorithmVersion.V21);
 
         var detail = NotchDetailTestBuilder.Build(cad.Pads[0], 0, cad, grid, settings, null,
             new Dictionary<int, int>());

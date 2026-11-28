@@ -154,12 +154,11 @@ The typed payload is `NotchV22Node`:
   - A final raw `CombinePercent > 255` is invalid; Export must abort and show an explicit error in the UI, without clamping first to hide the overflow.
 
 ## 8. 2.1 Compatibility Rules
-- Treat `LenScale` as a 2.1 legacy parameter.
-- The 2.1 leg ratio now directly outputs `UINT8 0..255` Q7 magnitude (`128=100%`, `255≈199%`); sign is carried only by the ADD/SUB type, and `LenScale` is no longer used for external quantization.
+- V2.1 firmware output remains a final projection of the shared CadAllocation result.
+- The 2.1 leg ratio now directly outputs `UINT8 0..255` Q7 magnitude (`128=100%`, `255≈199%`); sign is carried only by the ADD/SUB type.
 - encode uses AwayFromZero; the final projector saturates at the ABI boundary, and firmware apply uses `(INT16 source * magnitudeQ7) >> 7`.
 - The 2.1 `ThresholdQ7` is a separate `0..128` admission gate and is not combined with the payload range.
-- The UI no longer displays `LenScale`.
-- The 2.2 main flow can use area ratios directly without depending on `LenScale`.
+- `LenScale` has been removed. Old JSON fields are ignored, including zero and negative values; mode `0` is migrated to `1` with a visible/console notice.
 
 ## 9. Current System Match / Overlap Algorithms (Implementation Notes)
 ### 9.1 CAD↔Regular match（`PadMatcher`）

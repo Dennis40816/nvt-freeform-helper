@@ -3,21 +3,9 @@
 > Canonical reference：[`docs/reference/notch-system-reference.md`](../reference/notch-system-reference.md)
 > This file retains the v2.2 algorithm deep-dive; the canonical reference governs flow truth and export contracts.
 
-Last updated: 2026-08-08
+Last updated: 2026-11-28
 
-`V22` has two related implementations at different levels in the repo:
-
-1. Main path:
-- `NotchV22CompensationService`
-- `NotchV22TargetAllocationService`
-- `NotchTableGenerator.Generation.V22`
-- This is the actual `v2.2` main path for Step3 / Step5
-
-2. Compatibility:
-- `V22LegacyRowStrategy`
-- This is a legacy 9-column compatibility row, not the Step5 main output
-
-This document covers the main path first, then the legacy compatibility branch.
+V22 uses the shared CadAllocation compensation, target-allocation and canonical candidate pipeline. `NotchV22FirmwareProjector` performs the final percent-based firmware projection.
 
 ## 1. Main Path Entry Points
 
@@ -126,24 +114,8 @@ If an anchor has more than two target legs:
 - Continuation rows use a fixed `CombinePercent = 100`
 - Set the continuation bit in `Flags`
 
-## 7. `V22LegacyRowStrategy` Compatibility Branch
-
-File:
-- `src/FreeformHelper.Application/Services/NotchAlgorithms/V22LegacyRowStrategy.cs`
-
-Its purpose is to:
-- Provide a legacy 9-column compatibility representation
-- It is not the Step5 main export payload
-
-In the normal production flow, in public `Generate`, only `LegacyRegularAnchor` calls its `Build`, so normal rows
-use the legacy 9-column geometry estimate; the `CadAllocation` canonical path directly uses the shared compensation/allocation pipeline.
-However, after mode dispatch, `Generate` synchronously calls the caller-supplied `IProgress.Report`; the callback can modify the same
-mutable settings, allowing `Build` to read CadAllocation again. R13.004f therefore retains the compensation branch, comment,
-and `allCadPads`, rather than mistaking "unused in the normal flow" for unreachable under the public API.
-
-This strategy's `CanHandle` is still shared by CadAllocation eligibility queries, but eligibility does not call `Build`;
-this cross-mode seam and generation input immutability are left for R13.101～R13.103 to converge and should not be mistaken for canonical
-V2.2 ownership。
+## 7. Shared version eligibility
+`NotchTableGenerator.Eligibility.cs` owns `CanBuildVersionRow`. V21 accepts non-None freeforms; V22 requires a CAD and XWay/YWay. Removing the legacy builders does not change current-path eligibility. Old project mode `0` is migrated to CadAllocation before validation; old `lenScale` values are ignored.
 
 ## 8. Contracts to Preserve When Making Changes
 

@@ -1,7 +1,7 @@
 namespace FreeformHelper.Application.Settings;
 
 /// <summary>
-/// Specifies how notch rows are selected before algorithm-specific row construction.
+/// Identifies the current computation pipeline in persisted projects and export metadata.
 /// </summary>
 public enum NotchComputationMode
 {
