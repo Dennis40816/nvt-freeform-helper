@@ -97,10 +97,8 @@ public sealed class DxfIndexAssigner
         row = 0;
         col = 0;
 
-        var rowMin = Math.Max(0, coarseRow - windowRadius);
-        var rowMax = Math.Min(grid.Rows - 1, coarseRow + windowRadius);
-        var colMin = Math.Max(0, coarseCol - windowRadius);
-        var colMax = Math.Min(grid.Cols - 1, coarseCol + windowRadius);
+        var (rowMin, rowMax, colMin, colMax) = RegularGridCandidateQuery.GetCandidateRange(
+            grid, new Rect2(centroid.X, centroid.Y, centroid.X, centroid.Y), windowRadius);
 
         var has = false;
         var bestCellDistance = int.MaxValue;
@@ -140,10 +138,8 @@ public sealed class DxfIndexAssigner
         int coarseCol,
         int windowRadius)
     {
-        var rowMin = Math.Max(0, coarseRow - windowRadius);
-        var rowMax = Math.Min(grid.Rows - 1, coarseRow + windowRadius);
-        var colMin = Math.Max(0, coarseCol - windowRadius);
-        var colMax = Math.Min(grid.Cols - 1, coarseCol + windowRadius);
+        var (rowMin, rowMax, colMin, colMax) = RegularGridCandidateQuery.GetCandidateRange(
+            grid, new Rect2(centroid.X, centroid.Y, centroid.X, centroid.Y), windowRadius);
 
         var has = false;
         var bestRow = coarseRow;

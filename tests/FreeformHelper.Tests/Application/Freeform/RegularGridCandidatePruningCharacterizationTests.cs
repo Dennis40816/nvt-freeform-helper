@@ -6,12 +6,7 @@ using Xunit;
 namespace FreeformHelper.Tests;
 
 /// <summary>
-/// Pins how the candidate range of the pad matcher behaves on a grid whose row widths differ
-/// (issue #64). The grid keeps one shared list of column edges. The candidate range is narrowed
-/// with those edges, so a pad that lies in a column that is wider in one row can be skipped even
-/// though its bounds overlap the CAD pad. These tests describe the current result, not the wanted
-/// one. A fix that makes the range conservative changes the expected values here and must say so
-/// in its pull request.
+/// Ensures row-local widths do not prune overlapping regular pads (issue #64).
 /// </summary>
 public sealed class RegularGridCandidatePruningCharacterizationTests
 {
@@ -22,7 +17,7 @@ public sealed class RegularGridCandidatePruningCharacterizationTests
     private static readonly double[] _gridEdges = [0.0, 10.0, 20.0];
 
     [Fact]
-    public void CandidateQuery_CadInsideAWiderCellOfALaterRow_MissesThePadThatOverlaps()
+    public void CandidateQuery_CadInsideAWiderCellOfALaterRow_IncludesThePadThatOverlaps()
     {
         var grid = CreateGridWithRowLocalWidths();
         var cadPad = CreateCadPad();
@@ -36,20 +31,22 @@ public sealed class RegularGridCandidatePruningCharacterizationTests
             .ToArray();
 
         Assert.Equal([WideCellRegularPadId], fullScan);
-        Assert.Empty(queried);
+        Assert.Equal(fullScan, queried);
     }
 
     [Fact]
-    public void Match_CadInsideAWiderCellOfALaterRow_ProducesNoLink()
+    public void Match_CadInsideAWiderCellOfALaterRow_ProducesOverlapLink()
     {
         var grid = CreateGridWithRowLocalWidths();
         var cadPad = CreateCadPad();
 
         var result = PadMatcher.Match(new CadPadSet(new[] { cadPad }), grid);
 
-        // The CAD pad lies fully inside regular pad 2 (area 4 of 150), but it is not linked.
-        Assert.Empty(result.Links);
-        Assert.Empty(result.CadToRegular);
+        var link = Assert.Single(result.Links);
+        Assert.Equal(WideCellRegularPadId, link.RegularPadId);
+        Assert.Equal(4, link.OverlapArea, 12);
+        Assert.Equal(4.0 / 150, link.RegularCoverage, 12);
+        Assert.Equal(1, link.CadCoverage, 12);
     }
 
     private static CadPad CreateCadPad()
