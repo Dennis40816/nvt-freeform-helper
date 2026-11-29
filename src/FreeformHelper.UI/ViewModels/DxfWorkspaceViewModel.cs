@@ -17,6 +17,9 @@ public sealed partial class DxfWorkspaceViewModel : ObservableObject
     /// <summary>Gets or sets the current overlap-check progress.</summary>
     [ObservableProperty] private double _dxfOverlapProgress;
 
+    /// <summary>Gets or sets the view callback that opens the overlap report.</summary>
+    public Func<DxfOverlapReportViewModel, Task>? OpenDxfOverlapReportAsync { get; set; }
+
     /// <summary>Gets the summary message of the latest check.</summary>
     public string DxfOverlapSummary => DxfOverlapResult.Summary;
 
