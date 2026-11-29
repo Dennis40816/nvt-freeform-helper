@@ -34,6 +34,7 @@ public sealed class SimulationWorkspaceDuplicateWarningTests
         await vm.AutoDetectFreeformsCommand.ExecuteAsync(null);
         vm.EnableV21 = false;
         vm.EnableV22 = true;
+        DxfCharacterizationWorkspace.ShowExternalDuplicateGroup(vm, static pad => pad.Layer == "signal");
         var duplicate = Assert.Single(vm.Step4DuplicateDiffGroups);
         Assert.Equal(2, duplicate.CadPadIds.Count);
         var warning = $"Simulation warning: duplicate CAD output FW diff at IC{duplicate.IcIndex + 1}/diff{duplicate.DiffIndex}; " +

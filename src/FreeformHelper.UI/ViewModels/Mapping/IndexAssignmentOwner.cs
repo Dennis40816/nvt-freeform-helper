@@ -201,6 +201,7 @@ internal sealed class IndexAssignmentOwner
     public void RebuildVisibleDxfIndexMap(IReadOnlyList<CadPad> ordered)
     {
         _cadOutputFwDiffIndexByCadId.Clear();
+        Maps.AssignmentConflicts = Array.Empty<CadOutputFwDiffConflict>();
         _cadDisplayIndexByCadId.Clear();
         _cadIcIndexByCadId.Clear();
         if (ordered.Count == 0)
@@ -218,7 +219,7 @@ internal sealed class IndexAssignmentOwner
         var padsByIc = BuildPadsByIc(ordered);
         MigrateLegacyAnchorToPerIc(padsByIc);
         var autoMode = _inputs.AutoMode();
-        var strictMatchDiffByCadId = BuildCadStrictMatchDiffById(ordered);
+        var strictMatchDiffByCadId = BuildCadStrictMatchDiffById(ordered, out var seedRegularCoverageByCadId);
 
         var assignment = CadOutputFwDiffIndexAssignmentService.Assign(
             ordered,
@@ -226,7 +227,8 @@ internal sealed class IndexAssignmentOwner
             _inputs.Project().Settings.Grid,
             autoMode,
             strictMatchDiffByCadId,
-            _inputs.Project().CadOutputFwDiffIndexOverrides);
+            _inputs.Project().CadOutputFwDiffIndexOverrides,
+            seedRegularCoverageByCadId, deferConflictResolution: true);
 
         foreach (var pair in assignment.CadIcIndexByCadId)
         {
@@ -238,6 +240,7 @@ internal sealed class IndexAssignmentOwner
             _cadOutputFwDiffIndexByCadId[pair.Key] = pair.Value;
         }
         RefreshLatestCadOutputFwDiffAssignmentDecisions(ordered, allowCsvRepairAutoApply: true);
+        assignment = ResolveAssignmentConflicts(assignment, ordered, strictMatchDiffByCadId, seedRegularCoverageByCadId);
 
         if (assignment.DuplicateOverrides > 0 ||
             assignment.InvalidOverrides > 0 ||
@@ -273,6 +276,35 @@ internal sealed class IndexAssignmentOwner
         _ports.InvalidateSnapshot();
     }
 
+    private CadOutputFwDiffIndexAssignmentResult ResolveAssignmentConflicts(
+        CadOutputFwDiffIndexAssignmentResult assignment,
+        IReadOnlyList<CadPad> ordered,
+        Dictionary<int, int?> strictMatchDiffByCadId,
+        Dictionary<int, double> seedRegularCoverageByCadId)
+    {
+        var resolved = CadOutputFwDiffIndexAssignmentService.ResolveConflicts(
+            assignment with { AssignedIndexByCadId = _cadOutputFwDiffIndexByCadId }, ordered,
+            _inputs.Grid(), _inputs.Project().CadOutputFwDiffIndexOverrides, strictMatchDiffByCadId, seedRegularCoverageByCadId);
+        Maps.AssignmentConflicts = resolved.Conflicts;
+        foreach (var cadId in resolved.ConflictCadPadIds)
+        {
+            _cadOutputFwDiffIndexByCadId.Remove(cadId);
+        }
+
+        if (resolved.Conflicts.Count > 0)
+        {
+            // The rebuild starts from seeds, so pads that kept a repaired diff keep their repaired source.
+            var repaired = Maps.LatestAssignmentDecisionsByCadId
+                .Where(pair => pair.Value.DecisionSource == CadOutputFwDiffAssignmentDecisionSource.AutoRepaired
+                    && _cadOutputFwDiffIndexByCadId.ContainsKey(pair.Key))
+                .Select(static pair => pair.Key)
+                .ToArray();
+            RefreshLatestCadOutputFwDiffAssignmentDecisions(ordered, repairedCadPadIds: repaired);
+        }
+
+        return resolved;
+    }
+
     private void ResetVisibleDxfIndexMapToEmpty()
     {
         _ports.SetOverrideHints(new ObservableCollection<int>());
@@ -285,20 +317,25 @@ internal sealed class IndexAssignmentOwner
         _ports.InvalidateSnapshot();
     }
 
-    private Dictionary<int, int?> BuildCadStrictMatchDiffById(IReadOnlyList<CadPad> ordered)
+    private Dictionary<int, int?> BuildCadStrictMatchDiffById(IReadOnlyList<CadPad> ordered,
+        out Dictionary<int, double> seedRegularCoverageByCadId)
     {
         var grid = _inputs.Grid();
+        seedRegularCoverageByCadId = new Dictionary<int, double>();
         if (grid is null || _inputs.MatchLinks().Count == 0)
         {
             return ordered.ToDictionary(static pad => pad.Id, static _ => (int?)null);
         }
 
-        return CadBestMatchSeedService.BuildSeedByCadId(
+        var seeds = CadBestMatchSeedService.BuildSeedDetailsByCadId(
             ordered,
             _inputs.MatchLinks(),
             grid.Pads.ToDictionary(pad => pad.RegularPadId),
             _cadIcIndexByCadId,
             _inputs.ActiveMask());
+        seedRegularCoverageByCadId = seeds.ToDictionary(static pair => pair.Key,
+            static pair => pair.Value.RegularCoverage ?? 0);
+        return seeds.ToDictionary(static pair => pair.Key, static pair => pair.Value.BestMatchFwDiffIndex);
     }
 
     private Dictionary<int, List<CadPad>> BuildPadsByIc(IReadOnlyList<CadPad> ordered)
@@ -373,7 +410,8 @@ internal sealed class IndexAssignmentOwner
 
     private void RefreshLatestCadOutputFwDiffAssignmentDecisions(
         IReadOnlyList<CadPad> ordered,
-        bool allowCsvRepairAutoApply = false)
+        bool allowCsvRepairAutoApply = false,
+        IReadOnlyList<int>? repairedCadPadIds = null)
     {
         var grid = _inputs.Grid();
         if (grid is null || _inputs.MatchLinks().Count == 0)
@@ -396,7 +434,32 @@ internal sealed class IndexAssignmentOwner
             decisions = TryAutoApplyCsvRepairSuggestions(ordered, regularPadById, decisions);
         }
 
-        SetLatestCadOutputFwDiffAssignmentDecisions(decisions);
+        if (repairedCadPadIds is { Count: > 0 })
+        {
+            decisions = MarkAutoRepaired(decisions, repairedCadPadIds);
+        }
+
+        SetLatestCadOutputFwDiffAssignmentDecisions(CadOutputFwDiffIndexAssignmentService.DropHeldRepairSuggestions(
+            decisions, _cadOutputFwDiffIndexByCadId, _cadIcIndexByCadId, Maps.AssignmentConflicts));
+    }
+
+    private static Dictionary<int, CadOutputFwDiffAssignmentDecision> MarkAutoRepaired(
+        IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
+        IReadOnlyList<int> cadPadIds)
+    {
+        var marked = decisions.ToDictionary(static pair => pair.Key, static pair => pair.Value);
+        foreach (var cadId in cadPadIds)
+        {
+            if (marked.TryGetValue(cadId, out var decision))
+            {
+                marked[cadId] = decision with
+                {
+                    DecisionSource = CadOutputFwDiffAssignmentDecisionSource.AutoRepaired,
+                };
+            }
+        }
+
+        return marked;
     }
 
     private IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> TryAutoApplyCsvRepairSuggestions(
@@ -434,19 +497,7 @@ internal sealed class IndexAssignmentOwner
             activeMaskPadIds,
             _cadOutputFwDiffIndexByCadId,
             _inputs.Project().CadOutputFwDiffIndexOverrides);
-        var refreshedByCadId = refreshed.ToDictionary(static pair => pair.Key, static pair => pair.Value);
-        foreach (var cadId in appliedCadIds)
-        {
-            if (!refreshedByCadId.TryGetValue(cadId, out var decision))
-            {
-                continue;
-            }
-
-            refreshedByCadId[cadId] = decision with
-            {
-                DecisionSource = CadOutputFwDiffAssignmentDecisionSource.AutoRepaired,
-            };
-        }
+        var refreshedByCadId = MarkAutoRepaired(refreshed, appliedCadIds);
 
         _effects.Info(
             "Auto-applied csv local repair suggestions: count={0}, samples={1}.",

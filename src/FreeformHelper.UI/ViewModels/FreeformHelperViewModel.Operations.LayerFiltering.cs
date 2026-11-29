@@ -15,6 +15,7 @@ public sealed partial class FreeformHelperViewModel
             CadPads = new ObservableCollection<CadPad>();
             CadDocument.InvalidateFilteredCad();
             _cadOutputFwDiffIndexByCadId.Clear();
+            CadIndexMaps.AssignmentConflicts = Array.Empty<CadOutputFwDiffConflict>();
             _cadDisplayIndexByCadId.Clear();
             SetLatestCadOutputFwDiffAssignmentDecisions(new Dictionary<int, CadOutputFwDiffAssignmentDecision>());
             RefreshDxfEditLayerOptions(Array.Empty<string>());

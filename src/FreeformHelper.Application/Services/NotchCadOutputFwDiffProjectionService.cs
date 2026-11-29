@@ -14,18 +14,21 @@ public static class NotchCadOutputFwDiffProjectionService
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(cadOutputFwDiffByCadId);
 
-        if (table.Rows.Count == 0 || cadOutputFwDiffByCadId.Count == 0)
+        if (table.Rows.Count == 0 || (cadOutputFwDiffByCadId.Count == 0 &&
+            cadOutputFwDiffByCadId is not CadOutputFwDiffIndexMap { Conflicts.Count: > 0 }))
         {
             return new NotchCadOutputFwDiffProjectionResult(grid, table, 0, 0, 0);
         }
 
-        var changedRows = 0;
+        var sourceRows = table.Rows.Where(row => row.CadPadId is not int cadPadId ||
+            !CadOutputFwDiffIndexMap.IsRejectedSource(cadOutputFwDiffByCadId, cadPadId, row.IcIndex)).ToArray();
+        var changedRows = table.Rows.Count - sourceRows.Length;
         var representativeRegularByCadId = new Dictionary<int, int>();
         var rawDiffByRegularPadId = grid.Pads.ToDictionary(static pad => pad.RegularPadId, static pad => pad.DiffIndex);
-        var diffProjectionContract = NotchDiffIdentityPipeline.BuildProjectionContract(table.Rows, cadOutputFwDiffByCadId);
+        var diffProjectionContract = NotchDiffIdentityPipeline.BuildProjectionContract(sourceRows, cadOutputFwDiffByCadId);
         var projectedRows = new List<NotchTableRow>(table.Rows.Count);
 
-        foreach (var row in table.Rows)
+        foreach (var row in sourceRows)
         {
             var projectedAnchorDiff = diffProjectionContract.ResolveAnchorDiff(row);
             if (row.CadPadId is int cadPadId)
@@ -59,7 +62,7 @@ public static class NotchCadOutputFwDiffProjectionService
         var projectedGrid = ProjectGrid(grid, representativeRegularByCadId, cadOutputFwDiffByCadId);
         return new NotchCadOutputFwDiffProjectionResult(
             projectedGrid,
-            new NotchTable(projectedRows, table.ToFullCoverageAudit, table.GenerationPhaseTimings),
+            new NotchTable(projectedRows, table.ToFullCoverageAudit, table.GenerationPhaseTimings, table.Diagnostics),
             changedRows,
             representativeRegularByCadId.Count,
             diffProjectionContract.ConflictedRawDiffKeyCount);
@@ -78,15 +81,13 @@ public static class NotchCadOutputFwDiffProjectionService
         {
             var cadPadId = pair.Key;
             var regularPadId = pair.Value;
-            if (!cadOutputFwDiffByCadId.TryGetValue(cadPadId, out var projectedDiff))
+            if (!padsById.TryGetValue(regularPadId, out var projectedPad) ||
+                !CadOutputFwDiffIndexMap.TryGetSourceDiff(cadOutputFwDiffByCadId, cadPadId, projectedPad.IcIndex, out var projectedDiff))
             {
                 continue;
             }
 
-            if (padsById.TryGetValue(regularPadId, out var projectedPad))
-            {
-                projectedPad.DiffIndex = projectedDiff;
-            }
+            projectedPad.DiffIndex = projectedDiff;
         }
 
         return new RegularGrid(

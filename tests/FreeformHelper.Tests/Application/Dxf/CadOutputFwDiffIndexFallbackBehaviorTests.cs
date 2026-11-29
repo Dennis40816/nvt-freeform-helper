@@ -38,7 +38,7 @@ public sealed class CadOutputFwDiffIndexFallbackBehaviorTests
 
     [Theory]
     [InlineData(CadOutputFwDiffAutoMode.StrictUnique, 1, 6)]
-    [InlineData(CadOutputFwDiffAutoMode.BestMatchDirect, 7, 0)]
+    [InlineData(CadOutputFwDiffAutoMode.BestMatchDirect, 1, 6)]
     public void Assign_WithoutGrid_CountsAllUnresolvedPadsAndLimitsDiagnosticSamples(
         CadOutputFwDiffAutoMode autoMode, int expectedAssignedCount, int expectedConflictCount)
     {

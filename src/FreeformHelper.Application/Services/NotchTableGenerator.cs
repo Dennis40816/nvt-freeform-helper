@@ -89,7 +89,8 @@ public sealed partial class NotchTableGenerator
                 cad,
                 grid,
                 settings.Notch,
-                progress),
+                progress,
+                cadOutputFwDiffIndexByCadId),
         };
     }
 

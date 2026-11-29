@@ -222,7 +222,7 @@ public sealed partial class FreeformHelperViewModel
         ApplyUiToSettings(settings, markUnsaved: false);
         var firmwareOutput = NotchExportFileTypeMetadata.IsCExportType(SelectedNotchExportFileTypeOption.Value);
         var activeIds = GetActiveRegularPadIdsForNotchComputation()?.ToHashSet();
-        var diffMap = workflowSnapshot.CadOutputFwDiffIndexByCadId.ToDictionary();
+        var diffMap = workflowSnapshot.CadOutputFwDiffIndexByCadId;
         return RunUiOperationAsync(
             "Notch detail rows",
             async () => detail.ShowExplanation(await Task.Run(() => NotchDetailUseCase.BuildExplanation(

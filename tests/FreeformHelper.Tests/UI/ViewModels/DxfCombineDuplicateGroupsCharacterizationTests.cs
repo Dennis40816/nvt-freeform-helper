@@ -18,11 +18,12 @@ public sealed class DxfCombineDuplicateGroupsCharacterizationTests
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
             ("alpha", 0, 0, 5, 10), ("alpha", 10, 0, 15, 10), ("beta", 30, 0, 40, 20));
         await vm.MatchCommand.ExecuteAsync(null);
-        var before = Assert.Single(vm.Step4DuplicateDiffGroups);
         var sourceIds = vm.CadPads.Where(static pad => pad.Layer == "alpha").Select(static pad => pad.Id).Order().ToArray();
         Assert.Equal(2, sourceIds.Length);
-        Assert.Equal(sourceIds, before.CadPadIds.Order());
-        Assert.True(vm.HasStep4DuplicateDiffGroups);
+        Assert.False(vm.HasStep4DuplicateDiffGroups);
+        var before = Assert.Single(sourceIds, vm.CadIndexMaps.OutputFwDiffIndexByCadId.ContainsKey);
+        var sourceDiff = vm.CadIndexMaps.OutputFwDiffIndexByCadId[before];
+        Assert.EndsWith(" · 1 unresolved", vm.Step4Index.AssignmentCountText, StringComparison.Ordinal);
         await SelectCadPadsAsync(vm, sourceIds);
 
         vm.CombineSelectedCadPadsCommand.Execute(null);
@@ -35,10 +36,10 @@ public sealed class DxfCombineDuplicateGroupsCharacterizationTests
         Assert.Empty(vm.Step4DuplicateDiffGroups);
         Assert.False(vm.HasStep4DuplicateDiffGroups);
         await vm.MatchCommand.ExecuteAsync(null);
-        var combined = Assert.Single(vm.Step4DuplicateDiffGroups);
-        Assert.Equal((before.IcIndex, before.DiffIndex), (combined.IcIndex, combined.DiffIndex));
-        Assert.Equal(outputIds, combined.CadPadIds.Order());
-        Assert.True(vm.HasStep4DuplicateDiffGroups);
+        Assert.Empty(vm.Step4DuplicateDiffGroups);
+        var combined = Assert.Single(outputIds, vm.CadIndexMaps.OutputFwDiffIndexByCadId.ContainsKey);
+        Assert.Equal(sourceDiff, vm.CadIndexMaps.OutputFwDiffIndexByCadId[combined]);
+        Assert.EndsWith(" · 1 unresolved", vm.Step4Index.AssignmentCountText, StringComparison.Ordinal);
 
         vm.UndoCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
@@ -48,9 +49,10 @@ public sealed class DxfCombineDuplicateGroupsCharacterizationTests
         Assert.Empty(vm.Step4DuplicateDiffGroups);
         Assert.False(vm.HasStep4DuplicateDiffGroups);
         await vm.MatchCommand.ExecuteAsync(null);
-        var restored = Assert.Single(vm.Step4DuplicateDiffGroups);
-        Assert.Equal((before.IcIndex, before.DiffIndex), (restored.IcIndex, restored.DiffIndex));
-        Assert.Equal(sourceIds, restored.CadPadIds.Order());
-        Assert.True(vm.HasStep4DuplicateDiffGroups);
+        Assert.Empty(vm.Step4DuplicateDiffGroups);
+        var restored = Assert.Single(sourceIds, vm.CadIndexMaps.OutputFwDiffIndexByCadId.ContainsKey);
+        Assert.Equal(before, restored);
+        Assert.Equal(sourceDiff, vm.CadIndexMaps.OutputFwDiffIndexByCadId[restored]);
+        Assert.EndsWith(" · 1 unresolved", vm.Step4Index.AssignmentCountText, StringComparison.Ordinal);
     }
 }

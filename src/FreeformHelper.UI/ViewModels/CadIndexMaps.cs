@@ -15,6 +15,8 @@ internal sealed class CadIndexMaps
     /// </summary>
     public Dictionary<int, int> OutputFwDiffIndexByCadId { get; } = new();
 
+    public IReadOnlyList<CadOutputFwDiffConflict> AssignmentConflicts { get; set; } = Array.Empty<CadOutputFwDiffConflict>();
+
     /// <summary>
     /// Gets the CAD pad ID to stable display index table (left to right, top to bottom, 1-based).
     /// </summary>
