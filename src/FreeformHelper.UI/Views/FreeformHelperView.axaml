@@ -36,9 +36,7 @@
     <Border x:Name="LeftPanel"
             Grid.Row="1"
             Grid.Column="0"
-            Classes="workspaceSidePane left"
-            Padding="{StaticResource Inset10}"
-            BorderThickness="{StaticResource BorderLeftThin}">
+            Classes="workspaceSidePane left">
       <Grid RowDefinitions="Auto,*">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{StaticResource InsetBottom12}">
           <SelectableTextBlock Text="DXF" FontWeight="SemiBold" VerticalAlignment="Center"/>

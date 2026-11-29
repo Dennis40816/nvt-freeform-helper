@@ -70,8 +70,10 @@
     <Setter Property="ClipToBounds" Value="True"/>
   </Style>
 
+  <!-- Content starts under the first shell tab; the divider sits on the canvas side. -->
   <Style Selector="Border.workspaceSidePane.left">
-    <Setter Property="BorderThickness" Value="{StaticResource BorderRightThin}"/>
+    <Setter Property="Padding" Value="{StaticResource Inset10}"/>
+    <Setter Property="BorderThickness" Value="{StaticResource BorderLeftThin}"/>
     <Setter Property="MinWidth" Value="{StaticResource PanelLeftMinWidth}"/>
   </Style>
 

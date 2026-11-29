@@ -57,6 +57,35 @@ public sealed class WorkspaceTopBarTests
                 $"DXF title centre={titleCentre}, collapse icon centre={collapseCentre} at width {width}."));
     }
 
+    [AvaloniaTheory]
+    [InlineData(ShellPage.Simulation)]
+    [InlineData(ShellPage.Coordinate)]
+    public async Task PageTitleAndLeftPanelStartUnderTheFirstTabAsync(ShellPage page)
+    {
+        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync(devPageAvailable: true);
+        fixture.Window.Width = 1366;
+        fixture.Window.Height = 768;
+        var shell = Assert.IsType<ShellViewModel>(fixture.Window.DataContext);
+        await P1RoundFourAppearanceTests.ShowPageAsync(shell, page);
+        await HeadlessUiPump.FlushQueueAsync();
+        HeadlessUiPump.Drain(fixture.Window);
+        var row = fixture.Window.FindControl<Grid>("ShellHeaderRow")!;
+        var firstTab = row.GetVisualDescendants().OfType<ToggleButton>().First(b => b.IsEffectivelyVisible);
+        var pane = Assert.Single(fixture.Window.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("workspaceSidePane") && border.Classes.Contains("left") && border.IsEffectivelyVisible);
+        var content = Assert.Single(pane.GetVisualDescendants().OfType<Border>(),
+            border => border.Classes.Contains("viewportBoundContent"));
+        var title = Assert.Single(fixture.Window.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.Classes.Contains("workspaceFirstPeekTitle") && text.IsEffectivelyVisible);
+        var left = InWindow(firstTab).Left;
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"{page}: first tab left={left}, page title left={InWindow(title).Left}, panel content left={InWindow(content).Left}.");
+
+        Assert.Multiple(
+            () => Assert.Equal(left, InWindow(title).Left, 0.5),
+            () => Assert.Equal(left, InWindow(content).Left, 0.5));
+    }
+
     private static double LineCentre(TextBlock text) =>
         InWindow(text).Top + text.Padding.Top + (Assert.Single(text.TextLayout.TextLines).Height / 2);
 
