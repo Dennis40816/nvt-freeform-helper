@@ -283,6 +283,37 @@ public sealed class ThemeBrushResolutionTests
         }
     }
 
+    // The popover covers canvas text such as the column numbers, which must not show through it.
+    [AvaloniaTheory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public async Task PadInfoPopoverHidesTheCanvasBehindItAsync(string theme)
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var app = global::Avalonia.Application.Current!;
+        var previousTheme = app.RequestedThemeVariant;
+        var popover = new PadInfoPopover();
+        var window = new Window { Width = 480, Height = 240, Content = popover };
+        try
+        {
+            // The panel brush follows the application theme, not the window theme.
+            app.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var panel = Assert.Single(popover.GetVisualDescendants().OfType<Border>(),
+                static border => border.Classes.Contains("padInfoPanel"));
+            var fill = Assert.IsAssignableFrom<ISolidColorBrush>(panel.Background);
+            Assert.Equal(byte.MaxValue, fill.Color.A);
+            Assert.Equal(1d, fill.Opacity);
+            Assert.Equal(1d, panel.Opacity);
+        }
+        finally
+        {
+            window.Close();
+            app.RequestedThemeVariant = previousTheme;
+        }
+    }
+
     // BrushCanvasBackground follows the application theme, so read the colour of the window theme.
     private static Color CanvasColor(Window window) =>
         Assert.IsType<Color>(window.FindResource(window.ActualThemeVariant, "ColorCanvasBackground"));
