@@ -175,13 +175,11 @@ public sealed class PadMatcher
             if (regularToCad.TryGetValue(regularPad.RegularPadId, out var links) && links.Count > 0)
             {
                 var best = links[0];
-                regularPad.MatchedCadPadId = best.CadPadId;
-                regularPad.MatchScore = best.RegularCoverage;
+                regularPad.ReplaceMatch(best.CadPadId, best.RegularCoverage);
             }
             else
             {
-                regularPad.MatchedCadPadId = null;
-                regularPad.MatchScore = 0.0;
+                regularPad.ClearMatch();
             }
 
             MaybeReportProgress(

@@ -36,9 +36,9 @@ public sealed class FreeformDetector
 
         foreach (var pad in grid.Pads)
         {
-            pad.Freeform = assignments.TryGetValue(pad.RegularPadId, out var type)
+            pad.ApplyFreeform(assignments.TryGetValue(pad.RegularPadId, out var type)
                 ? type
-                : FreeformType.None;
+                : FreeformType.None);
         }
     }
 

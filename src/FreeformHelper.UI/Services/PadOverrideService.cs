@@ -60,7 +60,7 @@ public sealed class PadOverrideService
             // If an override exists for this pad's index, apply it.
             if (file.FreeformOverrides.TryGetValue(pad.Index, out var type))
             {
-                pad.Freeform = type;
+                pad.ApplyFreeform(type);
             }
         }
     }

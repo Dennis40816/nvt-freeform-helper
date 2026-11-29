@@ -140,8 +140,7 @@ internal sealed class GridRebuildOwner
 
         foreach (var regularPad in _ports.State.Grid()!.Pads)
         {
-            regularPad.MatchedCadPadId = null;
-            regularPad.MatchScore = 0.0;
+            regularPad.ClearMatch();
         }
 
         _ports.Effects.BumpIndexFingerprint();

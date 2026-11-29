@@ -87,7 +87,7 @@ public static class NotchCadOutputFwDiffProjectionService
                 continue;
             }
 
-            projectedPad.DiffIndex = projectedDiff;
+            projectedPad.AssignMapping(projectedPad.IcIndex, projectedDiff);
         }
 
         return new RegularGrid(
@@ -100,14 +100,10 @@ public static class NotchCadOutputFwDiffProjectionService
 
     private static RegularPad ClonePad(RegularPad source)
     {
-        var clone = new RegularPad(source.Row, source.Col, source.RegularPadId, source.Polygon)
-        {
-            IcIndex = source.IcIndex,
-            DiffIndex = source.DiffIndex,
-            MatchedCadPadId = source.MatchedCadPadId,
-            MatchScore = source.MatchScore,
-            Freeform = source.Freeform,
-        };
+        var clone = new RegularPad(source.Row, source.Col, source.RegularPadId, source.Polygon);
+        clone.AssignMapping(source.IcIndex, source.DiffIndex);
+        clone.ReplaceMatch(source.MatchedCadPadId, source.MatchScore);
+        clone.ApplyFreeform(source.Freeform);
         return clone;
     }
 

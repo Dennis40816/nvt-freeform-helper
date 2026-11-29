@@ -79,14 +79,13 @@ public sealed class NotchDetailUseCase
 
     public static RegularGrid SnapshotGrid(RegularGrid grid) => new(grid.Rows, grid.Cols,
         grid.XEdges.ToArray(), grid.YEdges.ToArray(), grid.Pads.Select(static source =>
-            new RegularPad(source.Row, source.Col, source.RegularPadId, source.Polygon)
-            {
-                IcIndex = source.IcIndex,
-                DiffIndex = source.DiffIndex,
-                MatchedCadPadId = source.MatchedCadPadId,
-                MatchScore = source.MatchScore,
-                Freeform = source.Freeform,
-            }).ToArray());
+        {
+            var clone = new RegularPad(source.Row, source.Col, source.RegularPadId, source.Polygon);
+            clone.AssignMapping(source.IcIndex, source.DiffIndex);
+            clone.ReplaceMatch(source.MatchedCadPadId, source.MatchScore);
+            clone.ApplyFreeform(source.Freeform);
+            return clone;
+        }).ToArray());
 
     public static NotchV22CompensationResult BuildCompensation(
         CadPad cadPad,
