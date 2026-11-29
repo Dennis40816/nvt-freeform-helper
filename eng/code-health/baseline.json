@@ -241,20 +241,6 @@
       "symbol": "FreeformHelper.UI.ViewModels.FreeformHelperViewModel"
     },
     {
-      "kind": "file",
-      "issue": "health-refactor/2026-10-31",
-      "ceilings": {
-        "axamlCodeBehindLines": 291
-      },
-      "owner": "NFH",
-      "locations": [
-        "src/FreeformHelper.UI/Views/CadLoadSpinnerWindow.axaml.cs"
-      ],
-      "contentHash": "cc092eb5013cade4ea6956a415c5c662497c009415a919a4f71e2d44db35fdd7",
-      "project": "FreeformHelper.UI",
-      "symbol": "file:FreeformHelper.UI.Views.CadLoadSpinnerWindow"
-    },
-    {
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
