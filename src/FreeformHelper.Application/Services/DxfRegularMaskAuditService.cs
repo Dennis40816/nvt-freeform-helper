@@ -29,6 +29,9 @@ public static partial class DxfRegularMaskAuditService
                 currentAssignedDiffByCadId,
                 manualOverrideDiffByCadId);
 
+        var held = currentAssignedDiffByCadId is null
+            ? null
+            : CadOutputFwDiffIndexAssignmentService.BuildHeldDiffLookup(currentAssignedDiffByCadId, cadIcIndexByCadId);
         var rows = new List<DxfRegularMaskAuditRow>(orderedCadPads.Count);
         for (var index = 0; index < orderedCadPads.Count; index++)
         {
@@ -44,6 +47,7 @@ public static partial class DxfRegularMaskAuditService
             }
 
             var status = ResolveStatus(decision.RawSeed, decision.MaskedSeed);
+            var suggestedDiff = decision.CsvConfirmedCandidates.Count > 0 ? (int?)decision.CsvConfirmedCandidates[0].DiffIndex : null;
             rows.Add(new DxfRegularMaskAuditRow(
                 CadPadId: cadPad.Id,
                 OrderedCadIndex: index,
@@ -51,7 +55,9 @@ public static partial class DxfRegularMaskAuditService
                 MaskedSeed: decision.MaskedSeed,
                 CsvConfirmedCandidates: decision.CsvConfirmedCandidates,
                 CsvConfirmedConfidence: decision.Confidence,
-                SuggestedDiffIndex: decision.CsvConfirmedCandidates.Count > 0 ? decision.CsvConfirmedCandidates[0].DiffIndex : null,
+                SuggestedDiffIndex: CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
+                    cadPad.Id, suggestedDiff, cadIcIndexByCadId, held)
+                    ? null : suggestedDiff,
                 CurrentAssignedDiffIndex: decision.CurrentPrimaryDiffIndex,
                 Status: status,
                 Message: BuildMessage(decision.RawSeed, decision.MaskedSeed, status, decision.CsvConfirmedCandidates.Count),
@@ -60,7 +66,9 @@ public static partial class DxfRegularMaskAuditService
                 DecisionSource: decision.DecisionSource,
                 PrimaryAssignedDiffIndex: decision.CurrentPrimaryDiffIndex,
                 PassiveCompensationDiffIndex: decision.PassiveCompensationDiffIndex,
-                RepairSuggestionDiffIndex: decision.RepairSuggestionDiffIndex,
+                RepairSuggestionDiffIndex: CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
+                    cadPad.Id, decision.RepairSuggestionDiffIndex, cadIcIndexByCadId, held)
+                    ? null : decision.RepairSuggestionDiffIndex,
                 RepairCandidateCount: decision.RepairCandidateCount,
                 GeometryCandidates: decision.GeometryCandidates,
                 DetectedOffset: decision.DetectedOffset,
@@ -70,7 +78,13 @@ public static partial class DxfRegularMaskAuditService
                 IcIndex: decision.IcIndex,
                 RowIndex: decision.RowIndex,
                 SegmentIndex: decision.SegmentIndex,
-                SegmentMemberCount: decision.SegmentMemberCount));
+                SegmentMemberCount: decision.SegmentMemberCount)
+            {
+                IsMaskedDiffHeldByAnotherPad = CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
+                    cadPad.Id, decision.MaskedSeed.BestMatchFwDiffIndex, cadIcIndexByCadId, held),
+                IsPassiveCompensationDiffHeldByAnotherPad = CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
+                    cadPad.Id, decision.PassiveCompensationDiffIndex, cadIcIndexByCadId, held),
+            });
         }
 
         return rows;
@@ -395,7 +409,11 @@ public sealed record DxfRegularMaskAuditRow(
     int? IcIndex = null,
     int? RowIndex = null,
     int? SegmentIndex = null,
-    int SegmentMemberCount = 0);
+    int SegmentMemberCount = 0)
+{
+    public bool IsMaskedDiffHeldByAnotherPad { get; init; }
+    public bool IsPassiveCompensationDiffHeldByAnotherPad { get; init; }
+}
 
 public sealed record DxfRegularMaskAuditCandidate(
     int RegularPadIndex,

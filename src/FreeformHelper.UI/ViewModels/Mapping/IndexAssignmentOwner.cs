@@ -440,7 +440,7 @@ internal sealed class IndexAssignmentOwner
         }
 
         SetLatestCadOutputFwDiffAssignmentDecisions(CadOutputFwDiffIndexAssignmentService.DropHeldRepairSuggestions(
-            decisions, _cadOutputFwDiffIndexByCadId, _cadIcIndexByCadId, Maps.AssignmentConflicts));
+            decisions, _cadOutputFwDiffIndexByCadId, _cadIcIndexByCadId));
     }
 
     private static Dictionary<int, CadOutputFwDiffAssignmentDecision> MarkAutoRepaired(

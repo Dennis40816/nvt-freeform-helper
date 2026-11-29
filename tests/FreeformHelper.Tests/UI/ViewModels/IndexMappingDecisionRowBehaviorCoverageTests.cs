@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -9,6 +12,78 @@ namespace FreeformHelper.Tests;
 
 public sealed class IndexMappingDecisionRowBehaviorCoverageTests
 {
+    [Theory]
+    [InlineData(102, 0, true, false)]
+    [InlineData(102, 0, false, false)]
+    [InlineData(102, 1, true, true)]
+    [InlineData(101, 0, true, true)]
+    [InlineData(102, 1, false, true)]
+    [InlineData(101, 0, false, true)]
+    public void ReportWithoutStoredRepairSuggestsOnlyDiffsNotHeldByAnotherPadInTheSameIc(
+        int holderCadId, int holderIcIndex, bool hasCsvCandidate, bool expectSuggestion)
+    {
+        using var culture = TestCulture.UseEnUs();
+        var cad = TestGeometryFactory.CreateCadPad(101, "signal", 0, 0, 1, 1);
+        var grid = TestGeometryFactory.CreateLinearRegularGrid([7]);
+        var matches = PadMatcher.Match(new CadPadSet([cad]), grid);
+        var seed = new CadBestMatchSeed(0, 0, 7, 1d, 1d);
+        var decision = CadOutputFwDiffAssignmentDecision.Empty(101, 0, CadOutputFwDiffAssignmentMode.CsvConstrained) with
+        {
+            RawSeed = seed,
+            MaskedSeed = seed,
+            CsvConfirmedCandidates = hasCsvCandidate ? [new(0, 0, 7, 1d, 1d)] : [],
+        };
+        var icByCadId = new Dictionary<int, int> { [101] = 0, [holderCadId] = holderIcIndex };
+        var result = DxfRegularMappingUseCase.Analyze(
+            new([cad]), grid, new ProjectSettings(),
+            expectedDiffIndexByCadId: new Dictionary<int, int> { [holderCadId] = 7 },
+            cadToRegular: matches.CadToRegular, cadIcIndexByCadId: icByCadId,
+            activeRegularPadIds: new HashSet<int> { 0 },
+            assignmentDecisionByCadId: new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [101] = decision });
+
+        var audit = Assert.Single(result.Report.MaskAuditRows!);
+        Assert.Null(audit.RepairSuggestionDiffIndex);
+        var row = IndexMappingDecisionRowViewModel.FromMaskAudit(new IndexMappingMaskAuditRowViewModel(audit));
+
+        Assert.Equal(expectSuggestion ? "diff 7" : "-", row.SuggestedDisplay);
+        Assert.Equal(expectSuggestion && hasCsvCandidate ? "Suggested: REG 0 / diff 7" : "Suggested: none", row.SuggestedDetailText);
+        Assert.Equal(expectSuggestion && hasCsvCandidate ? 7 : (int?)null, row.ApplyDiffIndex);
+        Assert.Equal(expectSuggestion && hasCsvCandidate, row.CanApplyDiffOverride);
+        Assert.Equal("diff 7", row.RawDisplay);
+        Assert.Equal("Raw geometry seed: REG 0 / diff 7", row.RawDetailText);
+        Assert.Equal("Masked geometry seed: REG 0 / diff 7", row.MaskedDetailText);
+    }
+
+    [Theory]
+    [InlineData(102, 0, false)]
+    [InlineData(102, 1, true)]
+    [InlineData(101, 0, true)]
+    public void ReportKeepsPassiveCompensationButOffersRepairOnlyWhenNotHeldByAnotherPadInTheSameIc(
+        int holderCadId, int holderIcIndex, bool expectRepair)
+    {
+        var cad = TestGeometryFactory.CreateCadPad(101, "signal", 0, 0, 1, 1);
+        var decision = CadOutputFwDiffAssignmentDecision.Empty(101, 0, CadOutputFwDiffAssignmentMode.CsvConstrained) with
+        {
+            RawSeed = new(0, 0, 7, 1d, 1d),
+            PassiveCompensationDiffIndex = 7,
+        };
+        var rows = DxfRegularMaskAuditService.BuildAuditRows(
+            [cad], new Dictionary<int, IReadOnlyList<PadMatchLink>>(), new Dictionary<int, RegularPad>(),
+            new Dictionary<int, int> { [101] = 0, [holderCadId] = holderIcIndex }, new HashSet<int>(),
+            currentAssignedDiffByCadId: new Dictionary<int, int> { [holderCadId] = 7 },
+            precomputedDecisionByCadId: new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [101] = decision });
+
+        var audit = Assert.Single(rows);
+        var row = IndexMappingDecisionRowViewModel.FromMaskAudit(new IndexMappingMaskAuditRowViewModel(audit));
+
+        Assert.Equal(7, audit.PassiveCompensationDiffIndex);
+        Assert.Equal(7, row.PassiveCompensationDiffIndex);
+        Assert.Equal(expectRepair ? 7 : (int?)null, row.ApplyDiffIndex);
+        Assert.Equal(expectRepair, row.CanApplyDiffOverride);
+        Assert.Equal("-", row.SuggestedDisplay);
+        Assert.Equal("Suggested: none", row.SuggestedDetailText);
+    }
+
     [Fact]
     public void FromIssue_UnmappedCadWithCandidates_OffersBestRegularOverrideWithoutInventingLocation()
     {

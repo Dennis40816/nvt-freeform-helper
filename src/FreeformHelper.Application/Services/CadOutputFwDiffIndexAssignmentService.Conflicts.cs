@@ -64,31 +64,35 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
     }
 
     /// <summary>
-    /// A loser leaves its diff free of its own claim but held by the winner, and the decisions are then
-    /// computed again. In an IC with a conflict, drop every repair suggestion that names a diff another pad holds.
+    /// After CSV repairs, drop every repair suggestion that names a diff another pad holds in the same IC.
     /// </summary>
     public static IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> DropHeldRepairSuggestions(
         IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
         IReadOnlyDictionary<int, int> assignedDiffByCadId,
-        IReadOnlyDictionary<int, int> cadIcIndexByCadId,
-        IReadOnlyList<CadOutputFwDiffConflict> conflicts)
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId)
     {
-        if (conflicts.Count == 0)
-        {
-            return decisions;
-        }
-
-        var conflictIcs = conflicts.Select(static conflict => conflict.IcIndex).ToHashSet();
-        var held = assignedDiffByCadId.ToLookup(pair => (IcIndex: cadIcIndexByCadId[pair.Key], DiffIndex: pair.Value),
-            static pair => pair.Key);
+        var held = BuildHeldDiffLookup(assignedDiffByCadId, cadIcIndexByCadId);
         return decisions.ToDictionary(
             static pair => pair.Key,
-            pair => pair.Value.RepairSuggestionDiffIndex is int suggestion &&
-                cadIcIndexByCadId.TryGetValue(pair.Key, out var icIndex) && conflictIcs.Contains(icIndex) &&
-                held[(icIndex, suggestion)].Any(holder => holder != pair.Key)
+            pair => IsHeldByAnotherPad(pair.Key, pair.Value.RepairSuggestionDiffIndex, cadIcIndexByCadId, held)
                     ? pair.Value with { RepairSuggestionDiffIndex = null }
                     : pair.Value);
     }
+
+    internal static ILookup<(int IcIndex, int DiffIndex), int> BuildHeldDiffLookup(
+        IReadOnlyDictionary<int, int> assignedDiffByCadId,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId) =>
+        assignedDiffByCadId.Where(pair => cadIcIndexByCadId.ContainsKey(pair.Key))
+            .ToLookup(pair => (IcIndex: cadIcIndexByCadId[pair.Key], DiffIndex: pair.Value), static pair => pair.Key);
+
+    internal static bool IsHeldByAnotherPad(
+        int cadPadId,
+        int? diffIndex,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId,
+        ILookup<(int IcIndex, int DiffIndex), int>? held) =>
+        diffIndex is int diff && held is not null &&
+        cadIcIndexByCadId.TryGetValue(cadPadId, out var icIndex) &&
+        held[(icIndex, diff)].Any(holder => holder != cadPadId);
 
     private static bool IsManualAssignment(int cadPadId, int diffIndex, IReadOnlyDictionary<int, int>? manualOverrides) =>
         manualOverrides is not null && manualOverrides.TryGetValue(cadPadId, out var manualDiff) && manualDiff == diffIndex;
