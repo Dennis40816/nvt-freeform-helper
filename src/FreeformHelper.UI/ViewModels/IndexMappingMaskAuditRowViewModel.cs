@@ -22,8 +22,6 @@ public sealed class IndexMappingMaskAuditRowViewModel
         PrimaryAssignedDiffIndex = row.PrimaryAssignedDiffIndex ?? row.CurrentAssignedDiffIndex;
         PassiveCompensationDiffIndex = row.PassiveCompensationDiffIndex;
         RepairSuggestionDiffIndex = row.RepairSuggestionDiffIndex ?? row.SuggestedDiffIndex;
-        ApplyDiffIndex = RepairSuggestionDiffIndex ??
-            (row.IsPassiveCompensationDiffHeldByAnotherPad ? null : PassiveCompensationDiffIndex);
         Mode = row.Mode;
         ReasonCode = row.ReasonCode;
         DecisionSource = row.DecisionSource;
@@ -58,7 +56,6 @@ public sealed class IndexMappingMaskAuditRowViewModel
     public int? PrimaryAssignedDiffIndex { get; }
     public int? PassiveCompensationDiffIndex { get; }
     public int? RepairSuggestionDiffIndex { get; }
-    public int? ApplyDiffIndex { get; }
     public CadOutputFwDiffAssignmentMode Mode { get; }
     public CadOutputFwDiffAssignmentReasonCode ReasonCode { get; }
     public CadOutputFwDiffAssignmentDecisionSource DecisionSource { get; }

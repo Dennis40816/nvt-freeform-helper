@@ -382,7 +382,7 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
             row.CadPadId,
             row.PreferredLocateRegularPadIndex,
             row.PreferredApplyRegularPadIndex,
-            row.ApplyDiffIndex,
+            row.RepairSuggestionDiffIndex ?? row.PassiveCompensationDiffIndex,
             row.PassiveCompensationDiffIndex,
             row.IcIndex,
             row.RowIndex,

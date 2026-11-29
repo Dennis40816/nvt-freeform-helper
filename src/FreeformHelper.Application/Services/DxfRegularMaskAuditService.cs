@@ -55,8 +55,9 @@ public static partial class DxfRegularMaskAuditService
                 MaskedSeed: decision.MaskedSeed,
                 CsvConfirmedCandidates: decision.CsvConfirmedCandidates,
                 CsvConfirmedConfidence: decision.Confidence,
-                SuggestedDiffIndex: CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
-                    cadPad.Id, suggestedDiff, cadIcIndexByCadId, held)
+                SuggestedDiffIndex: suggestedDiff != decision.RepairSuggestionDiffIndex &&
+                    CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
+                        cadPad.Id, suggestedDiff, cadIcIndexByCadId, held)
                     ? null : suggestedDiff,
                 CurrentAssignedDiffIndex: decision.CurrentPrimaryDiffIndex,
                 Status: status,
@@ -66,9 +67,7 @@ public static partial class DxfRegularMaskAuditService
                 DecisionSource: decision.DecisionSource,
                 PrimaryAssignedDiffIndex: decision.CurrentPrimaryDiffIndex,
                 PassiveCompensationDiffIndex: decision.PassiveCompensationDiffIndex,
-                RepairSuggestionDiffIndex: CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
-                    cadPad.Id, decision.RepairSuggestionDiffIndex, cadIcIndexByCadId, held)
-                    ? null : decision.RepairSuggestionDiffIndex,
+                RepairSuggestionDiffIndex: decision.RepairSuggestionDiffIndex,
                 RepairCandidateCount: decision.RepairCandidateCount,
                 GeometryCandidates: decision.GeometryCandidates,
                 DetectedOffset: decision.DetectedOffset,
@@ -82,8 +81,6 @@ public static partial class DxfRegularMaskAuditService
             {
                 IsMaskedDiffHeldByAnotherPad = CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
                     cadPad.Id, decision.MaskedSeed.BestMatchFwDiffIndex, cadIcIndexByCadId, held),
-                IsPassiveCompensationDiffHeldByAnotherPad = CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
-                    cadPad.Id, decision.PassiveCompensationDiffIndex, cadIcIndexByCadId, held),
             });
         }
 
@@ -412,7 +409,6 @@ public sealed record DxfRegularMaskAuditRow(
     int SegmentMemberCount = 0)
 {
     public bool IsMaskedDiffHeldByAnotherPad { get; init; }
-    public bool IsPassiveCompensationDiffHeldByAnotherPad { get; init; }
 }
 
 public sealed record DxfRegularMaskAuditCandidate(

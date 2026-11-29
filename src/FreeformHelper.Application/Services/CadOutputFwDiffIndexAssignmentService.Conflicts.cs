@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -64,17 +65,27 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
     }
 
     /// <summary>
-    /// After CSV repairs, drop every repair suggestion that names a diff another pad holds in the same IC.
+    /// Drop held repair suggestions in ICs with conflicts, or in every IC for StrictUnique mode.
     /// </summary>
     public static IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> DropHeldRepairSuggestions(
         IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
         IReadOnlyDictionary<int, int> assignedDiffByCadId,
-        IReadOnlyDictionary<int, int> cadIcIndexByCadId)
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId,
+        IReadOnlyList<CadOutputFwDiffConflict> conflicts,
+        CadOutputFwDiffAutoMode autoMode)
     {
+        if (conflicts.Count == 0 && autoMode != CadOutputFwDiffAutoMode.StrictUnique)
+        {
+            return decisions;
+        }
+
+        var conflictIcs = conflicts.Select(static conflict => conflict.IcIndex).ToHashSet();
         var held = BuildHeldDiffLookup(assignedDiffByCadId, cadIcIndexByCadId);
         return decisions.ToDictionary(
             static pair => pair.Key,
-            pair => IsHeldByAnotherPad(pair.Key, pair.Value.RepairSuggestionDiffIndex, cadIcIndexByCadId, held)
+            pair => cadIcIndexByCadId.TryGetValue(pair.Key, out var icIndex) &&
+                (autoMode == CadOutputFwDiffAutoMode.StrictUnique || conflictIcs.Contains(icIndex)) &&
+                IsHeldByAnotherPad(pair.Key, pair.Value.RepairSuggestionDiffIndex, cadIcIndexByCadId, held)
                     ? pair.Value with { RepairSuggestionDiffIndex = null }
                     : pair.Value);
     }
