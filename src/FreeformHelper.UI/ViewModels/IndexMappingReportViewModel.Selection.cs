@@ -218,6 +218,15 @@ public sealed partial class IndexMappingReportViewModel
             row.SuggestedDisplay);
     }
 
+    // The row of a new analysis that stands for the same entity, preferring the same filter category.
+    private IndexMappingDecisionRowViewModel? FindSameDecision(IndexMappingDecisionRowViewModel previous)
+    {
+        var rows = EnumerateVisibleDecisions().ToList();
+        return rows.FirstOrDefault(row => row.FilterMode == previous.FilterMode && row.CadPadId == previous.CadPadId &&
+                   row.LocateRegularPadIndex == previous.LocateRegularPadIndex)
+               ?? rows.FirstOrDefault(row => previous.CadPadId is not null && row.CadPadId == previous.CadPadId);
+    }
+
     private IEnumerable<IndexMappingDecisionRowViewModel> EnumerateVisibleDecisions()
     {
         foreach (var row in DecisionRows)

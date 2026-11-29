@@ -92,7 +92,29 @@ internal sealed class IndexMappingOwner
         }
     }
 
+    // After a repair in the open report: the same analysis as Analyze, published to that report. The repair
+    // already set the status text and the downstream state, so neither changes here and no window opens.
+    public async Task ReanalyzeAsync(Action<string, DxfRegularMappingReport> publish)
+    {
+        if (_ports.PrepareInputs(static () => { }) is not { } context) return;
+
+        await _ports.RunAsync(_ports.ApplyUiSettings, RefreshAsync);
+
+        async Task RefreshAsync(Action<double> reportProgress)
+        {
+            var report = (await _ports.AnalyzeAsync(context.Cad, context.Grid, reportProgress)).Report;
+            SetMappingDiagnosticsResult(report);
+            publish(DxfRegularMappingSummary, report);
+        }
+    }
+
     private void ApplyMappingDiagnosticsReport(DxfRegularMappingReport report)
+    {
+        SetMappingDiagnosticsResult(report);
+        _effects.Status(BuildMappingStatusForWorkspaceHeader(report));
+    }
+
+    private void SetMappingDiagnosticsResult(DxfRegularMappingReport report)
     {
         var issueMessages = report.SampleIssues.Select(i => $"[{i.Kind}] {i.Message}").ToList();
 
@@ -104,8 +126,6 @@ internal sealed class IndexMappingOwner
             HasIssues: (report.HasIssues && report.SampleIssues.Count > 0) ||
                        report.MaskChangedCount > 0 ||
                        report.MaskRemovedCount > 0);
-
-        _effects.Status(BuildMappingStatusForWorkspaceHeader(report));
     }
 
     private void LogMappingDiagnosticsReport(DxfRegularMappingReport report)
@@ -169,18 +189,30 @@ internal sealed class IndexMappingOwner
         return true;
     }
 
+    // Clear removes both values the report can save for a CAD pad: the mapping override and the FW diff override.
     public bool ClearMappingOverrideFromReport(int cadId)
     {
-        if (!_inputs.Project().DxfRegularMappingOverrides.Remove(cadId))
+        var removedMapping = _inputs.Project().DxfRegularMappingOverrides.Remove(cadId);
+        var hasDiffOverride = Assignment.GetCadOutputFwDiffIndexOverride(cadId) is not null;
+        if (!removedMapping && !hasDiffOverride)
         {
-            _effects.Status($"Mapping override clear: CAD {cadId} has no saved override.");
+            _effects.Status($"Override clear: CAD {cadId} has no saved override.");
             return false;
         }
 
-        _effects.InvalidateDownstream();
-        _effects.MarkUnsaved();
-        _effects.Status($"Mapping override cleared: CAD {cadId}.");
-        _effects.Info("Mapping override cleared for CAD {0}.", cadId);
+        if (hasDiffOverride)
+        {
+            Assignment.ClearCadOutputFwDiffIndexOverride(cadId);
+        }
+
+        if (removedMapping)
+        {
+            _effects.InvalidateDownstream();
+            _effects.MarkUnsaved();
+        }
+
+        _effects.Status($"Override cleared: CAD {cadId}.");
+        _effects.Info("Override cleared for CAD {0}.", cadId);
         return true;
     }
 

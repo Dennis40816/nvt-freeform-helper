@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,6 +13,7 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
 
     internal const string TraceWorkName = "index-mapping-trace";
     internal const string TracePrefetchWorkName = "index-mapping-trace-prefetch";
+    internal const string RefreshWorkName = "index-mapping-report-refresh";
 
     // Start the trace loads and build the traces. Tests replace the runner and the builder inside them.
     internal BackgroundWorkRunnerSlot BackgroundWork { get; } = new();
@@ -23,8 +25,10 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
     private readonly Func<int, int, bool>? _applyOverride;
     private readonly Func<int, int, bool>? _applyDiffOverride;
     private readonly Func<int, bool>? _clearOverride;
-    private readonly IndexMappingVerificationWorkspaceSnapshot _workspaceSnapshot;
-    private readonly List<IndexMappingDecisionRowViewModel> _allDecisionSeedRows;
+    private readonly Func<int, int?>? _getOverrideRegularIndex;
+    private readonly Func<Action<string, DxfRegularMappingReport>, Task>? _reanalyze;
+    private IndexMappingVerificationWorkspaceSnapshot _workspaceSnapshot;
+    private List<IndexMappingDecisionRowViewModel> _allDecisionSeedRows;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<IndexMappingAlgorithmTraceEntryViewModel>> _traceCache = new(StringComparer.Ordinal);
     private int _traceRequestVersion;
 
@@ -35,35 +39,26 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
         Func<int, int, bool>? applyOverride = null,
         Func<int, int, bool>? applyDiffOverride = null,
         Func<int, bool>? clearOverride = null,
-        Func<int, int?>? getOverrideRegularIndex = null)
+        Func<int, int?>? getOverrideRegularIndex = null,
+        // Analyzes again and passes the new result to the given callback; runs after a saved or cleared repair.
+        Func<Action<string, DxfRegularMappingReport>, Task>? reanalyze = null)
     {
         Summary = summary;
         _locateTarget = locateTarget;
         _applyOverride = applyOverride;
         _applyDiffOverride = applyDiffOverride;
         _clearOverride = clearOverride;
+        _getOverrideRegularIndex = getOverrideRegularIndex;
+        _reanalyze = reanalyze;
 
-        _workspaceSnapshot = IndexMappingVerificationWorkspaceProjector.Build(report, getOverrideRegularIndex);
-        _allDecisionSeedRows = _workspaceSnapshot.DecisionRowContracts
-            .Select(IndexMappingDecisionRowViewModel.FromContract)
-            .ToList();
-
-        MaskChangedCount = _workspaceSnapshot.Metrics.ChangedByMaskDecisionCount;
-        MaskRemovedCount = _workspaceSnapshot.Metrics.RemovedByMaskDecisionCount;
-        CountMismatchDecisionCount = _workspaceSnapshot.Metrics.CountMismatchDecisionCount;
-        UnmappedDecisionCount = _workspaceSnapshot.Metrics.UnmappedDecisionCount;
-        LowConfidenceDecisionCount = _workspaceSnapshot.Metrics.LowConfidenceDecisionCount;
-        AmbiguousDecisionCount = _workspaceSnapshot.Metrics.AmbiguousDecisionCount;
-        DuplicateDiffDecisionCount = _workspaceSnapshot.Metrics.DuplicateDiffDecisionCount;
-        ChangedByMaskDecisionCount = _workspaceSnapshot.Metrics.ChangedByMaskDecisionCount;
-        RemovedByMaskDecisionCount = _workspaceSnapshot.Metrics.RemovedByMaskDecisionCount;
+        LoadRows(report);
 
         LocateSelectedIssueCommand = Editing.Create(LocateSelectedDecision);
-        ApplyOverrideCommand = Editing.Create(ApplyOverrideForSelectedDecision);
-        ApplyDiffOverrideCommand = Editing.Create(ApplyDiffOverrideForSelectedDecision);
-        ApplySegmentDiffOverridesCommand = Editing.Create(ApplySegmentDiffOverridesForSelectedDecision);
-        ApplyCadOutputFwDiffOverridesCommand = Editing.Create(ApplyCadOutputFwDiffOverrides);
-        ClearOverrideCommand = Editing.Create(ClearOverrideForSelectedDecision);
+        ApplyOverrideCommand = Editing.Create(WhenNotRefreshing(ApplyOverrideForSelectedDecision));
+        ApplyDiffOverrideCommand = Editing.Create(WhenNotRefreshing(ApplyDiffOverrideForSelectedDecision));
+        ApplySegmentDiffOverridesCommand = Editing.Create(WhenNotRefreshing(ApplySegmentDiffOverridesForSelectedDecision));
+        ApplyCadOutputFwDiffOverridesCommand = Editing.Create(WhenNotRefreshing(ApplyCadOutputFwDiffOverrides));
+        ClearOverrideCommand = Editing.Create(WhenNotRefreshing(ClearOverrideForSelectedDecision));
         ClearSearchKeywordCommand = Editing.Create(() => SearchKeyword = string.Empty);
         SetDecisionFilterModeCommand = Editing.Create<IndexMappingDecisionFilterMode>(SetDecisionFilterMode);
         SelectDecisionCommand = Editing.Create<IndexMappingDecisionRowViewModel?>(SelectDecision);
@@ -73,16 +68,44 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
         RefreshVerificationSteps();
     }
 
-    public string Summary { get; }
-    public int MaskChangedCount { get; }
-    public int MaskRemovedCount { get; }
-    public int CountMismatchDecisionCount { get; }
-    public int UnmappedDecisionCount { get; }
-    public int LowConfidenceDecisionCount { get; }
-    public int AmbiguousDecisionCount { get; }
-    public int DuplicateDiffDecisionCount { get; }
-    public int ChangedByMaskDecisionCount { get; }
-    public int RemovedByMaskDecisionCount { get; }
+    // Replaces the shown result with a new analysis. Filters, search, step and action status stay as they are.
+    internal void Reload(string summary, DxfRegularMappingReport report)
+    {
+        var previous = SelectedDecision;
+        Summary = summary;
+        LoadRows(report);
+        _traceCache.Clear();
+        Interlocked.Increment(ref _traceRequestVersion);
+        TableRevision++;
+        RebuildWorkspaceView();
+        // A row that left the current filter leaves nothing selected, so no button acts on another pad.
+        if (previous is not null)
+        {
+            SelectedDecision = FindSameDecision(previous);
+        }
+
+        OnPropertyChanged(string.Empty);
+    }
+
+    [MemberNotNull(nameof(_workspaceSnapshot), nameof(_allDecisionSeedRows))]
+    private void LoadRows(DxfRegularMappingReport report)
+    {
+        _workspaceSnapshot = IndexMappingVerificationWorkspaceProjector.Build(report, _getOverrideRegularIndex);
+        _allDecisionSeedRows = _workspaceSnapshot.DecisionRowContracts
+            .Select(IndexMappingDecisionRowViewModel.FromContract)
+            .ToList();
+    }
+
+    public string Summary { get; private set; }
+    public int MaskChangedCount => _workspaceSnapshot.Metrics.ChangedByMaskDecisionCount;
+    public int MaskRemovedCount => _workspaceSnapshot.Metrics.RemovedByMaskDecisionCount;
+    public int CountMismatchDecisionCount => _workspaceSnapshot.Metrics.CountMismatchDecisionCount;
+    public int UnmappedDecisionCount => _workspaceSnapshot.Metrics.UnmappedDecisionCount;
+    public int LowConfidenceDecisionCount => _workspaceSnapshot.Metrics.LowConfidenceDecisionCount;
+    public int AmbiguousDecisionCount => _workspaceSnapshot.Metrics.AmbiguousDecisionCount;
+    public int DuplicateDiffDecisionCount => _workspaceSnapshot.Metrics.DuplicateDiffDecisionCount;
+    public int ChangedByMaskDecisionCount => _workspaceSnapshot.Metrics.ChangedByMaskDecisionCount;
+    public int RemovedByMaskDecisionCount => _workspaceSnapshot.Metrics.RemovedByMaskDecisionCount;
 
     public bool HasMaskAudit => _workspaceSnapshot.MaskAuditRows.Count > 0;
     public string MaskAuditSummary => !HasMaskAudit

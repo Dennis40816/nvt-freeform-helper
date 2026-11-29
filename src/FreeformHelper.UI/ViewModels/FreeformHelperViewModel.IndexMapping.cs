@@ -82,7 +82,8 @@ public sealed partial class FreeformHelperViewModel
             ApplyMappingOverrideFromReport,
             ApplyCadOutputFwDiffOverrideFromReport,
             ClearMappingOverrideFromReport,
-            GetMappingOverrideRegularIndex);
+            GetMappingOverrideRegularIndex,
+            IndexMapping.ReanalyzeAsync);
         reportViewModel.Editing.AttachProject(this);
         return reportViewModel;
     }

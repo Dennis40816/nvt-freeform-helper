@@ -241,14 +241,19 @@ public sealed class IndexMappingOwnerCharacterizationTests
         await vm.AnalyzeIndexMappingCommand.ExecuteAsync(null);
 
         Assert.NotNull(opened);
+        var refreshes = new RecordingBackgroundWorkRunner();
+        opened.BackgroundWork.Runner = refreshes;
         opened.SetDecisionFilterModeCommand.Execute(IndexMappingDecisionFilterMode.ChangedByMask);
         var row = Assert.Single(opened.DecisionRows, item => item.CanApplyOverride && item.CadPadId == cad.Id);
         opened.SelectDecisionCommand.Execute(row);
         opened.ApplyOverrideCommand.Execute(null);
         Assert.Equal(row.ApplyRegularPadIndex, FreeformHelperViewModelPrivateAccess.ProjectFile(vm).DxfRegularMappingOverrides[cad.Id]);
         Assert.Equal(cad.Id, Assert.Single(vm.SelectedCadPadIds));
+        await refreshes.LastStartedAsync(IndexMappingReportViewModel.RefreshWorkName);
+        Assert.Equal(cad.Id, opened.SelectedDecision!.CadPadId);
         opened.ClearOverrideCommand.Execute(null);
         Assert.False(FreeformHelperViewModelPrivateAccess.ProjectFile(vm).DxfRegularMappingOverrides.ContainsKey(cad.Id));
+        await refreshes.LastStartedAsync(IndexMappingReportViewModel.RefreshWorkName);
         using var loadGate = new SavePathGate();
         vm.PickLoadProjectPathAsync = () => loadGate.PickAsync("project", "");
         var load = vm.LoadProjectCommand.ExecuteAsync(null);
