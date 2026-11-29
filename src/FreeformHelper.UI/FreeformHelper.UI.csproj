@@ -20,7 +20,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
-    <PackageReference Include="Nvt.Core.Avalonia" />
+    <PackageReference Include="Nvt.Core.Avalonia" GeneratePathProperty="true" />
     <PackageReference Include="Nvt.Core.Fonts" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="NLog" />
@@ -40,9 +40,15 @@
              Link="licenses\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
              ExcludeFromSingleFile="true" />
-    <!-- Inter ships inside Avalonia.Fonts.Inter without a license file; keep its upstream OFL text beside the EXE. -->
-    <Content Include="licenses\Inter\LICENSE"
-             Link="licenses\Inter\LICENSE"
+    <!-- Nvt.Core and Nvt.Core.Avalonia carry the same license file, which also covers their third-party parts. -->
+    <Content Include="$(PkgNvt_Core_Avalonia)\LICENSE"
+             Link="licenses\Nvt.Core.Avalonia\LICENSE"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+             ExcludeFromSingleFile="true" />
+    <!-- Third-party license texts and their index (THIRD-PARTY-NOTICES.md). Includes Inter, which ships inside
+         Avalonia.Fonts.Inter without a license file. -->
+    <Content Include="licenses\**\*"
+             Link="licenses\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
              ExcludeFromSingleFile="true" />
   </ItemGroup>
