@@ -36,6 +36,14 @@ public sealed class WorkspaceTopBarTests
         var chevron = Assert.IsType<FontIcon>(Assert.IsType<StackPanel>(display.Content).Children.Last());
         var status = header.FindControl<SelectableTextBlock>("StatusMessage")!;
         var workspace = Assert.Single(fixture.Window.GetVisualDescendants().OfType<FreeformHelperView>());
+        // The alignment is defined for the open left panel. A narrow window starts with the rail.
+        var rail = workspace.FindControl<LeftPanelRail>("LeftRail")!;
+        if (rail.IsEffectivelyVisible)
+        {
+            rail.FindControl<Button>("ExpandButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            HeadlessUiPump.Drain(fixture.Window);
+        }
+
         var leftPanel = workspace.FindControl<Border>("LeftPanel")!;
         var title = Assert.Single(leftPanel.GetVisualDescendants().OfType<SelectableTextBlock>(), text => text.Text == "DXF");
         var settingsEdge = TextInWindow(settingsText).Right;
