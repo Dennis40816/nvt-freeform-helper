@@ -46,11 +46,6 @@ public sealed partial class FreeformHelperViewModel
                 CadOutputFwDiffAutoMode = value.Value;
             }
 
-            if (!_isLoadingSettings)
-            {
-                ApplySettingsOrchestration(nameof(CadOutputFwDiffAutoMode));
-            }
-
             OnPropertyChanged(nameof(SelectedCadOutputFwDiffAutoModeOption));
         }
     }

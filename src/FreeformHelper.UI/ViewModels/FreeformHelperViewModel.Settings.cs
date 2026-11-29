@@ -100,7 +100,7 @@ public sealed partial class FreeformHelperViewModel
             }
         }
 
-        _ = TriggerGridRebuildAsync(requestFit: true); // Trigger grid rebuild.
+        if (!_isLoadingSettings) ApplySettingsOrchestration(nameof(CascadeIcSettings));
     }
 
     /// <summary>
@@ -197,27 +197,9 @@ public sealed partial class FreeformHelperViewModel
             return; // Don't mark as dirty if HasUnsavedChanges itself is changed.
         }
 
-        // Check if the changed property is one of the persisted settings.
-        if (SettingsStateViewModel.IsDirtySetting(e.PropertyName))
+        if (ShouldApplyDirectSettingsChange(e.PropertyName))
         {
-            MarkUnsaved(); // Mark the project as unsaved.
-            SchedulePersistAppGeneralSettings();
+            ApplySettingsOrchestration(e.PropertyName);
         }
-    }
-
-    partial void OnRecalcBoundsOnLayerFilterChanged(bool value)
-    {
-        if (_isLoadingSettings) return;
-        ApplySettingsOrchestration(nameof(RecalcBoundsOnLayerFilter));
-    }
-
-    partial void OnApplyAppVisualPreferencesOnProjectLoadChanged(bool value)
-    {
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        SchedulePersistAppGeneralSettings();
     }
 }

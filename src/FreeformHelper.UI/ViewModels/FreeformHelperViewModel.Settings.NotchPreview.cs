@@ -10,12 +10,6 @@ public sealed partial class FreeformHelperViewModel
     {
         ApplyNotchCompensationModeToLegacySwitches(value.Value);
         NotifyNotchModelSummaryChanged();
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(SelectedNotchCompensationModelOption));
     }
 
     private void ApplyNotchCompensationModeToLegacySwitches(
@@ -46,34 +40,16 @@ public sealed partial class FreeformHelperViewModel
     partial void OnEnableToFullRuleEngineChanged(bool value)
     {
         OnPropertyChanged(nameof(NotchToFullRuleEngineSummary));
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(EnableToFullRuleEngine));
     }
 
     partial void OnEnableToFullRuleTraceChanged(bool value)
     {
         OnPropertyChanged(nameof(NotchToFullRuleEngineSummary));
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(EnableToFullRuleTrace));
     }
 
     partial void OnEnableToRegularChanged(bool value)
     {
         NotifyNotchModelSummaryChanged();
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(EnableToRegular));
     }
 
     partial void OnNotchCanvasPreviewItemsChanged(ObservableCollection<NotchCanvasPreviewItem> value)
@@ -87,19 +63,13 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, 0m, 100m);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 ToFullStrictOverlapPercent = clamped;
             }
             return;
         }
-
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(ToFullStrictOverlapPercent));
     }
 
     private void RefreshNotchCanvasPreviewAfterStep3SettingsChanged()
@@ -123,6 +93,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, 0m, 128m);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 NotchThresholdQ7 = clamped;
@@ -154,6 +125,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, 0m, 100m);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 NotchThresholdPercent = clamped;
@@ -204,6 +176,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, 1m, 3m);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 NotchPreviewVisualizationStep = clamped;
@@ -280,6 +253,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, NotchPreviewTiming.AutoPlayIntervalMinMs, NotchPreviewTiming.AutoPlayIntervalMaxMs);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 NotchPreviewAutoPlayIntervalMs = clamped;

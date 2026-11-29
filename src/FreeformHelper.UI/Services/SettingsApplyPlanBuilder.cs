@@ -9,16 +9,21 @@ internal enum SettingsOrchestrationActions
     NotifyIsPanelAlignment = 1 << 0,
     NotifyIsDxfLayerRegularSource = 1 << 1,
     ApplyRegularSourceLayerAutoHidePolicy = 1 << 2,
+    InvalidateNotchValidationCache = 1 << 3,
+    ShowSettingsResetStatus = 1 << 4,
 }
 
 internal readonly record struct SettingsChangeContext(
     bool IsPanelAlignment,
-    bool IsDxfLayerRegularSource);
+    bool IsDxfLayerRegularSource,
+    bool IsSettingsWindowApply = false,
+    bool IsIndexAnchorAccepted = true);
 
 internal readonly record struct SettingsApplyPlan(
     SettingsChangeEffects Effects,
     bool InvalidateNotchFinalProjection,
-    SettingsOrchestrationActions Actions);
+    SettingsOrchestrationActions Actions,
+    bool ScheduleAppGeneralPersistence);
 
 internal static class SettingsApplyPlanBuilder
 {
@@ -33,15 +38,39 @@ internal static class SettingsApplyPlanBuilder
         var effects = SettingsChangeEffects.None;
         var invalidateNotchFinalProjection = false;
         var actions = SettingsOrchestrationActions.None;
-        foreach (var propertyName in changedPropertyNames.Distinct(StringComparer.Ordinal))
+        var schedulePersistence = false;
+        foreach (var propertyName in changedPropertyNames)
         {
+            if (SettingsStateViewModel.IsDirtySetting(propertyName) ||
+                propertyName == nameof(FreeformHelperViewModel.CascadeIcSettings))
+            {
+                effects |= SettingsChangeEffects.MarkUnsaved;
+                schedulePersistence = true;
+            }
+            if (propertyName == nameof(FreeformHelperViewModel.ApplyAppVisualPreferencesOnProjectLoad))
+            {
+                schedulePersistence = true;
+            }
             if (!TryResolveLayoutProperty(propertyName, context, ref effects, ref actions))
             {
-                effects |= ResolveStepProperty(propertyName, ref invalidateNotchFinalProjection);
+                if (propertyName != nameof(FreeformHelperViewModel.CadOutputFwDiffIndexAnchorCadId) || context.IsIndexAnchorAccepted)
+                {
+                    effects |= ResolveStepProperty(propertyName, ref invalidateNotchFinalProjection);
+                }
+            }
+            if (context.IsSettingsWindowApply && propertyName is not
+                (nameof(FreeformHelperViewModel.ActiveAreaPixelsX) or nameof(FreeformHelperViewModel.ActiveAreaPixelsY)))
+            {
+                effects |= SettingsChangeEffects.PersistAppGeneralNow;
+                if (propertyName != nameof(FreeformHelperViewModel.ApplyAppVisualPreferencesOnProjectLoad))
+                {
+                    effects |= SettingsChangeEffects.MarkUnsaved;
+                }
             }
         }
 
-        return new SettingsApplyPlan(effects, invalidateNotchFinalProjection, actions);
+        return new SettingsApplyPlan(effects, invalidateNotchFinalProjection, actions,
+            schedulePersistence && !effects.HasFlag(SettingsChangeEffects.PersistAppGeneralNow));
     }
 
     private static bool TryResolveLayoutProperty(
@@ -52,6 +81,13 @@ internal static class SettingsApplyPlanBuilder
     {
         switch (propertyName)
         {
+            case nameof(FreeformHelperViewModel.ResetAllSettingsToDefaults):
+                effects |= SettingsChangeEffects.InvalidateNotchCompensationCache |
+                           SettingsChangeEffects.TriggerGridRebuildWithFit;
+                actions |= SettingsOrchestrationActions.InvalidateNotchValidationCache |
+                           SettingsOrchestrationActions.ShowSettingsResetStatus;
+                break;
+
             case nameof(FreeformHelperViewModel.ActiveAreaWidth):
             case nameof(FreeformHelperViewModel.ActiveAreaHeight):
             case nameof(FreeformHelperViewModel.GridPaddingPercent):
@@ -93,6 +129,23 @@ internal static class SettingsApplyPlanBuilder
                 actions |= SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy;
                 break;
 
+            case nameof(FreeformHelperViewModel.SelectedBoundLayerOption):
+                if (!context.IsPanelAlignment)
+                {
+                    effects |= Behavioral(SettingsChangeKind.GridRebuildWithFit);
+                }
+                break;
+
+            case nameof(FreeformHelperViewModel.CascadeIcSettings):
+                effects |= SettingsChangeEffects.MarkUnsaved |
+                           SettingsChangeEffects.RefreshDxfRegularSourceHint |
+                           SettingsChangeEffects.TriggerGridRebuildWithFit;
+                if (context.IsSettingsWindowApply)
+                {
+                    effects |= SettingsChangeEffects.RebuildCascadeSettings;
+                }
+                break;
+
             default:
                 return false;
         }
@@ -108,9 +161,14 @@ internal static class SettingsApplyPlanBuilder
             case nameof(FreeformHelperViewModel.XChannels):
             case nameof(FreeformHelperViewModel.YChannels):
             case nameof(FreeformHelperViewModel.CascadeNum):
-            case nameof(FreeformHelperViewModel.CascadeIcSettings):
                 effects |= Behavioral(SettingsChangeKind.LayoutRefresh) |
                            Behavioral(SettingsChangeKind.GridRebuildWithFit);
+                break;
+
+            case nameof(FreeformHelperViewModel.UseLocalSizing):
+            case nameof(FreeformHelperViewModel.IsWidthRowLocal):
+            case nameof(FreeformHelperViewModel.IsHeightColumnLocal):
+                effects |= Behavioral(SettingsChangeKind.GridRebuild);
                 break;
 
             case nameof(FreeformHelperViewModel.FreeformAxisThreshold):

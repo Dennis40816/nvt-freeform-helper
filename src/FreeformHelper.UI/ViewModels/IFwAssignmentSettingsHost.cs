@@ -29,5 +29,6 @@ internal interface IFwAssignmentSettingsHost
 
     bool TryCommitAnchorFromCurrentValue();
 
-    void ApplySettingsOrchestration(string changedPropertyName);
+    void ApplySettingsOrchestration(string changedPropertyName, bool isIndexAnchorAccepted = true);
+
 }

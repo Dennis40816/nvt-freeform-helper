@@ -22,6 +22,10 @@ internal sealed class SettingsSuppressionScopes
     private readonly UndoSuppression _scopeSync = new();
     private readonly UndoSuppression _notchThresholdSync = new();
     private readonly UndoSuppression _settingsLoading = new();
+    private readonly UndoSuppression _settingsApply = new();
+
+    public bool IsSettingsApplyActive => _settingsApply.IsActive;
+    public UndoSuppression.Scope EnterSettingsApply() => _settingsApply.Enter();
 
     public bool IsSettingsLoadingActive => _settingsLoading.IsActive;
     public UndoSuppression.Scope EnterSettingsLoading() => _settingsLoading.Enter();

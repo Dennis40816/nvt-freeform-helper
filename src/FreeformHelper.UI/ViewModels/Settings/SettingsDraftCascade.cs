@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.UI.Services;
-
 namespace FreeformHelper.UI.ViewModels.Settings;
 
 /// <summary>Merges changed channel leaves by IC and axis before the existing cascade rebuild derives totals.</summary>
 internal static class SettingsDraftCascade
 {
+    // The channel counts of one IC, compared by value between the opening, edited and live layouts.
+    private readonly record struct ChannelRow(int IcIndex, int XChannels, int YChannels);
+
     internal static SettingsDraftSnapshot.Binding Bind(SettingsWindowViewModel draft)
     {
         var opening = ReadDraft(draft);
@@ -17,7 +18,7 @@ internal static class SettingsDraftCascade
             var edited = ReadDraft(draft);
             if (opening.SequenceEqual(edited)) return null;
             var count = draft.CascadeNum != openingCount ? draft.CascadeNum : owner.CascadeNum;
-            var live = owner.CascadeIcSettings.Select(static row => new CascadeIcLayoutRow(
+            var live = owner.CascadeIcSettings.Select(static row => new ChannelRow(
                 row.IcIndex, Channel(row.XChannels), Channel(row.YChannels))).OrderBy(static row => row.IcIndex).ToArray();
             var merged = Merge(opening, edited, live, SettingsGridDraftOwner.ClampPositiveInt(count));
             if (live.SequenceEqual(merged)) return null;
@@ -27,16 +28,15 @@ internal static class SettingsDraftCascade
         });
     }
 
-    private static CascadeIcLayoutRow[] ReadDraft(SettingsWindowViewModel draft) => draft.CascadeIcSettings
-        .Select(static row => new CascadeIcLayoutRow(row.IcIndex, Channel(row.XChannels), Channel(row.YChannels)))
+    private static ChannelRow[] ReadDraft(SettingsWindowViewModel draft) => draft.CascadeIcSettings
+        .Select(static row => new ChannelRow(row.IcIndex, Channel(row.XChannels), Channel(row.YChannels)))
         .OrderBy(static row => row.IcIndex).ToArray();
 
     private static int Channel(decimal value) => Math.Max(1, (int)Math.Round(value));
 
-    private static CascadeIcLayoutRow[] Merge(
-        CascadeIcLayoutRow[] opening, CascadeIcLayoutRow[] edited, CascadeIcLayoutRow[] live, int count)
+    private static ChannelRow[] Merge(ChannelRow[] opening, ChannelRow[] edited, ChannelRow[] live, int count)
     {
-        var rows = new CascadeIcLayoutRow[count];
+        var rows = new ChannelRow[count];
         for (var index = 0; index < count; index++)
         {
             var ic = index + 1;

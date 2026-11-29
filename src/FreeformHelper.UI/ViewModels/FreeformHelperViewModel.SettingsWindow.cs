@@ -63,8 +63,15 @@ public sealed partial class FreeformHelperViewModel
             changedProperties.Remove(nameof(CadOutputFwDiffIndexAnchorCadId));
         }
 
+        using (_settingsSuppression.EnterSettingsApply())
+        {
+            foreach (var change in changes.Where(static change => change.IsPixel))
+            {
+                change.Apply();
+                changedProperties.Add(change.Name);
+            }
+        }
         ApplySettingsWindowOrchestration(changedProperties);
-        foreach (var change in changes.Where(static change => change.IsPixel)) change.Apply();
 
         return;
     }
@@ -96,12 +103,6 @@ public sealed partial class FreeformHelperViewModel
             _appGeneralPersistence.SuppressPersistence = false;
         }
 
-        InvalidateNotchCompensationCache();
-        InvalidateNotchValidationCache();
-        HasUnsavedChanges = true;
-        SetStatus("Settings reset to defaults.");
-        _ = TriggerGridRebuildAsync(requestFit: true);
-
-        PersistAppGeneralSettingsNow();
+        ApplySettingsWindowOrchestration([nameof(ResetAllSettingsToDefaults)]);
     }
 }

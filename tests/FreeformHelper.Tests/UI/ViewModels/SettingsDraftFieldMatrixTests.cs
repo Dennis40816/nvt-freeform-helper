@@ -12,7 +12,7 @@ namespace FreeformHelper.Tests;
 
 /// <summary>Every draft setting must participate in the public window lifecycle, including persistence.</summary>
 [Collection("HeadlessUiSerial")]
-public sealed class SettingsDraftFieldMatrixTests
+public sealed partial class SettingsDraftFieldMatrixTests
 {
     private static readonly string[] _leafFields = ["PixelsX", "PixelsY", "Ic1X", "Ic1Y"];
 

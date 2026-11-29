@@ -42,7 +42,6 @@ internal sealed class FwAssignmentSettingsViewModel
         }
 
         if (_host.IsLoadingSettings) return;
-        _host.ApplySettingsOrchestration(nameof(CadOutputFwDiffAutoMode));
     }
 
     private void OnCadOutputFwDiffIndexAnchorCadIdChanged(decimal value)
@@ -57,12 +56,8 @@ internal sealed class FwAssignmentSettingsViewModel
             return;
         }
 
-        if (!_host.TryCommitAnchorFromCurrentValue())
-        {
-            return;
-        }
-
-        _host.ApplySettingsOrchestration(nameof(CadOutputFwDiffIndexAnchorCadId));
+        var accepted = _host.TryCommitAnchorFromCurrentValue();
+        _host.ApplySettingsOrchestration(nameof(CadOutputFwDiffIndexAnchorCadId), accepted);
     }
 
     /// <summary>

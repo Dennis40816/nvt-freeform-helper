@@ -74,8 +74,10 @@ public sealed class SettingsStateNotificationCharacterizationTests
             ("changing", original, false),
             ("changing", "  AA ", false),
             ("changed", "AA", false),
-            ("changed", "AA", true),
+            ("changed", "AA", false),
         ], trace);
+        // The outer setting change applies its plan after publishing the normalized value.
+        Assert.True(vm.HasUnsavedChanges);
         Assert.False(vm.CanUndo);
     }
 }

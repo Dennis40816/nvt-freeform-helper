@@ -11,18 +11,11 @@ public sealed partial class FreeformHelperViewModel
         }
 
         OnPropertyChanged(nameof(CanShowToFullPreviewToggle));
-        ApplySettingsOrchestration(nameof(EnableToFull));
     }
 
     partial void OnEnableBoundaryVirtualAreaCapChanged(bool value)
     {
         NotifyNotchModelSummaryChanged();
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(EnableBoundaryVirtualAreaCap));
     }
 
     partial void OnBoundaryVirtualAreaCapPercentChanged(decimal value)
@@ -30,6 +23,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, 0m, 1000m);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 BoundaryVirtualAreaCapPercent = clamped;
@@ -38,23 +32,11 @@ public sealed partial class FreeformHelperViewModel
         }
 
         NotifyNotchModelSummaryChanged();
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(BoundaryVirtualAreaCapPercent));
     }
 
     partial void OnEnableTargetCoverageGuardChanged(bool value)
     {
         NotifyNotchModelSummaryChanged();
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(EnableTargetCoverageGuard));
     }
 
     partial void OnTargetCoverageCapPercentChanged(decimal value)
@@ -62,6 +44,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, 0m, 255m);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 TargetCoverageCapPercent = clamped;
@@ -70,12 +53,6 @@ public sealed partial class FreeformHelperViewModel
         }
 
         NotifyNotchModelSummaryChanged();
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(TargetCoverageCapPercent));
     }
 
 }
