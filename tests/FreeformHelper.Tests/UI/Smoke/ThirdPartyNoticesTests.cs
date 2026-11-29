@@ -9,10 +9,10 @@ namespace FreeformHelper.Tests.UI.Smoke;
 
 public sealed class ThirdPartyNoticesTests
 {
-    private static readonly Regex Quoted = new("`([^`]+)`", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-    private static readonly string[] AssetGroups = ["runtime", "native", "runtimeTargets"];
+    private static readonly Regex _quoted = new("`([^`]+)`", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    private static readonly string[] _assetGroups = ["runtime", "native", "runtimeTargets"];
     // No package reference leads to these files, so dropping a file together with its row must still fail.
-    private static readonly string[] HandListedFiles =
+    private static readonly string[] _handListedFiles =
     [
         "dotnet-library/LICENSE.txt",
         "Avalonia/NOTICE.md",
@@ -48,7 +48,7 @@ public sealed class ThirdPartyNoticesTests
         Assert.True(File.Exists(Path.Combine(licenses, "THIRD-PARTY-NOTICES.md")), $"Distribution has no notices index: {distribution}");
         Assert.All(rows, static row => Assert.NotEmpty(row.Files));
         var referenced = rows.SelectMany(static row => row.Files).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain(HandListedFiles, file => !referenced.Contains(file));
+        Assert.DoesNotContain(_handListedFiles, file => !referenced.Contains(file));
         Assert.DoesNotContain(referenced, file => !HasText(Path.Combine(licenses, file)));
         // A license file that no row names means a row was dropped.
         var unlisted = Directory.EnumerateFiles(licenses, "*", SearchOption.AllDirectories)
@@ -72,7 +72,7 @@ public sealed class ThirdPartyNoticesTests
         return rows;
     }
 
-    private static string[] ReadQuoted(string cell) => Quoted.Matches(cell).Select(static match => match.Groups[1].Value).ToArray();
+    private static string[] ReadQuoted(string cell) => _quoted.Matches(cell).Select(static match => match.Groups[1].Value).ToArray();
 
     // The restore of the UI project covers the shipped runtime, so its win-x64 target is the published package set.
     private static List<string> ReadShippedPackages()
@@ -89,6 +89,6 @@ public sealed class ThirdPartyNoticesTests
 
     // "_._" marks an empty folder in a package, so it is not a shipped file.
     private static bool ShipsFiles(JsonElement library) =>
-        AssetGroups.Any(group => library.TryGetProperty(group, out var files)
+        _assetGroups.Any(group => library.TryGetProperty(group, out var files)
             && files.EnumerateObject().Any(static file => !file.Name.EndsWith("_._", StringComparison.Ordinal)));
 }
