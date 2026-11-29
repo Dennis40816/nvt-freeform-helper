@@ -3,6 +3,7 @@ using Avalonia.Media;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Services;
 using Nvt.Core.Avalonia.Theme;
 
 namespace FreeformHelper.UI.Controls;
@@ -53,16 +54,7 @@ public sealed partial class PadCanvas
     /// <returns>An <see cref="ISolidColorBrush"/> instance.</returns>
     private ISolidColorBrush GetBrush(Color c)
     {
-        // Use an integer representation of the color as the cache key.
-        var key = ((uint)c.A << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
-        if (_brushCache.TryGetValue(key, out var b))
-        {
-            return b;
-        }
-
-        var brush = new SolidColorBrush(c);
-        _brushCache[key] = brush;
-        return brush;
+        return ThemeBrushResolver.GetCachedBrush(_brushCache, c);
     }
 
     private Color GetResourceColor(string key, Color fallback = default)

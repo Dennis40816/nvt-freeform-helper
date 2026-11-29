@@ -294,14 +294,6 @@ public sealed class NotchPreviewCanvas : Control
 
     private ISolidColorBrush GetBrush(Color c)
     {
-        var key = ((uint)c.A << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
-        if (_brushCache.TryGetValue(key, out var brush))
-        {
-            return brush;
-        }
-
-        var created = new SolidColorBrush(c);
-        _brushCache[key] = created;
-        return created;
+        return ThemeBrushResolver.GetCachedBrush(_brushCache, c);
     }
 }

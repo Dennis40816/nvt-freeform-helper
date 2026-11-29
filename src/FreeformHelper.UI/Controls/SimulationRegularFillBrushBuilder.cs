@@ -57,7 +57,7 @@ internal sealed class SimulationRegularFillBrushBuilder
         var highColor = _services.GetResourceColor("ColorSimulationScaleHigh", Colors.IndianRed);
         var neutralColor = _services.GetResourceColor("ColorSimulationScaleNeutral", Colors.Gray);
         var minOpacity = _services.GetResourceDouble("NotchApplySimulationAaMinOpacity", 0.12d);
-        var maxOpacity = _services.GetResourceDouble("NotchApplySimulationAaMaxOpacity", 0.92d);
+        var maxOpacity = _services.GetResourceDouble("NotchApplySimulationAaMaxOpacity", 0.9d);
         var threshold = Math.Max(0d, scale.ThresholdValue);
         var palette = new Palette(lowColor, zeroColor, midColor, warmColor, highColor, minOpacity, maxOpacity, threshold);
 
