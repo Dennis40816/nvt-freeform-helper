@@ -80,8 +80,8 @@ public sealed class ActiveAreaPixelsSettingsTests
 
         Assert.Equal(0m, settings.ActiveAreaPixels.PixelsX);
         Assert.Equal(0m, settings.ActiveAreaPixels.PixelsY);
-        Assert.False(settings.ActiveAreaPixels.IsPixelsXEdited);
-        Assert.False(settings.ActiveAreaPixels.IsPixelsYEdited);
+        Assert.False(settings.IsEdited(nameof(FreeformHelperViewModel.ActiveAreaPixelsX)));
+        Assert.False(settings.IsEdited(nameof(FreeformHelperViewModel.ActiveAreaPixelsY)));
         Assert.False(settings.ActiveAreaPixels.HasStatus);
     }
 

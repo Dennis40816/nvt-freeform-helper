@@ -403,21 +403,7 @@ public sealed partial class FreeformHelperViewModel
 
     private void RestoreActiveAreaPixelsY(decimal value) => ActiveAreaPixelsY = value;
 
-    internal void ApplyActiveAreaPixelsDraft(ActiveAreaPixelsDraft draft)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        if (!IsProjectEditingEnabled) return;
-
-        // The settings window outlives a project load. A draft that belongs to a replaced project is dropped.
-        if (!ReferenceEquals(draft.ProjectIdentity, _projectFile)) return;
-
-        // Write only what the user edited. The settings window outlives a project load, so an untouched
-        // field must not overwrite the counts of the project that replaced the one the window was opened on.
-        if (draft.IsPixelsXEdited) ActiveAreaPixelsX = draft.PixelsX;
-        if (draft.IsPixelsYEdited) ActiveAreaPixelsY = draft.PixelsY;
-    }
-
-    private static int? NormalizeActiveAreaPixels(decimal value)
+    internal static int? NormalizeActiveAreaPixels(decimal value)
     {
         return value < 1m
             ? null

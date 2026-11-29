@@ -26,23 +26,10 @@ public sealed partial class ActiveAreaPixelsDraft : ObservableObject
     [NotifyPropertyChangedFor(nameof(Evaluation), nameof(StatusText), nameof(HasStatus))]
     private decimal _heightMm;
 
-    private decimal _loadedPixelsX;
-    private decimal _loadedPixelsY;
-
     /// <summary>
     /// Gets the object that identifies the project this draft was loaded from. The draft is applied only to that project.
     /// </summary>
     public object? ProjectIdentity { get; private set; }
-
-    /// <summary>
-    /// Gets a value indicating whether the user changed the X pixel count after the draft was loaded.
-    /// </summary>
-    public bool IsPixelsXEdited => PixelsX != _loadedPixelsX;
-
-    /// <summary>
-    /// Gets a value indicating whether the user changed the Y pixel count after the draft was loaded.
-    /// </summary>
-    public bool IsPixelsYEdited => PixelsY != _loadedPixelsY;
 
     /// <summary>
     /// Gets the check of the draft pixel counts against the draft active-area size.
@@ -98,7 +85,5 @@ public sealed partial class ActiveAreaPixelsDraft : ObservableObject
         HeightMm = heightMm;
         PixelsX = pixelsX;
         PixelsY = pixelsY;
-        _loadedPixelsX = pixelsX;
-        _loadedPixelsY = pixelsY;
     }
 }

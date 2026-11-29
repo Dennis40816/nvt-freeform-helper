@@ -76,7 +76,7 @@ public sealed class SettingsGeneralGridOwnerCharacterizationTests
     }
 
     [Fact]
-    public void SaveRemembersAnEditRevertedToItsOpeningValueButPreservesUntouchedLiveSettings()
+    public void SavePreservesLiveSettingsAfterDraftRevertsToOpeningValue()
     {
         using var scope = new SettingsDraftTestScope();
         var owner = scope.Owner;
@@ -93,16 +93,16 @@ public sealed class SettingsGeneralGridOwnerCharacterizationTests
 
         draft.SaveCommand.Execute(null);
 
-        Assert.Equal(opening, owner.MatchThreshold);
+        Assert.Equal(0.61m, owner.MatchThreshold);
         Assert.Equal(17m, owner.PanelBiasX);
         Assert.Equal(2.5m, owner.MappingWeightIou);
         Assert.Equal(150m, owner.TargetCoverageCapPercent);
-        Assert.True(draft.IsEdited(nameof(owner.MatchThreshold)));
+        Assert.False(draft.IsEdited(nameof(owner.MatchThreshold)));
         Assert.False(draft.IsEdited(nameof(owner.PanelBiasX)));
     }
 
     [Fact]
-    public void ChangedSubscribersSeeTheNewValueBeforeTheEditIsRecorded()
+    public void ChangedSubscribersSeeTheNetDirtyState()
     {
         using var scope = new SettingsDraftTestScope();
         var draft = scope.Owner.CreateSettingsWindowViewModel();
@@ -114,14 +114,14 @@ public sealed class SettingsGeneralGridOwnerCharacterizationTests
 
         trace.Expect(
             ("changing:MatchThreshold", (oldValue, false)),
-            ("changed:MatchThreshold", (0.37m, false)));
+            ("changed:MatchThreshold", (0.37m, true)));
         Assert.True(draft.IsEdited(nameof(draft.MatchThreshold)));
         draft.MarkOpened();
         Assert.False(draft.IsEdited(nameof(draft.MatchThreshold)));
     }
 
     [Fact]
-    public void ScanOrderEditIsMappedAfterSubscriberDelivery()
+    public void ScanOrderDirtyStateIsAvailableDuringSubscriberDelivery()
     {
         using var scope = new SettingsDraftTestScope();
         var draft = scope.Owner.CreateSettingsWindowViewModel();
@@ -135,7 +135,7 @@ public sealed class SettingsGeneralGridOwnerCharacterizationTests
 
         trace.Expect(
             ("changing:SelectedScanOrderOption", (oldOption, false)),
-            ("changed:SelectedScanOrderOption", (next, false)));
+            ("changed:SelectedScanOrderOption", (next, true)));
         Assert.True(draft.IsEdited(nameof(FreeformHelperViewModel.SelectedScanOrder)));
     }
 
