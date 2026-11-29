@@ -35,6 +35,20 @@ public sealed class WorkspaceRailAndConsoleTests
         Assert.Equal(0, view.FindControl<ScrollViewer>("LeftSettingsScroll")!.Offset.Y);
     }
 
+    // A maximized window gets its real width during Show, after the first layout.
+    [AvaloniaTheory]
+    [InlineData(1000, 1920, true)]
+    [InlineData(1920, 1000, false)]
+    public async Task InitialPanelVisibilityUsesTheWidthAfterTheWindowOpensAsync(int firstWidth, int openedWidth, bool expanded)
+    {
+        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync(width: firstWidth, height: 768,
+            beforeShow: window => window.Opened += (_, _) => window.Width = openedWidth);
+        var view = Workspace(fixture.Window);
+        Assert.Equal(openedWidth, fixture.Window.ClientSize.Width);
+        Assert.Equal(expanded, view.FindControl<Border>("LeftPanel")!.IsVisible);
+        Assert.Equal(!expanded, Rail(view).IsEffectivelyVisible);
+    }
+
     [AvaloniaTheory]
     [InlineData(1366, true, 1920)]
     [InlineData(1920, false, 1366)]

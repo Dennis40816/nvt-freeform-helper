@@ -21,7 +21,7 @@ internal sealed class MainWindowGlobalInputFixture : IAsyncDisposable
     private readonly DxfEditingBehaviorTestScope _files = new();
     private readonly ShellViewModel _shell;
 
-    private MainWindowGlobalInputFixture(bool devPageAvailable, int width, int height)
+    private MainWindowGlobalInputFixture(bool devPageAvailable, int width, int height, Action<MainWindow>? beforeShow)
     {
         HeadlessAppBootstrap.EnsureInitialized();
         Helper = _files.CreateViewModel();
@@ -40,15 +40,17 @@ internal sealed class MainWindowGlobalInputFixture : IAsyncDisposable
         Window = new MainWindow { Width = width, Height = height, WindowState = WindowState.Normal };
         Window.SetShellViewModel(_shell);
         HeadlessSessionGuardAttribute.CloseAtTestEnd(Window);
+        beforeShow?.Invoke(Window);
         Window.Show();
     }
 
     public FreeformHelperViewModel Helper { get; }
     public MainWindow Window { get; }
 
-    public static async Task<MainWindowGlobalInputFixture> CreateAsync(bool devPageAvailable = false, int width = 1280, int height = 900)
+    public static async Task<MainWindowGlobalInputFixture> CreateAsync(
+        bool devPageAvailable = false, int width = 1280, int height = 900, Action<MainWindow>? beforeShow = null)
     {
-        var fixture = new MainWindowGlobalInputFixture(devPageAvailable, width, height);
+        var fixture = new MainWindowGlobalInputFixture(devPageAvailable, width, height, beforeShow);
         try
         {
             await HeadlessUiPump.FlushQueueAsync();

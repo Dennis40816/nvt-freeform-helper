@@ -18,6 +18,7 @@
   <StackPanel Spacing="{DynamicResource Space4}">
     <Button x:Name="ExpandButton" Classes="actionGhost flat rail"
             AutomationProperties.Name="Expand Layers &amp; DXF panel" Click="OnSectionClick"
+            ToolTip.Tip="Show Layers &amp; DXF panel"
             Tag="Expand">
       <StackPanel Spacing="{DynamicResource Space2}">
         <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.ChevronRight}"/>

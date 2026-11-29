@@ -19,6 +19,7 @@ internal sealed class LeftPanelNavigation
     private readonly LeftPanelRail _rail;
     private readonly LeftDxfPanel _sections;
     private Session? _appliedSession;
+    private bool _isDefaultPending;
 
     public LeftPanelNavigation(Control owner, Grid layout, Border panel, LeftPanelRail rail, LeftDxfPanel sections)
     {
@@ -43,18 +44,35 @@ internal sealed class LeftPanelNavigation
     private void OnLayoutUpdated(object? sender, EventArgs e)
     {
         var session = GetSession();
-        if (ReferenceEquals(_appliedSession, session))
+        if (ReferenceEquals(_appliedSession, session) || TopLevel.GetTopLevel(_owner) is null)
         {
             return;
         }
 
+        if (session.IsVisible is not null)
+        {
+            ApplyVisibility(session);
+        }
+        else if (!_isDefaultPending)
+        {
+            // The first layout runs inside Window.Show, before the platform window is maximized.
+            // A posted job runs after Show returns. Render priority also follows a queued resize.
+            _isDefaultPending = true;
+            _owner.Dispatcher.Post(ApplyDefaultVisibility, DispatcherPriority.Render);
+        }
+    }
+
+    private void ApplyDefaultVisibility()
+    {
+        _isDefaultPending = false;
         var window = TopLevel.GetTopLevel(_owner);
-        if (window is null || window.Bounds.Width <= 0)
+        if (window is null || window.ClientSize.Width <= 0)
         {
             return;
         }
 
-        session.IsVisible ??= window.Bounds.Width > CompactWindowWidth;
+        var session = GetSession();
+        session.IsVisible ??= window.ClientSize.Width > CompactWindowWidth;
         ApplyVisibility(session);
     }
 
