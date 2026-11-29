@@ -31,6 +31,7 @@ $temporaryEnvironmentCheckScript = Join-Path $repoRoot "scripts/tests/check-temp
 . (Join-Path $repoRoot "scripts/tests/project-version-format.ps1")
 $projectVersionCheckScript = Join-Path $repoRoot "scripts/tests/check-project-version-format.ps1"
 $buildOutputSelectionScript = Join-Path $repoRoot "scripts/tests/check-build-output-selection.ps1"
+$packageReleaseCheckScript = Join-Path $repoRoot "scripts/tests/check-package-release.ps1"
 $fetchCorePackagesScript = Join-Path $repoRoot "scripts/build/fetch-core-packages.ps1"
 $testShardCheckScript = Join-Path $repoRoot "scripts/ci/check-test-shard.ps1"
 
@@ -184,6 +185,9 @@ function Invoke-StructureLane {
 
     Write-Lane "structure: build output cleanup selection"
     & $buildOutputSelectionScript
+
+    Write-Lane "structure: customer package contents"
+    & $packageReleaseCheckScript
 
     Write-Lane "structure: line endings"
     $normalizeResultPath = Join-Path $repoRoot "build/test-gate/verify-normalize-crlf-result.json"
