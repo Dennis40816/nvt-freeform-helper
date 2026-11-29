@@ -40,6 +40,8 @@ public sealed class PadInspectorMatchOrderingBehaviorTests
         var vm = workspace.ViewModel;
         var regular = Assert.Single(vm.RegularPads);
         var cadIds = vm.CadPads.Select(pad => pad.Id).Order().ToArray();
+        // Matching no longer shares a diff between two pads, so the shared state is put in from outside.
+        DxfCharacterizationWorkspace.ShowExternalDuplicateGroup(vm, static _ => true);
 
         var snapshot = Assert.IsType<RegularPadInspectorSnapshot>(vm.BuildRegularPadInspectorSnapshot(
             regular.RegularPadId, includeMatchDetails: true, includeRuleTrace: false)?.Regular);

@@ -43,6 +43,7 @@
 
       <!-- Pad info popover -->
       <Color x:Key="ColorPadInfoPanelBackground">#B20F131A</Color>
+      <Color x:Key="ColorPadInfoPopoverBackground">#FF0F131A</Color>
       <!-- BoxShadow format: offsetX offsetY blur spread color, separated by commas -->
       <media:BoxShadows x:Key="ShadowPadInfoConfirm">0 0 0 1 #2B4A73, 0 0 16 0 #0E1A2B</media:BoxShadows>
 
@@ -151,6 +152,7 @@
 
       <!-- Pad info popover -->
       <Color x:Key="ColorPadInfoPanelBackground">#E6FFFFFF</Color>
+      <Color x:Key="ColorPadInfoPopoverBackground">#FFFFFFFF</Color>
       <!-- BoxShadow format: offsetX offsetY blur spread color, separated by commas -->
       <media:BoxShadows x:Key="ShadowPadInfoConfirm">0 0 0 1 #B8C1CC, 0 0 16 0 #00000020</media:BoxShadows>
 
@@ -270,6 +272,7 @@
   <SolidColorBrush x:Key="BrushTransparent" Color="Transparent"/>
 
   <SolidColorBrush x:Key="BrushPadInfoPanelBackground" Color="{DynamicResource ColorPadInfoPanelBackground}"/>
+  <SolidColorBrush x:Key="BrushPadInfoPopoverBackground" Color="{DynamicResource ColorPadInfoPopoverBackground}"/>
 
   <SolidColorBrush x:Key="BrushCanvasBackground" Color="{DynamicResource ColorCanvasBackground}"/>
   <SolidColorBrush x:Key="BrushCanvasAxisLabel" Color="{DynamicResource ColorCanvasAxisLabel}"/>
@@ -460,7 +463,6 @@
   <x:Double x:Key="PadInfoMinLineLength">20</x:Double>
   <x:Double x:Key="PadInfoLineInset">12</x:Double>
   <x:Double x:Key="PadInfoAnchorPanelMargin">6</x:Double>
-  <x:Double x:Key="PadInfoContentMaxHeight">560</x:Double>
   <x:Double x:Key="PadHeaderActionLabelsMinWidth">312</x:Double>
   <x:Double x:Key="PadHeaderNarrowPreviewWidth">244</x:Double>
   <x:Double x:Key="ButtonMinWidthSm">70</x:Double>

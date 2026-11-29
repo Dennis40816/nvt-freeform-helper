@@ -53,9 +53,8 @@ public sealed class LayerFilteringResultBehaviorTests
         var vm = await OpenWorkspaceAsync([("fixed", 0, 0, 10, 10), ("repair", 0, 0, 19, 10)], cascadeCount: 1);
         var fixedId = vm.CadPads.Single(static pad => pad.Layer == "fixed").Id;
         var repairId = vm.CadPads.Single(static pad => pad.Layer == "repair").Id;
-        Assert.True(vm.TryGetCadOutputFwDiffIndex(fixedId, out var fixedDiff));
-        Assert.True(vm.TryGetCadOutputFwDiffIndex(repairId, out var repairDiff));
-        Assert.Equal(fixedDiff, repairDiff);
+        Assert.True(vm.TryGetCadOutputFwDiffIndex(fixedId, out _));
+        Assert.False(vm.TryGetCadOutputFwDiffIndex(repairId, out _));
         var path = TestFiles.WriteTempCsv("Xch:\"2\",Ych:\"1\"\ntimestamp(0:0:0),DiffData,0,0\n");
         vm.PickOpenRegularVisibilityMaskPathAsync = () => Task.FromResult<string?>(path);
 
@@ -86,10 +85,9 @@ public sealed class LayerFilteringResultBehaviorTests
         var repairId = vm.CadPads.Single(static pad => pad.Layer == "repair").Id;
         var otherIcId = vm.CadPads.Single(static pad => pad.Layer == "other-ic-second").Id;
         Assert.True(vm.TryGetCadOutputFwDiffIndex(fixedId, out var fixedDiff));
-        Assert.True(vm.TryGetCadOutputFwDiffIndex(repairId, out var originalRepair));
-        Assert.Equal(fixedDiff, originalRepair);
+        Assert.False(vm.TryGetCadOutputFwDiffIndex(repairId, out _));
         var targetDiff = vm.RegularPads.Single(static pad => pad.Col == 1).DiffIndex;
-        Assert.NotEqual(originalRepair, targetDiff);
+        Assert.NotEqual(fixedDiff, targetDiff);
         Assert.True(vm.TryGetCadOutputFwDiffIndex(otherIcId, out var otherIcDiff));
         Assert.Equal(targetDiff, otherIcDiff);
         var path = TestFiles.WriteTempCsv("Xch:\"4\",Ych:\"1\"\ntimestamp(0:0:0),DiffData,10,10,10,10\n");

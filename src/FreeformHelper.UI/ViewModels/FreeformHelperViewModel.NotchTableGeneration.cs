@@ -273,6 +273,8 @@ public sealed partial class FreeformHelperViewModel
             NotchGenerationLog.LogPhaseTimings(_logger, operationLabel, effectiveTable.GenerationPhaseTimings);
         }
 
+        NotchGenerationLog.LogDiagnostics(_logger, operationLabel, effectiveTable.Diagnostics);
+
         if (crossIcMismatch.CadCount > 0)
         {
             _logger.Warn(

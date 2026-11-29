@@ -9,6 +9,23 @@ namespace FreeformHelper.Tests;
 
 internal static class DxfCharacterizationWorkspace
 {
+    public static void ShowExternalDuplicateGroup(FreeformHelperViewModel model, Func<FreeformHelper.Domain.Pads.CadPad, bool> predicate)
+    {
+        var snapshot = FreeformHelperViewModelPrivateAccess.BuildWorkflowDataSnapshot(model);
+        var pads = model.CadPads.Where(predicate).ToArray();
+        var assigned = new Dictionary<int, int>(snapshot.CadOutputFwDiffIndexByCadId);
+        var diff = pads.Where(pad => assigned.ContainsKey(pad.Id)).Select(pad => assigned[pad.Id]).First();
+        foreach (var pad in pads)
+        {
+            assigned[pad.Id] = diff;
+            model.CadIndexMaps.OutputFwDiffIndexByCadId[pad.Id] = diff;
+        }
+
+        model.InvalidateWorkflowDataSnapshot();
+        FreeformHelperViewModelPrivateAccess.RefreshStep4DuplicateDiffGroups(model,
+            workflowSnapshot: snapshot with { CadOutputFwDiffIndexByCadId = assigned });
+    }
+
     private static readonly (string Layer, double MinX, double MinY, double MaxX, double MaxY)[] _defaultPads =
         [("alpha", 0, 0, 10, 20), ("beta", 30, 0, 40, 20)];
 

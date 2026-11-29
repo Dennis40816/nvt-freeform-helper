@@ -77,7 +77,7 @@ public sealed class IndexDiagnosticsCardLayoutTests
                 var texts = view.GetVisualDescendants().OfType<SelectableTextBlock>()
                     .Where(static text => text.IsEffectivelyVisible).ToArray();
                 Assert.Equal("Duplicate Output FW Diff · 2 CAD in 1 group", model.Step4Index.DuplicateDiffSummary);
-                Assert.Equal("CAD Output FW Diff: 3 auto · 0 override", model.Step4Index.AssignmentCountText);
+                Assert.Equal("CAD Output FW Diff: 2 auto · 0 override · 1 unresolved", model.Step4Index.AssignmentCountText);
                 var heading = Assert.Single(texts, text => text.Text == model.Step4Index.DuplicateDiffSummary);
                 var row = Assert.Single(texts, text => text.Text == group.CompactText);
                 var assignment = Assert.Single(texts, text => text.Text == model.Step4Index.AssignmentCountText);
@@ -150,6 +150,7 @@ public sealed class IndexDiagnosticsCardLayoutTests
         var model = await DxfCharacterizationWorkspace.OpenAsync(files, false,
             ("alpha", 0, 0, 15, 10), ("beta", 0, 0, 14, 10), ("other", 30, 0, 40, 20));
         await model.MatchCommand.ExecuteAsync(null);
+        DxfCharacterizationWorkspace.ShowExternalDuplicateGroup(model, static pad => pad.Layer is "alpha" or "beta");
         model.IsStep4Expanded = true;
         return model;
     }

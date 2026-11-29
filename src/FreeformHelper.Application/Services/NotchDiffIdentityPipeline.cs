@@ -26,7 +26,7 @@ public static class NotchDiffIdentityPipeline
         foreach (var row in rows)
         {
             if (row.CadPadId is not int cadPadId ||
-                !cadOutputFwDiffByCadId.TryGetValue(cadPadId, out var cadOutputFwDiff))
+                !CadOutputFwDiffIndexMap.TryGetSourceDiff(cadOutputFwDiffByCadId, cadPadId, row.IcIndex, out var cadOutputFwDiff))
             {
                 continue;
             }
@@ -130,7 +130,7 @@ public sealed record NotchDiffProjectionContract(
     {
         ArgumentNullException.ThrowIfNull(row);
         return row.CadPadId is int cadPadId &&
-            CadOutputFwDiffByCadId.TryGetValue(cadPadId, out var projectedAnchorDiff)
+            CadOutputFwDiffIndexMap.TryGetSourceDiff(CadOutputFwDiffByCadId, cadPadId, row.IcIndex, out var projectedAnchorDiff)
             ? projectedAnchorDiff
             : row.DiffIndex;
     }

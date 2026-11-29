@@ -78,7 +78,8 @@ internal static class NotchExportText
             ? $" | crossIC={crossIcMismatch.CadCount} cad/{crossIcMismatch.RegularCount} reg"
             : string.Empty;
         var toFullCoverageText = BuildToFullCoverageStatusText(table.ToFullCoverageAudit);
-        return $"{exportKind} export [2/{stageCount}]: rows={table.Rows.Count} | cad={cadCount} | reg={regularCount} | {versionText} | {toFullCoverageText}{crossIcText}";
+        var diagnosticText = table.Diagnostics.Count > 0 ? $" | diagnostics={table.Diagnostics.Count}" : string.Empty;
+        return $"{exportKind} export [2/{stageCount}]: rows={table.Rows.Count} | cad={cadCount} | reg={regularCount} | {versionText} | {toFullCoverageText}{crossIcText}{diagnosticText}";
     }
 
     internal static string BuildVersionBreakdownText(NotchTable table)

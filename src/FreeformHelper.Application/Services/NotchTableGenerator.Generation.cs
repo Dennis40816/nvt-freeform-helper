@@ -200,7 +200,9 @@ public sealed partial class NotchTableGenerator
             phaseStepCount: CadAllocationGenerationPhaseCount);
         buildProfilesStopwatch.Stop();
         var activeRegularPadIdsSnapshot = activeRegularPadIds?.ToHashSet();
-        var cadOutputFwDiffIndexSnapshot = cadOutputFwDiffIndexByCadId?.ToDictionary();
+        var cadOutputFwDiffIndexSnapshot = cadOutputFwDiffIndexByCadId is CadOutputFwDiffIndexMap
+            ? cadOutputFwDiffIndexByCadId
+            : cadOutputFwDiffIndexByCadId?.ToDictionary();
         var cadPoolByIc = BuildCadPoolByIc(cadProfiles);
         var strictOverlapRatio = NotchV22CompensationService.NormalizeStrictOverlapRatio(
             settings.Notch.MultiOwnerStrictOverlapPercent / 100.0);
@@ -276,13 +278,15 @@ public sealed partial class NotchTableGenerator
         var admittedCandidatesByDiff = BuildCanonicalProjectionCandidateView(
             canonicalCandidateBuild.CandidatesByDiff,
             projectionRequest);
+        var diagnostics = new List<string>();
         var canonicalRows = BuildV22DiffCentricRows(
                 admittedCandidatesByDiff,
                 projectionRequest.NullValue,
                 projectionRequest.ApplyTargetCoverageGuard,
                 projectionRequest.TargetCoverageCapPercent,
                 explanationCollector,
-                canonicalCandidateBuild.ElectrodeTargets)
+                canonicalCandidateBuild.ElectrodeTargets,
+                diagnostics)
             .ToList();
         var toFullCoverageAudit = BuildToFullCoverageAudit(
             admittedCandidatesByDiff,
@@ -318,7 +322,8 @@ public sealed partial class NotchTableGenerator
                 BuildLegacyRowsElapsedMs: 0,
                 FinalizeCanonicalExportsElapsedMs: finalizeStopwatch.ElapsedMilliseconds,
                 CandidateBreakdown:
-                    includeResolutionTimings ? canonicalCandidateBuild.CandidateBreakdown : NotchCandidatePhaseTimings.Empty));
+                    includeResolutionTimings ? canonicalCandidateBuild.CandidateBreakdown : NotchCandidatePhaseTimings.Empty),
+            diagnostics);
     }
 
     private static CadAllocationProjectionRequest CaptureCadAllocationProjectionRequest(
@@ -569,18 +574,22 @@ public sealed partial class NotchTableGenerator
         var allocations = profile.Allocations;
         foreach (var icIndex in profile.IcIndices)
         {
+            if (CadOutputFwDiffIndexMap.IsRejectedSource(context.CadOutputFwDiffIndexByCadId, cadPad.Id, icIndex))
+            {
+                continue;
+            }
+
             var anchorForIc = SelectCadAllocationAnchor(cadPad.Id, allocations, icIndex);
             if (anchorForIc is null)
             {
                 continue;
             }
 
-            var sourceDiffIndex = context.CadOutputFwDiffIndexByCadId is not null &&
-                                  context.CadOutputFwDiffIndexByCadId.TryGetValue(cadPad.Id, out var cadOutputFwDiffIndex)
-                ? cadOutputFwDiffIndex
-                : anchorForIc.DiffIndex;
-            if (context.CadOutputFwDiffIndexByCadId is null ||
-                context.CadOutputFwDiffIndexByCadId.ContainsKey(cadPad.Id))
+            var isMappedSource = CadOutputFwDiffIndexMap.TryGetSourceDiff(
+                context.CadOutputFwDiffIndexByCadId, cadPad.Id, icIndex, out var cadOutputFwDiffIndex);
+            var sourceDiffIndex = isMappedSource ? cadOutputFwDiffIndex : anchorForIc.DiffIndex;
+            // A pad that lost its diff in another IC still drives its electrode in this one.
+            if (context.CadOutputFwDiffIndexByCadId is null || isMappedSource)
             {
                 context.ElectrodeTargets.TryAdd((anchorForIc.IcIndex, sourceDiffIndex), 0);
             }

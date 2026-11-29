@@ -160,6 +160,7 @@ public sealed class SimulationSessionBridgeCharacterizationTests
         try
         {
             await Sim7PrepareDuplicateCadAsync(vm, path);
+            DxfCharacterizationWorkspace.ShowExternalDuplicateGroup(vm, static pad => pad.Layer == "signal");
             var duplicate = Assert.Single(vm.Step4DuplicateDiffGroups);
             var warning = $"Simulation warning: duplicate CAD output FW diff at IC{duplicate.IcIndex + 1}/diff{duplicate.DiffIndex}; " +
                 "results may include ambiguous mappings.";

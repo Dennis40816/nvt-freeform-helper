@@ -6,8 +6,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -226,7 +228,7 @@ public sealed class ExportNotchRowsIntegratedLayoutTests
             var selectedItem = Assert.Single(rows.GetVisualDescendants().OfType<ListBoxItem>(),
                 static item => item.IsSelected);
             var check = Assert.Single(selectedItem.GetVisualDescendants().OfType<CheckBox>());
-            Assert.True(Avalonia.Application.Current!.TryGetResource("Nvt.List.SelectedLabelBrush", check.ActualThemeVariant, out var label));
+            Assert.True(Avalonia.Application.Current!.TryGetResource("Nvt.Controls.ChoiceForegroundBrush", check.ActualThemeVariant, out var label));
             Assert.Equal(Assert.IsAssignableFrom<ISolidColorBrush>(label).Color, Assert.IsAssignableFrom<ISolidColorBrush>(check.Foreground).Color);
             range.UseRangeFilter = true;
             range.RangeFromText = "9";
@@ -244,6 +246,111 @@ public sealed class ExportNotchRowsIntegratedLayoutTests
         finally
         {
             column.Close();
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task FirstRowOfAnIcGroupMarksTheDataRowAndNotTheGroupHeaderAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var selection = CreateSelection();
+        selection.SelectedRow = selection.Rows[0];
+        var window = new NotchExportSelectionWindow { DataContext = selection };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var rows = Assert.Single(window.GetVisualDescendants().OfType<ListBox>(),
+                static list => list.Classes.Contains("notchExportRows"));
+            var item = Assert.Single(rows.GetVisualDescendants().OfType<ListBoxItem>(), static item => item.IsSelected);
+            var parts = item.GetVisualDescendants().OfType<Control>().ToArray();
+            var group = Assert.Single(parts.OfType<ContentControl>(), static part => part.Classes.Contains("exportIcGroup"));
+            var fill = Assert.Single(parts.OfType<Border>(), static part => part.Classes.Contains("exportRowFill"));
+            var mark = Assert.Single(parts.OfType<Border>(), static part => part.Classes.Contains("exportRowMark"));
+            var focus = Assert.Single(parts.OfType<Border>(), static part => part.Classes.Contains("exportRowFocus"));
+            Assert.True(group.IsEffectivelyVisible);
+            Assert.True(BoundsIn(window, group).Bottom <= BoundsIn(window, fill).Top);
+            Assert.True(mark.IsEffectivelyVisible);
+            Assert.True(BoundsIn(window, fill).Contains(BoundsIn(window, mark)));
+            Assert.Same(item.Background, fill.Background);
+            var presenter = Assert.Single(parts.OfType<ContentPresenter>(),
+                static part => part.Name == "PART_ContentPresenter" && part.TemplatedParent is ListBoxItem);
+            Assert.Equal(Colors.Transparent.A, Assert.IsAssignableFrom<ISolidColorBrush>(presenter.Background).Color.A);
+            Assert.False(Assert.Single(parts, static part => part.Name == "ListSelectionIndicator").IsVisible);
+
+            item.Focus(NavigationMethod.Tab);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(focus.IsVisible);
+            Assert.True(BoundsIn(window, fill).Contains(BoundsIn(window, focus)));
+            Assert.False(Assert.Single(parts, static part => part.Name == "ListFocusRing").IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ExportRowColumnsAndIndicatorsStayAlignedAcrossSelectionAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var selection = CreateSelection();
+        selection.SelectedRow = selection.Rows[0];
+        var window = new NotchExportSelectionWindow { DataContext = selection, RequestedThemeVariant = ThemeVariant.Dark };
+        window.Classes.Add("reducedMotion");
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var header = Assert.Single(window.GetVisualDescendants().OfType<Border>(),
+                static border => border.Classes.Contains("exportRowsHeader"));
+            var headerGrid = Assert.IsType<Grid>(header.Child);
+            var headerCheck = Assert.Single(headerGrid.Children.OfType<CheckBox>());
+            var headerIndicator = Assert.Single(headerCheck.GetVisualDescendants().OfType<Border>(),
+                static border => border.Name == "ChoiceIndicator");
+            var headerButtons = headerGrid.Children.OfType<Button>()
+                .Where(static button => button.Classes.Contains("columnFilter")).ToArray();
+            var headerText = Assert.IsType<TextBlock>(Assert.IsType<StackPanel>(headerButtons[0].Content).Children[0]);
+            Assert.Equal(BoundsIn(window, headerText).Center.Y, BoundsIn(window, headerIndicator).Center.Y, 0.5);
+            var list = Assert.Single(window.GetVisualDescendants().OfType<ListBox>(),
+                static control => control.Classes.Contains("notchExportRows"));
+            var items = list.GetVisualDescendants().OfType<ListBoxItem>().ToArray();
+            Assert.Equal(2, items.Length);
+            var selected = Assert.Single(items, static item => item.IsSelected);
+            var selectedFill = Assert.Single(selected.GetVisualDescendants().OfType<Border>(),
+                static border => border.Classes.Contains("exportRowFill"));
+            var selectedIndicator = Assert.Single(selectedFill.GetVisualDescendants().OfType<Border>(), static border => border.Name == "ChoiceIndicator");
+            var selectedBounds = BoundsIn(window, selectedIndicator);
+            var selectedFillBounds = BoundsIn(window, selectedFill);
+            Assert.All(items, item =>
+            {
+                var fill = Assert.Single(item.GetVisualDescendants().OfType<Border>(), static border => border.Classes.Contains("exportRowFill"));
+                var grid = Assert.IsType<Grid>(fill.Child);
+                var check = Assert.Single(grid.Children.OfType<CheckBox>());
+                Assert.True(check.IsChecked);
+                var indicator = Assert.Single(check.GetVisualDescendants().OfType<Border>(),
+                    static border => border.Name == "ChoiceIndicator");
+                var bandGrid = AssertRowSurfacesAligned(window, item, fill, grid, header, headerGrid);
+                Assert.Equal(BoundsIn(window, headerCheck).Left, BoundsIn(window, check).Left, 0.5);
+                Assert.Equal(BoundsIn(window, headerCheck).Left, BoundsIn(window, Assert.IsType<TextBlock>(bandGrid.Children[0])).Left, 0.5);
+                AssertRowColumnsAligned(window, grid, indicator, headerButtons);
+                var bounds = BoundsIn(window, indicator);
+                var fillBounds = BoundsIn(window, fill);
+                Assert.Equal(selectedBounds.Left - selectedFillBounds.Left, bounds.Left - fillBounds.Left, 0.5);
+                Assert.Equal(selectedBounds.Top - selectedFillBounds.Top, bounds.Top - fillBounds.Top, 0.5);
+                Assert.Equal(selectedBounds.Width, bounds.Width, 0.5);
+                Assert.Equal(selectedBounds.Height, bounds.Height, 0.5);
+                Assert.Equal(Assert.IsAssignableFrom<ISolidColorBrush>(selectedIndicator.Background).Color,
+                    Assert.IsAssignableFrom<ISolidColorBrush>(indicator.Background).Color);
+            });
+            selection.Rows[0].IsSelected = false;
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.NotEqual(Assert.IsAssignableFrom<ISolidColorBrush>(selectedFill.Background).Color,
+                Assert.IsAssignableFrom<ISolidColorBrush>(selectedIndicator.BorderBrush).Color);
+        }
+        finally
+        {
             window.Close();
         }
     }
@@ -286,6 +393,42 @@ public sealed class ExportNotchRowsIntegratedLayoutTests
             window.Close();
             helper.Close();
         }
+    }
+
+    private static Grid AssertRowSurfacesAligned(
+        Window window, ListBoxItem item, Border fill, Grid grid, Border header, Grid headerGrid)
+    {
+        var group = Assert.Single(item.GetVisualDescendants().OfType<ContentControl>(),
+            static control => control.Classes.Contains("exportIcGroup"));
+        var band = Assert.Single(group.GetVisualDescendants().OfType<Border>(), static border => border.Child is Grid);
+        var bandGrid = Assert.IsType<Grid>(band.Child);
+        var bandBounds = BoundsIn(window, band);
+        var groupContainer = Assert.IsType<StackPanel>(group.Parent);
+        Assert.Equal(5, bandBounds.Top - BoundsIn(window, groupContainer).Top, 0.5);
+        Assert.Equal(5, BoundsIn(window, fill).Top - bandBounds.Bottom, 0.5);
+        Assert.All(new[] { fill, band }, surface =>
+        {
+            Assert.Equal(BoundsIn(window, header).Left, BoundsIn(window, surface).Left, 0.5);
+            Assert.Equal(BoundsIn(window, header).Right, BoundsIn(window, surface).Right, 0.5);
+        });
+        Assert.All(new[] { grid, bandGrid }, columns =>
+        {
+            Assert.Equal(BoundsIn(window, headerGrid).Left, BoundsIn(window, columns).Left, 0.5);
+            Assert.Equal(BoundsIn(window, headerGrid).Right, BoundsIn(window, columns).Right, 0.5);
+        });
+        return bandGrid;
+    }
+
+    private static void AssertRowColumnsAligned(Window window, Grid grid, Border indicator, Button[] headerButtons)
+    {
+        Assert.All(headerButtons, button =>
+        {
+            var text = Assert.Single(grid.Children.OfType<TextBlock>(), cell => Grid.GetColumn(cell) == Grid.GetColumn(button));
+            var label = Assert.IsType<TextBlock>(Assert.IsType<StackPanel>(button.Content).Children[0]);
+            Assert.Equal(BoundsIn(window, label).Left + label.Padding.Left,
+                BoundsIn(window, text).Left + text.Padding.Left, 0.5);
+            Assert.Equal(BoundsIn(window, text).Center.Y, BoundsIn(window, indicator).Center.Y, 0.5);
+        });
     }
 
     private static Rect BoundsIn(Window window, Control control) =>

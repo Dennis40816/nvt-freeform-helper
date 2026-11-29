@@ -13,6 +13,11 @@
     <Setter Property="MaxWidth" Value="{StaticResource PanelRightWidth}"/>
   </Style>
 
+  <!-- The popover lies over the canvas, so canvas text must not show through it. -->
+  <Style Selector="Border.padInfoPanel.padInfoPopoverPanel">
+    <Setter Property="Background" Value="{DynamicResource BrushPadInfoPopoverBackground}"/>
+  </Style>
+
   <Style Selector="TextBlock.padInfoTitle, SelectableTextBlock.padInfoTitle">
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}"/>

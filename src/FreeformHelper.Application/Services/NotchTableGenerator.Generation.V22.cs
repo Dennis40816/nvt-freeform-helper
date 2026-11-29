@@ -15,7 +15,8 @@ public sealed partial class NotchTableGenerator
         bool applyTargetCoverageGuard,
         int targetCoverageCapPercent,
         NotchV22ExplanationCollector? explanationCollector = null,
-        IReadOnlySet<(int IcIndex, int DiffIndex)>? electrodeTargets = null)
+        IReadOnlySet<(int IcIndex, int DiffIndex)>? electrodeTargets = null,
+        ICollection<string>? diagnostics = null)
     {
         if (candidatesByDiff.Count == 0)
         {
@@ -26,7 +27,7 @@ public sealed partial class NotchTableGenerator
             .OrderBy(static item => item.Key.IcIndex)
             .ThenBy(static item => item.Key.DiffIndex)
             .Where(static entry => entry.Value.Count > 0)
-            .Select(static entry => SelectPrimaryV22Candidate(entry.Value))
+            .Select(entry => SelectV22CandidateWithDiagnostics(entry.Value, diagnostics))
             .ToList();
         if (applyTargetCoverageGuard)
         {
@@ -282,6 +283,21 @@ public sealed partial class NotchTableGenerator
             candidate.HasToFullInfluence,
             candidate.Legs.Count > 0, candidate.IsAnchorMatchedCad, candidate.SourceAreaScore,
             candidate.CombinePercent, candidate.CadPadId));
+    }
+
+    private static V22CadCandidate SelectV22CandidateWithDiagnostics(
+        IReadOnlyList<V22CadCandidate> candidates, ICollection<string>? diagnostics)
+    {
+        var selected = SelectPrimaryV22Candidate(candidates);
+        var droppedCadIds = candidates.Select(static candidate => candidate.CadPadId)
+            .Distinct().Where(cadId => cadId != selected.CadPadId).Order().ToArray();
+        if (droppedCadIds.Length > 0)
+        {
+            diagnostics?.Add($"V22 duplicate source IC{selected.IcIndex + 1}/diff{selected.DiffIndex}: " +
+                $"selected CAD {selected.CadPadId}; dropped CAD {string.Join(", ", droppedCadIds)}.");
+        }
+
+        return selected;
     }
 
     private static V22CadCandidate BuildV22CadCandidate(

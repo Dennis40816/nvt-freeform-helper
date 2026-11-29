@@ -14,6 +14,27 @@ public sealed class NotchGenerationLogTests
 {
     private const string LoggerName = "NotchGenerationLogTests";
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(8)]
+    public void DiagnosticsLogOneWarningWithCountAndAtMostFiveSamples(int count)
+    {
+        var diagnostics = Enumerable.Range(1, count).Select(index => $"diagnostic-{index}").ToArray();
+        var table = new NotchTable([], diagnostics: diagnostics);
+        var messages = Capture(logger => NotchGenerationLog.LogDiagnostics(logger, "export", table.Diagnostics), LogLevel.Warn);
+
+        Assert.Equal(diagnostics, table.Diagnostics);
+        if (count == 0)
+        {
+            Assert.Empty(messages);
+            return;
+        }
+
+        var message = Assert.Single(messages);
+        Assert.Equal($"export diagnostics: count={count}, samples={string.Join("; ", diagnostics.Take(5))}.", message);
+    }
+
     [Fact]
     public void PhaseTimingsWithoutCandidateBreakdownLogOneSummaryLine()
     {
@@ -69,12 +90,12 @@ public sealed class NotchGenerationLogTests
         Assert.Single(messages);
     }
 
-    private static List<string> Capture(Action<Logger> act)
+    private static List<string> Capture(Action<Logger> act, LogLevel? minimumLevel = null)
     {
         var previousConfiguration = LogManager.Configuration;
         using var target = new MemoryTarget { Layout = "${message}" };
         var configuration = new LoggingConfiguration();
-        configuration.AddRule(LogLevel.Debug, LogLevel.Fatal, target, LoggerName);
+        configuration.AddRule(minimumLevel ?? LogLevel.Debug, LogLevel.Fatal, target, LoggerName);
         try
         {
             LogManager.Configuration = configuration;

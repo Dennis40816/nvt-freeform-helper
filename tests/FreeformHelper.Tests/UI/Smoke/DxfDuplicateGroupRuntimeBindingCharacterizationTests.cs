@@ -32,6 +32,7 @@ public sealed class DxfDuplicateGroupRuntimeBindingCharacterizationTests
             Assert.Empty(rows.Items);
 
             await vm.MatchCommand.ExecuteAsync(null);
+            DxfCharacterizationWorkspace.ShowExternalDuplicateGroup(vm, static pad => pad.Layer is "alpha" or "beta");
             vm.IsStep4Expanded = true;
             await HeadlessUiPump.FlushQueueAsync();
 

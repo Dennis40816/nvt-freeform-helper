@@ -75,7 +75,8 @@ internal static class NotchTableGeneratorPrivateAccess
         bool applyTargetCoverageGuard,
         int targetCoverageCapPercent,
         NotchV22ExplanationCollector? explanationCollector = null,
-        IReadOnlySet<(int IcIndex, int DiffIndex)>? electrodeTargets = null);
+        IReadOnlySet<(int IcIndex, int DiffIndex)>? electrodeTargets = null,
+        ICollection<string>? diagnostics = null);
 
     [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "BuildV22DiffLegs")]
     [return: UnsafeAccessorType(DiffLegListType)]
