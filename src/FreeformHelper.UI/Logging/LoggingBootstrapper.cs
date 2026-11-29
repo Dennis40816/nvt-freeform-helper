@@ -1,4 +1,5 @@
 using System.Globalization;
+using FreeformHelper.Application.Services;
 using NLog;
 using NLog.Common;
 using Nvt.Core.Hosting;
@@ -132,7 +133,7 @@ public static class LoggingBootstrapper
             Directory.CreateDirectory(path);
             return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             return ex;
         }
