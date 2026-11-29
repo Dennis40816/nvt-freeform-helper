@@ -29,9 +29,6 @@ public static partial class DxfRegularMaskAuditService
                 currentAssignedDiffByCadId,
                 manualOverrideDiffByCadId);
 
-        var held = currentAssignedDiffByCadId is null
-            ? null
-            : CadOutputFwDiffIndexAssignmentService.BuildHeldDiffLookup(currentAssignedDiffByCadId, cadIcIndexByCadId);
         var rows = new List<DxfRegularMaskAuditRow>(orderedCadPads.Count);
         for (var index = 0; index < orderedCadPads.Count; index++)
         {
@@ -47,7 +44,6 @@ public static partial class DxfRegularMaskAuditService
             }
 
             var status = ResolveStatus(decision.RawSeed, decision.MaskedSeed);
-            var suggestedDiff = decision.CsvConfirmedCandidates.Count > 0 ? (int?)decision.CsvConfirmedCandidates[0].DiffIndex : null;
             rows.Add(new DxfRegularMaskAuditRow(
                 CadPadId: cadPad.Id,
                 OrderedCadIndex: index,
@@ -55,10 +51,7 @@ public static partial class DxfRegularMaskAuditService
                 MaskedSeed: decision.MaskedSeed,
                 CsvConfirmedCandidates: decision.CsvConfirmedCandidates,
                 CsvConfirmedConfidence: decision.Confidence,
-                SuggestedDiffIndex: suggestedDiff != decision.RepairSuggestionDiffIndex &&
-                    CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
-                        cadPad.Id, suggestedDiff, cadIcIndexByCadId, held)
-                    ? null : suggestedDiff,
+                SuggestedDiffIndex: decision.CsvConfirmedCandidates.Count > 0 ? decision.CsvConfirmedCandidates[0].DiffIndex : null,
                 CurrentAssignedDiffIndex: decision.CurrentPrimaryDiffIndex,
                 Status: status,
                 Message: BuildMessage(decision.RawSeed, decision.MaskedSeed, status, decision.CsvConfirmedCandidates.Count),
@@ -77,11 +70,37 @@ public static partial class DxfRegularMaskAuditService
                 IcIndex: decision.IcIndex,
                 RowIndex: decision.RowIndex,
                 SegmentIndex: decision.SegmentIndex,
-                SegmentMemberCount: decision.SegmentMemberCount)
+                SegmentMemberCount: decision.SegmentMemberCount));
+        }
+
+        return MarkHeldDiffs(rows, currentAssignedDiffByCadId, cadIcIndexByCadId);
+    }
+
+    // A diff another pad holds is not suggested; the repair suggestion follows its own rule.
+    private static List<DxfRegularMaskAuditRow> MarkHeldDiffs(
+        List<DxfRegularMaskAuditRow> rows,
+        IReadOnlyDictionary<int, int>? currentAssignedDiffByCadId,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId)
+    {
+        if (currentAssignedDiffByCadId is null)
+        {
+            return rows;
+        }
+
+        var held = CadOutputFwDiffIndexAssignmentService.BuildHeldDiffLookup(currentAssignedDiffByCadId, cadIcIndexByCadId);
+        bool IsHeld(int cadPadId, int? diffIndex) =>
+            CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(cadPadId, diffIndex, cadIcIndexByCadId, held);
+
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var row = rows[index];
+            var dropSuggestion = row.SuggestedDiffIndex != row.RepairSuggestionDiffIndex &&
+                IsHeld(row.CadPadId, row.SuggestedDiffIndex);
+            rows[index] = row with
             {
-                IsMaskedDiffHeldByAnotherPad = CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(
-                    cadPad.Id, decision.MaskedSeed.BestMatchFwDiffIndex, cadIcIndexByCadId, held),
-            });
+                SuggestedDiffIndex = dropSuggestion ? null : row.SuggestedDiffIndex,
+                IsMaskedDiffHeldByAnotherPad = IsHeld(row.CadPadId, row.MaskedSeed.BestMatchFwDiffIndex),
+            };
         }
 
         return rows;
