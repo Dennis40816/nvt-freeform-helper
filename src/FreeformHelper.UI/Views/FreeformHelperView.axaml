@@ -55,11 +55,14 @@
                       HorizontalScrollBarVisibility="Disabled">
           <Border Classes="viewportBoundContent"
                   Padding="{StaticResource InsetRight12Bottom20}">
-            <views:LeftDxfPanel LayerTogglePointerPressed="OnLayerTogglePointerPressed"/>
+            <views:LeftDxfPanel x:Name="LeftSections" LayerTogglePointerPressed="OnLayerTogglePointerPressed"/>
           </Border>
         </ScrollViewer>
       </Grid>
     </Border>
+
+    <views:LeftPanelRail x:Name="LeftRail" Grid.Row="1" Grid.Column="0"
+                         Layers="{Binding LayerToggles}" IsVisible="False"/>
 
     <GridSplitter Grid.Row="1"
                   Grid.Column="1"
@@ -73,7 +76,7 @@
       <Grid x:Name="CanvasGrid">
         <Grid.RowDefinitions>
           <RowDefinition Height="*"/>
-          <RowDefinition Height="{StaticResource SplitterRowHeight}"/>
+          <RowDefinition Height="Auto"/>
           <RowDefinition Height="{StaticResource ConsolePanelRowHeight}"
                          MinHeight="{StaticResource ConsolePanelMinHeight}"/>
         </Grid.RowDefinitions>
@@ -125,11 +128,12 @@
                                Margin="{StaticResource Inset24}"
                                IsHitTestVisible="False"/>
           <views:CanvasOverlayControls x:Name="CanvasOverlayControls"
-                                       ShowLeftPanelRequested="ShowLeftPanel_Click"
                                        ShowRightPanelRequested="ShowRightPanel_Click"/>
         </Grid>
 
-        <GridSplitter Grid.Row="1"
+        <GridSplitter x:Name="ConsoleSplitter" Grid.Row="1"
+                      Height="{StaticResource SplitterRowThickness}"
+                      IsVisible="False"
                       HorizontalAlignment="Stretch"
                       Background="{DynamicResource NfcBorderMutedBrush}"
                       ResizeDirection="Rows"
