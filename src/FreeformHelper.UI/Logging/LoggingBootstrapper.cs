@@ -1,5 +1,7 @@
 using System.Globalization;
 using NLog;
+using NLog.Common;
+using Nvt.Core.Hosting;
 
 namespace FreeformHelper.UI.Logging;
 
@@ -32,10 +34,17 @@ public static class LoggingBootstrapper
     /// It attempts to load logging settings from an "NLog.config" file.
     /// If the file is not found, NLog will operate with its default configuration or no configuration.
     /// </summary>
-    public static void Configure()
+    public static void Configure() =>
+        Configure(AppContext.BaseDirectory, KnownFolders.GetLocalApplicationData());
+
+    internal static void Configure(string baseDirectory, string localApplicationData)
     {
-        var logDirectory = GetLogDirectoryPath();
-        Directory.CreateDirectory(logDirectory);
+        var logDirectory = ResolveLogDirectory(baseDirectory, localApplicationData);
+        var failure = TryCreateDirectory(logDirectory);
+
+        // NLog.config reads this global item. Unlike a configuration variable, it survives autoReload.
+        GlobalDiagnosticsContext.Set("logDir", logDirectory);
+        InternalLogger.LogFile = Path.Combine(logDirectory, "nlog-internal.log");
 
         // Set up NLog configuration:
         // - Load configuration from NLog.config file.
@@ -43,9 +52,17 @@ public static class LoggingBootstrapper
         LogManager.Setup().LoadConfigurationFromFile("NLog.config", optional: true);
         _currentMinimumLevel = DetectCurrentMinimumLevel();
 
-        // Get a logger for the current class and log an informational message indicating initialization.
+        // Get a logger for the current class and log a message indicating initialization.
         // This helps confirm that logging has started successfully.
-        LogManager.GetCurrentClassLogger().Info(CultureInfo.InvariantCulture, "Logging initialized. dir={0}", logDirectory);
+        var logger = LogManager.GetCurrentClassLogger();
+        if (failure is not null)
+        {
+            // A missing log file must not stop the application. The in-app console still receives this line.
+            logger.Warn(failure, CultureInfo.InvariantCulture, "The log folder cannot be created. dir={0}", logDirectory);
+            return;
+        }
+
+        logger.Info(CultureInfo.InvariantCulture, "Logging initialized. dir={0}", logDirectory);
     }
 
     /// <summary>
@@ -92,10 +109,33 @@ public static class LoggingBootstrapper
         return _currentMinimumLevel.Name;
     }
 
-    private static string GetLogDirectoryPath()
+    // A repository build runs from build/bin/ and keeps its logs in the repository, where the perf scripts read
+    // them. Any other place is a delivered copy, whose parent folders the user may not be allowed to write.
+    internal static string ResolveLogDirectory(string baseDirectory, string localApplicationData)
     {
-        var baseDir = AppContext.BaseDirectory;
-        return Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "logs"));
+        for (var folder = new DirectoryInfo(baseDirectory); folder.Parent is { } parent; folder = parent)
+        {
+            if (string.Equals(folder.Name, "bin", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(parent.Name, "build", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(parent.FullName, "logs");
+            }
+        }
+
+        return Path.Combine(localApplicationData, "FreeformHelper", "logs");
+    }
+
+    private static Exception? TryCreateDirectory(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ex;
+        }
     }
 
     private static LogLevel ResolveMinimumLevel(string? levelName)

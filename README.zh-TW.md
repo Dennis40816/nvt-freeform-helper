@@ -128,7 +128,7 @@ git submodule update --init example
 ## 7. 主要路徑
 
 - 專案檔：`*.json`（預設 `freeform_helper_project.json`）
-- logs：`logs/app.log`
+- logs：`%LOCALAPPDATA%\FreeformHelper\logs\app.log`；從 repo 建置後執行時寫到 `build/logs/app.log`
 - 建置與產物：`build/`
 
 ## 8. 專案結構
