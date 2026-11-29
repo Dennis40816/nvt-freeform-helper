@@ -373,7 +373,7 @@ public sealed class P1RoundFourAppearanceTests(ITestOutputHelper output)
     private static string Describe(Control control) => control.GetType().Name + "." +
         string.Join('.', control.Classes.Where(static name => !name.StartsWith(':')));
 
-    private static Task ShowPageAsync(ShellViewModel shell, ShellPage page)
+    internal static Task ShowPageAsync(ShellViewModel shell, ShellPage page)
     {
         switch (page)
         {
