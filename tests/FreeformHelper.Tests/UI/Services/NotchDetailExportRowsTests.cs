@@ -15,6 +15,7 @@ public sealed class NotchDetailExportRowsTests
 {
     [Theory]
     [InlineData(false)]
+    [InlineData(true)]
     public void DetailMatchesExportIncludingTheFirmwareDiffProjection(bool projectDiff)
     {
         var panel = NotchHolePanelFixture.Build([NotchHolePanelFixture.Circle(27, 27, 4.2)],

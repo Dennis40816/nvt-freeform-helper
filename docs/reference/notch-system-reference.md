@@ -140,7 +140,7 @@ evidence and the projected V22 table through the shared row-selection and firmwa
 policy (CSV keeps all selected rows). It shows MAIN/CONT rows, exact versus emitted cell
 shares, To Full limits, drops, guard scaling and continuation formulas. A source selector
 covers CAD pads winning on multiple ICs; losing or ineligible CAD pads retain the preview
-and collapsed Q7 allocations. Legacy mode or disabled V22 shows a prerequisite message.
+and collapsed Q7 allocations. A disabled V22 shows a prerequisite message.
 The preview outline is the area To Full can reach in that run, not the whole candidate
 cells. Reachable polygons are retained only for the requested CAD. Changed projects discard
 pending detail results. Generated rows, export and simulation calculations are unchanged.
@@ -784,7 +784,7 @@ The future state that best matches your description should therefore be:
 - [Notch V21 Algorithm Details](../core/notch-v21-algorithm.md)
   - Geometric semantics and Q7 contract of the v2.1 legacy 9-field row
 - [Notch V22 Algorithm Details](../core/notch-v22-algorithm.md)
-  - Algorithm breakdown of the v2.2 mainline and legacy compatibility branch
+  - Algorithm breakdown of the v2.2 mainline
 - Current v2.1 C export example: `example/BOE36.35/notch_export_v21_current.c` (private `example/` submodule)
   - v2.1 `.c` example produced by the current exporter
 - Current v2.2 C export example: `example/BOE36.35/notch_export_v22_current.c` (private `example/` submodule)
