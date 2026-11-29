@@ -16,8 +16,7 @@ public sealed class NotchDetailUseCase
         ProjectSettings settings, IReadOnlySet<int>? activeRegularPadIds,
         IReadOnlyDictionary<int, int> cadOutputFwDiffByCadId, bool firmwareOutput = true)
     {
-        if (settings.Notch.ComputationMode != NotchComputationMode.CadAllocation ||
-            !settings.Notch.EnabledVersions.Contains(NotchAlgorithmVersion.V22))
+        if (!settings.Notch.EnabledVersions.Contains(NotchAlgorithmVersion.V22))
         {
             return NotchDetailExplanation.WithoutRows("Row explanations require CadAllocation with V2.2 enabled.");
         }
@@ -241,8 +240,7 @@ public sealed class NotchDetailUseCase
             : "TH=0 (disabled)";
         var display = NotchDisplayProjector.Build(
             compensation,
-            resolved.TargetAllocation,
-            computationMode: settings.Notch.ComputationMode);
+            resolved.TargetAllocation);
 
         return new NotchDetailViewModel(
             cadPad,

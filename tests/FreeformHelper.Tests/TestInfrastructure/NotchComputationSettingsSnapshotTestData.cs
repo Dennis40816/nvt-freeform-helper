@@ -15,10 +15,9 @@ internal static class NotchComputationSettingsSnapshotTestData
         {
             Notch = new NotchSettings
             {
-                ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                ComputationMode = NotchComputationMode.CadAllocation,
                 CompensationModel = NotchCompensationModel.ConservativeNoGain,
                 EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V21 },
-                LenScale = 23,
                 NullValue = 43210,
                 ThresholdQ7 = 37,
                 ThresholdPercentV22 = 42.5,
@@ -54,7 +53,6 @@ internal static class NotchComputationSettingsSnapshotTestData
         Assert.Equal(expected.ComputationMode, actual.ComputationMode);
         Assert.Equal(expected.CompensationModel, actual.CompensationModel);
         Assert.True(expected.EnabledVersions.SetEquals(actual.EnabledVersions));
-        Assert.Equal(expected.LenScale, actual.LenScale);
         Assert.Equal(expected.NullValue, actual.NullValue);
         Assert.Equal(expected.ThresholdQ7, actual.ThresholdQ7);
         Assert.Equal(expected.ThresholdPercentV22, actual.ThresholdPercentV22);

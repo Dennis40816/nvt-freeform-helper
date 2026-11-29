@@ -77,13 +77,13 @@ Order rules:
 
 ### 2.1 Waiting for the owner
 
-The owner closed these parents on 2026-10-07 because their work is delivered: R13.101, R13.102 and R13.103 (parent spec [#27](https://github.com/Dennis40816/nvt-freeform-helper/issues/27)), S15.005 with S15.005a, and S15.009 with S15.009d. V21 and `LegacyRegularAnchor` stay as they are.
+The owner closed these parents on 2026-10-07 because their work is delivered: R13.101, R13.102 and R13.103 (parent spec [#27](https://github.com/Dennis40816/nvt-freeform-helper/issues/27)), S15.005 with S15.005a, and S15.009 with S15.009d. V21 firmware output remains supported. [#747](https://github.com/Dennis40816/nvt-freeform-helper/pull/747) removes `LegacyRegularAnchor`, its generator path and `LenScale`.
 
 - [ ] **R13.104 Converge the Notch display and EMS safety predicate and text** · Target: g2 · Status: Waiting for owner · PR: -
   - R13.104a-1 to a-14 are done. Decide whether the remaining follow-up scope is open work: the `255` cap spread over Step 3 XAML, settings sync, generator, exporter and formatter, and separate Simulation, replay and Dev texts.
 - [ ] **P-MASK Behavior for a missing saved mask path and for importing a mask while enabled** · Target: - · Status: Waiting for owner · PR: [#22](https://github.com/Dennis40816/nvt-freeform-helper/pull/22) (characterization tests only)
-- [ ] **P-V21 Remove V21 and `LegacyRegularAnchor` completely** · Target: after g7 · Status: Waiting for owner (scope) · PR: -
-  - No implicit conversion before then. Planning notes: `docs/reviews/v21-*-2026-10.md`.
+- [ ] **P-V21 Remove V21 firmware output** · Target: after g7 · Status: Waiting for owner (scope) · PR: -
+  - V21 firmware removal still waits for an owner decision. The legacy computation removal in [#747](https://github.com/Dennis40816/nvt-freeform-helper/pull/747) converts old project mode `0` to `CadAllocation` with a load notice. Planning notes: `docs/reviews/v21-*-2026-10.md`.
 - [x] **NOTCH-EXPORT-RANGE The Notch C export wrote wrong firmware data for out-of-range input** · Target: - · Status: Done: merged on 2026-11-05 (merge commit `a9e9689`) · PR: [#265](https://github.com/Dennis40816/nvt-freeform-helper/pull/265)
   - Found by the cloud edge-case run (2026-11-05). A diff index of -1 became 65535 (`NHC_DIFF_NONE`), a V21 row with fewer than nine values became a node on diff 0, and 256 or more ICs, more than 65535 nodes in one IC and V22 flags outside a byte were truncated. A line break or trailing backslash in a row comment turned comment text into source (MISRA C:2012 rules 3.1 and 3.2).
   - The export now refuses these inputs before it builds any C text (`NotchExportRangeCheck`) and sanitizes row comments. Output for valid tables is unchanged. MISRA F4 (signed shift in generated code) waits for an owner decision.
@@ -332,7 +332,7 @@ Decisions about one item are recorded with that item. These apply across the roa
 - **Review**: an agent this project dispatches (a fresh Claude or Codex) does the independent review.
 - **License**: all rights reserved; copyright holder Dennis Liu. Core code, including code moved from NFH, ships under the Core proprietary license.
 - **Visual changes in 1.x (2026-10-03)**: 1.x restructures only. A visible change outside the forced structural scope needs an owner decision. The Core look PR (C-THEME2) and the R13.303 opacity change are such approved decisions.
-- **V21 and `LegacyRegularAnchor` (2026-10-03, 2026-10-04)**: keep both unchanged under the zero-difference gates. Full removal comes after g7 (P-V21).
+- **V21 firmware output (2026-10-03, 2026-10-04)**: keep it unchanged under the zero-difference gates. Its removal remains after g7 (P-V21). The legacy computation removal in [#747](https://github.com/Dennis40816/nvt-freeform-helper/pull/747) supersedes the earlier retention of `LegacyRegularAnchor`.
 - **R13.202 exact ties (2026-10-05)**: keep the status quo; no ID tie-break.
 - **Core consumption (2026-10-06)**: NFH downloads the versioned Core `.nupkg` files from Core Releases before restore; `core-packages.json` pins each file's SHA-256.
 - **Feature classification (2026-10-05)**: after the Core import, each new feature first gets a proposal, with reasons, that classifies it as Core or project-specific. Plain firmware product logic is project-specific.

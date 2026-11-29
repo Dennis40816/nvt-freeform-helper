@@ -63,8 +63,7 @@ public sealed partial class NotchTableGenerator
         settings.ValidateOrThrow();
         var enabled = settings.Notch.EnabledVersions;
         if (explanationCollector is not null &&
-            (settings.Notch.ComputationMode != NotchComputationMode.CadAllocation ||
-             !enabled.Contains(NotchAlgorithmVersion.V22)))
+            !enabled.Contains(NotchAlgorithmVersion.V22))
         {
             throw new ArgumentException("Row explanations require CadAllocation with V22 enabled.", nameof(explanationCollector));
         }
@@ -75,23 +74,9 @@ public sealed partial class NotchTableGenerator
             return new NotchTable(Array.Empty<NotchTableRow>());
         }
 
-        return settings.Notch.ComputationMode switch
-        {
-            NotchComputationMode.CadAllocation => GenerateCadAllocationResolvedBatchCore(
-                cad,
-                grid,
-                settings,
-                progress,
-                activeRegularPadIds,
-                cadOutputFwDiffIndexByCadId,
-                explanationCollector).Table,
-            _ => GenerateLegacyRegularAnchor(
-                cad,
-                grid,
-                settings.Notch,
-                progress,
-                cadOutputFwDiffIndexByCadId),
-        };
+        return GenerateCadAllocationResolvedBatchCore(
+            cad, grid, settings, progress, activeRegularPadIds,
+            cadOutputFwDiffIndexByCadId, explanationCollector).Table;
     }
 
     /// <summary>
@@ -115,11 +100,7 @@ public sealed partial class NotchTableGenerator
             return CreateEmptyCadRowEligibility(cadPad.Id, "No notch version enabled.");
         }
 
-        return settings.Notch.ComputationMode switch
-        {
-            NotchComputationMode.CadAllocation => EvaluateCadAllocationEligibility(cadPad, grid, settings, enabled),
-            _ => EvaluateLegacyEligibility(cadPad, grid, settings, enabled)
-        };
+        return EvaluateCadAllocationEligibility(cadPad, grid, settings, enabled);
     }
 
 }

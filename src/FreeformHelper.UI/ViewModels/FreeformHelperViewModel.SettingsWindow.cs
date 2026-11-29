@@ -200,7 +200,6 @@ public sealed partial class FreeformHelperViewModel
         AddChangedProperty(nameof(EnableV21), EnableV21 != draft.EnableV21);
         AddChangedProperty(nameof(EnableV22), EnableV22 != draft.EnableV22);
         AddChangedProperty(nameof(SelectedNotchExportFileTypeOption), !resolved.NotchExportFileType.Equals(SelectedNotchExportFileTypeOption));
-        AddChangedProperty(nameof(LenScale), LenScale != draft.LenScale);
         AddChangedProperty(nameof(NullValue), NullValue != draft.NullValue);
         AddChangedProperty(nameof(NotchThresholdQ7), NotchThresholdQ7 != draft.NotchThresholdQ7);
         AddChangedProperty(nameof(NotchThresholdPercent), NotchThresholdPercent != draft.NotchThresholdPercent);
@@ -307,7 +306,6 @@ public sealed partial class FreeformHelperViewModel
         if (changed.Contains(nameof(EnableV21))) EnableV21 = draft.EnableV21;
         if (changed.Contains(nameof(EnableV22))) EnableV22 = draft.EnableV22;
         if (changed.Contains(nameof(SelectedNotchExportFileTypeOption))) SelectedNotchExportFileTypeOption = resolved.NotchExportFileType;
-        if (changed.Contains(nameof(LenScale))) LenScale = draft.LenScale;
         if (changed.Contains(nameof(NullValue))) NullValue = draft.NullValue;
         if (changed.Contains(nameof(NotchThresholdQ7))) NotchThresholdQ7 = draft.NotchThresholdQ7;
         if (changed.Contains(nameof(NotchThresholdPercent))) NotchThresholdPercent = draft.NotchThresholdPercent;

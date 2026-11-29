@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using FreeformHelper.Application.Services;
-using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -35,7 +34,7 @@ public sealed class AlgorithmAuditReportingTests
         var diagnostics = new List<string>();
         var row = new NotchTableRow(NotchAlgorithmVersion.V21, 0, 0, 0, 10, [0, 100, combine, 1, 1, q7, 65535, 0, 0], "audit");
 
-        var projection = NotchV21FirmwareProjector.Project(new[] { row }, 65535, 1, NotchComputationMode.CadAllocation, diagnostics);
+        var projection = NotchV21FirmwareProjector.Project(new[] { row }, 65535, 1, diagnostics);
 
         Assert.Equal(Math.Min(255, q7), Assert.Single(Assert.Single(projection.SourceRows).Legs).RatioQ7);
         Assert.Equal(expectedClamp, diagnostics.Count > 0);
@@ -47,7 +46,7 @@ public sealed class AlgorithmAuditReportingTests
         var diagnostics = new List<string>();
         var row = new NotchTableRow(NotchAlgorithmVersion.V21, 0, 0, 0, 10, [0, 100, 10, 1, 1, 256, 65535, 0, 0], "audit");
 
-        NotchV21FirmwareProjector.Project(new[] { row }, 65535, 1, NotchComputationMode.CadAllocation, diagnostics);
+        NotchV21FirmwareProjector.Project(new[] { row }, 65535, 1, diagnostics);
 
         Assert.Contains(diagnostics, message => message.Contains("retained percent", StringComparison.Ordinal));
         Assert.Contains(diagnostics, message => message.Contains("Q7 256", StringComparison.Ordinal));

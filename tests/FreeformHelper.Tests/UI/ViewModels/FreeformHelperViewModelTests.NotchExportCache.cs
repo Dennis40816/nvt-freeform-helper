@@ -3,9 +3,7 @@ using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -24,85 +22,6 @@ public sealed partial class FreeformHelperViewModelTests
     {
         return AssertProfileChangeReusesGenerationAsync(NotchExportProfile.Debug, NotchExportProfile.Release);
     }
-
-    [AvaloniaFact]
-    public async Task ExportNotchCommand_LegacyRegularAnchor_FinalSettingChangesRemainRequestSpecificTableMisses()
-    {
-        HeadlessAppBootstrap.EnsureInitialized();
-        var dxfPath = CreateTempDxfFile(("signal", 0, 0, 20, 10));
-        var projectPath = TestFiles.NewTempFilePath("notch-legacy-cache-", ".json");
-        var outputPath = TestFiles.NewTempFilePath("notch-legacy-cache-", ".c");
-        try
-        {
-            await new JsonProjectStore().SaveAsync(projectPath, new ProjectFile
-            {
-                Settings = new ProjectSettings
-                {
-                    Grid = new GridSettings { AlignmentMode = GridAlignmentMode.FromPanelAa },
-                    Notch = new NotchSettings
-                    {
-                        ComputationMode = NotchComputationMode.LegacyRegularAnchor,
-                        EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V22 },
-                        LenScale = 7,
-                        NullValue = 54321,
-                        LinkVersionThresholds = false,
-                    },
-                },
-            }, CancellationToken.None);
-
-            var vm = await CreateNotchExportCacheViewModelAsync(dxfPath, projectPath);
-            // Legacy V22 compatibility exports 200 as a diff; retain the two covered cells and provide that address.
-            vm.ActiveAreaWidth = 2010;
-            Assert.Single(vm.CascadeIcSettings).XChannels = 201;
-            await WaitForGridRebuildAsync(vm);
-            await vm.MatchCommand.ExecuteAsync(null);
-            await vm.AutoDetectFreeformsCommand.ExecuteAsync(null);
-            var metrics = new List<NotchExportGenerationCacheMetricsSnapshot>();
-
-            var initialPayload = await ExportNotchProfileAsync(vm, NotchExportProfile.Release, outputPath);
-            Assert.Contains("//   ComputationMode: LegacyRegularAnchor", initialPayload, StringComparison.Ordinal);
-            Assert.Contains("//   Sections: v2.1=empty, v2.2=present", initialPayload, StringComparison.Ordinal);
-            metrics.Add(vm.GetNotchExportGenerationCacheMetrics());
-
-            ConfigureNotchVersion(vm, NotchAlgorithmVersion.V21);
-            await ExportNotchProfileAsync(vm, NotchExportProfile.Release, outputPath);
-            metrics.Add(vm.GetNotchExportGenerationCacheMetrics());
-
-            vm.NotchThresholdQ7 = 1;
-            await ExportNotchProfileAsync(vm, NotchExportProfile.Release, outputPath);
-            metrics.Add(vm.GetNotchExportGenerationCacheMetrics());
-
-            vm.LenScale += 1;
-            await ExportNotchProfileAsync(vm, NotchExportProfile.Release, outputPath);
-            metrics.Add(vm.GetNotchExportGenerationCacheMetrics());
-
-            vm.NullValue -= 1;
-            await ExportNotchProfileAsync(vm, NotchExportProfile.Release, outputPath);
-            metrics.Add(vm.GetNotchExportGenerationCacheMetrics());
-
-            for (var index = 0; index < metrics.Count; index++)
-            {
-                var snapshot = metrics[index];
-                var expectedRequestCount = index + 1;
-                Assert.True(snapshot.HasEntry);
-                Assert.True(snapshot.EntryRowCount > 0);
-                Assert.Equal(0, snapshot.HitCount);
-                Assert.Equal(expectedRequestCount, snapshot.MissCount);
-                Assert.Equal(expectedRequestCount, snapshot.StoreCount);
-                if (index > 0)
-                {
-                    Assert.NotEqual(metrics[index - 1].SettingsFingerprint, snapshot.SettingsFingerprint);
-                }
-            }
-        }
-        finally
-        {
-            File.Delete(dxfPath);
-            File.Delete(projectPath);
-            File.Delete(outputPath);
-        }
-    }
-
     [AvaloniaTheory]
     [InlineData(NotchAlgorithmVersion.V22, NotchAlgorithmVersion.V21)]
     [InlineData(NotchAlgorithmVersion.V21, NotchAlgorithmVersion.V22)]

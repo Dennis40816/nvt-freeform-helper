@@ -12,7 +12,6 @@ public sealed class NotchV21FirmwareProjectionBehaviorTests
 {
     [Theory]
     [InlineData(NotchComputationMode.CadAllocation, 1)]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, 0)]
     public void Simulate_V21WithMixedVersionRows_AppliesOnlyV21AndKeepsSourceOrdinals(
         NotchComputationMode mode, int expectedActionCount)
     {

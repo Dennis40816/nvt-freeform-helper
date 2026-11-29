@@ -1,7 +1,6 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Services;
 using Xunit;
@@ -12,227 +11,53 @@ public sealed class NotchExportGenerationCacheServiceTests
 {
     private static readonly double[] _gridXEdges = [0.0, 10.0];
     private static readonly double[] _gridYEdges = [0.0, 10.0];
-    private static readonly int[] _cacheTableValues = [10, 100, 65535, 0, 65535, 0, 0];
 
-    [Fact]
-    public void TryGet_WithSameReferencesAndKey_ReturnsCachedTable()
+    [Theory]
+    [InlineData(17UL, 34UL, 3, 1201, NotchExportGenerationCacheLookupStatus.Hit)]
+    [InlineData(18UL, 34UL, 3, 1201, NotchExportGenerationCacheLookupStatus.CadSignatureChanged)]
+    [InlineData(17UL, 35UL, 3, 1201, NotchExportGenerationCacheLookupStatus.GridSignatureChanged)]
+    [InlineData(17UL, 34UL, 4, 1201, NotchExportGenerationCacheLookupStatus.Step3RevisionChanged)]
+    [InlineData(17UL, 34UL, 3, 1202, NotchExportGenerationCacheLookupStatus.SettingsFingerprintChanged)]
+    public async Task AcquireBatch_RequiresMatchingIdentity(ulong cad, ulong grid, int revision, int fingerprint,
+        NotchExportGenerationCacheLookupStatus expected)
     {
         var service = new NotchExportGenerationCacheService();
-        var cad = BuildCadSet();
-        var grid = BuildGrid();
-        var table = BuildTable();
-
-        service.Store(cad, grid, step3Revision: 3, settingsFingerprint: 1201, table);
-
-        var hit = service.TryGet(cad, grid, step3Revision: 3, settingsFingerprint: 1201, out var cachedTable);
-
-        Assert.True(hit);
-        Assert.Same(table, cachedTable);
-        var metrics = service.GetSnapshot();
-        Assert.True(metrics.HasEntry);
-        Assert.Equal(1, metrics.HitCount);
-        Assert.Equal(0, metrics.MissCount);
-        Assert.Equal(1, metrics.StoreCount);
-    }
-
-    [Fact]
-    public void TryGet_WithDifferentRevision_Misses()
-    {
-        var service = new NotchExportGenerationCacheService();
-        var cad = BuildCadSet();
-        var grid = BuildGrid();
-        var table = BuildTable();
-
-        service.Store(cad, grid, step3Revision: 3, settingsFingerprint: 1201, table);
-
-        var hit = service.TryGet(cad, grid, step3Revision: 4, settingsFingerprint: 1201, out _);
-
-        Assert.False(hit);
-        var metrics = service.GetSnapshot();
-        Assert.Equal(0, metrics.HitCount);
-        Assert.Equal(1, metrics.MissCount);
-        Assert.Equal(1, metrics.StoreCount);
-    }
-
-    [Fact]
-    public void TryGet_WithEquivalentClonedCadAndGrid_HitsByContentSignature()
-    {
-        var service = new NotchExportGenerationCacheService();
-        var cad = BuildCadSet();
-        var grid = BuildGrid();
-        var table = BuildTable();
-
-        service.Store(cad, grid, step3Revision: 3, settingsFingerprint: 1201, table);
-
-        var clonedCad = BuildCadSet();
-        var clonedGrid = BuildGrid();
-        var hit = service.TryGet(
-            clonedCad,
-            clonedGrid,
-            step3Revision: 3,
-            settingsFingerprint: 1201,
-            out var cachedTable,
-            out var lookup);
-
-        Assert.True(hit);
-        Assert.Equal(NotchExportGenerationCacheLookupStatus.Hit, lookup.Status);
-        Assert.Same(table, cachedTable);
-    }
-
-    [Fact]
-    public void TryGet_WithDifferentCadContent_MissesWithCadSignatureReason()
-    {
-        var service = new NotchExportGenerationCacheService();
-        var cad = BuildCadSet();
-        var grid = BuildGrid();
-        var table = BuildTable();
-
-        service.Store(cad, grid, step3Revision: 3, settingsFingerprint: 1201, table);
-
-        var changedCad = BuildCadSet(offsetX: 1.0);
-        var hit = service.TryGet(
-            changedCad,
-            grid,
-            step3Revision: 3,
-            settingsFingerprint: 1201,
-            out _,
-            out var lookup);
-
-        Assert.False(hit);
-        Assert.Equal(NotchExportGenerationCacheLookupStatus.CadSignatureChanged, lookup.Status);
-    }
-
-    [Fact]
-    public void TryGet_WithFingerprintOverload_HitsWithoutCadGridSignatureScanPath()
-    {
-        var service = new NotchExportGenerationCacheService();
-        var table = BuildTable();
-
-        service.Store(
-            cadFingerprint: 0x11UL,
-            gridFingerprint: 0x22UL,
-            step3Revision: 3,
-            settingsFingerprint: 1201,
-            table: table);
-
-        var hit = service.TryGet(
-            cadFingerprint: 0x11UL,
-            gridFingerprint: 0x22UL,
-            step3Revision: 3,
-            settingsFingerprint: 1201,
-            out var cachedTable,
-            out var lookup);
-
-        Assert.True(hit);
-        Assert.Same(table, cachedTable);
-        Assert.Equal(NotchExportGenerationCacheLookupStatus.Hit, lookup.Status);
-    }
-
-    [Fact]
-    public void Clear_RemovesEntryAndTracksClearCount()
-    {
-        var service = new NotchExportGenerationCacheService();
-        service.Store(BuildCadSet(), BuildGrid(), step3Revision: 1, settingsFingerprint: 10, BuildTable());
-
+        var settings = new ProjectSettings();
+        var batch = BuildCadAllocationBatch(settings);
+        var epoch = service.CaptureGenerationEpoch();
+        var first = service.AcquireCadAllocationResolvedBatch(epoch, 17, 34, 3, 1201,
+            settings, () => Task.FromResult(batch));
+        Assert.Same(batch, await first.ResolutionTask!.WaitAsync(TestContext.Current.CancellationToken));
+        Assert.True(service.TryUpdateProjectedRowCount(epoch, batch, 3));
+        Assert.Equal(3, service.GetSnapshot().EntryRowCount);
+        var next = service.AcquireCadAllocationResolvedBatch(epoch, cad, grid, revision, fingerprint,
+            settings, () => Task.FromResult(batch));
+        Assert.Equal(expected, next.Lookup.Status);
+        if (expected == NotchExportGenerationCacheLookupStatus.Hit)
+        {
+            Assert.Same(batch, next.CachedBatch);
+            Assert.Null(next.ResolutionTask);
+        }
+        else
+        {
+            Assert.True(next.IsTaskOwner);
+            Assert.Same(batch, await next.ResolutionTask!.WaitAsync(TestContext.Current.CancellationToken));
+        }
         service.Clear();
-        var metrics = service.GetSnapshot();
-
-        Assert.False(metrics.HasEntry);
-        Assert.Equal(1, metrics.ClearCount);
+        Assert.False(service.GetSnapshot().HasEntry);
+        Assert.False(service.IsGenerationEpochCurrent(epoch));
+        Assert.False(service.TryUpdateProjectedRowCount(epoch, batch, 4));
     }
 
     [Fact]
     public void Clear_WithoutEntry_InvalidatesCapturedGenerationEpoch()
     {
         var service = new NotchExportGenerationCacheService();
-        var generationEpoch = service.CaptureGenerationEpoch();
-
+        var epoch = service.CaptureGenerationEpoch();
         service.Clear();
-
-        Assert.False(service.IsGenerationEpochCurrent(generationEpoch));
-        Assert.False(service.TryStore(
-            generationEpoch,
-            cadFingerprint: 0x11UL,
-            gridFingerprint: 0x22UL,
-            step3Revision: 3,
-            settingsFingerprint: 1201,
-            BuildTable()));
-        var metrics = service.GetSnapshot();
-        Assert.False(metrics.HasEntry);
-        Assert.Equal(0, metrics.StoreCount);
-        Assert.Equal(0, metrics.ClearCount);
-    }
-
-    [Fact]
-    public async Task CadAllocationBatchAndLegacyTable_AreTypeIsolatedAndTrackLatestProjectedRowCount()
-    {
-        const ulong cadFingerprint = 0x11UL;
-        const ulong gridFingerprint = 0x22UL;
-        const int step3Revision = 3;
-        var service = new NotchExportGenerationCacheService();
-        var cad = BuildCadSet();
-        var grid = BuildGrid();
-        grid.Pads[0].Freeform = FreeformType.XWay;
-        grid.Pads[0].MatchedCadPadId = cad.Pads[0].Id;
-        grid.Pads[0].MatchScore = 1.0;
-        var settings = new ProjectSettings();
-        settings.Notch.BoundaryVirtualAreaCapRatio = 7.4079;
-        settings.Notch.MultiOwnerStrictOverlapPercent = 66.73;
-        var settingsFingerprint = NotchTableGenerator
-            .ComputeCadAllocationResolvedBatchSettingsFingerprint(settings);
-        var generation = new NotchTableGenerator().GenerateCadAllocationResolvedBatch(cad, grid, settings);
-
-        var generationEpoch = service.CaptureGenerationEpoch();
-        var initialLease = service.AcquireCadAllocationResolvedBatch(
-            generationEpoch,
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            settings,
-            () => Task.FromResult(generation.Batch));
-        Assert.Same(generation.Batch, await initialLease.ResolutionTask!.WaitAsync(TestContext.Current.CancellationToken));
-
-        var cachedLease = service.AcquireCadAllocationResolvedBatch(
-            generationEpoch,
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            settings,
-            static () => throw new InvalidOperationException("Cache hit must not run the factory."));
-        Assert.Same(generation.Batch, cachedLease.CachedBatch);
-        Assert.Null(cachedLease.ResolutionTask);
-
-        Assert.False(service.TryGet(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            out _));
-
-        Assert.True(service.TryUpdateProjectedRowCount(
-            generationEpoch,
-            generation.Batch,
-            projectedRowCount: 3));
-
-        Assert.Equal(3, service.GetSnapshot().EntryRowCount);
-
-        var table = BuildTable();
-        service.Store(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            table);
-
-        Assert.True(service.TryGet(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            out var cachedTable));
-        Assert.Same(table, cachedTable);
+        Assert.False(service.IsGenerationEpochCurrent(epoch));
+        Assert.False(service.GetSnapshot().HasEntry);
+        Assert.Equal(0, service.GetSnapshot().StoreCount);
     }
 
     [Fact]
@@ -480,18 +305,4 @@ public sealed class NotchExportGenerationCacheServiceTests
         return new NotchTableGenerator().ResolveCadAllocationBatch(cad, grid, settings);
     }
 
-    private static NotchTable BuildTable()
-    {
-        return new NotchTable(new[]
-        {
-            new NotchTableRow(
-                NotchAlgorithmVersion.V22,
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 100,
-                cadPadId: 10,
-                values: _cacheTableValues,
-                comment: "cache")
-        });
-    }
 }

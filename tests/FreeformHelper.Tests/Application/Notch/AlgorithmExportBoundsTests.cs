@@ -4,7 +4,6 @@ using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -59,23 +58,6 @@ public sealed class AlgorithmExportBoundsTests
 
         Assert.Contains("rows × columns (4)", error.Message, StringComparison.Ordinal);
     }
-
-    [Theory]
-    [InlineData(0.00000001, false)]
-    [InlineData(0, true)]
-    public void ExportCacheUsesExactCadCoordinates(double shift, bool expectedHit)
-    {
-        var cache = new NotchExportGenerationCacheService();
-        var grid = TestGeometryFactory.CreateRegularGrid(1, 1);
-        var cad = new CadPadSet([TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 1, 1)]);
-        var changed = new CadPadSet([TestGeometryFactory.CreateCadPad(1, "PAD", shift, 0, 1 + shift, 1)]);
-        cache.Store(cad, grid, 0, 0, new NotchTable([]));
-
-        var hit = cache.TryGet(changed, grid, 0, 0, out _);
-
-        Assert.Equal(expectedHit, hit);
-    }
-
     private static NotchTableRow Row(NotchAlgorithmVersion version, int source, int target) =>
         new(version, 0, source, 0, 10, version == NotchAlgorithmVersion.V21
             ? [source, 100, 110, target, 1, 32, 65535, 0, 0]

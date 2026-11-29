@@ -1,7 +1,5 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Notch;
-using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.Services;
 
@@ -10,9 +8,6 @@ namespace FreeformHelper.UI.Services;
 /// </summary>
 public sealed class NotchExportGenerationCacheService
 {
-    private const ulong FnvOffsetBasis = 1469598103934665603UL;
-    private const ulong FnvPrime = 1099511628211UL;
-    private const double SignatureCoordinateScale = 1_000_000.0;
 
     private readonly Lock _generationEpochGate = new();
     private CacheEntry? _entry;
@@ -22,139 +17,6 @@ public sealed class NotchExportGenerationCacheService
     private long _missCount;
     private long _storeCount;
     private long _clearCount;
-
-    public bool TryGet(
-        CadPadSet cad,
-        RegularGrid grid,
-        int step3Revision,
-        int settingsFingerprint,
-        out NotchTable table)
-    {
-        ArgumentNullException.ThrowIfNull(cad);
-        ArgumentNullException.ThrowIfNull(grid);
-
-        var cadFingerprint = ComputeCadSignature(cad);
-        var gridFingerprint = ComputeGridSignature(grid);
-        return TryGet(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            out table);
-    }
-
-    public bool TryGet(
-        ulong cadFingerprint,
-        ulong gridFingerprint,
-        int step3Revision,
-        int settingsFingerprint,
-        out NotchTable table)
-    {
-        return TryGet(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            out table,
-            out _);
-    }
-
-    public bool TryGet(
-        CadPadSet cad,
-        RegularGrid grid,
-        int step3Revision,
-        int settingsFingerprint,
-        out NotchTable table,
-        out NotchExportGenerationCacheLookup lookup)
-    {
-        ArgumentNullException.ThrowIfNull(cad);
-        ArgumentNullException.ThrowIfNull(grid);
-
-        var cadFingerprint = ComputeCadSignature(cad);
-        var gridFingerprint = ComputeGridSignature(grid);
-        return TryGet(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            out table,
-            out lookup);
-    }
-
-    public bool TryGet(
-        ulong cadFingerprint,
-        ulong gridFingerprint,
-        int step3Revision,
-        int settingsFingerprint,
-        out NotchTable table,
-        out NotchExportGenerationCacheLookup lookup)
-    {
-        table = null!;
-
-        if (!TryGetMatchingEntry(
-                cadFingerprint,
-                gridFingerprint,
-                step3Revision,
-                settingsFingerprint,
-                out var entry,
-                out lookup))
-        {
-            return false;
-        }
-
-        if (entry.Table is not { } cachedTable)
-        {
-            _missCount++;
-            lookup = CreateLookup(
-                NotchExportGenerationCacheLookupStatus.Empty,
-                cadFingerprint,
-                gridFingerprint,
-                step3Revision,
-                settingsFingerprint,
-                entry);
-            return false;
-        }
-
-        _hitCount++;
-        table = cachedTable;
-        return true;
-    }
-
-    public void Store(
-        CadPadSet cad,
-        RegularGrid grid,
-        int step3Revision,
-        int settingsFingerprint,
-        NotchTable table)
-    {
-        ArgumentNullException.ThrowIfNull(cad);
-        ArgumentNullException.ThrowIfNull(grid);
-
-        var cadFingerprint = ComputeCadSignature(cad);
-        var gridFingerprint = ComputeGridSignature(grid);
-        Store(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            table);
-    }
-
-    public void Store(
-        ulong cadFingerprint,
-        ulong gridFingerprint,
-        int step3Revision,
-        int settingsFingerprint,
-        NotchTable table)
-    {
-        _ = TryStore(
-            CaptureGenerationEpoch(),
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            table);
-    }
 
     internal long CaptureGenerationEpoch() => Interlocked.Read(ref _generationEpoch);
 
@@ -250,7 +112,6 @@ public sealed class NotchExportGenerationCacheService
                         GridSignature: inFlight.GridSignature,
                         Step3Revision: inFlight.Step3Revision,
                         SettingsFingerprint: inFlight.SettingsFingerprint,
-                        Table: null,
                         Batch: batch,
                         EntryRowCount: 0);
                     _storeCount++;
@@ -269,27 +130,6 @@ public sealed class NotchExportGenerationCacheService
                 }
             }
         }
-    }
-
-    internal bool TryStore(
-        long expectedEpoch,
-        ulong cadFingerprint,
-        ulong gridFingerprint,
-        int step3Revision,
-        int settingsFingerprint,
-        NotchTable table)
-    {
-        ArgumentNullException.ThrowIfNull(table);
-        return TryStoreEntry(
-            expectedEpoch,
-            new CacheEntry(
-                CadSignature: cadFingerprint,
-                GridSignature: gridFingerprint,
-                Step3Revision: step3Revision,
-                SettingsFingerprint: settingsFingerprint,
-                Table: table,
-                Batch: null,
-                EntryRowCount: table.Rows.Count));
     }
 
     internal bool TryUpdateProjectedRowCount(
@@ -341,21 +181,6 @@ public sealed class NotchExportGenerationCacheService
         }
     }
 
-    private bool TryStoreEntry(long expectedEpoch, CacheEntry entry)
-    {
-        lock (_generationEpochGate)
-        {
-            if (_generationEpoch != expectedEpoch)
-            {
-                return false;
-            }
-
-            _entry = entry;
-            _storeCount++;
-            return true;
-        }
-    }
-
     public NotchExportGenerationCacheMetricsSnapshot GetSnapshot()
     {
         return _entry is null
@@ -381,52 +206,6 @@ public sealed class NotchExportGenerationCacheService
                 MissCount: _missCount,
                 StoreCount: _storeCount,
                 ClearCount: _clearCount);
-    }
-
-    private bool TryGetMatchingEntry(
-        ulong cadFingerprint,
-        ulong gridFingerprint,
-        int step3Revision,
-        int settingsFingerprint,
-        out CacheEntry entry,
-        out NotchExportGenerationCacheLookup lookup)
-    {
-        entry = null!;
-        var cachedEntry = _entry;
-        if (cachedEntry is null)
-        {
-            _missCount++;
-            lookup = CreateLookup(
-                NotchExportGenerationCacheLookupStatus.Empty,
-                cadFingerprint,
-                gridFingerprint,
-                step3Revision,
-                settingsFingerprint,
-                cachedEntry);
-            return false;
-        }
-
-        var status = GetLookupStatus(
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            cachedEntry);
-        lookup = CreateLookup(
-            status,
-            cadFingerprint,
-            gridFingerprint,
-            step3Revision,
-            settingsFingerprint,
-            cachedEntry);
-        if (status != NotchExportGenerationCacheLookupStatus.Hit)
-        {
-            _missCount++;
-            return false;
-        }
-
-        entry = cachedEntry;
-        return true;
     }
 
     private static NotchExportGenerationCacheLookup CreateLookup(
@@ -469,95 +248,11 @@ public sealed class NotchExportGenerationCacheService
                             : NotchExportGenerationCacheLookupStatus.Hit;
     }
 
-    private static ulong ComputeCadSignature(CadPadSet cad)
-    {
-        var hash = FnvOffsetBasis;
-        hash = MixHash(hash, ToUnsigned(cad.Pads.Count));
-        foreach (var pad in cad.Pads)
-        {
-            hash = MixHash(hash, ToUnsigned(pad.Id));
-            foreach (var character in CadPadGeometrySignature.BuildExact(pad.Polygon))
-            {
-                hash = MixHash(hash, character);
-            }
-        }
-
-        return hash;
-    }
-
-    private static ulong ComputeGridSignature(RegularGrid grid)
-    {
-        var hash = FnvOffsetBasis;
-        hash = MixHash(hash, ToUnsigned(grid.Rows));
-        hash = MixHash(hash, ToUnsigned(grid.Cols));
-        hash = MixHash(hash, ToUnsigned(grid.XEdges.Count));
-        hash = MixHash(hash, ToUnsigned(grid.YEdges.Count));
-        hash = MixHash(hash, ToUnsigned(grid.Pads.Count));
-
-        foreach (var edge in grid.XEdges)
-        {
-            hash = MixHash(hash, ToUnsigned(Quantize(edge)));
-        }
-
-        foreach (var edge in grid.YEdges)
-        {
-            hash = MixHash(hash, ToUnsigned(Quantize(edge)));
-        }
-
-        foreach (var pad in grid.Pads)
-        {
-            hash = MixHash(hash, ToUnsigned(pad.Index));
-            hash = MixHash(hash, ToUnsigned(pad.RegularPadId));
-            hash = MixHash(hash, ToUnsigned(pad.Row));
-            hash = MixHash(hash, ToUnsigned(pad.Col));
-            hash = MixHash(hash, ToUnsigned(pad.IcIndex));
-            hash = MixHash(hash, ToUnsigned(pad.DiffIndex));
-            hash = MixHash(hash, ToUnsigned(pad.MatchedCadPadId ?? -1));
-            hash = MixHash(hash, ToUnsigned((int)pad.Freeform));
-            hash = MixHash(hash, ToUnsigned(Quantize(pad.Bounds.MinX)));
-            hash = MixHash(hash, ToUnsigned(Quantize(pad.Bounds.MinY)));
-            hash = MixHash(hash, ToUnsigned(Quantize(pad.Bounds.MaxX)));
-            hash = MixHash(hash, ToUnsigned(Quantize(pad.Bounds.MaxY)));
-            hash = MixHash(hash, ToUnsigned(Quantize(pad.MatchScore)));
-        }
-
-        return hash;
-    }
-
-    private static ulong MixHash(ulong hash, ulong value)
-    {
-        unchecked
-        {
-            return (hash ^ value) * FnvPrime;
-        }
-    }
-
-    private static long Quantize(double value)
-    {
-        if (double.IsNaN(value) || double.IsInfinity(value))
-        {
-            return 0;
-        }
-
-        return (long)Math.Round(value * SignatureCoordinateScale, MidpointRounding.AwayFromZero);
-    }
-
-    private static ulong ToUnsigned(int value)
-    {
-        return unchecked((ulong)(uint)value);
-    }
-
-    private static ulong ToUnsigned(long value)
-    {
-        return unchecked((ulong)value);
-    }
-
     private sealed record CacheEntry(
         ulong CadSignature,
         ulong GridSignature,
         int Step3Revision,
         int SettingsFingerprint,
-        NotchTable? Table,
         NotchTableGenerator.CadAllocationResolvedBatch? Batch,
         int EntryRowCount);
 

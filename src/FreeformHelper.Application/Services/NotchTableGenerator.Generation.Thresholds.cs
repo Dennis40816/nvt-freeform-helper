@@ -15,16 +15,6 @@ public sealed partial class NotchTableGenerator
     private static bool PassesThresholdForVersion(
         NotchAlgorithmVersion version,
         double maxRatio,
-        LegacyNotchGenerationRequest request)
-        => PassesThresholdForVersion(
-            version,
-            maxRatio,
-            request.ThresholdQ7,
-            request.EffectiveV22ThresholdPercent);
-
-    private static bool PassesThresholdForVersion(
-        NotchAlgorithmVersion version,
-        double maxRatio,
         int thresholdQ7,
         double effectiveV22ThresholdPercent)
     {

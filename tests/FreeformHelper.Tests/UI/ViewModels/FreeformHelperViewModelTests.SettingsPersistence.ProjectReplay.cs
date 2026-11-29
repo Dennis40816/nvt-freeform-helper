@@ -15,7 +15,7 @@ public sealed partial class FreeformHelperViewModelTests
 {
 
     [Fact]
-    public async Task LoadThenSaveProject_PreservesLegacyNotchComputationAndVersionFields()
+    public async Task LoadThenSaveProject_PreservesCurrentNotchComputationAndVersionFields()
     {
         var sourcePath = TestFiles.NewTempFilePath("freeform-helper-notch-source-", ".json");
         var savedPath = TestFiles.NewTempFilePath("freeform-helper-notch-saved-", ".json");
@@ -27,7 +27,7 @@ public sealed partial class FreeformHelperViewModelTests
                 {
                     Notch = new NotchSettings
                     {
-                        ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                        ComputationMode = NotchComputationMode.CadAllocation,
                         EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V22 },
                     },
                 },
@@ -44,7 +44,7 @@ public sealed partial class FreeformHelperViewModelTests
             Assert.True(await vm.SaveProjectAsync());
 
             var saved = JsonProjectStore.Load(savedPath);
-            Assert.Equal(NotchComputationMode.LegacyRegularAnchor, saved.Settings.Notch.ComputationMode);
+            Assert.Equal(NotchComputationMode.CadAllocation, saved.Settings.Notch.ComputationMode);
             Assert.Collection(
                 saved.Settings.Notch.EnabledVersions,
                 version => Assert.Equal(NotchAlgorithmVersion.V22, version));

@@ -40,16 +40,16 @@ public sealed class NotchExportCadPadIdentityTests
 
     [Theory]
     [InlineData(0, "Anchor")]
-    [InlineData(1, "First target")]
-    [InlineData(2, "Second target")]
-    public void LegacyV21NamesCadHoldingBadDiff(int slot, string field)
+    [InlineData(1, "Anchor")]
+    [InlineData(2, "Anchor")]
+    public void ProjectedV21NamesCadHoldingBadDiff(int slot, string field)
     {
         var row = Row(NotchAlgorithmVersion.V21, false, 42, slot == 0 ? 37 : 0,
             slot == 1 ? 37 : NullDiff, slot == 2 ? 37 : NullDiff);
         var owner = Row(NotchAlgorithmVersion.V21, false, 73, 37);
 
         var error = Assert.Throws<InvalidOperationException>(() => Export(
-            slot == 0 ? [row] : [row, owner], NotchComputationMode.LegacyRegularAnchor));
+            slot == 0 ? [row] : [row, owner], NotchComputationMode.CadAllocation));
 
         Assert.Contains(field + " diff index", error.Message, StringComparison.Ordinal);
         Assert.Contains(slot == 0 ? "CAD 42" : "CAD 73", error.Message, StringComparison.Ordinal);

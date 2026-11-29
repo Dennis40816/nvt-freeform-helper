@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.UI.ViewModels;
@@ -9,25 +10,15 @@ namespace FreeformHelper.Tests;
 
 public sealed class NotchExportFingerprintsTests
 {
-    private const int DefaultSettingsFingerprint = 1811823771;
 
     [Theory]
-    [InlineData(nameof(NotchSettings.ComputationMode))]
     [InlineData(nameof(NotchSettings.CompensationModel))]
-    [InlineData(nameof(NotchSettings.LenScale))]
-    [InlineData(nameof(NotchSettings.NullValue))]
-    [InlineData(nameof(NotchSettings.ThresholdQ7))]
-    [InlineData(nameof(NotchSettings.ThresholdPercentV22))]
-    [InlineData(nameof(NotchSettings.LinkVersionThresholds))]
     [InlineData(nameof(NotchSettings.EnableToRegular))]
     [InlineData(nameof(NotchSettings.EnableToFull))]
     [InlineData(nameof(NotchSettings.EnableToFullRuleEngine))]
     [InlineData(nameof(NotchSettings.EnableToFullRuleTrace))]
     [InlineData(nameof(NotchSettings.EnableBoundaryVirtualAreaCap))]
     [InlineData(nameof(NotchSettings.BoundaryVirtualAreaCapRatio))]
-    [InlineData(nameof(NotchSettings.EnableTargetCoverageGuard))]
-    [InlineData(nameof(NotchSettings.TargetCoverageCapPercent))]
-    [InlineData(nameof(NotchSettings.EnabledVersions))]
     [InlineData(nameof(NotchSettings.MultiOwnerStrictOverlapPercent))]
     public void SettingsFingerprintChangesWhenAnyInputSettingChanges(string setting)
     {
@@ -36,8 +27,26 @@ public sealed class NotchExportFingerprintsTests
         change(changed.Notch);
 
         Assert.NotEqual(
-            DefaultSettingsFingerprint,
-            NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(changed));
+            NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(new ProjectSettings()),
+            NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(changed));
+    }
+
+    [Theory]
+    [InlineData(nameof(NotchSettings.NullValue))]
+    [InlineData(nameof(NotchSettings.ThresholdQ7))]
+    [InlineData(nameof(NotchSettings.ThresholdPercentV22))]
+    [InlineData(nameof(NotchSettings.LinkVersionThresholds))]
+    [InlineData(nameof(NotchSettings.EnableTargetCoverageGuard))]
+    [InlineData(nameof(NotchSettings.TargetCoverageCapPercent))]
+    [InlineData(nameof(NotchSettings.EnabledVersions))]
+    public void ResolutionFingerprintIgnoresFinalProjectionSettings(string setting)
+    {
+        var original = new ProjectSettings();
+        var changed = new ProjectSettings();
+        GetSettingChange(setting)(changed.Notch);
+        Assert.Equal(NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(original),
+            NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(changed));
+        Assert.True(NotchTableGenerator.HaveEquivalentCadAllocationResolutionSettings(original, changed));
     }
 
     [Fact]
@@ -46,8 +55,8 @@ public sealed class NotchExportFingerprintsTests
         var first = new ProjectSettings();
         var second = new ProjectSettings();
 
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(first));
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(second));
+        Assert.Equal(NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(new ProjectSettings()), NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(first));
+        Assert.Equal(NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(new ProjectSettings()), NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(second));
     }
 
     [Fact]
@@ -58,8 +67,8 @@ public sealed class NotchExportFingerprintsTests
         var second = new ProjectSettings();
         second.Notch.EnabledVersions = [NotchAlgorithmVersion.V22, NotchAlgorithmVersion.V21];
 
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(first));
-        Assert.Equal(DefaultSettingsFingerprint, NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(second));
+        Assert.Equal(NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(new ProjectSettings()), NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(first));
+        Assert.Equal(NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(new ProjectSettings()), NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(second));
     }
 
     [Theory]
@@ -96,7 +105,7 @@ public sealed class NotchExportFingerprintsTests
     public void SettingsFingerprintRejectsNullSettings()
     {
         Assert.Throws<ArgumentNullException>("settings",
-            () => NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(null!));
+            () => NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(null!));
     }
 
     [Fact]
@@ -108,9 +117,7 @@ public sealed class NotchExportFingerprintsTests
 
     private static Action<NotchSettings> GetSettingChange(string setting) => setting switch
     {
-        nameof(NotchSettings.ComputationMode) => settings => settings.ComputationMode = NotchComputationMode.LegacyRegularAnchor,
         nameof(NotchSettings.CompensationModel) => settings => settings.CompensationModel = NotchCompensationModel.Disabled,
-        nameof(NotchSettings.LenScale) => settings => settings.LenScale = 11,
         nameof(NotchSettings.NullValue) => settings => settings.NullValue = 65534,
         nameof(NotchSettings.ThresholdQ7) => settings => settings.ThresholdQ7 = 1,
         nameof(NotchSettings.ThresholdPercentV22) => settings => settings.ThresholdPercentV22 = 1,

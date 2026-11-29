@@ -9,21 +9,21 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
-internal sealed class LegacyNotchGenerationTestScope : IDisposable
+internal sealed class CurrentNotchGenerationTestScope : IDisposable
 {
     private readonly DirectoryInfo _directory = TestFiles.CreateTempDirectory();
     private readonly string _dxfPath = FreeformHelperViewModelTests.CreateTempDxfFile(("signal", 0, 0, 20, 10));
 
     public async Task<FreeformHelperViewModel> CreateAsync()
     {
-        var projectPath = Path.Combine(_directory.FullName, "legacy.json");
+        var projectPath = Path.Combine(_directory.FullName, "current.json");
         await new JsonProjectStore().SaveAsync(projectPath, new ProjectFile
         {
             Settings = new ProjectSettings
             {
                 Notch = new NotchSettings
                 {
-                    ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                    ComputationMode = NotchComputationMode.CadAllocation,
                     EnabledVersions = new HashSet<NotchAlgorithmVersion> { NotchAlgorithmVersion.V22 },
                     LinkVersionThresholds = false,
                     ThresholdPercentV22 = 0,

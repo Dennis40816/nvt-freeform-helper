@@ -54,7 +54,6 @@ public sealed class ProjectSettings
         if (View.AreaBucketTolerance < 0) throw new InvalidOperationException("AreaBucketTolerance must be non-negative.");
         if (!Enum.IsDefined(Notch.ComputationMode)) throw new InvalidOperationException("Notch ComputationMode is invalid.");
         if (!Enum.IsDefined(Notch.CompensationModel)) throw new InvalidOperationException("Notch CompensationModel is invalid.");
-        if (Notch.LenScale <= 0) throw new InvalidOperationException("LenScale must be positive.");
         NotchSettings.ValidateNullValueOrThrow(Notch.NullValue);
         if (Notch.ThresholdQ7 < 0 || Notch.ThresholdQ7 > 128) throw new InvalidOperationException("Notch ThresholdQ7 must be in [0,128].");
         if (Notch.ThresholdPercentV22 < 0 || Notch.ThresholdPercentV22 > 100) throw new InvalidOperationException("Notch ThresholdPercentV22 must be in [0,100].");

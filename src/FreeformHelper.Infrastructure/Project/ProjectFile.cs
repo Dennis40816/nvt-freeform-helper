@@ -19,6 +19,9 @@ public sealed class ProjectFile
     private Dictionary<int, int> _cadOutputFwDiffIndexAnchorCadPadByIc = new();
     private Dictionary<string, JsonElement>? _extensionData;
 
+    [JsonIgnore]
+    public string? MigrationNotice { get; internal set; }
+
     public string SchemaVersion { get; set; } = ProjectSchema.CurrentVersion;
 
     public DateTimeOffset SavedAt { get; set; } = TimeProvider.System.GetUtcNow();

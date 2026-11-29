@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Globalization;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 
@@ -14,7 +13,6 @@ internal static class NotchExportRangeCheck
     internal static NotchCExportProjection ProjectAndValidate(
         NotchTable table,
         RegularGrid grid,
-        ProjectSettings settings,
         int nullValue,
         NotchExportProfile profile)
     {
@@ -47,9 +45,9 @@ internal static class NotchExportRangeCheck
         {
             ValidateV21Rows(v21Rows);
             var projection = NotchV21FirmwareProjector.Project(
-                v21Rows, nullValue, ResolveIcCount(v21Rows, grid), settings.Notch.ComputationMode);
+                v21Rows, nullValue, ResolveIcCount(v21Rows, grid));
             var nodes = projection.NodesByIc;
-            ValidateV21Nodes(nodes, v21Rows, settings.Notch.ComputationMode);
+            ValidateV21Nodes(nodes, v21Rows);
             var cadOutputDiffs = v21Rows.Select(static row => (row.IcIndex, row.Values[0], row.CadPadId));
             ValidateGridDiffIndices(projection.SourceRows.Where(static row => row.IcIndex >= 0).Select(row =>
                 (row.IcIndex, row.SourceDiffIndex, (int?)null, (int?)null)), grid, cadOutputDiffs);
@@ -133,15 +131,14 @@ internal static class NotchExportRangeCheck
 
     private static void ValidateV21Nodes(
         IReadOnlyList<IReadOnlyList<NotchV21FirmwareNode>> nodesByIc,
-        IReadOnlyList<NotchTableRow> rows,
-        NotchComputationMode computationMode)
+        IReadOnlyList<NotchTableRow> rows)
     {
         for (var icIndex = 0; icIndex < nodesByIc.Count; icIndex++)
         {
             var nodes = nodesByIc[icIndex];
             if (nodes.Count > ushort.MaxValue)
             {
-                ThrowNodeCount(nodes.Count, DescribeV21Node(icIndex, nodes[ushort.MaxValue], rows, computationMode));
+                ThrowNodeCount(nodes.Count, DescribeV21Node(icIndex, nodes[ushort.MaxValue], rows));
             }
 
             foreach (var node in nodes)
@@ -152,7 +149,7 @@ internal static class NotchExportRangeCheck
                     continue;
                 }
 
-                var context = DescribeV21Node(icIndex, node, rows, computationMode);
+                var context = DescribeV21Node(icIndex, node, rows);
                 ValidateDiffIndex(node.DestinationDiffIndex, "Anchor diff index", context);
                 ValidateDiffIndex(node.FirstDiffIndex, "First target diff index", context);
                 ValidateDiffIndex(node.SecondDiffIndex, "Second target diff index", context);
@@ -163,18 +160,13 @@ internal static class NotchExportRangeCheck
     private static string DescribeV21Node(
         int icIndex,
         NotchV21FirmwareNode node,
-        IReadOnlyList<NotchTableRow> rows,
-        NotchComputationMode computationMode)
+        IReadOnlyList<NotchTableRow> rows)
     {
         // Use the input only for row identity; all limits are checked on the emitted node.
-        var sourceDiff = computationMode == NotchComputationMode.CadAllocation
-            ? node.FirstDiffIndex
-            : node.DestinationDiffIndex;
+        var sourceDiff = node.FirstDiffIndex;
         var row = rows.FirstOrDefault(candidate => candidate.IcIndex == icIndex && candidate.Values[0] == sourceDiff &&
-            (computationMode == NotchComputationMode.CadAllocation
-                ? candidate.Values[0] == node.DestinationDiffIndex || candidate.Values[3] == node.DestinationDiffIndex ||
-                  candidate.Values[6] == node.DestinationDiffIndex
-                : candidate.Values[3] == node.FirstDiffIndex && candidate.Values[6] == node.SecondDiffIndex));
+            (candidate.Values[0] == node.DestinationDiffIndex || candidate.Values[3] == node.DestinationDiffIndex ||
+             candidate.Values[6] == node.DestinationDiffIndex));
         return DescribeRow(icIndex, row?.DiffIndex ?? node.DestinationDiffIndex, row?.CadPadId);
     }
 

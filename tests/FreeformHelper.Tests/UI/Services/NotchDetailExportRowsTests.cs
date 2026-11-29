@@ -2,7 +2,6 @@
 
 using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
@@ -110,15 +109,12 @@ public sealed class NotchDetailExportRowsTests
         Assert.Same(cad, detail.CadPad);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void UnsupportedModeKeepsTodaysContentAndSaysWhatIsNeeded(bool legacy)
+    [Fact]
+    public void UnsupportedVersionKeepsTodaysContentAndSaysWhatIsNeeded()
     {
         var (cad, grid, settings) = NotchRowExplanationFixture.Create();
-        settings.Notch.ComputationMode = legacy ? NotchComputationMode.LegacyRegularAnchor : NotchComputationMode.CadAllocation;
         settings.Notch.EnabledVersions.Clear();
-        settings.Notch.EnabledVersions.Add(legacy ? NotchAlgorithmVersion.V22 : NotchAlgorithmVersion.V21);
+        settings.Notch.EnabledVersions.Add(NotchAlgorithmVersion.V21);
 
         var detail = NotchDetailTestBuilder.Build(cad.Pads[0], 0, cad, grid, settings, null,
             new Dictionary<int, int>());
@@ -140,7 +136,7 @@ public sealed class NotchDetailExportRowsTests
         var table = new NotchTable([row]);
 
         var selected = NotchV22ExportRows.Project(table.Rows, 65535, profile);
-        var exported = NotchExportRangeCheck.ProjectAndValidate(table, grid, settings, 65535, profile);
+        var exported = NotchExportRangeCheck.ProjectAndValidate(table, grid, 65535, profile);
 
         Assert.Equal(count, selected.Length);
         Assert.Equal(count, exported.V22Nodes.Sum(static nodes => nodes.Count));

@@ -10,26 +10,6 @@ namespace FreeformHelper.Tests;
 
 public sealed class NotchTableGenerationBehaviorCoverageTests
 {
-    [Fact]
-    public void CadAllocationBatch_AfterSwitchingToLegacyMode_IsIncompatibleAndRejectsBatchOperations()
-    {
-        var (cad, grid) = CreateMatchedCells(1);
-        var settings = CreateAllocationSettings();
-        var generator = new NotchTableGenerator();
-        var batch = generator.ResolveCadAllocationBatch(cad, grid, settings);
-        var legacySettings = CreateAllocationSettings();
-        legacySettings.Notch.ComputationMode = NotchComputationMode.LegacyRegularAnchor;
-
-        Assert.True(NotchTableGenerator.IsCadAllocationResolvedBatchCompatible(batch, settings));
-        Assert.False(NotchTableGenerator.IsCadAllocationResolvedBatchCompatible(batch, legacySettings));
-        Assert.False(NotchTableGenerator.HaveEquivalentCadAllocationResolutionSettings(settings, legacySettings));
-        Assert.False(NotchTableGenerator.HaveEquivalentCadAllocationResolutionSettings(legacySettings, settings));
-        Assert.Throws<ArgumentException>("settings", () => generator.ResolveCadAllocationBatch(cad, grid, legacySettings));
-        Assert.Throws<ArgumentException>("settings", () => generator.GenerateCadAllocationResolvedBatch(cad, grid, legacySettings));
-        Assert.Throws<ArgumentException>("settings", () => NotchTableGenerator.ProjectCadAllocationResolvedBatch(batch, legacySettings));
-        Assert.Single(NotchTableGenerator.ProjectCadAllocationResolvedBatch(batch, settings).Rows);
-    }
-
     [Theory]
     [InlineData(nameof(NotchSettings.EnableToRegular))]
     [InlineData(nameof(NotchSettings.EnableToFull))]
@@ -97,12 +77,12 @@ public sealed class NotchTableGenerationBehaviorCoverageTests
     }
 
     [Fact]
-    public void Generate_LargeLegacyInput_ThrottlesProgressAndReportsEveryGeneratedRowAtCompletion()
+    public void Generate_LargeCurrentInput_ThrottlesProgressAndReportsEveryGeneratedRowAtCompletion()
     {
         using var culture = TestCulture.UseEnUs();
         var (cad, grid) = CreateMatchedCells(201);
         var settings = CreateAllocationSettings();
-        settings.Notch.ComputationMode = NotchComputationMode.LegacyRegularAnchor;
+        settings.Notch.ComputationMode = NotchComputationMode.CadAllocation;
         settings.Notch.EnabledVersions = [NotchAlgorithmVersion.V21];
         var reports = new List<NotchGenerationProgress>();
 
@@ -111,21 +91,16 @@ public sealed class NotchTableGenerationBehaviorCoverageTests
         Assert.Equal(grid.Pads.Count, table.Rows.Count);
         Assert.Equal(grid.Pads.Select(pad => pad.DiffIndex), table.Rows.Select(row => row.DiffIndex));
         Assert.All(table.Rows, row => Assert.Equal(row.RegularPadIndex + 1, row.CadPadId));
-        Assert.Equal(new NotchGenerationProgress(0, 201, 0, null, null), reports[0]);
-        Assert.Equal(new NotchGenerationProgress(201, 201, 201, null, null), reports[^1]);
-        Assert.InRange(reports.Count, 3, 110);
-        var updates = reports.Where(report => report.CurrentRegularPadId.HasValue).ToArray();
-        Assert.NotEmpty(updates);
-        Assert.Equal(1, updates[0].ProcessedCount);
-        Assert.Equal(201, updates[^1].ProcessedCount);
-        Assert.All(updates, report =>
+        Assert.Equal(0, reports[0].ProcessedCount);
+        Assert.Equal(201, reports[0].TotalCount);
+        Assert.Equal(table.Rows.Count, reports[^1].GeneratedRowCount);
+        Assert.Equal(4, reports[^1].PhaseStep);
+        Assert.InRange(reports.Count, 4, 500);
+        foreach (var phase in reports.GroupBy(report => report.PhaseStep))
         {
-            Assert.Equal(201, report.TotalCount);
-            Assert.Equal(report.ProcessedCount, report.GeneratedRowCount);
-            Assert.Equal(report.ProcessedCount, report.CurrentCadPadId);
-            Assert.Equal(report.ProcessedCount - 1, report.CurrentRegularPadId);
-        });
-        Assert.All(reports.Zip(reports.Skip(1)), pair => Assert.True(pair.First.ProcessedCount <= pair.Second.ProcessedCount));
+            Assert.All(phase.Zip(phase.Skip(1)), pair =>
+                Assert.True(pair.First.ProcessedCount <= pair.Second.ProcessedCount));
+        }
     }
 
     private static (CadPadSet Cad, RegularGrid Grid) CreateMatchedCells(int count)

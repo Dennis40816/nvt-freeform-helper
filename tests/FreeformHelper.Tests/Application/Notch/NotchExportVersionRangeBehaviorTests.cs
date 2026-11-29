@@ -25,7 +25,7 @@ public sealed class NotchExportVersionRangeBehaviorTests
             Notch = new NotchSettings
             {
                 NullValue = ushort.MaxValue,
-                ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                ComputationMode = NotchComputationMode.CadAllocation,
             },
         };
 

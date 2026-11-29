@@ -11,9 +11,30 @@ namespace FreeformHelper.Tests;
 public sealed class NotchEligibilityBehaviorTests
 {
     [Theory]
+    [InlineData(FreeformType.None)]
+    [InlineData(FreeformType.XWay)]
+    [InlineData(FreeformType.YWay)]
+    [InlineData(FreeformType.XYWay)]
+    public void EvaluateEligibility_CurrentMode_PreservesVersionFreeformRule(FreeformType freeform)
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(1, 1, 10, 10);
+        var cad = TestGeometryFactory.CreateCadPad(7, "PAD", 0, 0, 10, 6);
+        grid.Pads[0].Freeform = freeform;
+        grid.Pads[0].MatchedCadPadId = cad.Id;
+        var result = new NotchTableGenerator().EvaluateCadRowEligibility(cad, grid,
+            CreateSettings(NotchComputationMode.CadAllocation));
+        NotchAlgorithmVersion[] expected = freeform switch
+        {
+            FreeformType.None => [],
+            FreeformType.XYWay => [NotchAlgorithmVersion.V21],
+            _ => [NotchAlgorithmVersion.V21, NotchAlgorithmVersion.V22],
+        };
+        Assert.Equal(expected, result.EligibleVersions);
+        Assert.Equal(expected.Length, result.EstimatedRowCount);
+    }
+
+    [Theory]
     [InlineData(NotchComputationMode.CadAllocation, 20d, FreeformType.XWay, 7, "No regular overlap.")]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, 0d, FreeformType.None, 7, "No matched freeform regular.")]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, 0d, FreeformType.XWay, null, "No matched freeform regular.")]
     public void EvaluateEligibility_NoCandidates_ExplainsWhyNoRowsAreAvailable(
         NotchComputationMode mode, double cadMinX, FreeformType freeform, int? matchedCadId, string expectedReason)
     {
@@ -35,8 +56,6 @@ public sealed class NotchEligibilityBehaviorTests
     [Theory]
     [InlineData(NotchComputationMode.CadAllocation, 1,
         "Anchor REG0, freeform=XWay.", "v2.1: below gate TH; v2.2: below gate TH")]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, 2,
-        "Legacy mode with 2 matched freeform regular(s).", "No eligible strategy after gate/can-handle checks.")]
     public void EvaluateEligibility_IndependentVersionGates_AdmitTheBoundaryAndCountRows(
         NotchComputationMode mode, int expectedRows, string eligibleReason, string blockedReason)
     {
@@ -86,14 +105,14 @@ public sealed class NotchEligibilityBehaviorTests
     }
 
     [Fact]
-    public void EvaluateEligibility_LegacyXyWithOnlyV22_ExplainsThatNoStrategyCanHandleIt()
+    public void EvaluateEligibility_CurrentXyWithOnlyV22_ExplainsThatNoStrategyCanHandleIt()
     {
         var grid = TestGeometryFactory.CreateRegularGrid(1, 1, 10, 10);
         var cad = TestGeometryFactory.CreateCadPad(7, "PAD", 0, 0, 10, 10);
         grid.Pads[0].Freeform = FreeformType.XYWay;
         grid.Pads[0].MatchedCadPadId = cad.Id;
         grid.Pads[0].MatchScore = 1;
-        var settings = CreateSettings(NotchComputationMode.LegacyRegularAnchor);
+        var settings = CreateSettings(NotchComputationMode.CadAllocation);
         settings.Notch.EnabledVersions = [NotchAlgorithmVersion.V22];
 
         var result = new NotchTableGenerator().EvaluateCadRowEligibility(cad, grid, settings);
@@ -102,7 +121,7 @@ public sealed class NotchEligibilityBehaviorTests
         Assert.Empty(result.EligibleVersions);
         Assert.Equal(0, result.EstimatedRowCount);
         Assert.Equal(0, result.AnchorRegularPadId);
-        Assert.Equal("No eligible strategy after gate/can-handle checks.", result.Reason);
+        Assert.Equal("v2.2: freeform not compatible (XYWay)", result.Reason);
     }
 
     private static ProjectSettings CreateSettings(NotchComputationMode mode) => new()

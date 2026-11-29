@@ -10,38 +10,40 @@ namespace FreeformHelper.Tests;
 public sealed class FreeformDetectorBehaviorCoverageTests
 {
     [Theory]
-    [InlineData(1, 2, 0.5, true, false, FreeformType.XWay)]
-    [InlineData(2, 1, 0.5, true, true, FreeformType.YWay)]
-    [InlineData(2, 2, 0.5, true, false, FreeformType.XYWay)]
-    [InlineData(2, 2, 0.5, false, true, FreeformType.XWay)]
-    [InlineData(3, 2, 0.5, false, false, FreeformType.YWay)]
-    [InlineData(1, 2, 0.6, false, true, FreeformType.None)]
-    public void DetectAssignments_WithoutOverlapEvidence_UsesLegacySpansAndIgnoresIneligibleMatches(
-        int rows, int cols, double threshold, bool enableXy, bool useEmptyEvidence, FreeformType expected)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DetectAssignments_WithoutOverlapEvidence_ReturnsNoAssignments(bool useEmptyEvidence)
     {
-        var grid = TestGeometryFactory.CreateRegularGrid(rows + 1, cols + 2);
+        var grid = TestGeometryFactory.CreateRegularGrid(2, 2);
         foreach (var pad in grid.Pads)
         {
             pad.Freeform = FreeformType.XYWay;
             pad.MatchScore = 1;
-            if (pad.Row < rows && pad.Col < cols)
-            {
-                pad.MatchedCadPadId = 100;
-            }
+            pad.MatchedCadPadId = 100;
         }
-
-        grid.GetPad(0, cols).MatchedCadPadId = 200;
-        var zeroScore = grid.GetPad(0, cols + 1);
-        zeroScore.MatchedCadPadId = 100;
-        zeroScore.MatchScore = 0;
-        var settings = new MatchingSettings { FreeformAxisThreshold = threshold, EnableAutoDetectXy = enableXy };
-
-        var assignments = FreeformDetector.DetectAssignments(grid, settings, useEmptyEvidence ? PadMatchResult.Empty : null);
+        var settings = new MatchingSettings { FreeformAxisThreshold = 0.2, EnableAutoDetectXy = true };
+        var assignments = FreeformDetector.DetectAssignments(grid, settings,
+            useEmptyEvidence ? PadMatchResult.Empty : null);
+        Assert.Empty(assignments);
+        Assert.All(grid.Pads, pad => Assert.Equal(FreeformType.XYWay, pad.Freeform));
         FreeformDetector.ApplyAssignments(grid, assignments);
+        Assert.All(grid.Pads, pad => Assert.Equal(FreeformType.None, pad.Freeform));
+    }
 
-        Assert.Equal(expected == FreeformType.None ? 0 : rows * cols, assignments.Count);
-        Assert.All(grid.Pads, pad => Assert.Equal(
-            pad.Row < rows && pad.Col < cols ? expected : FreeformType.None, pad.Freeform));
+    [Fact]
+    public void DetectAssignments_EmptyMatchFromGeometry_ClearsStalePrimaryMatchesAndTagsNothing()
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(1, 2);
+        foreach (var pad in grid.Pads)
+        {
+            pad.MatchedCadPadId = 100;
+            pad.MatchScore = 1;
+        }
+        var cad = new CadPadSet([TestGeometryFactory.CreateCadPad(100, "PAD", 20, 20, 21, 21)]);
+        var matches = PadMatcher.Match(cad, grid);
+        Assert.Empty(matches.CadToRegular);
+        Assert.All(grid.Pads, pad => Assert.Null(pad.MatchedCadPadId));
+        Assert.Empty(FreeformDetector.DetectAssignments(grid, new MatchingSettings(), matches));
     }
 
     [Theory]

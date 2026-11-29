@@ -62,27 +62,8 @@ public sealed partial class FreeformHelperViewModel
 
     partial void OnEnableV22Changing(bool value);
 
-    /// <summary>
-    /// Gets or sets the length scale factor for notch calculations.
-    /// </summary>
-    public decimal LenScale
-    {
-        get => _notchAlgorithm.LenScale;
-        set
-        {
-            if (_notchAlgorithm.LenScale == value)
-            {
-                return;
-            }
 
-            OnLenScaleChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { LenScale = value };
-            OnPropertyChanged();
-        }
-    }
 
-    partial void OnLenScaleChanging(decimal value);
 
     /// <summary>
     /// Gets or sets the null value used in notch tables.
@@ -671,7 +652,6 @@ public sealed partial class FreeformHelperViewModel
     partial void OnEnableToRegularChanging(bool value) => TrackUndo(EnableToRegular, value, v => EnableToRegular = v, "To Regular");
     partial void OnEnableToFullChanging(bool value) => TrackUndo(EnableToFull, value, v => EnableToFull = v, "To Full");
     partial void OnToFullStrictOverlapPercentChanging(decimal value) => TrackUndo(ToFullStrictOverlapPercent, value, v => ToFullStrictOverlapPercent = v, "To Full owner TH");
-    partial void OnLenScaleChanging(decimal value) => TrackUndo(LenScale, value, v => LenScale = v, "LenScale");
     partial void OnNullValueChanging(decimal value) => TrackUndo(NullValue, value, v => NullValue = v, "Null value");
     partial void OnNotchThresholdQ7Changing(decimal value) => TrackUndo(NotchThresholdQ7, value, v => NotchThresholdQ7 = v, "Notch gate v2.1");
     partial void OnNotchThresholdPercentChanging(decimal value) => TrackUndo(NotchThresholdPercent, value, v => NotchThresholdPercent = v, "Notch gate TH");

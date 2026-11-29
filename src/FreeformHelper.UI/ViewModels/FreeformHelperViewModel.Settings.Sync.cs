@@ -129,7 +129,6 @@ public sealed partial class FreeformHelperViewModel
             EnableV21 = true;
             EnableV22 = true;
         }
-        LenScale = notch.LenScale;
         NullValue = notch.NullValue;
         using (_settingsSuppression.EnterNotchThresholdSync())
         {
@@ -292,7 +291,6 @@ public sealed partial class FreeformHelperViewModel
 
     private void ApplyUiToNotchSettings(NotchSettings notch)
     {
-        notch.LenScale = ClampToInt(LenScale, 1, int.MaxValue);
         notch.NullValue = ClampToInt(NullValue, 0, int.MaxValue);
         notch.ThresholdQ7 = ClampToInt(NotchThresholdQ7, 0, 128);
         notch.ThresholdPercentV22 = Math.Clamp((double)NotchThresholdPercent, 0.0, 100.0);

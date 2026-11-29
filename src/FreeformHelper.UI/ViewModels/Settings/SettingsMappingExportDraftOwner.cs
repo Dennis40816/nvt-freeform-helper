@@ -24,7 +24,6 @@ internal sealed class SettingsMappingExportDraftOwner
     private decimal _mappingCandidateNumber;
     private bool _enableV21;
     private bool _enableV22;
-    private decimal _lenScale;
     private decimal _nullValue;
 
     internal readonly record struct Seed(
@@ -42,7 +41,6 @@ internal sealed class SettingsMappingExportDraftOwner
         decimal MappingCandidateNumber,
         bool EnableV21,
         bool EnableV22,
-        decimal LenScale,
         decimal NullValue);
 
     public SettingsMappingExportDraftOwner(
@@ -77,7 +75,6 @@ internal sealed class SettingsMappingExportDraftOwner
         _mappingCandidateNumber = seed.MappingCandidateNumber;
         _enableV21 = seed.EnableV21;
         _enableV22 = seed.EnableV22;
-        _lenScale = seed.LenScale;
         _nullValue = seed.NullValue;
     }
 
@@ -171,11 +168,7 @@ internal sealed class SettingsMappingExportDraftOwner
         set => SetValue(ref _enableV22, value, nameof(EnableV22));
     }
 
-    public decimal LenScale
-    {
-        get => _lenScale;
-        set => SetValue(ref _lenScale, value, nameof(LenScale));
-    }
+
 
     public decimal NullValue
     {

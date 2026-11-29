@@ -3,7 +3,7 @@
 > Canonical reference: [`docs/reference/notch-system-reference.md`](../reference/notch-system-reference.md)
 > This file retains detailed flowcharts and entrypoint breakdowns; if it differs from the canonical reference, the canonical reference takes precedence.
 
-> Last updated: 2026-08-08
+> Last updated: 2026-11-28
 > Scope: the current `NotchTableGenerator` + `NotchTableExporter` + Step5 export selection paths
 
 ## 1. First Check: How to Produce a "Good Flowchart"
@@ -17,8 +17,8 @@ All flowcharts in this project follow these rules to avoid diagrams that look at
 
 ### 1.2 Layering Rules (Outside In)
 - Layer A: user-visible flow (Step1~Step5 / export)
-- Layer B: computation dispatch (`CadAllocation` vs `LegacyRegularAnchor`)
-- Layer C: version strategies (`V21` / `V22`)
+- Layer B: shared CadAllocation resolution
+- Layer C: final firmware projections (`V21` / `V22`)
 - Layer D: row payload assembly and output
 
 ### 1.3 Decision Node Rules
@@ -67,11 +67,8 @@ flowchart LR
     D --> E["Generate Step5 Notch Table<br/>(GenerateCurrentNotchTableAsync)"]
     E --> F{"Enabled versions empty?"}
     F -- "Yes" --> Z["Return Empty NotchTable"]
-    F -- "No" --> G{"Computation mode?"}
-    G -- "CadAllocation (default)" --> H["Run GenerateCadAllocationCompatible"]
-    G -- "LegacyRegularAnchor (compat)" --> I["Run GenerateLegacyRegularAnchor"]
+    F -- "No" --> H["Resolve CadAllocation batch"]
     H --> J["Build Notch Rows<br/>(CadAllocation source already final)"]
-    I --> J
     J --> K["Project Anchor Only + Build CAD Output Grid<br/>(NotchCadOutputFwDiffProjectionService)"]
     K --> L["Build Dual Grid Views + Final NotchTable<br/>(shared by Step5 / Simulation / export)"]
     L --> M["Export via NotchTableExporter<br/>(CSV / C v2.1 / C v2.2)"]
@@ -84,7 +81,6 @@ flowchart LR
     D_CN["Freeze workflow snapshot; save both CAD output and Regular Visibility Mask (SeeRegular.csv)"]:::note
     E_CN["Enter the Step5 table generation entry"]:::note
     F_CN["If no version is enabled, return an empty table directly"]:::note
-    G_CN["Branch to CadAllocation or Legacy based on settings"]:::note
     J_CN["CadAllocation rows fix source=CAD Output FW Diff at generation time"]:::note
     K_CN["Projection only corrects the anchor and the display CAD output grid; it no longer changes target"]:::note
     L_CN["Produce the final table and dual-grid view for shared downstream use"]:::note
@@ -98,7 +94,6 @@ flowchart LR
     D -.-> D_CN
     E -.-> E_CN
     F -.-> F_CN
-    G -.-> G_CN
     J -.-> J_CN
     K -.-> K_CN
     L -.-> L_CN
@@ -189,7 +184,6 @@ flowchart LR
     A -.-> A_CN
     B -.-> B_CN
     E -.-> E_CN
-    G -.-> G_CN
     I -.-> I_CN
     J -.-> J_CN
     Q -.-> Q_CN
@@ -302,76 +296,14 @@ flowchart LR
 
 ---
 
-## 4. Detailed `LegacyRegularAnchor` Flow
+## 4. Project compatibility
+Old mode `0` is migrated to `CadAllocation` (`1`) before validation. Both load entries show the conversion notice after completion and log it to the console. Old `lenScale` fields are ignored. Save/reload uses mode `1` without a repeat notice.
 
-### 4.1 Key Implementation Locations
-- `src/FreeformHelper.Application/Services/NotchTableGenerator.Generation.cs`
-  - `GenerateLegacyRegularAnchor(...)`
-
-### 4.2 Flowchart (Flow + Side Notes)
-```mermaid
-flowchart LR
-    A["Enter LegacyRegularAnchor Mode"] --> B["Enumerate Freeform Regular Pads"]
-    B --> C["Iterate Regular Pads"]
-    C --> D{"Matched CAD exists?"}
-    D -- "No" --> C
-    D -- "Yes" --> E["Compute CAD Max Allocation Ratio"]
-    E --> F["Iterate Enabled Versions"]
-    F --> G{"Pass threshold?"}
-    G -- "No" --> F
-    G -- "Yes" --> H{"Strategy can handle?"}
-    H -- "No" --> F
-    H -- "Yes" --> I["Build Row from Strategy"]
-    I --> F
-    F --> C
-    C --> J["Return NotchTable"]
-
-    A_CN["Enter the Legacy compatibility path"]:::note
-    B_CN["Scan all freeform regular pads"]:::note
-    C_CN["Iterate regular pads one by one"]:::note
-    D_CN["Skip if there is no matched CAD"]:::note
-    E_CN["Compute the maximum allocation ratio of the matched CAD"]:::note
-    F_CN["Try each enabled version in turn"]:::note
-    G_CN["Pass the version threshold before continuing"]:::note
-    H_CN["Output a row only if the strategy can handle it"]:::note
-    I_CN["Build the row using the version strategy"]:::note
-    J_CN["Return the Legacy path result"]:::note
-
-    A -.-> A_CN
-    B -.-> B_CN
-    C -.-> C_CN
-    D -.-> D_CN
-    E -.-> E_CN
-    F -.-> F_CN
-    G -.-> G_CN
-    H -.-> H_CN
-    I -.-> I_CN
-    J -.-> J_CN
-
-    classDef note fill:#FFF8E7,stroke:#D6B874,color:#3A3120,stroke-dasharray: 4 3;
-```
-
----
-
-## 5. Version Strategies (V21 / V22)
-
-### 5.1 `V21NotchAlgorithm`
-- File: `src/FreeformHelper.Application/Services/NotchAlgorithms/V21NotchAlgorithm.cs`
-- Output: a 9-field legacy row.
-- Key behavior:
-  - `v[1]`: CAD area / REG area percentage.
-  - `v[2]`: CAD bounds area / REG area percentage.
-  - `v[3..8]`: populate left/right (or top/bottom) information from XWay/YWay boundaries and neighboring diffs.
-
-### 5.2 `V22LegacyRowStrategy` (Legacy 9-Field Compatibility Path)
-- File: `src/FreeformHelper.Application/Services/NotchAlgorithms/V22LegacyRowStrategy.cs`
-- Output: a 9-field legacy row (strategy layer); the actual main Step5 output primarily uses the 7-field `NotchV22Node`.
-- Key behavior:
-  - In public `Generate`, only `LegacyRegularAnchor` calls this strategy's `Build`; the main `CadAllocation` path does not go through it.
-  - After mode dispatch, `Generate` synchronously reports to the caller-provided `IProgress`; its callback can modify the same mutable settings, causing `Build` to read CadAllocation again. Therefore, R13.004f retains the compensation branch, comment, and `allCadPads`, without mistaking absence from the normal flow for unreachability through the public API.
-  - `CanHandle` is still shared by CadAllocation eligibility queries, but eligibility does not call `Build`; consolidation of this cross-mode seam is left to R13.101 to R13.103.
-
----
+## 5. Final firmware projections (V21 / V22)
+- `NotchV21FirmwareProjector`: shared canonical source rows become V21 destination nodes, with UINT8 Q7 magnitudes and ADD/SUB signs.
+- `NotchV22FirmwareProjector`: canonical V22 rows become the percent-based firmware ABI.
+- Export formats these nodes and simulation evaluates them; firmware fields, C comments and Runtime CLI keys are unchanged.
+- Eligibility remains in `NotchTableGenerator.Eligibility.cs`: V21 accepts non-None freeform; V22 requires a CAD and a single-axis XWay/YWay anchor.
 
 ## 6. V22 Node (Main Step5 Payload)
 
@@ -465,7 +397,6 @@ flowchart LR
     D -.-> D_CN
     E -.-> E_CN
     F -.-> F_CN
-    G -.-> G_CN
 
     classDef note fill:#FFF8E7,stroke:#D6B874,color:#3A3120,stroke-dasharray: 4 3;
 ```
@@ -532,7 +463,7 @@ Key points:
 
 ## 9. Current Fixed Contracts (Required Reading Before Algorithm Changes)
 - The same user-visible result must not have multiple recomputation paths; a shared result model is required.
-- `CadAllocation` is the default path; `LegacyRegularAnchor` is retained only for compatibility.
+- `CadAllocation` is the only computation path; V21 and V22 remain supported firmware outputs.
 - The v2.2 display name is standardized as `V22 / v2.2`; the `V30` name is no longer used.
 - The payload displayed in the UI before export must match the final exported payload (the same row model).
 

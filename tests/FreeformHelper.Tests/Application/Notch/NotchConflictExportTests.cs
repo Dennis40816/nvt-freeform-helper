@@ -15,8 +15,6 @@ public sealed class NotchConflictExportTests
     [Theory]
     [InlineData(NotchComputationMode.CadAllocation, NotchAlgorithmVersion.V21)]
     [InlineData(NotchComputationMode.CadAllocation, NotchAlgorithmVersion.V22)]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, NotchAlgorithmVersion.V21)]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, NotchAlgorithmVersion.V22)]
     public void LoserIsExcludedOnlyFromItsLosingIcIncludingOtherAnchorDiffs(
         NotchComputationMode mode, NotchAlgorithmVersion version)
     {
@@ -62,8 +60,6 @@ public sealed class NotchConflictExportTests
     [Theory]
     [InlineData(NotchComputationMode.CadAllocation, NotchAlgorithmVersion.V21)]
     [InlineData(NotchComputationMode.CadAllocation, NotchAlgorithmVersion.V22)]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, NotchAlgorithmVersion.V21)]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor, NotchAlgorithmVersion.V22)]
     public void WinnerWithoutEligibleRowLeavesLostDiffEmpty(NotchComputationMode mode, NotchAlgorithmVersion version)
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid([4, 5]);

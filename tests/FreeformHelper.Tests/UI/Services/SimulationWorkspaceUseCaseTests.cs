@@ -98,7 +98,7 @@ public sealed class SimulationWorkspaceUseCaseTests
     }
 
     [Fact]
-    public void BuildScenarioSnapshot_PropagatesLegacyCompatibilityModeToTheSharedFirmwareProjection()
+    public void BuildScenarioSnapshot_UsesCurrentV21FirmwareProjection()
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid(_simulationDiffIndices);
         var table = new NotchTable(new[]
@@ -110,7 +110,7 @@ public sealed class SimulationWorkspaceUseCaseTests
                 regularPadIndex: 0,
                 cadPadId: 313,
                 values: [10, 100, 50, 11, 1, 128, NullDiffValue, 0, 0],
-                comment: "legacy destination node"),
+                comment: "current source row"),
         });
         var session = new SimulationWorkspaceSession(
             grid,
@@ -118,7 +118,7 @@ public sealed class SimulationWorkspaceUseCaseTests
             NullDiffValue,
             SourceRevision: 1,
             ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-            ComputationMode: NotchComputationMode.LegacyRegularAnchor);
+            ComputationMode: NotchComputationMode.CadAllocation);
         var scenario = SimulationWorkspaceUseCase.BuildManualScenario(
             session,
             NotchAlgorithmVersion.V21,
@@ -127,13 +127,13 @@ public sealed class SimulationWorkspaceUseCaseTests
 
         var snapshot = SimulationWorkspaceUseCase.BuildScenarioSnapshot(session, scenario);
 
-        Assert.Equal("V2.1 legacy firmware apply", snapshot.SimulationResult.ContractText);
-        Assert.Empty(snapshot.SimulationResult.Actions);
-        Assert.False(snapshot.SafetyAudit.GlobalFlowAudit.HasActionFlowModel);
+        Assert.Equal("V2.1 projected apply (v2.2 canonical)", snapshot.SimulationResult.ContractText);
+        Assert.NotEmpty(snapshot.SimulationResult.Actions);
+        Assert.True(snapshot.SafetyAudit.GlobalFlowAudit.HasActionFlowModel);
         Assert.Collection(
             snapshot.SimulationResult.Cells,
-            cell => Assert.Equal((10, 150d), (cell.DiffIndex, cell.AfterValue)),
-            cell => Assert.Equal((11, 100d), (cell.DiffIndex, cell.AfterValue)));
+            cell => Assert.Equal((10, 0d), (cell.DiffIndex, cell.AfterValue)),
+            cell => Assert.Equal((11, 200d), (cell.DiffIndex, cell.AfterValue)));
     }
 
     private static SimulationWorkspaceSession BuildSession()

@@ -30,7 +30,7 @@ public sealed partial class FreeformHelperViewModel
             axisThreshold: () => FreeformAxisThreshold, autoDetectXy: () => EnableAutoDetectXy,
             edgeSpecialization: () => EnableFreeformEdgeSpecialization),
         notch: new ProjectSnapshotReaders.NotchReaders(
-            lenScale: () => LenScale, nullValue: () => NullValue,
+            nullValue: () => NullValue,
             thresholdQ7: () => NotchThresholdQ7, thresholdPercent: () => NotchThresholdPercent,
             linkThresholds: () => LinkNotchThresholds, enableToFull: () => EnableToFull),
         display: new ProjectSnapshotReaders.DisplayReaders(
