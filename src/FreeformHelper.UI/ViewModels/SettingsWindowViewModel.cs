@@ -136,7 +136,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             MappingCandidateNumber: _owner.MappingCandidateNumber,
             EnableV21: _owner.EnableV21,
             EnableV22: _owner.EnableV22,
-            LenScale: _owner.LenScale,
             NullValue: _owner.NullValue);
         return new SettingsMappingExportDraftOwner(
             seed, () => ActiveAreaPixels.ProjectIdentity,
@@ -221,7 +220,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     public decimal HighlightStrokeWidthAdjust { get => _general.HighlightStrokeWidthAdjust; set => _general.HighlightStrokeWidthAdjust = value; }
     public bool EnableV21 { get => _mappingExport.EnableV21; set => _mappingExport.EnableV21 = value; }
     public bool EnableV22 { get => _mappingExport.EnableV22; set => _mappingExport.EnableV22 = value; }
-    public decimal LenScale { get => _mappingExport.LenScale; set => _mappingExport.LenScale = value; }
     public decimal NullValue { get => _mappingExport.NullValue; set => _mappingExport.NullValue = value; }
     public decimal NotchThresholdQ7 { get => _notch.NotchThresholdQ7; set => _notch.NotchThresholdQ7 = value; }
     public decimal NotchThresholdPercent { get => _notch.NotchThresholdPercent; set => _notch.NotchThresholdPercent = value; }
@@ -321,7 +319,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         SettingsWindowSection.General => "Project layout, DXF import, display, and generated regular grid settings.",
         SettingsWindowSection.Step1GeometryMatch => "Overlap diagnostics and unmatched highlighting.",
         SettingsWindowSection.Step2FreeformTagging => "Freeform classification and project-load replay behavior.",
-        SettingsWindowSection.Step3NotchCompensation => "Compensation model, allocation semantics, and preview diagnostics.",
+        SettingsWindowSection.Step3NotchCompensation => "Allocation area, allocation semantics, and preview diagnostics.",
         SettingsWindowSection.Step4IndexDiagnostics => "FW output diff visibility and mapping confidence thresholds.",
         SettingsWindowSection.Step5NotchExport => "Export versions, file type, gate thresholds, and handoff safety.",
         _ => "Edit project settings.",

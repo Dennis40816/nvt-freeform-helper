@@ -32,7 +32,7 @@ public sealed class NotchAllocationMissingCadBehaviorTests
         {
             Notch = new NotchSettings
             {
-                ComputationMode = NotchComputationMode.LegacyRegularAnchor,
+                ComputationMode = NotchComputationMode.CadAllocation,
                 EnabledVersions = [NotchAlgorithmVersion.V21],
                 ThresholdQ7 = 64,
             },

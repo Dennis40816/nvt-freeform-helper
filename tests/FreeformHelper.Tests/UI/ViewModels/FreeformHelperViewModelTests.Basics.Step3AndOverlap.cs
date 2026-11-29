@@ -196,7 +196,7 @@ public sealed partial class FreeformHelperViewModelTests
         Assert.Equal(_selectedCad101And102, vm.NotchCanvasPreviewItems.Select(static item => item.CadPadId).ToArray());
         Assert.All(vm.NotchCanvasPreviewItems, static item => Assert.NotEmpty(item.ToFullFinalOutlinePolygons));
 
-        Assert.Equal("Notch 2.2 preview updated: 2 selected CAD pads, To Full effective ON.", vm.StatusText);
+        Assert.Equal("Notch 2.2 preview updated: 2 selected CAD pads, Expand to empty effective ON.", vm.StatusText);
     }
 
 

@@ -13,10 +13,10 @@ public sealed class SimulationBuildBoundaryBehaviorTests
     public async Task SilentEmptyBuild_AfterSuccessfulBuild_ReportsAttemptWithoutChangingVisibleFeedbackAsync()
     {
         using var culture = TestCulture.UseEnUs();
-        using var files = new LegacyNotchGenerationTestScope();
+        using var files = new CurrentNotchGenerationTestScope();
         var vm = await files.CreateAsync();
         Assert.NotNull(await vm.CreateSimulationWorkspaceSessionAsync(silent: false));
-        Assert.Equal("Simulation ready. Rows=2.", vm.LastSimulationWorkspaceAttemptMessage);
+        Assert.Equal("Simulation ready. Rows=1.", vm.LastSimulationWorkspaceAttemptMessage);
         vm.ClearStep2ResultCommand.Execute(null);
         var status = vm.StatusText;
         var progress = vm.NotchExportProgress;
@@ -28,7 +28,7 @@ public sealed class SimulationBuildBoundaryBehaviorTests
         Assert.Null(session);
         Assert.Equal("Simulation: no notch rows generated under current settings.", vm.LastSimulationWorkspaceAttemptMessage);
         Assert.Contains(vm.LastSimulationWorkspaceAttemptMessage, messages);
-        Assert.DoesNotContain("Simulation ready. Rows=2.", messages);
+        Assert.DoesNotContain("Simulation ready. Rows=1.", messages);
         Assert.Equal(status, vm.StatusText);
         Assert.Equal(progress, vm.NotchExportProgress);
         Assert.Equal(progressText, vm.NotchExportProgressText);

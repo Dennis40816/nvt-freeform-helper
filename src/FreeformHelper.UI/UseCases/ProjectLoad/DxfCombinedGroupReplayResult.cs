@@ -46,6 +46,6 @@ internal sealed class DxfCombinedGroupReplayResult
         var ids = string.Join(", ", SkippedGroups.Take(5).Select(static group => group.GroupId.ToString(CultureInfo.InvariantCulture)));
         var remaining = SkippedGroups.Count - 5;
         var suffix = remaining > 0 ? string.Create(CultureInfo.InvariantCulture, $" and {remaining} more") : string.Empty;
-        return $"Combined DXF groups could not be restored: {ids}{suffix}. They stay in the project file.";
+        return $"Merged DXF groups could not be restored: {ids}{suffix}. They stay in the project file.";
     }
 }

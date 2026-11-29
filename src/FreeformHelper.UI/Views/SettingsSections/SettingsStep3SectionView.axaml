@@ -7,7 +7,7 @@
     <Border Classes="settingsSectionBlock">
       <StackPanel Spacing="{StaticResource Space8}">
         <StackPanel Classes="panelFormField">
-          <corePrimitives:InfoLabel Text="Compensation model" Tip="Select the Step 3 compensation model that drives To Regular and To Full behavior. Single source of truth for Step 3 behavior."/>
+          <corePrimitives:InfoLabel Text="Allocation area" Tip="Select the Step 3 allocation area that drives Area restore and Expand to empty behavior. Single source of truth for Step 3 behavior."/>
           <ComboBox ItemsSource="{Binding NotchCompensationModelOptions}"
                     SelectedItem="{Binding SelectedNotchCompensationModelOption, Mode=TwoWay}"
                     ToolTip.Tip="{Binding NotchCompensationModelSummary}">
@@ -43,12 +43,12 @@
                                  Text="{Binding NotchAllocationModelShortText}"/>
           </Border>
           <Border Classes="chipStatus"
-                  ToolTip.Tip="To Regular meaning: Restore area signal before redistribution.">
+                  ToolTip.Tip="Area restore meaning: Restore area signal before redistribution.">
             <SelectableTextBlock Classes="chipStatusText"
                                  Text="{Binding NotchToRegularShortText}"/>
           </Border>
           <Border Classes="chipStatus"
-                  ToolTip.Tip="To Full meaning: To Full expands pads into reachable free area. Expand into free area; cap impossible expansion.">
+                  ToolTip.Tip="Expand to empty meaning: Expand to empty expands pads into reachable free area. Expand into free area; cap impossible expansion.">
             <SelectableTextBlock Classes="chipStatusText"
                                  Text="{Binding NotchToFullShortText}"/>
           </Border>
@@ -68,7 +68,7 @@
           <StackPanel Grid.Row="0"
                       Grid.Column="0"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="To Regular EN (derived)" Tip="Derived from the selected compensation model; restores area-proportional signal before redistribution."/>
+            <corePrimitives:InfoLabel Text="Area restore (derived)" Tip="Derived from the selected allocation area; restores area-proportional signal before redistribution."/>
             <ToggleSwitch Classes="settingsColumnSwitch"
                           IsEnabled="False"
                           IsChecked="{Binding EnableToRegular, Mode=TwoWay}"
@@ -81,7 +81,7 @@
           <StackPanel Grid.Row="0"
                       Grid.Column="1"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="To Full EN (derived)" Tip="Derived from the selected compensation model; enables To Full expansion."/>
+            <corePrimitives:InfoLabel Text="Expand to empty (derived)" Tip="Derived from the selected allocation area; enables Expand to empty expansion."/>
             <ToggleSwitch Classes="settingsColumnSwitch"
                           IsEnabled="False"
                           IsChecked="{Binding EnableToFull, Mode=TwoWay}"
@@ -94,7 +94,7 @@
           <StackPanel Grid.Row="1"
                       Grid.Column="0"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Multi-owner strict overlap (%)" Tip="To Full ignores overlaps and free areas below this ratio. A smaller target share is ignored unless To Full applies to it. Blocking does not use this value. Higher ignores smaller overlaps."/>
+            <corePrimitives:InfoLabel Text="Min overlap (%)" Tip="Expand to empty ignores overlaps and free areas at or below this ratio. A smaller target share is ignored unless Expand to empty applies to it. Blocking does not use this value. Higher ignores smaller overlaps."/>
             <controls:NumberScrubber Minimum="0"
                                      Maximum="100"
                                      SmallChange="0.1"
@@ -117,7 +117,7 @@
           <StackPanel Grid.Row="2"
                       Grid.Column="1"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Keep To Full trace" Tip="Store per-regular To Full rule decisions for diagnostics and runtime query payloads. Adds diagnostics only; notch output is unchanged."/>
+            <corePrimitives:InfoLabel Text="Expand reasons" Tip="Store per-regular Expand to empty rule decisions for diagnostics and runtime query payloads. Adds diagnostics only; notch output is unchanged."/>
             <ToggleSwitch Classes="settingsColumnSwitch"
                           IsEnabled="{Binding EnableToFullRuleEngine}"
                           IsChecked="{Binding EnableToFullRuleTrace, Mode=TwoWay}"
@@ -167,7 +167,7 @@
           <StackPanel Grid.Row="1"
                       Grid.Column="0"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Show To Regular labels" Tip="Display To Regular ratio labels on the Step 3 preview canvas only."/>
+            <corePrimitives:InfoLabel Text="Show Area restore labels" Tip="Display Area restore ratio labels on the Step 3 preview canvas only."/>
             <ToggleSwitch Classes="settingsColumnSwitch"
                           IsChecked="{Binding ShowNotchToRegularLabels, Mode=TwoWay}"
                           OnContent=""
@@ -179,7 +179,7 @@
           <StackPanel Grid.Row="1"
                       Grid.Column="1"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Show To Full overlay" Tip="Display To Full support stages on the Step 3 preview canvas only."/>
+            <corePrimitives:InfoLabel Text="Show Expand overlay" Tip="Display Expand to empty support stages on the Step 3 preview canvas only."/>
             <ToggleSwitch Classes="settingsColumnSwitch"
                           IsChecked="{Binding ShowNotchCanvasPreview, Mode=TwoWay}"
                           OnContent=""
@@ -191,7 +191,7 @@
           <StackPanel Grid.Row="2"
                       Grid.Column="0"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="To Full layer stage" Tip="Choose the To Full preview layer: seed, candidate, or final support result."/>
+            <corePrimitives:InfoLabel Text="Expand layer stage" Tip="Choose the Expand preview layer: seed, candidate, or final support result."/>
             <controls:NumberScrubber Minimum="1"
                                      Maximum="3"
                                      SmallChange="1"

@@ -1,23 +1,35 @@
 # Notch V22 Algorithm Details
 
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. `Use To Full rule engine`, its tooltip and summary are unchanged. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
 > Canonical reference：[`docs/reference/notch-system-reference.md`](../reference/notch-system-reference.md)
 > This file retains the v2.2 algorithm deep-dive; the canonical reference governs flow truth and export contracts.
 
-Last updated: 2026-08-08
+Last updated: 2026-11-28
 
-`V22` has two related implementations at different levels in the repo:
-
-1. Main path:
-- `NotchV22CompensationService`
-- `NotchV22TargetAllocationService`
-- `NotchTableGenerator.Generation.V22`
-- This is the actual `v2.2` main path for Step3 / Step5
-
-2. Compatibility:
-- `V22LegacyRowStrategy`
-- This is a legacy 9-column compatibility row, not the Step5 main output
-
-This document covers the main path first, then the legacy compatibility branch.
+V22 uses the shared CadAllocation compensation, target-allocation and canonical candidate pipeline. `NotchV22FirmwareProjector` performs the final percent-based firmware projection.
 
 ## 1. Main Path Entry Points
 
@@ -28,30 +40,30 @@ This document covers the main path first, then the legacy compatibility branch.
 
 ## 2. Three Core Ratios in the Main Path
 
-### 2.1 `ToRegular`
+### 2.1 Area restore (`ToRegular`)
 - Source: the area relationship between the CAD and all overlapped regulars
 - Ratio: `sum(overlapArea / regularArea)`
 - Note: this is a diagnostic CAD-level total area coverage and should no longer be treated as a source-wide gain multiplied into all target shares.
 - Actual v2.2 rows use per-target regular coverage:
-  - No Gain：`overlapAreaOnTarget / targetRegularArea`
-  - Gain：`stage3EffectiveAreaOnTarget / targetRegularArea`
+  - Overlap area:`overlapAreaOnTarget / targetRegularArea`
+  - Expanded area:`stage3EffectiveAreaOnTarget / targetRegularArea`
 
-### 2.2 `ToFull`
+### 2.2 Expand to empty (`ToFull`)
 - Source: final area after Stage3 compensation / original CAD area
 - Expansion occurs only after passing the rule gate
 
-### 2.3 `Combine`
+### 2.3 Total % (`Combine`)
 - Main path formula after beta0.9:
 
 ```text
 CombinePercent = retainedCoveragePercent + Σ(targetLegCoveragePercent)
 ```
 
-- `Current (Gain)`: coverage comes from `stage3EffectiveAreaOnTarget / targetRegularArea`
-- `Conservative (No Gain)`: coverage comes from `overlapAreaOnTarget / targetRegularArea`
+- `Expanded area`: coverage comes from `stage3EffectiveAreaOnTarget / targetRegularArea`
+- `Overlap area`: coverage comes from `overlapAreaOnTarget / targetRegularArea`
 - `R` / `F` remain in diagnostics/comment, but are no longer combined into a source-wide gain and then redistributed.
 
-Example: in 3635, `CAD4818` covers `REG384/FW1472` by approximately `98.6%` and `REG385/FW1473` by approximately `58.8%`, giving diagnostic `R≈157.4%`. The v2.2 row does not multiply `R` back into target shares; the No Gain row should output `diff1472 leg≈99%`, `diff1473 retained≈59%`, and `C≈158%`. The corresponding row in the current `example/BOE36.35/notch_export_v22_current.c` is `{ 1473, 158, 1472, 99, ... }`, with `NODE KEEP=59% MOVE=99%`.
+Example: in 3635, `CAD4818` covers `REG384/FW1472` by approximately `98.6%` and `REG385/FW1473` by approximately `58.8%`, giving diagnostic `R≈157.4%`. The v2.2 row does not multiply `R` back into target shares; the Overlap area row should output `diff1472 leg≈99%`, `diff1473 retained≈59%`, and `C≈158%`. The corresponding row in the current `example/BOE36.35/notch_export_v22_current.c` is `{ 1473, 158, 1472, 99, ... }`, with `NODE KEEP=59% MOVE=99%`.
 
 ## 3. `ToFull` Gates
 
@@ -100,8 +112,8 @@ Target allocation rules:
 - Exclude the anchor diff
 - Pass the strict threshold
 - Form `target diff + ratio`
-- `Current (Gain)`: target legs directly use Stage3 target coverage, no longer `CombinePercent * share`.
-- `Conservative (No Gain)`: target legs directly use source-overlap target coverage; ToFull serves only as support/cap/allowance.
+- `Expanded area`: target legs directly use Stage3 target coverage, no longer `CombinePercent * share`.
+- `Overlap area`: target legs directly use source-overlap target coverage; Expand to empty serves only as support/cap/allowance.
 - If a single target coverage exceeds `100%`, split it into multiple <=100% chunks when necessary.
 
 Main service:
@@ -126,24 +138,8 @@ If an anchor has more than two target legs:
 - Continuation rows use a fixed `CombinePercent = 100`
 - Set the continuation bit in `Flags`
 
-## 7. `V22LegacyRowStrategy` Compatibility Branch
-
-File:
-- `src/FreeformHelper.Application/Services/NotchAlgorithms/V22LegacyRowStrategy.cs`
-
-Its purpose is to:
-- Provide a legacy 9-column compatibility representation
-- It is not the Step5 main export payload
-
-In the normal production flow, in public `Generate`, only `LegacyRegularAnchor` calls its `Build`, so normal rows
-use the legacy 9-column geometry estimate; the `CadAllocation` canonical path directly uses the shared compensation/allocation pipeline.
-However, after mode dispatch, `Generate` synchronously calls the caller-supplied `IProgress.Report`; the callback can modify the same
-mutable settings, allowing `Build` to read CadAllocation again. R13.004f therefore retains the compensation branch, comment,
-and `allCadPads`, rather than mistaking "unused in the normal flow" for unreachable under the public API.
-
-This strategy's `CanHandle` is still shared by CadAllocation eligibility queries, but eligibility does not call `Build`;
-this cross-mode seam and generation input immutability are left for R13.101～R13.103 to converge and should not be mistaken for canonical
-V2.2 ownership。
+## 7. Shared version eligibility
+`NotchTableGenerator.Eligibility.cs` owns `CanBuildVersionRow`. V21 accepts non-None freeforms; V22 requires a CAD and XWay/YWay. Removing the legacy builders does not change current-path eligibility. Old project mode `0` is migrated to CadAllocation before validation; old `lenScale` values are ignored.
 
 ## 8. Contracts to Preserve When Making Changes
 

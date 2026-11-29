@@ -109,7 +109,6 @@ public sealed class ProjectStoreTests
             Assert.True(loaded.UiSnapshot.View.DxfLayerImageUseDarkTheme);
             Assert.True(loaded.UiSnapshot.Notch.EnableToFull);
             Assert.Equal(_expectedEnabledVersions, loaded.UiSnapshot.Notch.EnabledVersions);
-            Assert.Equal(16, loaded.UiSnapshot.Notch.LenScale);
             Assert.Equal(65535, loaded.UiSnapshot.Notch.NullValue);
             Assert.Equal(32, loaded.UiSnapshot.Notch.ThresholdQ7);
             Assert.Equal(25.0, loaded.UiSnapshot.Notch.ThresholdPercentV22, 6);
@@ -194,7 +193,6 @@ public sealed class ProjectStoreTests
             {
                 EnableToFull = true,
                 EnabledVersions = new List<string> { "V21", "V22" },
-                LenScale = 16,
                 NullValue = 65535,
                 ThresholdQ7 = 32,
                 ThresholdPercentV22 = 25.0,

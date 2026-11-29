@@ -13,7 +13,6 @@ public sealed class NotchDisabledVersionsBehaviorTests
 {
     [Theory]
     [InlineData(NotchComputationMode.CadAllocation)]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor)]
     public void Generate_ClearedVersions_ReturnsNoRowsAndReportsZeroWorkUntilAVersionIsEnabled(
         NotchComputationMode mode)
     {
@@ -43,7 +42,6 @@ public sealed class NotchDisabledVersionsBehaviorTests
 
     [Theory]
     [InlineData(NotchComputationMode.CadAllocation)]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor)]
     public void EvaluateCadRowEligibility_ClearedVersions_ExplainsMissingRowsWithoutSelectingAnAnchor(
         NotchComputationMode mode)
     {

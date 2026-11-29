@@ -21,7 +21,6 @@ public sealed class ProjectSettingsValidationBehaviorTests
             (nameof(ViewSettings.RegularLineOpacity), -0.01, "RegularLineOpacity must be in [0,1]."),
             (nameof(ViewSettings.RegularLineOpacity), 1.01, "RegularLineOpacity must be in [0,1]."),
             (nameof(ViewSettings.AreaBucketTolerance), -0.001, "AreaBucketTolerance must be non-negative."),
-            (nameof(NotchSettings.LenScale), 0, "LenScale must be positive."),
             (nameof(NotchSettings.ThresholdPercentV22), -0.1, "Notch ThresholdPercentV22 must be in [0,100]."),
             (nameof(NotchSettings.ThresholdPercentV22), 100.1, "Notch ThresholdPercentV22 must be in [0,100]."),
             (nameof(NotchSettings.MultiOwnerStrictOverlapPercent), -0.1, "Notch MultiOwnerStrictOverlapPercent must be in [0,100]."),
@@ -87,10 +86,9 @@ public sealed class ProjectSettingsValidationBehaviorTests
                 },
                 Notch = new NotchSettings
                 {
-                    LenScale = 1,
                     ThresholdPercentV22 = useUpperLimits ? 100 : 0,
                     MultiOwnerStrictOverlapPercent = useUpperLimits ? 100 : 0,
-                    ComputationMode = useUpperLimits ? NotchComputationMode.CadAllocation : NotchComputationMode.LegacyRegularAnchor,
+                    ComputationMode = NotchComputationMode.CadAllocation,
                     CompensationModel = useUpperLimits ? NotchCompensationModel.Disabled : NotchCompensationModel.ConservativeNoGain,
                     ExportProfile = useUpperLimits ? NotchExportProfile.Debug : NotchExportProfile.Release,
                 },
@@ -111,7 +109,6 @@ public sealed class ProjectSettingsValidationBehaviorTests
             nameof(ViewSettings.CadLineOpacity) => new() { View = new ViewSettings { CadLineOpacity = value } },
             nameof(ViewSettings.RegularLineOpacity) => new() { View = new ViewSettings { RegularLineOpacity = value } },
             nameof(ViewSettings.AreaBucketTolerance) => new() { View = new ViewSettings { AreaBucketTolerance = value } },
-            nameof(NotchSettings.LenScale) => new() { Notch = new NotchSettings { LenScale = (int)value } },
             nameof(NotchSettings.ThresholdPercentV22) => new() { Notch = new NotchSettings { ThresholdPercentV22 = value } },
             nameof(NotchSettings.MultiOwnerStrictOverlapPercent) => new()
             {

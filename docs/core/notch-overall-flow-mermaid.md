@@ -50,7 +50,7 @@ Key points:
 - The `active set` currently comes from `PadMatchResult.RegularToCad.Keys`.
 - It is not the `Regular Visibility Mask (SeeRegular.csv)`.
 - The `Regular Visibility Mask (SeeRegular.csv)` is a separate additional constraint, used in Step4 / Simulation.
-- The beta0.9 boundary / coverage guard is a mid-stage compensation in Step3, not SeeRegular. It limits ToFull virtual area and target coverage after V22 candidates are generated and before canonical rows are output.
+- The beta0.9 boundary / coverage guard is a mid-stage compensation in Step3, not SeeRegular. It limits Expand to empty virtual area and target coverage after V22 candidates are generated and before canonical rows are output.
 
 ## 3. Simulation Open / Warm Path
 
@@ -102,14 +102,14 @@ Key points:
 
 ## 5. Physical Intent Notes
 
-- `ToRegular`
+- Area restore (`ToRegular`)
   - Its purpose is to partly flatten the area difference caused by Undo NF, so the sensed quantity first returns to a state closer to proportional to area.
-- `ToFull`
+- Expand to empty (`ToFull`)
   - Its purpose is to support boundary / edge push (design intent only: it is not limited to boundary regulars). It should not automatically mean that the expanded full area becomes the main allocation weight directly.
-- `Boundary virtual-area cap`
-  - Its purpose is to limit the virtual area that ToFull extends, so that a very small boundary overlap does not get an excessively large expansion weight.
-- `Target coverage guard`
-  - Its purpose is to limit the final retained + incoming coverage of the same FW diff, as an EMS safety guard for Current(Gain).
+- `Expand limit`
+  - Its purpose is to limit the virtual area that Expand to empty extends, so that a very small boundary overlap does not get an excessively large expansion weight.
+- `Target cap`
+  - Its purpose is to limit the final retained + incoming coverage of the same FW diff, as an EMS safety guard for Expanded area.
 - Canonical truth
   - The `v2.2 canonical` should be the main reference. `v2.1` is only a compatibility payload.
 - Default compensation mode

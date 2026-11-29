@@ -6,7 +6,7 @@ internal static class NotchExportErrorFormatter
 {
     private const string CombineOverflowToken = "Combine ratio exceeds 255%";
     private const string CombineOverflowGuidance =
-        "Suggested action: lower To Regular/To Full or disable To Full EN, then export again.";
+        "Suggested action: lower Area restore/Expand to empty or disable Expand to empty, then export again.";
 
     public static string Format(string exportKind, Exception ex)
     {
@@ -15,7 +15,7 @@ internal static class NotchExportErrorFormatter
 
         if (TryFindCombineOverflow(ex, out var detail))
         {
-            return $"{exportKind} export failed: combine ratio overflow (>255%). {detail} {CombineOverflowGuidance}";
+            return $"{exportKind} export failed: Total % overflow (>255%). {detail} {CombineOverflowGuidance}";
         }
 
         return $"{exportKind} export failed: {ex.Message}";
@@ -57,8 +57,8 @@ internal static class NotchExportErrorFormatter
         detail =
             $"IC{match.Groups["ic"].Value}/diff{match.Groups["diff"].Value}, " +
             $"CAD {match.Groups["cad"].Value}, " +
-            $"To Regular {match.Groups["toreg"].Value}%, " +
-            $"To Full {match.Groups["tofull"].Value}%, " +
+            $"Area restore {match.Groups["toreg"].Value}%, " +
+            $"Expand to empty {match.Groups["tofull"].Value}%, " +
             $"raw {match.Groups["raw"].Value}%.";
         return true;
     }

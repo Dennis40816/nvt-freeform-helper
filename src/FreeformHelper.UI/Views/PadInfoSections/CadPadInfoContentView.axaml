@@ -68,15 +68,15 @@
                 <SelectableTextBlock Classes="padInfoKeyValue" Text="{Binding GeometrySeedValueText}" ToolTip.Tip="{Binding GeometrySeedToolTip}"/>
               </StackPanel>
               <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource Space2}">
-                <SelectableTextBlock Classes="padInfoKeyLabel" Text="Combined"/>
+                <SelectableTextBlock Classes="padInfoKeyLabel" Text="Total coverage"/>
                 <SelectableTextBlock Classes="padInfoKeyValue" Text="{Binding CombinedValueText}"/>
               </StackPanel>
               <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource Space2}">
-                <SelectableTextBlock Classes="padInfoKeyLabel" Text="To Full"/>
+                <SelectableTextBlock Classes="padInfoKeyLabel" Text="Expand to empty"/>
                 <SelectableTextBlock Classes="padInfoKeyValue" Text="{Binding ToFullValueText}"/>
               </StackPanel>
               <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource Space2}">
-                <SelectableTextBlock Classes="padInfoKeyLabel" Text="To Regular"/>
+                <SelectableTextBlock Classes="padInfoKeyLabel" Text="Area restore"/>
                 <SelectableTextBlock Classes="padInfoKeyValue" Text="{Binding ToRegularValueText}"/>
               </StackPanel>
             </Grid>
@@ -167,7 +167,7 @@
               <SelectableTextBlock Grid.Row="7" Grid.Column="1" Classes="padInfoBodyText" Text="{Binding NameText}" TextWrapping="Wrap"/>
             </Grid>
             <StackPanel Spacing="{DynamicResource Space4}" IsVisible="{Binding ShowNotchDiagnostics}">
-              <SelectableTextBlock Classes="padInfoKeyLabel" Text="To Full rule trace"/>
+              <SelectableTextBlock Classes="padInfoKeyLabel" Text="Expand reasons"/>
               <SelectableTextBlock Classes="padInfoMetaText" Text="{Binding ToFullDiagnosticsText}" TextWrapping="Wrap"/>
             </StackPanel>
             <StackPanel Spacing="{DynamicResource Space4}" IsVisible="{Binding ShowRuleTrace}">

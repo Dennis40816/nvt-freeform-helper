@@ -20,10 +20,10 @@
                              ToolTip.Tip="Changes apply immediately; generate a new export after editing."/>
         <WrapPanel ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space4}"
                    ToolTip.Tip="{Binding NotchTargetCoverageGuardSummary}">
-          <ToggleSwitch Classes="compact" AutomationProperties.Name="Target coverage cap"
+          <ToggleSwitch Classes="compact" AutomationProperties.Name="Target cap"
                         IsChecked="{Binding EnableTargetCoverageGuard, Mode=TwoWay}" OnContent="" OffContent=""
                         VerticalAlignment="Center"/>
-          <SelectableTextBlock Text="Target coverage cap" TextWrapping="Wrap" VerticalAlignment="Center"
+          <SelectableTextBlock Text="Target cap" TextWrapping="Wrap" VerticalAlignment="Center"
                                Width="{DynamicResource WorkflowGuardLabelWidth}"/>
           <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Space2}" VerticalAlignment="Center">
             <controls:NumberScrubber Minimum="0" Maximum="255" SmallChange="1" FormatString="0"
@@ -36,17 +36,17 @@
         </WrapPanel>
         <WrapPanel ItemSpacing="{StaticResource Space2}" LineSpacing="{StaticResource Space4}"
                    ToolTip.Tip="{Binding NotchBoundaryVirtualAreaCapSummary}">
-          <ToggleSwitch Classes="compact" AutomationProperties.Name="ToFull area cap"
+          <ToggleSwitch Classes="compact" AutomationProperties.Name="Expand limit"
                         IsChecked="{Binding EnableBoundaryVirtualAreaCap, Mode=TwoWay}" OnContent="" OffContent=""
                         VerticalAlignment="Center"/>
-          <SelectableTextBlock Text="ToFull area cap" TextWrapping="Wrap" VerticalAlignment="Center"
+          <SelectableTextBlock Text="Expand limit" TextWrapping="Wrap" VerticalAlignment="Center"
                                Width="{DynamicResource WorkflowGuardLabelWidth}"/>
           <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Space2}" VerticalAlignment="Center">
             <controls:NumberScrubber Minimum="0" Maximum="1000" SmallChange="10" FormatString="0.#"
                                      Width="{StaticResource ButtonMinWidthSm}"
                                      IsEnabled="{Binding EnableBoundaryVirtualAreaCap}"
                                      Value="{Binding BoundaryVirtualAreaCapPercent, Mode=TwoWay}"
-                                     ToolTip.Tip="Maximum virtual To Full area relative to original overlap area."/>
+                                     ToolTip.Tip="Maximum virtual Expand to empty area relative to original overlap area."/>
             <SelectableTextBlock Grid.Column="1" Classes="stepNote" Text="% overlap" VerticalAlignment="Center"/>
           </Grid>
         </WrapPanel>
@@ -97,11 +97,11 @@
                                  Text="{Binding NotchToFullSemanticSummary}"
                                  TextWrapping="Wrap"/>
             <SelectableTextBlock Classes="stepNote"
-                                 Text="{Binding ToFullStrictOverlapPercent, StringFormat='Current strict overlap: {0:0.###}%'}"/>
+                                 Text="{Binding ToFullStrictOverlapPercent, StringFormat='Current min overlap: {0:0.###}%'}"/>
             <SelectableTextBlock Classes="stepNote"
                                  Text="{Binding NotchToFullRuleEngineSummary}"/>
             <SelectableTextBlock Classes="stepNote"
-                                 Text="Debug step: use stage arrows for fast To Full layer preview; display toggles are in the canvas toolbar and Settings > Step 3."/>
+                                 Text="Debug step: use stage arrows for fast Expand layer preview; display toggles are in the canvas toolbar and Settings > Step 3."/>
           </StackPanel>
         </panels:CollapsiblePanel>
         <Separator/>

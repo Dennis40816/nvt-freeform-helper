@@ -15,7 +15,7 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
         using var scope = new SettingsDraftTestScope();
         var owner = scope.Owner;
         var draft = owner.CreateSettingsWindowViewModel();
-        var original = (owner.EnableToRegular, owner.EnableToFull, owner.MappingWeightIou, owner.LenScale, owner.NullValue);
+        var original = (owner.EnableToRegular, owner.EnableToFull, owner.MappingWeightIou, owner.NullValue);
         var originalThresholds = (owner.LinkNotchThresholds, owner.NotchThresholdQ7, owner.NotchThresholdPercent);
         var originalFileType = owner.SelectedNotchExportFileTypeOption;
         var closeRequests = 0;
@@ -27,21 +27,20 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
         draft.NotchThresholdQ7 = 65m;
         draft.NotchThresholdPercent = 12.5m;
         draft.MappingWeightIou = 2.5m;
-        draft.LenScale = 23m;
         draft.NullValue = 42m;
         draft.SelectedNotchExportFileTypeOption = draft.NotchExportFileTypeOptions.Single(
             option => option.Value == FreeformHelperViewModel.NotchExportFileType.Cv22);
 
-        Assert.Equal(original, (owner.EnableToRegular, owner.EnableToFull, owner.MappingWeightIou, owner.LenScale, owner.NullValue));
+        Assert.Equal(original, (owner.EnableToRegular, owner.EnableToFull, owner.MappingWeightIou, owner.NullValue));
         Assert.Equal(originalThresholds, (owner.LinkNotchThresholds, owner.NotchThresholdQ7, owner.NotchThresholdPercent));
         Assert.Equal(originalFileType, owner.SelectedNotchExportFileTypeOption);
         draft.CancelCommand.Execute(null);
 
         Assert.Equal(1, closeRequests);
-        Assert.Equal(original, (owner.EnableToRegular, owner.EnableToFull, owner.MappingWeightIou, owner.LenScale, owner.NullValue));
+        Assert.Equal(original, (owner.EnableToRegular, owner.EnableToFull, owner.MappingWeightIou, owner.NullValue));
         Assert.Equal(originalThresholds, (owner.LinkNotchThresholds, owner.NotchThresholdQ7, owner.NotchThresholdPercent));
         Assert.Equal(originalFileType, owner.SelectedNotchExportFileTypeOption);
-        Assert.Equal((65m, 12.5m, 23m), (draft.NotchThresholdQ7, draft.NotchThresholdPercent, draft.LenScale));
+        Assert.Equal((65m, 12.5m), (draft.NotchThresholdQ7, draft.NotchThresholdPercent));
         Assert.False(draft.EnableToFull);
     }
 
@@ -127,7 +126,6 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
         var owner = scope.Owner;
         owner.MatchThreshold = 0.37m;
         owner.TargetCoverageCapPercent = 180m;
-        owner.LenScale = 23m;
         owner.MappingWeightIou = 2.5m;
         await owner.WaitForGridRebuildIdleAsync();
         Assert.True(await owner.SaveProjectAsync());
@@ -144,7 +142,6 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
             closeRequests++;
             Assert.Equal((decimal)defaults.Matching.MatchThreshold, owner.MatchThreshold);
             Assert.Equal((decimal)defaults.Notch.TargetCoverageCapPercent, owner.TargetCoverageCapPercent);
-            Assert.Equal((decimal)defaults.Notch.LenScale, owner.LenScale);
         };
 
         draft.ResetAllSettingsToDefaults();

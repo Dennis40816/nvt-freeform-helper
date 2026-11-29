@@ -46,7 +46,7 @@
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="Step 3 · Notch"
                             IsChecked="{Binding IsStep3SectionSelected, Mode=TwoWay}"
-                            ToolTip.Tip="Notch compensation. Compensation model, allocation semantics, and preview diagnostics."/>
+                            ToolTip.Tip="Notch compensation. Allocation area, allocation semantics, and preview diagnostics."/>
               <ToggleButton x:Name="Step4NavButton"
                             Classes="actionGhost flat marked"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"

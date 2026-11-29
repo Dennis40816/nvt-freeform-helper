@@ -13,12 +13,6 @@ public sealed class NotchExportRangeCheckTests
     private static readonly int[] _gridDiffIndices = [0];
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 0, -1)]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 0, 65536)]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 1, -1)]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 1, 65536)]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 2, -1)]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 2, 65536)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation, 0, -1)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation, 0, 65536)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation, 1, -1)]
@@ -45,9 +39,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 0)]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 1)]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor, 2)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation, 0)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation, 1)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation, 2)]
@@ -75,7 +66,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchComputationMode.CadAllocation)]
     public void ExportRejectsV21WithEightValues(NotchComputationMode mode)
     {
@@ -89,7 +79,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchComputationMode.CadAllocation)]
     public void ExportAcceptsV21WithNineValues(NotchComputationMode mode)
     {
@@ -101,7 +90,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation)]
     [InlineData(NotchAlgorithmVersion.V22, NotchComputationMode.CadAllocation)]
     public void ExportRejects257IcsFromRows(NotchAlgorithmVersion version, NotchComputationMode mode)
@@ -115,7 +103,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation)]
     [InlineData(NotchAlgorithmVersion.V22, NotchComputationMode.CadAllocation)]
     public void ExportRejects257IcsFromGrid(NotchAlgorithmVersion version, NotchComputationMode mode)
@@ -129,7 +116,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation)]
     [InlineData(NotchAlgorithmVersion.V22, NotchComputationMode.CadAllocation)]
     public void ExportAccepts256Ics(NotchAlgorithmVersion version, NotchComputationMode mode)
@@ -143,7 +129,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation)]
     [InlineData(NotchAlgorithmVersion.V22, NotchComputationMode.CadAllocation)]
     public void ExportRejects65536NodesInOneIc(NotchAlgorithmVersion version, NotchComputationMode mode)
@@ -157,7 +142,6 @@ public sealed class NotchExportRangeCheckTests
     }
 
     [Theory]
-    [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.LegacyRegularAnchor)]
     [InlineData(NotchAlgorithmVersion.V21, NotchComputationMode.CadAllocation)]
     [InlineData(NotchAlgorithmVersion.V22, NotchComputationMode.CadAllocation)]
     public void ExportAccepts65535NodesInOneIc(NotchAlgorithmVersion version, NotchComputationMode mode)
@@ -201,7 +185,7 @@ public sealed class NotchExportRangeCheckTests
         var row = new NotchTableRow(NotchAlgorithmVersion.V22, 0, 17, 0, 42,
             [0, 100, 110, 1, 1, 32, 54321, 1, 32], "legacy layout");
 
-        var text = ExportRow(row, NotchComputationMode.LegacyRegularAnchor);
+        var text = ExportRow(row, NotchComputationMode.CadAllocation);
 
         Assert.Contains("castNHC_TABLE_IC1", text, StringComparison.Ordinal);
     }

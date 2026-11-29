@@ -1,5 +1,40 @@
 # Notch System Reference
 
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. `Use To Full rule engine`, its tooltip and summary are unchanged. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
+## Project compatibility (2026-11-28)
+
+`CadAllocation` (numeric value `1`) is the only computation mode. `ProjectFileMigrator` converts old project mode `0` before validation. Both project load entries publish the following notice after load/replay completes and also write it to the console:
+
+> This project used the removed legacy computation mode. It now uses the current mode, so exported results can differ.
+
+Saving writes mode `1`; a fresh reload has no conversion notice. Obsolete `lenScale` values in settings and UI snapshots are ignored, including zero and negative values. There is no length-scale setting, undo state or cache fingerprint input.
+
+The current CadAllocation V2.1/V2.2 C output, Release/Debug profiles, header comments, firmware fields and Runtime CLI keys are unchanged. V2.1 firmware export, Q7 encoding and simulation remain supported. The removed computation mode and the V2.1 firmware version are separate concepts.
+
+
 > Last updated: 2026-11-28
 > Status: The sole canonical reference for the current Notch pipeline / Simulation / Export
 
@@ -103,7 +138,7 @@ Key points:
 ### 4.2 Step5 Notch Table
 
 - `CadAllocation` is the current main path
-- `LegacyRegularAnchor` is the compatibility path
+- `CadAllocation` is the only path; old numeric mode `0` is migrated at project load
 
 Under the `CadAllocation` path:
 
@@ -127,17 +162,17 @@ Notch Detail runs an uncached generation off the UI thread using the export inpu
 active regular IDs and CAD output FW diff map. Its immutable presentation reads collector
 evidence and the projected V22 table through the shared row-selection and firmware/profile
 policy (CSV keeps all selected rows). It shows MAIN/CONT rows, exact versus emitted cell
-shares, To Full limits, drops, guard scaling and continuation formulas. A source selector
+shares, Expand to empty limits, drops, guard scaling and continuation formulas. A source selector
 covers CAD pads winning on multiple ICs; losing or ineligible CAD pads retain the preview
 and collapsed Q7 allocations. Legacy mode or disabled V22 shows a prerequisite message.
-The preview outline is the area To Full can reach in that run, not the whole candidate
+The preview outline is the area Can expand to in that run, not the whole candidate
 cells. Reachable polygons are retained only for the requested CAD. Changed projects discard
 pending detail results. Generated rows, export and simulation calculations are unchanged.
 
 `NotchTableGenerator.Generate(..., explanationCollector: collector)` accepts a fresh
 Application-owned `NotchV22ExplanationCollector` for CadAllocation with V22 enabled.
 Its immutable explanations are keyed by `(IC, source diff)` and cover MAIN and every
-CONT row. They capture the admitted candidates' actual selection keys (ToFull influence,
+CONT row. They capture the admitted candidates' actual selection keys (Expand to empty influence,
 has legs, anchor match, source area and combine descending, then CAD ID ascending;
 exact ties retain candidate input order), the winner's regular areas/rules, target
 ratios and rounding/disposition, combine composition, guard scales/flooring, and final
@@ -153,7 +188,7 @@ area means `ReachableFreeArea`; otherwise it is `None`. Boundary remains diagnos
 `NotchV22ExplanationComparer` compares payloads by `(IC, source diff, row ordinal)`;
 ordinal 0 is MAIN and later ordinals are CONT. It reports changed/added/removed rows,
 before/after integers and rule codes, and the first differing step: candidate selection,
-overlap, ToFull rule/area, ratio before rounding, rounding, then guard/continuation split.
+overlap, Expand to empty rule/area, ratio before rounding, rounding, then guard/continuation split.
 An absent source belongs to selection/admission; a changed continuation count within an
 otherwise identical source belongs to the final split. Unchanged payloads are omitted.
 Differing payloads with identical recorded steps fail comparison as incomplete evidence.
@@ -214,11 +249,11 @@ project/filter
 
 After `R13.102a-2a` / `R13.102a-2b-2` / `R13.102b-2`, the current state still has three explicit boundaries:
 
-1. Normal `CadAllocation` has separated phases 1～3 output-neutral resolution from phase 4 final projection; the Step5 export cache holds an Application-owned opaque batch that remains reusable even when projection yields zero rows. Concurrent Export/Simulation with the same CAD/grid/Step3/computation identity and generation epoch create only one resolution task; joiners do not replay phases 1～3 progress, and each caller executes phase 4 using the enabled versions, V21/V22 threshold, `NullValue`, and target coverage guard/cap frozen at its own entry point. The resolved-batch settings fingerprint excludes final-only fields, but the completed cache and in-flight join still perform full computation-settings equality to guard against 32-bit collisions. A faulted task is removed for the next retry; final-only invalidation retains the task/batch and rejects publication of the old projection, while full invalidation advances the epoch, detaches the old task, and rejects its store/publish. Each generation request also freezes the Step5 final-projection revision and Simulation source revision; projected row count, last table, progress/flow, and caller continuation may be committed only while all three remain current. Warm projection executes/reports only phase 4. This is narrow progress for the full-table consumer task owner, not a repository-wide canonical result.
+1. Normal `CadAllocation` has separated phases 1～3 output-neutral resolution from phase 4 final projection; the Step5 export cache holds an Application-owned opaque batch that remains reusable even when projection yields zero rows. Concurrent Export/Simulation with the same CAD/grid/Step3/computation identity and generation epoch create only one resolution task; joiners do not replay phases 1～3 progress, and each caller executes phase 4 using the enabled versions, V21/V22 threshold, `NullValue`, and Target cap/cap frozen at its own entry point. The resolved-batch settings fingerprint excludes final-only fields, but the completed cache and in-flight join still perform full computation-settings equality to guard against 32-bit collisions. A faulted task is removed for the next retry; final-only invalidation retains the task/batch and rejects publication of the old projection, while full invalidation advances the epoch, detaches the old task, and rejects its store/publish. Each generation request also freezes the Step5 final-projection revision and Simulation source revision; projected row count, last table, progress/flow, and caller continuation may be committed only while all three remain current. Warm projection executes/reports only phase 4. This is narrow progress for the full-table consumer task owner, not a repository-wide canonical result.
 2. Step 3 preview, the 200 ms deferred CAD Inspector, and Runtime Query `query multi-owner` for the same single-CAD selection/revision all project a revisioned sparse `NotchV22ResolvedResult`; the VM no longer holds a parallel compensation dictionary. R13.102a-2b-2 connects the request for the currently selected single CAD to the existing full batch session: a matching warm result is consumed by the candidate as the exact same instance, while a cold batch carries at most one resolved result identified by CAD ID + anchor IC/diff, which is promoted back to the same per-CAD owner only after completion passes the currentness check. Reuse identity locks the exact CAD, immutable grid/CAD-pool signatures, active mask, all computation settings, and anchor; a change to the same mutable grid reference must not cause an old result to be reused incorrectly. The full batch still deliberately stores only compact candidate evidence, without retaining polygons/debug results for all CAD pads; this is therefore a bounded sparse/full bridge and does not claim that all readers use one giant batch shape.
-3. `LegacyRegularAnchor` still performs fixed V21/V22 compatibility dispatch according to the enabled version/threshold and retains a request-specific `NotchTable` cache. Top-level dispatch creates an owned `LegacyNotchGenerationRequest` before the first synchronous progress callback, fixing the ordered enabled versions, effective V22/V21 thresholds, `NullValue`, and `LenScale` at once; threshold admission, eligibility, and both versions of row builders read only this request and the same explicit version switch. Callbacks still synchronously mutate caller settings, but affect only the next generation. R13.103d-2 removed the strategy interface/dictionary/injection seam with no consumers; the V22 builder no longer retains the CadAllocation hybrid compensation branch or all-CAD input either.
+3. The request-specific legacy table cache and both legacy row builders are removed. Generation resolves the CadAllocation batch and projects each frozen final request. `CanBuildVersionRow` in `NotchTableGenerator.Eligibility.cs` owns the unchanged shared eligibility rule: V21 accepts non-None freeform; V22 requires a CAD and XWay/YWay.
 
-Owner: R13.101e has converged normal generator/UI compensation on a single compute path through the complete, output-version-neutral `NotchV22CompensationContext`; the old multi-parameter API serves only as a compatibility adapter, and explicitly empty allocation evidence no longer falls back to recomputation. R13.101 still continues through R13.101c-2 to complete the repository-wide shared-result/final-output cache split; R13.102a-2b-2 has enabled concurrent full-table consumers to share a revisioned resolution task and completed the bounded selected sparse bridge. R13.102/R13.102a/R13.102a-2 still require audits of all consumers and Legacy convergence against their respective complete exit criteria; R13.103 completes typed final projectors/formatters and the legacy boundary. All of these parents remain open. R13.102b-2 completes only a single Runtime Query reader; R13.103d-1 freezes the Legacy request and removes the hybrid branch, and R13.103d-2 further deletes the registry/injection seam, but neither merges the request-specific table cache nor the entire Legacy boundary. R13.104a-1 to a-10 sequentially converge the EMS predicate, resolved display decisions, audit/replay/export status, active Notch cap guidance, and target-cap help. `LegacyRegularAnchor` convergence, other hard-coded caps, and the remaining Simulation/replay/display text are still unfinished; `LegacyRegularAnchor` serves only as an explicit compatibility path and does not enter the normal operator flow.
+Current ownership: normal generator/UI compensation shares `NotchV22CompensationContext`, and full-table consumers share the resolved-batch cache. `NotchDisplayProjector` always uses the current emitted-membership display rule. Historical R13 review records describe the previously retained compatibility boundary.
 
 ## 5. Diff Identity Comparison
 
@@ -257,20 +292,19 @@ Key rules:
 - `ToRegularRatio = Σ(overlapArea / targetRegularArea)` remains a diagnostic value; it describes the equivalent regular area covered by a CAD pad in the regular view.
 - Since beta0.9, actual `Current (Gain)` / `Conservative (No Gain)` rows no longer multiply all target shares by the source-wide `R` of the entire CAD pad first.
 - Per-target group coverage: Compute effective area / regular area for each regular first, then group and sum by `(IC, target diff)`:
-  - `Current (Gain)`: Only `IsToFullApplied` regulars use `max(sourceArea, stage3EffectiveArea) / targetRegularArea`; the rest still use source coverage.
-  - `Conservative (No Gain)`: Uses `source overlap area / targetRegularArea`; ToFull serves only as support/cap/allowance and does not directly increase the amount.
+  - `Expanded area`: Only `IsToFullApplied` regulars use `max(sourceArea, stage3EffectiveArea) / targetRegularArea`; the rest still use source coverage.
+  - `Overlap area`: Uses `source overlap area / targetRegularArea`; Expand to empty serves only as support/cap/allowance and does not directly increase the amount.
   - `Disabled`：`100`
-- Each target group first applies `Math.Round(ratio * 100)`; absolute values greater than 100 are split into `<=100` chunks. Final legs include only emitted groups on the anchor IC, excluding the source/anchor diff, with `RatioPercentRounded != 0`, that pass the strict threshold or have ToFull applied coverage; not all overlap targets necessarily enter C.
+- Each target group first applies `Math.Round(ratio * 100)`; absolute values greater than 100 are split into `<=100` chunks. Final legs include only emitted groups on the anchor IC, excluding the source/anchor diff, with `RatioPercentRounded != 0`, that pass the strict threshold or have Expand to empty applied coverage; not all overlap targets necessarily enter C.
 - `CombinePercent` is the sum of the retained anchor group and the positive target legs actually emitted, with per-group rounding before summation; it must not be replaced by CAD-level `CombinedRatio`.
 - `NotchV22TargetCoverageProjection` is the Application owner of the emitted target list, pre-guard raw combined percent, and `>255%` risk described above; the generator and revisioned resolved result both read it. For normal `CadAllocation` with both anchor/source present, the effective count, compact target line, and card role in the target-regular coverage display consume only `(IcIndex, DiffIndex)` membership in `EmittedTargets`; Inspector, Pad Info, Notch Detail, and Runtime Query must not sum targets again or independently reconstruct the `strict || ToFull` gate.
-- On 2026-10-03, the Owner decided that for normal `CadAllocation` with both anchor/source present and coverage set to `Disabled`, the display follows the generator: even when `RawCombinedPercent=null`, the target summary/line/role still uses emitted membership and retains the existing strict gate filtering. A target that passes the strict gate but rounds to `0%` does not count as effective, has the `Below gate` role, and is excluded from effective details; full target diagnostics and the `0%` display are still retained. This new rule applies only to normal `CadAllocation`, not to `LegacyRegularAnchor`.
-- `LegacyRegularAnchor` preserves the display from before `c8456b76`: it uses emitted membership only when `RawCombinedPercent` has a value, otherwise retaining `strict && !anchor`. The same case with both anchor/source present, `Disabled`, a passed strict gate, and rounding to `0%` still displays `Targets: 1 effective / 2 total` / `Target` / `0%` and retains the effective detail `IC1/diff1  A 0.45 mm²  R 0%`; V21 and Legacy calculations/outputs remain unchanged. SDISPLAY-3's `Build_LegacyRegularAnchor_DisabledRoundedZeroTargetPreservesPreviousDisplay` verifies this contract through an Inspector snapshot of a Legacy project; before the fix it was `0 pass / 1 fail` (Expected=`Targets: 1 effective / 2 total`, Actual=`Targets: 0 effective / 2 total`), and rerunning the same filter after the fix and rebuild yielded `1 pass / 0 fail / 0 skipped`, completing RED → GREEN. Output is saved in ignored `build/sdisplay3-red-test.txt` and `build/sdisplay3-green-test.txt`.
-- When anchor or source is missing, the projection has `HasEmittedTargetMembership=false`; empty `EmittedTargets` means there is no emission context yet and must not be treated as a computed zero effective target count. The target summary/line/role retains the existing `strict && !anchor` fallback; a strict-passing `100%` target still displays `1 effective` / `Target` / `100%` and effective details. When anchor/source is missing or the mode is not target-regular coverage, `RawCombinedPercent` remains null, and the display ratio retains the existing all-target positive sum through the same Application policy (falling back to the CAD-level combined diagnostic when there are no targets). All target diagnostics, ordering, and strict/ToFull evidence remain unchanged.
+- On 2026-10-03, the Owner decided that for normal `CadAllocation` with both anchor/source present and coverage set to `Disabled`, the display follows the generator: even when `RawCombinedPercent=null`, the target summary/line/role still uses emitted membership and retains the existing strict gate filtering. A target that passes the strict gate but rounds to `0%` does not count as effective, has the `Below gate` role, and is excluded from effective details; full target diagnostics and the `0%` display are still retained. This is the current display rule for all loaded projects after mode migration.
+- When anchor or source is missing, the projection has `HasEmittedTargetMembership=false`; empty `EmittedTargets` means there is no emission context yet and must not be treated as a computed zero effective target count. The target summary/line/role retains the existing `strict && !anchor` fallback; a strict-passing `100%` target still displays `1 effective` / `Target` / `100%` and effective details. When anchor/source is missing or the mode is not target-regular coverage, `RawCombinedPercent` remains null, and the display ratio retains the existing all-target positive sum through the same Application policy (falling back to the CAD-level combined diagnostic when there are no targets). All target diagnostics, ordering, and strict/Expand to empty evidence remain unchanged.
 - Since beta0.9, `Current (Gain)` has two additional guards that can be toggled:
-  - `Boundary virtual-area cap`: Before the ToFull virtual extension area enters Stage3 gain/allocation, limit it to `inside overlap × cap ratio`.
-  - `Target coverage guard`: After canonical rows are selected, sum retained/incoming coverage for each target FW diff; if it exceeds the cap (default `120%`), proportionally reduce that target's retained/leg percentages to prevent uniform 400 from exceeding EMS 480.
+  - `Expand limit`: Before the Expand to empty virtual extension area enters Stage3 gain/allocation, limit it to `inside overlap × cap ratio`.
+  - `Target cap`: After canonical rows are selected, sum retained/incoming coverage for each target FW diff; if it exceeds the cap (default `120%`), proportionally reduce that target's retained/leg percentages to prevent uniform 400 from exceeding EMS 480.
 - More than two target legs are split into continuation rows
-- The first (MAIN) row uses `CombinePercent = original CombinePercent - sum(CONT leg percentages)`; subtracting MAIN's two legs then leaves the anchor coverage. The diagnostic `C=...%` comment still records the full source allocation across MAIN and CONT before the target coverage guard; `TG=...%`, when present, is the total after the guard.
+- The first (MAIN) row uses `CombinePercent = original CombinePercent - sum(CONT leg percentages)`; subtracting MAIN's two legs then leaves the anchor coverage. The diagnostic `C=...%` comment still records the full source allocation across MAIN and CONT before the Target cap; `TG=...%`, when present, is the total after the guard.
 - Continuation rows fix `CombinePercent = 100`
 - `NotchV22FirmwareProjector` is the sole normalization entry point from typed/legacy V22 table rows to final Firmware nodes: typed `V22Node` takes priority, `Values.Length >= 7` retains raw compatibility decode, and `< 7` preserves the existing legacy combine fallback and exact overflow exception.
 - The projection provides both `SourceRows`, which preserves the original row/action ordinal, and `NodesByIc`, which preserves the existing C per-IC ordering; the two views share the same projected row. The exporter only formats projected nodes; simulation executes the same batch of nodes before aggregating Actions/diagnostics.
@@ -285,7 +319,7 @@ Key rules:
 - Encoding uses AwayFromZero; the final Firmware projector applies UINT8 saturation to the magnitude.
 - Apply directly executes `(INT16 source * magnitudeQ7) >> 7`; it must not decode to percent/double first.
 - `ThresholdQ7` is a separate `0..128` admission gate and must not be merged with the payload range.
-- `NotchV21FirmwareProjector` is the sole projection from CadAllocation/LegacyRegularAnchor to final v2.1 ABI nodes; the exporter only formats, and simulation executes the same nodes.
+- `NotchV21FirmwareProjector` is the sole projection from CadAllocation to final v2.1 ABI nodes; the exporter only formats, and simulation executes the same nodes.
 - CadAllocation terms are grouped by `(IC, destination diff)`, then the final projector establishes deterministic order by source diff; each ABI node has at most two terms, and the third term starts the next destination node, without truncation or insertion into non-ABI fields.
 - Both the evaluator and generated C execute modular narrowing using the `INT16` firmware carrier. After the characterization fixture splits three `32767 × Q7 128` terms into two nodes, the destination's observable final value is fixed at `32765`; this must not become saturation or unbounded floating-point/integer summation.
 - Missing destination, missing source, and missing anchor are three distinct diagnostic contracts; IC/diff identity and the stable evaluator→source-row action order must be preserved.
@@ -329,24 +363,24 @@ The C file currently produced by `NotchTableExporter.ExportAsCInitializer(...)` 
 
 ### 7.4 v2.2 Node Comment Semantics
 
-- `R=...%` represents the To Regular diagnostic multiplier: `Σ(overlapArea / targetRegularArea)`. It is no longer multiplied into all target shares as a source-wide gain.
-- `F=...%` represents the To Full diagnostic multiplier; in `Conservative (No Gain)`, To Full mainly serves as support/cap/allowance, so `F=100%` is common without expansion. In `Current (Gain)`, the Stage3 effective area after To Full affects only the coverage of the corresponding target.
-- `C=...%` represents the full source allocation before the target coverage guard, namely self retained + all target legs across MAIN and CONT; `TG=...%`, when present, is the total after the guard. MAIN's payload `CombinePercent` excludes the CONT legs.
+- `R=...%` represents the Area restore diagnostic multiplier: `Σ(overlapArea / targetRegularArea)`. It is no longer multiplied into all target shares as a source-wide gain.
+- `F=...%` represents the Expand to empty diagnostic multiplier; in `Overlap area`, Expand to empty mainly serves as support/cap/allowance, so `F=100%` is common without expansion. In `Expanded area`, the Stage3 effective area after Expand to empty affects only the coverage of the corresponding target.
+- `C=...%` represents the full source allocation before the Target cap, namely self retained + all target legs across MAIN and CONT; `TG=...%`, when present, is the total after the guard. MAIN's payload `CombinePercent` excludes the CONT legs.
 - `NODE KEEP=...% MOVE=...%` is the actual node flow additionally derived by C export; for example, `C=100%` with a target leg of `44` means the source retains `56%` and moves `44%`.
 
 The current model rules for `C` are:
 
-- `Current (Gain)`: `C = Σ(stage3EffectiveAreaOnTarget / targetRegularArea)`, not the source-wide gain of `round(R * F / 100)`.
-- `Conservative (No Gain)`: `C = Σ(overlapAreaOnTarget / targetRegularArea)`; ToFull does not amplify source combine.
+- `Expanded area`: `C = Σ(stage3EffectiveAreaOnTarget / targetRegularArea)`, not the source-wide gain of `round(R * F / 100)`.
+- `Overlap area`: `C = Σ(overlapAreaOnTarget / targetRegularArea)`; ToFull does not amplify source combine.
 - `Disabled`：`C = 100`。
 
 The target allocation rules for each model are:
 
-- `Current (Gain)`: Target legs use per-target Stage3 coverage; a single leg exceeding `100%` is split into multiple continuation/chunk legs.
-- `Conservative (No Gain)`: Target legs use per-target source overlap coverage; ToFull still serves only as support/cap/allowance.
+- `Expanded area`: Target legs use per-target Stage3 coverage; a single leg exceeding `100%` is split into multiple continuation/chunk legs.
+- `Overlap area`: Target legs use per-target source overlap coverage; ToFull still serves only as support/cap/allowance.
 - `Disabled`: Retains baseline source-area projection.
 
-### 7.4.1 Complete No Gain / Gain Flow and CAD4818 Example
+### 7.4.1 Complete Overlap area / Expanded area Flow and CAD4818 Example
 
 Shared preprocessing:
 
@@ -365,7 +399,7 @@ ToRegularRatio / R = Σ(overlapAreaOnTarget / targetRegularArea)
 
 Key limitation: `R` describes only the equivalent regular area covered by this CAD pad in the regular view; it is no longer written directly into the row payload or multiplied into each target share as a source-wide gain.
 
-`Conservative (No Gain)` flow:
+`Overlap area` flow:
 
 ```text
 targetCoverage = overlapAreaOnTarget / targetRegularArea
@@ -377,7 +411,7 @@ CombinePercent = self retained coverage + Σ(target leg coverage)
 - Actual target legs use only the original overlap coverage.
 - No Gain therefore means "no ToFull amount gain", not no compensation at all.
 
-`Current (Gain)` flow:
+`Expanded area` flow:
 
 ```text
 targetCoverage = stage3EffectiveAreaOnTarget / targetRegularArea
@@ -435,7 +469,7 @@ old diff1473 total ≈ 83% + 41% = 124%
 
 This is the root cause of the previous abnormal values around 500 at both side edges. The new algorithm lets `CAD4818` retain only approximately `59%` on `diff1473`; approximately `41%` incoming from the adjacent pad brings it back close to `100%`.
 
-The CurrentGain target coverage guard adds an original 100% for a target without its own row only when a CAD outputs to that (IC, diff). Electrode presence comes from the same Step 4 CAD output assignment used to generate the export, before row eligibility and threshold filtering. A row-less target without an electrode starts near zero, so it receives no original 100%. The guard reserves this original coverage and scales incoming shares to the remaining cap budget. Targets with their own rows keep the existing retained-coverage calculation; V21 and V22 share this guard before Debug or Release projection, including rows that Release later removes. NoGain and legacy guard eligibility are unchanged.
+The CurrentGain Target cap adds an original 100% for a target without its own row only when a CAD outputs to that (IC, diff). Electrode presence comes from the same Step 4 CAD output assignment used to generate the export, before row eligibility and threshold filtering. A row-less target without an electrode starts near zero, so it receives no original 100%. The guard reserves this original coverage and scales incoming shares to the remaining cap budget. Targets with their own rows keep the existing retained-coverage calculation; V21 and V22 share this guard before Debug or Release projection, including rows that Release later removes. NoGain and legacy guard eligibility are unchanged.
 
 ### 7.4.2 Consistency Between C Runtime and FreeformHelper Simulation
 
@@ -462,7 +496,6 @@ Test contracts:
 - `NotchTableExporterTests.ExportAsCInitializer_GccRuntimeMatchesCSharpSimulationForV22Int16Truncation_WhenGccIsAvailable`
 - `NotchTableExporterTests.ExportAsCInitializer_GccRuntimeMatchesCSharpSimulationForV21_WhenGccIsAvailable`
 - `NotchTableExporterTests.ExportAsCInitializer_GccAndCSharpSimulationMatchV21Q7BoundaryContract_WhenGccIsAvailable`
-- `NotchTableExporterTests.ExportAsCInitializer_GccRuntimeMatchesCSharpSimulationForV21LegacyRegularAnchor_WhenGccIsAvailable`
 
 These tests compile and execute the exporter-produced C code with `gcc`, then compare it point by point with C# `NotchApplySimulationService` for exact equality; the previous `±1` tolerance is no longer accepted. The boundary fixture explicitly covers `0/1/127/128/129/255 × ADD/SUB`, and the Legacy fixture additionally locks ABI saturation. The C export algorithm is therefore protected by runtime parity tests, not only static format checks.
 
@@ -475,7 +508,7 @@ Both cases correct only C# simulation; generated V22 C nodes, ordering, raw byte
 
 After R13.103c-2, the executable Firmware domain of `NullValue` is fixed at `0..UINT16.MaxValue`. `NotchSettings.ValidateNullValueOrThrow` is the Application owner; `ProjectSettings.ValidateOrThrow` and the V21/V22 final projectors share this rule, and Step 5/Runtime Query notch validation must also project it after validation through the same settings entry. A single C export must snapshot the sentinel before reading caller-owned collections, and the projector, macro, and formatter use the same value throughout; subsequent settings mutations affect only the next export. An out-of-range sentinel fails fast with `InvalidOperationException("NullValue must be in [0,65535].")` before node formatting/evaluation or validation report creation, without silent clamping or migration; the direct UseCase preserves this exception, while the Named Pipe server converts it at the outermost layer to the existing `IPC_ERROR` failure envelope and preserves the exact message, preventing a disconnected connection from degrading into `EMPTY_RESPONSE`. The empty C table, unsupported simulation, public `int`/persistence shape/UI range remain unchanged. With the V21 custom-adjacent sentinel `65534`, the real ref diff `65535` is corrected from the old incorrect `NHC_DIFF_NONE` literal to numeric `65535`; the default sentinel and Lucid signed C bytes remain unchanged.
 
-The input domain for V21/V22 simulation is FW INT16: finite fractional values truncate toward zero, values beyond the INT16 range saturate, and NaN/Infinity quantize to 0. `Cells.BeforeValue`, Actions, and safety audit all use this quantized baseline to avoid misrepresenting input quantization as notch compensation. V21 CadAllocation additionally provides source-oriented Actions; V21 LegacyRegularAnchor rows are destination-oriented, so they provide only exact Cells/EMS, without producing source-flow Actions in the wrong direction.
+The input domain for V21/V22 simulation is FW INT16: finite fractional values truncate toward zero, values beyond the INT16 range saturate, and NaN/Infinity quantize to 0. `Cells.BeforeValue`, Actions, and safety audit all use this quantized baseline to avoid misrepresenting input quantization as notch compensation. V21 CadAllocation additionally provides source-oriented Actions.
 
 If a parity gap is found in 1.0.x, only simulation/decoder/compatibility adapter adjustments that do not change C bytes are allowed; a correctness change requiring encoder, row ordering, or C emission changes must be filed as a separate post-g7 product issue.
 
@@ -586,7 +619,7 @@ This section records the domain golden rules that current Freeform / Notch desig
   - Sensing amounts of larger pads are partially reduced
   - Sensing amount differences of smaller pads are partially smoothed out
 
-### 9.5 Physical Meaning of To Regular
+### 9.5 Physical Meaning of Area restore
 
 - `ToRegular` is not intended simply to apply gain; it first restores the area differences flattened by NF.
 - In other words, `ToRegular` should be viewed as "bringing sensing amounts back closer to proportionality with area" to offset NF's partial compensation for area differences.
@@ -629,14 +662,14 @@ This section records the domain golden rules that current Freeform / Notch desig
 - `SimulationSafetyAuditService.IsEmsAfterCapViolation(afterValue, afterCap)` is the Application owner of the EMS after-cap decision; the default cap remains `DefaultEmsAfterCap = 480`. The sole decision contract is `afterValue > afterCap + 1e-9`: `cap` and `cap + 0.5e-9` are safe, while `cap + 2e-9` is a violation.
 - `SimulationSafetyTextProjector.BuildStatusText(SimulationSafetyAuditResult?)` is the UI owner of workspace status and overview base availability/severity text: `null` or `HasCells == false` yields `Simulation not run`; with cells present, priority is `EMS risk > audit warning > EMS OK`, and physical warnings directly read the audit's existing global-flow/net-flow/target-coverage facts. Overview `HasRisk` still represents only EMS danger, while `NeedsAttention` covers physical risk and stale state; non-stale summaries append `BuildPhysicalAuditSummaryText` evidence after the existing EMS sentence. The stale suffix and build-failure `Simulation unavailable` are still decorated by the overview boundary; cell/high-risk text and the EMS cap/predicate are outside this mapping. Copper replay severity is separately projected by `BuildReplayStatusText` in the next section.
 - `SimulationSafetyTextProjector.FormatEmsAfterCap` is the UI owner of overview/export no-cells cap text: a supplied audit retains its `AfterCap` even when `HasCells == false`; only a null audit uses `DefaultEmsAfterCap = 480`. This fallback does not change `HasAudit`, availability status, summary, or the EMS violation predicate.
-- `SimulationSafetyTextProjector` also owns the Notch `EMS cap ...` short text, Simulation safety policy, export handoff policy, and target-cap help templates. The main `FreeformHelperViewModel` supplies only the current `SimulationSafetyOverviewEmsCapText` and current target cap to this owner, notifying the corresponding dependent properties when the cap changes; Settings preserves the documented context using the same owner, current draft target cap, and default EMS cap. The existing target-cap tooltips in active Step 3 and Settings Step 3 bind to `NotchTargetCoverageCapHelpText`: for example, target cap `128%` projects `After 512` for uniform `400`, with the active side comparing the current EMS cap and Settings comparing the default cap. This text projection does not independently compute risk or change the target coverage guard, EMS after-cap predicate, or its inputs.
+- `SimulationSafetyTextProjector` also owns the Notch `EMS cap ...` short text, Simulation safety policy, export handoff policy, and target-cap help templates. The main `FreeformHelperViewModel` supplies only the current `SimulationSafetyOverviewEmsCapText` and current target cap to this owner, notifying the corresponding dependent properties when the cap changes; Settings preserves the documented context using the same owner, current draft target cap, and default EMS cap. The existing target-cap tooltips in active Step 3 and Settings Step 3 bind to `NotchTargetCoverageCapHelpText`: for example, target cap `128%` projects `After 512` for uniform `400`, with the active side comparing the current EMS cap and Settings comparing the default cap. This text projection does not independently compute risk or change the Target cap, EMS after-cap predicate, or its inputs.
 - The Notch export review badge reads the shared `BuildStatusText` severity for a supported audit; EMS cases retain the existing violation count, while physical-only cases show `audit warning · Max After ...` without blocking export. The physical-only export summary retains the existing safe EMS-cap/location sentence, then appends the same `BuildPhysicalAuditSummaryText` evidence; when both EMS/physical risks are present, the full existing block dialog text remains unchanged. The VM supplies only the physical-only visibility fact, and XAML reuses the existing `chipStatus warning`/token; status strings must not be parsed and global-flow/net-flow/coverage must not be recomputed. Null/no-cells still means not run, and only EMS violations can trigger the existing block dialog.
 - The audit uses the same simulation result, without re-deriving it from partial UI state:
   - `Cells` provides `Before / After / Delta`, Max After, and EMS cap violations.
   - `Actions` provides source retained, target legs, and per-diff net-flow.
 - Default hard gates:
   - EMS after-cap: The default cap is `480`; a violation occurs only when `After > 480 + 1e-9`
-  - Target coverage cap: Retained + incoming coverage of the same `(IC, FW Diff)` must not exceed `120%` by default
+  - Target cap: Retained + incoming coverage of the same `(IC, FW Diff)` must not exceed `120%` by default
 - The audit outputs:
   - global action-flow residual：`Result.DeltaTotal - Σ(action source/target delta)`
   - per-diff net-flow residual：`cell.Delta - (sourceDelta + targetDelta)`
@@ -682,10 +715,10 @@ Given the current practical sensor / FW / NF scenarios, `ToRegular` and `ToFull`
   - Reason: The actual purpose of `ToFull` is to provide sufficient edge support for boundary / edge extrapolation algorithms, rather than let tiny overlap become the main allocation leg through full expansion.
   - Recommended meaning: `ToFull` determines reachability, support eligibility, caps, or boundary allowance; the actual allocation ratio should still primarily be determined by `exact/source overlap`.
   - Status: not adopted (see section 9.6).
-- `with gain`
+- `Expanded area`
   - Conclusion: Unsuitable as the default main path.
   - Reason: It has been corrected to per-target Stage3 coverage, but gain may still amplify local net-flow imbalance until measurements establish uniform-field stability for target allocation.
-- `without gain`
+- `Overlap area`
   - Conclusion: More suitable as the default main path.
   - Reason: It preserves the area restoration of `ToRegular` without treating `ToFull` as a source-side amplification factor, making it less likely to create EMS safety risks or extra local accumulation.
 
@@ -694,40 +727,40 @@ Given the current practical sensor / FW / NF scenarios, `ToRegular` and `ToFull`
 ### 10.1 Direct Conclusion
 
 - If the goal is "the closest match to the physical assumptions above while retaining acceptable resource costs", the currently most recommended production design source of truth is:
-  - `v2.2 + without gain (ConservativeNoGain)`
+  - `v2.2 + Overlap area (ConservativeNoGain)`
 - If FW or an external importer still accepts only `v2.1`:
   - The design source of truth should still be `v2.2 canonical`
   - `v2.1` serves only as a compatibility projection / export format
-- `with gain` should not currently be the default main path; although target legs now use Stage3 effective allocation, measurements are still needed to confirm whether ToFull gain matches physical measurements.
+- `Expanded area` should not currently be the default main path; although target legs now use Stage3 effective allocation, measurements are still needed to confirm whether Expand to empty gain matches physical measurements.
 
 ### 10.2 Comparison of the Four Combinations
 
 | Combination | Physical fidelity | Tool / Simulation cost | Export / FW cost | Conclusion |
 | --- | --- | --- | --- | --- |
-| `v2.2 + without gain` | Highest (among current shipping options) | Medium | Medium to low | Most recommended; serves as canonical truth |
-| `v2.2 + with gain` | Medium | Medium | Medium to low | May be retained for calibration/research, but unsuitable as the default |
-| `v2.1 + without gain` | Medium-low | Low to medium | Low | Suitable only for compatibility export, not as the design source of truth |
-| `v2.1 + with gain` | Lowest | Low to medium | Low | Least recommended; both format limitations and gain amplification issues apply |
+| `v2.2 + Overlap area` | Highest (among current shipping options) | Medium | Medium to low | Most recommended; serves as canonical truth |
+| `v2.2 + Expanded area` | Medium | Medium | Medium to low | May be retained for calibration/research, but unsuitable as the default |
+| `v2.1 + Overlap area` | Medium-low | Low to medium | Low | Suitable only for compatibility export, not as the design source of truth |
+| `v2.1 + Expanded area` | Lowest | Low to medium | Low | Least recommended; both format limitations and gain amplification issues apply |
 
 Additional notes:
 
-- The current normal `CadAllocation` export cache holds a compact output-request-neutral candidate batch; concurrent full-table consumers with the same identity/epoch share a phases 1～3 resolution task, then each performs phase 4 final projection for its enabled versions, threshold, `NullValue`, and target guard/cap. Generation completion rejects stale store/publish using the cache epoch, final-projection revision, and source revision frozen at entry; final-only invalidation retains the task/batch but keeps the row count at `0`, while full invalidation advances the epoch, detaches the task, and prevents old completions from storing afterward. R13.102a-2b-2 additionally lets the batch carry and reuse/promote at most one identity-bound sparse resolved result for the currently selected single CAD; it does not store the full polygons/debug evidence of other candidates. R13.101e has made the normal generator/UI first build a complete compensation context, so callers no longer control stage order through nullable combinations of allocation/boundary/active/strict/query/policy evidence; the context still contains no final-output state. R13.103c-1 lets the V22 C exporter and simulation share the same final Firmware projector, while R13.103c-2 fixes the `UINT16` sentinel fail-fast shared by V21/V22 final projection. Although `LegacyRegularAnchor` has removed the registry and switched to fixed, explicit V21/V22 dispatch, it still retains a request-specific table cache and compatibility boundary; the R13.101c-2/R13.102/R13.102a-2/R13.103 parents remain open against their respective exit criteria.
+- The current normal `CadAllocation` export cache holds a compact output-request-neutral candidate batch; concurrent full-table consumers with the same identity/epoch share a phases 1～3 resolution task, then each performs phase 4 final projection for its enabled versions, threshold, `NullValue`, and target guard/cap. Generation completion rejects stale store/publish using the cache epoch, final-projection revision, and source revision frozen at entry; final-only invalidation retains the task/batch but keeps the row count at `0`, while full invalidation advances the epoch, detaches the task, and prevents old completions from storing afterward. R13.102a-2b-2 additionally lets the batch carry and reuse/promote at most one identity-bound sparse resolved result for the currently selected single CAD; it does not store the full polygons/debug evidence of other candidates. R13.101e has made the normal generator/UI first build a complete compensation context, so callers no longer control stage order through nullable combinations of allocation/boundary/active/strict/query/policy evidence; the context still contains no final-output state. R13.103c-1 lets the V22 C exporter and simulation share the same final Firmware projector, while R13.103c-2 fixes the `UINT16` sentinel fail-fast shared by V21/V22 final projection. Although The legacy computation branch and its request-specific cache have been removed.101c-2/R13.102/R13.102a-2/R13.103 parents remain open against their respective exit criteria.
 - Looking only at row payload, a `v2.2 node` is `7-int`, while a `v2.1 legacy row` is `9-int`; under the current contract, `v2.2` therefore does not necessarily use more memory than `v2.1`.
 - The actual cost difference lies mainly in semantic capabilities and downstream compatibility, rather than "v2.2 is always heavier".
 
-### 10.3 Why `without gain` Is More Suitable as the Default
+### 10.3 Why `Overlap area` Is More Suitable as the Default
 
 - Since beta0.9, `with gain` no longer multiplies `ToRegularPercent * ToFullPercent` back into each target share.
-- The v2.2 row for `with gain` uses per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
-- The v2.2 row for `without gain` uses per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`; ToFull serves only as support/cap/allowance.
+- The v2.2 row for `Expanded area` uses per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
+- The v2.2 row for `Overlap area` uses per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`; Expand to empty serves only as support/cap/allowance.
 - `ToRegularRatio = Σ(overlapArea / targetRegularArea)` remains an important diagnostic value, but no longer serves as a source-wide gain for the entire CAD pad.
-- `Target coverage guard` remains an EMS safety net. It does not force all values back to 400; after row selection, it limits the total coverage of a single target FW diff, reducing the chance that multiple sources accumulating at the boundary are classified as a risk by the shared EMS after-cap predicate.
+- `Target cap` remains an EMS safety net. It does not force all values back to 400; after row selection, it limits the total coverage of a single target FW diff, reducing the chance that multiple sources accumulating at the boundary are classified as a risk by the shared EMS after-cap predicate.
 - Historical non-signed diagnostics recorded `max=424 / EMS violations=0`; the current 3635 signed gate did not preserve that uniform-400 metric, so these numbers must not be treated as current acceptance facts. Reuse requires generating a simulation artifact containing input/command/environment/hash.
 - The design judgment remains to avoid treating CAD-level `R` as a source-wide gain and then allocating again by source share; however, EMS conclusions should come from current `SimulationSafetyAuditResult` evidence, not be inferred from these bare historical numbers.
 - When using `global 400` as diagnostic input, you should first check:
   - Whether risks identified by the shared EMS after-cap predicate exist
   - Whether large deviations at a diff can be explained by geometric area ratios, boundary support, or net-flow residual
-  - Enable `with gain` only after the allocation matrix has been shown to be reasonable and physical measurements additionally support gain calibration
+  - Enable `Expanded area` only after the allocation matrix has been shown to be reasonable and physical measurements additionally support gain calibration
 
 ### 10.4 Why `v2.2` Is More Suitable Than `v2.1` as the Mainline
 
@@ -747,12 +780,12 @@ Additional notes:
    - The beta0.7 baseline v2.2 allocation takes `ReachableArea` as `EffectiveArea` directly into the target ratio when `ToFull` applies.
    - The beta0.8 prototype already switched to `SourceArea` as the main weight so `ToFull` no longer directly dominates the ratio.
    - Since beta0.9, `Current (Gain)` exceptionally returns to Stage3 effective allocation because gain mode produces abnormal edge retained signals if allocation does not use the post-ToFull area.
-   - beta0.9 adds the first cap/guard implementation: ToFull virtual extension area can be limited by the inside overlap ratio, and CurrentGain can use the target coverage guard to prevent boundary net-flow accumulation from exceeding EMS.
+   - beta0.9 adds the first cap/guard implementation: Expand to empty virtual extension area can be limited by the inside overlap ratio, and CurrentGain can use the Target cap to prevent boundary net-flow accumulation from exceeding EMS.
    - This still requires AutoCAD measurements: if target coverage >120% comes from actual CAD geometry coverage, the guard can serve only as a safety policy; only if it comes from algorithmic accumulation should the guard be the CurrentGain default.
 3. Target allocation should add area-preserving + EMS-guarded constraints
    - The main goal is to avoid unreasonable accumulation while preserving source/target area ratios, rather than force every `After` close to `400`.
    - `global 400` is a diagnostic case: frequent deviations of `100+` at interior diffs must be explainable as reasonable geometry / boundary effects; otherwise, classify them as net-flow suspicious.
-   - A true shared EMS after-cap predicate is treated as an EMS safety violation that requires a warning or block before Simulation / export; the target coverage guard is the first automatic suppression strategy.
+   - A true shared EMS after-cap predicate is treated as an EMS safety violation that requires a warning or block before Simulation / export; the Target cap is the first automatic suppression strategy.
    - Since 2026-04-30, the formal audit checks global action-flow residual, per-diff net-flow residual, and target coverage cap together, allowing high-deviation diffs to be classified as `GeometryExpected`, `NetFlowSuspicious`, or `EmsRisk`.
 4. `single-axis` and `CAD/Regular area ratio` remain domain assumptions for now
    - They describe the reasonable range of sensor design inputs.
@@ -761,10 +794,10 @@ Additional notes:
 The future state that best matches your description should therefore be:
 
 - `v2.2 canonical`
-- `without gain` as the default
+- `Overlap area` as the default
 - Retain `ToRegular`
 - Change `ToFull` to `support / cap / boundary allowance` (not adopted, see section 9.6)
-- Add `area-preserving + EMS-guarded` safety correction and audit to target allocation; beta0.9's `Boundary virtual-area cap` / `Target coverage guard` is the current first implementation
+- Add `area-preserving + EMS-guarded` safety correction and audit to target allocation; beta0.9's `Expand limit` / `Target cap` is the current first implementation
 
 ## 11. Related Deep-Dives / Examples
 

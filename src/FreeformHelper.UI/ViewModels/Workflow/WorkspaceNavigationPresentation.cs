@@ -47,8 +47,8 @@ internal sealed class WorkspaceNavigationPresentation(
         : "Applies to selected Regular; Step 1 links stay unchanged.";
 
     public string ToFullPreviewToggleHint => source.CanShowToFullPreviewToggle
-        ? "Display only; show or hide the To Full overlay."
-        : "Enable To Full in Settings > Step 3 to show its preview.";
+        ? "Display only; show or hide the Expand overlay."
+        : "Enable Expand to empty in Settings > Step 3 to show its preview.";
 
     public string DxfCheckHeaderText => source.IsCheckingDxfOverlap ? "Checking…"
         : source.HasDxfOverlapIssues ? $"{source.DxfOverlapIssueCount} overlaps"

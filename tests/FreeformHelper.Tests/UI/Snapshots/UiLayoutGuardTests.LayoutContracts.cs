@@ -77,7 +77,7 @@ public sealed partial class UiLayoutGuardTests
         var repoRoot = TestPaths.RepoRoot;
 
         var overlayControls = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "CanvasOverlayControls.axaml"));
-        Assert.Contains("Content=\"To Regular Preview\"", overlayControls, StringComparison.Ordinal);
+        Assert.Contains("Content=\"Area restore Preview\"", overlayControls, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding ShowNotchToRegularLabels, Mode=TwoWay}\"", overlayControls, StringComparison.Ordinal);
     }
 
@@ -206,16 +206,16 @@ public sealed partial class UiLayoutGuardTests
         Assert.Contains("NvtIcons.Visibility", dxfRestoreAllButton, StringComparison.Ordinal);
 
         var dxfHideSectionStart = leftPanel.IndexOf("Text=\"Hide / restore\"", StringComparison.Ordinal);
-        var dxfCombineSectionStart = leftPanel.IndexOf("Text=\"Combine / split\"", StringComparison.Ordinal);
+        var dxfCombineSectionStart = leftPanel.IndexOf("Text=\"Merge / Split\"", StringComparison.Ordinal);
         var dxfAdvancedSectionStart = leftPanel.IndexOf("Title=\"Advanced edit\"", dxfCombineSectionStart, StringComparison.Ordinal);
         Assert.True(dxfHideSectionStart >= 0, "DXF Hide / restore section is missing.");
-        Assert.True(dxfCombineSectionStart > dxfHideSectionStart, "DXF Combine / split section must follow Hide / restore.");
+        Assert.True(dxfCombineSectionStart > dxfHideSectionStart, "DXF Merge / Split section must follow Hide / restore.");
         Assert.True(dxfAdvancedSectionStart > dxfCombineSectionStart, "DXF Advanced edit section must follow quick actions.");
         Assert.Equal(2, Regex.Count(leftPanel, "Classes=\"dxfEditActionGroup\""));
         var dxfHideGroupStart = leftPanel.LastIndexOf("<Border Classes=\"dxfEditActionGroup\"", dxfHideSectionStart, StringComparison.Ordinal);
         var dxfCombineGroupStart = leftPanel.LastIndexOf("<Border Classes=\"dxfEditActionGroup\"", dxfCombineSectionStart, StringComparison.Ordinal);
         Assert.True(dxfHideGroupStart >= 0, "DXF Hide / restore group container is missing.");
-        Assert.True(dxfCombineGroupStart > dxfHideGroupStart, "DXF Combine / split group container must follow Hide / restore.");
+        Assert.True(dxfCombineGroupStart > dxfHideGroupStart, "DXF Merge / Split group container must follow Hide / restore.");
 
         var dxfHideSection = leftPanel[dxfHideGroupStart..dxfCombineGroupStart];
         Assert.Contains("Classes=\"dxfEditActionGroup\"", dxfHideSection, StringComparison.Ordinal);
@@ -234,7 +234,7 @@ public sealed partial class UiLayoutGuardTests
         Assert.Contains("CombineSelectedCadPadsCommand", dxfCombineSection, StringComparison.Ordinal);
         Assert.Contains("ClearCombinedCadPadsCommand", dxfCombineSection, StringComparison.Ordinal);
         Assert.Contains("NvtIcons.CallSplit", dxfCombineSection, StringComparison.Ordinal);
-        Assert.Contains("Text=\"Combine\"", dxfCombineSection, StringComparison.Ordinal);
+        Assert.Contains("Text=\"Merge\"", dxfCombineSection, StringComparison.Ordinal);
         Assert.Contains("Text=\"Split selected\"", dxfCombineSection, StringComparison.Ordinal);
         Assert.DoesNotContain("DeleteSelectedCadPadsCommand", dxfCombineSection, StringComparison.Ordinal);
         Assert.DoesNotContain("controls:BalancedWrapPanel Classes=\"dxfEditToolbar\"", leftPanel, StringComparison.Ordinal);

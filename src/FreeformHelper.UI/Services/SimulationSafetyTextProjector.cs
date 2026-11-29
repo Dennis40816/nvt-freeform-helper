@@ -31,8 +31,8 @@ public static class SimulationSafetyTextProjector
 
     internal static string BuildNotchTargetCoverageGuardSummary(bool enabled, decimal targetCoverageCapPercent) =>
         enabled
-            ? $"Target guard: cap CurrentGain target coverage at {targetCoverageCapPercent:0.#}%."
-            : "Target guard: OFF; target coverage can exceed EMS diagnostic cap.";
+            ? $"Target cap: limit Expanded area target coverage at {targetCoverageCapPercent:0.#}%."
+            : "Target cap: OFF; target coverage can exceed EMS diagnostic cap.";
 
     internal static string BuildNotchExportHandoffChecklistText(bool hasExportType) =>
         hasExportType

@@ -32,7 +32,6 @@ internal sealed class ProjectUiSnapshotMapper(ProjectSnapshotReaders readers)
             // --- Notch UI Snapshot ---
             Notch = new UiNotchSnapshot
             {
-                LenScale = (int)Math.Round(_readers.Notch.LenScale()),
                 NullValue = (int)Math.Round(_readers.Notch.NullValue()),
                 ThresholdQ7 = (int)Math.Round(_readers.Notch.ThresholdQ7()),
                 ThresholdPercentV22 = (double)_readers.Notch.ThresholdPercent(),

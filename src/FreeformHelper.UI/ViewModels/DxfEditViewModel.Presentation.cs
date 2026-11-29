@@ -38,7 +38,7 @@ public sealed partial class DxfEditViewModel
         FormattableString.Invariant($"Hidden pads: {DeletedCadPadCount}. Click to open hidden CAD edit details.");
 
     public string CombinedDxfEditBadgeTooltip =>
-        FormattableString.Invariant($"Combined groups: {CombinedCadPadCount}. Click to open synthetic combine details.");
+        FormattableString.Invariant($"Merged groups: {CombinedCadPadCount}. Click to open synthetic merge details.");
 
     public string DuplicateDxfEditBadgeTooltip =>
         FormattableString.Invariant(

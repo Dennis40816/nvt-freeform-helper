@@ -65,8 +65,8 @@ public sealed partial class FreeformHelperViewModel
                 ? $"CAD {items[0].CadPadId}"
                 : $"{items.Count} selected CAD pads";
             var toFullState = disabledCount == 0
-                ? "To Full effective ON"
-                : $"To Full mixed ({enabledCount} ON, {disabledCount} OFF)";
+                ? "Expand to empty effective ON"
+                : $"Expand to empty mixed ({enabledCount} ON, {disabledCount} OFF)";
             SetStatus($"Notch 2.2 preview updated: {scopeText}, {toFullState}.");
             OnWorkflowStepCompleted(
                 WorkflowStepId.Step3NotchPreview,

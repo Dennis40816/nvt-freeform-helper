@@ -102,14 +102,14 @@ public sealed class WorkspaceHeaderBehaviorCoverageTests
             static option => option.Value == NotchCompensationModel.Disabled);
 
         Assert.False(vm.CanShowToFullPreviewToggle);
-        Assert.Equal("Enable To Full in Settings > Step 3 to show its preview.", vm.ToFullPreviewToggleHint);
+        Assert.Equal("Enable Expand to empty in Settings > Step 3 to show its preview.", vm.ToFullPreviewToggleHint);
         Assert.Contains(vm.ToFullPreviewToggleHint, hints);
 
         vm.SelectedNotchCompensationModelOption = vm.NotchCompensationModelOptions.Single(
             static option => option.Value == NotchCompensationModel.ConservativeNoGain);
 
         Assert.True(vm.CanShowToFullPreviewToggle);
-        Assert.Equal("Display only; show or hide the To Full overlay.", vm.ToFullPreviewToggleHint);
+        Assert.Equal("Display only; show or hide the Expand overlay.", vm.ToFullPreviewToggleHint);
         Assert.Equal(vm.ToFullPreviewToggleHint, hints.Last());
     }
 

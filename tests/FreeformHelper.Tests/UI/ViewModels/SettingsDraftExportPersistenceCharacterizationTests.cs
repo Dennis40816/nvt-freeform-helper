@@ -17,7 +17,7 @@ public sealed class SettingsDraftExportPersistenceCharacterizationTests
 
         var draft = scope.Owner.CreateSettingsWindowViewModel();
 
-        Assert.Equal((10m, 65535m), (draft.LenScale, draft.NullValue));
+        Assert.Equal(65535m, draft.NullValue);
         Assert.Equal(NotchCompensationModel.CurrentGain, draft.SelectedNotchCompensationModelOption.Value);
         Assert.Equal(NotchExportProfile.Release, draft.SelectedNotchExportProfileOption.Value);
         Assert.Equal(FreeformHelperViewModel.NotchExportFileType.Csv, draft.SelectedNotchExportFileTypeOption.Value);
@@ -116,7 +116,6 @@ public sealed class SettingsDraftExportPersistenceCharacterizationTests
         var draft = owner.CreateSettingsWindowViewModel();
         draft.CoordinatePixelWidth = 1234m;
         draft.CoordinatePixelHeight = 567m;
-        draft.LenScale = 23m;
         draft.MappingWeightIou = 2.5m;
         draft.MappingWeightCentroidDistance = 3.5m;
         draft.MappingWeightAreaRatio = 4.5m;
@@ -131,7 +130,7 @@ public sealed class SettingsDraftExportPersistenceCharacterizationTests
         draft.RequestClose += () =>
         {
             closeRequests++;
-            Assert.Equal((1234m, 567m, 23m), (owner.CoordinatePixelWidth, owner.CoordinatePixelHeight, owner.LenScale));
+            Assert.Equal((1234m, 567m), (owner.CoordinatePixelWidth, owner.CoordinatePixelHeight));
         };
 
         draft.SaveCommand.Execute(null);
@@ -142,7 +141,7 @@ public sealed class SettingsDraftExportPersistenceCharacterizationTests
         var reopened = owner.CreateSettingsWindowViewModel();
 
         Assert.Equal(1, closeRequests);
-        Assert.Equal((1234m, 567m, 23m), (reopened.CoordinatePixelWidth, reopened.CoordinatePixelHeight, reopened.LenScale));
+        Assert.Equal((1234m, 567m), (reopened.CoordinatePixelWidth, reopened.CoordinatePixelHeight));
         Assert.Equal((2.5m, 3.5m, 4.5m),
             (reopened.MappingWeightIou, reopened.MappingWeightCentroidDistance, reopened.MappingWeightAreaRatio));
         Assert.Equal((0.4m, 0.09m, 9m),

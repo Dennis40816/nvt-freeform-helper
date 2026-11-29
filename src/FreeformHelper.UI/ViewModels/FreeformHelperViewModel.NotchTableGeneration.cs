@@ -47,30 +47,21 @@ public sealed partial class FreeformHelperViewModel
             var inputs = PrepareNotchGenerationInputs(cad, grid, workflowSnapshot);
             NotchTable table;
             NotchTableGenerator.CadAllocationResolvedBatch? resolvedBatch = null;
-            NotchTable? legacyTableToStore = null;
             var stage2StartedAt = TimeProvider.System.GetTimestamp();
 
             LogNotchGenerationStarted(operationLabel, cad, grid, inputs);
 
             NotchExportGenerationCacheLookup cacheLookup;
-            if (inputs.ExportSettings.Notch.ComputationMode == NotchComputationMode.CadAllocation)
+            var batchLease = AcquireNotchCadAllocationBatch(generationEpoch, cad, grid, inputs, effectiveProgress);
+            cacheLookup = batchLease.Lookup;
+            var isBatchCacheHit = batchLease.CachedBatch is not null;
+            resolvedBatch = TakeCachedNotchBatchOrLogMiss(operationLabel, batchLease);
+            if (resolvedBatch is null)
             {
-                var batchLease = AcquireNotchCadAllocationBatch(generationEpoch, cad, grid, inputs, effectiveProgress);
-                cacheLookup = batchLease.Lookup;
-                var isBatchCacheHit = batchLease.CachedBatch is not null;
-                resolvedBatch = TakeCachedNotchBatchOrLogMiss(operationLabel, batchLease);
-                if (resolvedBatch is null)
-                {
-                    resolvedBatch = await batchLease.ResolutionTask!.WaitAsync(CancellationToken.None);
-                }
+                resolvedBatch = await batchLease.ResolutionTask!.WaitAsync(CancellationToken.None);
+            }
 
-                table = await ProjectNotchCadAllocationBatchAsync(operationLabel, resolvedBatch, inputs, effectiveProgress, isBatchCacheHit);
-            }
-            else
-            {
-                (table, cacheLookup, legacyTableToStore) = await GenerateLegacyNotchTableAsync(
-                    operationLabel, cad, grid, inputs, effectiveProgress);
-            }
+            table = await ProjectNotchCadAllocationBatchAsync(operationLabel, resolvedBatch, inputs, effectiveProgress, isBatchCacheHit);
 
             var projection = NotchCadOutputFwDiffProjectionService.Project(grid, table, inputs.WorkflowSnapshot.CadOutputFwDiffIndexByCadId);
             var effectiveTable = projectToCadOutputFwDiff ? projection.Table : table;
@@ -80,7 +71,7 @@ public sealed partial class FreeformHelperViewModel
             var crossIcMismatch = NotchCrossIcMismatch.BuildCrossIcMismatchSnapshot(grid);
             LogNotchGenerationMetrics(operationLabel, stage2ElapsedMs, cacheLookup, crossIcMismatch, projection, projectToCadOutputFwDiff, effectiveTable);
 
-            if (!TryAcceptNotchGeneration(operationLabel, generationEpoch, finalProjectionRevision, sourceRevision, inputs, table, resolvedBatch, legacyTableToStore))
+            if (!TryAcceptNotchGeneration(operationLabel, generationEpoch, finalProjectionRevision, sourceRevision, table, resolvedBatch))
             {
                 return null;
             }
@@ -137,8 +128,7 @@ public sealed partial class FreeformHelperViewModel
         var activeRegularHash = NotchExportFingerprints.ComputeActiveRegularHash(activeRegularPadIds);
         var cadOutputFwDiffHash = NotchExportFingerprints.ComputeCadOutputFwDiffHash(workflowSnapshot.CadOutputFwDiffIndexByCadId);
         var step3Revision = GetNotchStep3Revision();
-        var selectedSparseResultRequest = exportSettings.Notch.ComputationMode == NotchComputationMode.CadAllocation
-            ? NotchSparseResultUseCase.CreateRequest(
+        var selectedSparseResultRequest = NotchSparseResultUseCase.CreateRequest(
                 _selectedCadIds,
                 cad,
                 _grid,
@@ -149,11 +139,8 @@ public sealed partial class FreeformHelperViewModel
                     GetCadPadsForNotchComputation(selectedCadPad.Id),
                     activeRegularPadIds,
                     workflowSnapshot,
-                    buildIfMissing: false))
-            : null;
-        var generationSettingsFingerprint = exportSettings.Notch.ComputationMode == NotchComputationMode.CadAllocation
-            ? NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(exportSettings)
-            : NotchExportFingerprints.ComputeNotchExportSettingsFingerprint(exportSettings);
+                    buildIfMissing: false));
+        var generationSettingsFingerprint = NotchTableGenerator.ComputeCadAllocationResolvedBatchSettingsFingerprint(exportSettings);
         var settingsFingerprint = NotchExportFingerprints.CombineNotchExportSettingsFingerprint(
             generationSettingsFingerprint,
             activeRegularHash,
@@ -260,43 +247,6 @@ public sealed partial class FreeformHelperViewModel
         return table;
     }
 
-    private async Task<(NotchTable Table, NotchExportGenerationCacheLookup CacheLookup, NotchTable? LegacyTableToStore)> GenerateLegacyNotchTableAsync(
-        string operationLabel,
-        CadPadSet cad,
-        RegularGrid grid,
-        NotchGenerationInputs inputs,
-        IProgress<NotchGenerationProgress>? effectiveProgress)
-    {
-        if (_notchExportGenerationCacheService.TryGet(
-                inputs.CadFingerprint,
-                inputs.GridFingerprint,
-                inputs.Step3Revision,
-                inputs.SettingsFingerprint,
-                out var cachedTable,
-                out var cacheLookup))
-        {
-            _logger.Info(
-                CultureInfo.InvariantCulture,
-                "{0} reused cached notch table: rows={1}, step3Revision={2}, settingsFingerprint={3}.",
-                operationLabel,
-                cachedTable.Rows.Count,
-                inputs.Step3Revision,
-                inputs.SettingsFingerprint);
-            return (cachedTable, cacheLookup, null);
-        }
-
-        LogNotchGenerationCacheMiss(operationLabel, cacheLookup);
-        var table = await Task.Run(() => _notchExportService.Generate(
-            cad,
-            grid,
-            inputs.ExportSettings,
-            effectiveProgress,
-            inputs.ActiveRegularPadIds,
-            inputs.WorkflowSnapshot.CadOutputFwDiffIndexByCadId));
-
-        return (table, cacheLookup, table.Rows.Count > 0 ? table : null);
-    }
-
     private static void LogNotchGenerationMetrics(
         string operationLabel,
         long stage2ElapsedMs,
@@ -340,10 +290,8 @@ public sealed partial class FreeformHelperViewModel
         long generationEpoch,
         long finalProjectionRevision,
         int sourceRevision,
-        NotchGenerationInputs inputs,
         NotchTable table,
-        NotchTableGenerator.CadAllocationResolvedBatch? resolvedBatch,
-        NotchTable? legacyTableToStore)
+        NotchTableGenerator.CadAllocationResolvedBatch resolvedBatch)
     {
         if (!_notchExportGenerationCacheService.IsGenerationEpochCurrent(generationEpoch) ||
             !IsNotchFinalProjectionCurrent(finalProjectionRevision, sourceRevision))
@@ -352,20 +300,8 @@ public sealed partial class FreeformHelperViewModel
             return false;
         }
 
-        var cacheAccepted = resolvedBatch is not null
-            ? _notchExportGenerationCacheService.TryUpdateProjectedRowCount(
-                generationEpoch,
-                resolvedBatch,
-                table.Rows.Count)
-            : legacyTableToStore is not null
-                ? _notchExportGenerationCacheService.TryStore(
-                    generationEpoch,
-                    inputs.CadFingerprint,
-                    inputs.GridFingerprint,
-                    inputs.Step3Revision,
-                    inputs.SettingsFingerprint,
-                    legacyTableToStore)
-                : _notchExportGenerationCacheService.IsGenerationEpochCurrent(generationEpoch);
+        var cacheAccepted = _notchExportGenerationCacheService.TryUpdateProjectedRowCount(
+            generationEpoch, resolvedBatch, table.Rows.Count);
         if (!cacheAccepted ||
             !IsNotchFinalProjectionCurrent(finalProjectionRevision, sourceRevision))
         {

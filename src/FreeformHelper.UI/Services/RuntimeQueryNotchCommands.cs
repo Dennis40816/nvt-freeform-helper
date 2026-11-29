@@ -168,8 +168,7 @@ internal sealed class RuntimeQueryNotchCommands
         var display = NotchDisplayProjector.Build(
             compensation,
             allocation,
-            cacheEntry.DiagnosticsText,
-            cad.Notch?.ComputationMode ?? helper.CurrentNotchComputationMode);
+            cacheEntry.DiagnosticsText);
         var returnedTargets = BuildCadNotchTargetRows(allocation, targetLimit);
         var seedBounds = BuildCadNotchPolygonBoundsRows(resolved.Stage1SeedPolygons, polygonLimit);
         var finalBounds = BuildCadNotchPolygonBoundsRows(resolved.Stage3FinalOutlinePolygons, polygonLimit);

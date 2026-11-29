@@ -136,7 +136,7 @@ internal sealed class CadEditReplay(
         if (sourceIds.Any(id => !ids.Contains(id)))
         {
             _logger.Warn(CultureInfo.InvariantCulture,
-                "DXF edit replay skipped combined group {0}: source pad missing in baseline.", group.GroupId);
+                "DXF edit replay skipped merged group {0}: source pad missing in baseline.", group.GroupId);
             return false;
         }
 
@@ -194,7 +194,7 @@ internal sealed class CadEditReplay(
         }
         catch (ArgumentException ex)
         {
-            _logger.Warn(ex, "DXF edit replay skipped combined group {0}: output pad snapshot invalid.", groupId);
+            _logger.Warn(ex, "DXF edit replay skipped merged group {0}: output pad snapshot invalid.", groupId);
             pad = null;
             return false;
         }
@@ -205,7 +205,7 @@ internal sealed class CadEditReplay(
         }
 
         _logger.Warn(CultureInfo.InvariantCulture,
-            "DXF edit replay skipped combined group {0}: output pad id {1} conflicts.", groupId, pad.Id);
+            "DXF edit replay skipped merged group {0}: output pad id {1} conflicts.", groupId, pad.Id);
         return false;
     }
 }

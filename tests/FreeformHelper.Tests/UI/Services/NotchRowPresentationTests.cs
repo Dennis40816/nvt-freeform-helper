@@ -28,7 +28,7 @@ public sealed class NotchRowPresentationTests
         Assert.Equal(153.5, source.ExactTotal);
         Assert.Equal(152, source.RowTotal);
         Assert.Equal("half to even: −1.50", source.DifferenceText);
-        string[] expected4 = ["diff 0 keeps 60 = 136 − 38 − 38", "MAIN combine 136 = 152 total − 16 sent by CONT", "CONT sends 16 to diff 13: one row holds two targets"];
+        string[] expected4 = ["diff 0 keeps 60 = 136 − 38 − 38", "Main total 136 = 152 total − 16 sent by More", "More sends 16 to diff 13: one row holds two targets"];
         Assert.Equal(expected4, source.FormulaLines);
         Assert.True(source.Rows[1].Values[1].IsMuted);
         Assert.True(source.Rows[1].Values[4].IsMuted);
@@ -107,7 +107,7 @@ public sealed class NotchRowPresentationTests
         var source = NotchRowExplanationProjector.Build(evidence, [Row(49, 1, 19)], NotchCompensationModel.ConservativeNoGain, false);
 
         Assert.True(source.ShowCoverage);
-        Assert.Equal("To Full (support only)", source.AddedTitle);
+        Assert.Equal("Expand to empty (support only)", source.AddedTitle);
         Assert.All(source.Cells, static cell => Assert.Equal(0, cell.AddedPercent, precision: 8));
         Assert.Equal(49.5, source.ExactTotal, precision: 8);
         Assert.Equal(49, source.RowTotal);

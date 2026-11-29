@@ -182,57 +182,57 @@ public sealed partial class FreeformHelperViewModel
         : "To Full rule engine: OFF (legacy gate path)";
 
     public string NotchEffectiveModelSummary =>
-        $"{SelectedNotchCompensationModelOption.Display} · ToRegular {(EnableToRegular ? "ON" : "OFF")} · ToFull {(EnableToFull ? "ON" : "OFF")}";
+        $"{SelectedNotchCompensationModelOption.Display} · Area restore {(EnableToRegular ? "ON" : "OFF")} · Expand to empty {(EnableToFull ? "ON" : "OFF")}";
 
     public string NotchAllocationModelSummary =>
         SelectedNotchCompensationModelOption.Value switch
         {
-            NotchCompensationModel.CurrentGain => "Allocation model: Stage3 effective-area gain; ToFull-expanded area splits the combined source signal.",
-            NotchCompensationModel.ConservativeNoGain => "Allocation model: SourceArea-dominant; ToFull is support/cap, not direct full-area weight.",
-            NotchCompensationModel.Disabled => "Allocation model: disabled baseline.",
+            NotchCompensationModel.CurrentGain => "Allocation area: Expanded area; expanded target coverage determines each share.",
+            NotchCompensationModel.ConservativeNoGain => "Allocation area: Overlap area; expansion provides support without increasing each share.",
+            NotchCompensationModel.Disabled => "Allocation area: Off (baseline).",
             _ => string.Empty,
         };
 
     public string NotchAllocationModelShortText =>
         SelectedNotchCompensationModelOption.Value switch
         {
-            NotchCompensationModel.CurrentGain => "Stage3 gain allocation",
-            NotchCompensationModel.ConservativeNoGain => "Source-area dominant",
-            NotchCompensationModel.Disabled => "Disabled baseline",
+            NotchCompensationModel.CurrentGain => "Expanded area",
+            NotchCompensationModel.ConservativeNoGain => "Overlap area",
+            NotchCompensationModel.Disabled => "Off (baseline)",
             _ => string.Empty,
         };
 
     public string NotchToRegularSemanticSummary => EnableToRegular
-        ? "ToRegular: undo NF area flattening and restore area-proportional signal before redistribution."
-        : "ToRegular: disabled for baseline comparison.";
+        ? "Area restore: undo NF area flattening and restore area-proportional signal before redistribution."
+        : "Area restore: disabled for baseline comparison.";
 
     public string NotchToRegularShortText => EnableToRegular
         ? "ON - restore area signal"
         : "OFF - baseline";
 
     public string NotchToRegularStateText => EnableToRegular
-        ? "ToRegular ON"
-        : "ToRegular OFF";
+        ? "Area restore ON"
+        : "Area restore OFF";
 
     public string NotchToFullSemanticSummary => EnableToFull
-        ? "ToFull: expands pads into reachable free area."
-        : "ToFull: disabled for baseline comparison.";
+        ? "Expand to empty: expands pads into reachable free area."
+        : "Expand to empty: disabled for baseline comparison.";
 
     public string NotchToFullShortText => EnableToFull
         ? "ON - expand free area"
         : "OFF - no expansion";
 
     public string NotchToFullStateText => EnableToFull
-        ? "ToFull ON"
-        : "ToFull OFF";
+        ? "Expand to empty ON"
+        : "Expand to empty OFF";
 
     public string NotchBoundaryVirtualAreaCapSummary => EnableBoundaryVirtualAreaCap
-        ? $"Boundary cap: virtual ToFull area <= inside overlap x {BoundaryVirtualAreaCapPercent:0.#}%."
-        : "Boundary cap: OFF; Stage3 uses raw ToFull reachable area.";
+        ? $"Expand limit: virtual Expand to empty area <= inside overlap x {BoundaryVirtualAreaCapPercent:0.#}%."
+        : "Expand limit: OFF; Stage3 uses raw Expand to empty reachable area.";
 
     public string NotchBoundaryVirtualAreaCapShortText => EnableBoundaryVirtualAreaCap
-        ? $"Boundary cap {BoundaryVirtualAreaCapPercent:0.#}%"
-        : "Boundary cap OFF";
+        ? $"Expand limit {BoundaryVirtualAreaCapPercent:0.#}%"
+        : "Expand limit OFF";
 
     public string NotchTargetCoverageGuardSummary =>
         SimulationSafetyTextProjector.BuildNotchTargetCoverageGuardSummary(
@@ -240,8 +240,8 @@ public sealed partial class FreeformHelperViewModel
             TargetCoverageCapPercent);
 
     public string NotchTargetCoverageGuardShortText => EnableTargetCoverageGuard
-        ? $"Target guard {TargetCoverageCapPercent:0.#}%"
-        : "Target guard OFF";
+        ? $"Target cap {TargetCoverageCapPercent:0.#}%"
+        : "Target cap OFF";
 
     public string NotchTargetCoverageCapHelpText =>
         SimulationSafetyTextProjector.BuildNotchTargetCoverageCapHelpText(
@@ -259,8 +259,8 @@ public sealed partial class FreeformHelperViewModel
             : string.Empty;
 
     public string Step3ToFullDetailsToggleText => IsStep3ToFullDetailsExpanded
-        ? "Hide ToFull details"
-        : "Show ToFull details";
+        ? "Hide Expand to empty details"
+        : "Show Expand to empty details";
 
     public string NotchExportSafetyPolicySummary =>
         !string.IsNullOrWhiteSpace(SelectedNotchExportFileTypeOption.Display)

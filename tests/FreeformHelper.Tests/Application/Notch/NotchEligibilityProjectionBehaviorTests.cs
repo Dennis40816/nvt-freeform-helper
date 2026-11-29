@@ -11,10 +11,9 @@ namespace FreeformHelper.Tests;
 
 public sealed class NotchEligibilityProjectionBehaviorTests
 {
-    private static readonly NotchAlgorithmVersion[] _v22Only = [NotchAlgorithmVersion.V22];
 
     [Fact]
-    public void EvaluateEligibility_LegacyMixedFreeforms_UsesLargestOverlapForGateButCountsOnlyCompatibleRows()
+    public void EvaluateEligibility_MixedFreeforms_UsesLargestOverlapAnchorAndCompatibleVersions()
     {
         using var culture = TestCulture.UseEnUs();
         var grid = TestGeometryFactory.CreateRegularGrid(1, 2, 10, 10, diffIndexSelector: (_, col) => col);
@@ -27,22 +26,19 @@ public sealed class NotchEligibilityProjectionBehaviorTests
 
         grid.Pads[0].Freeform = FreeformType.XWay;
         grid.Pads[1].Freeform = FreeformType.XYWay;
-        var settings = CreateSettings(NotchComputationMode.LegacyRegularAnchor);
+        var settings = CreateSettings(NotchComputationMode.CadAllocation);
         settings.Notch.ThresholdPercentV22 = 60;
         var generator = new NotchTableGenerator();
 
         var eligibility = generator.EvaluateCadRowEligibility(cad, grid, settings);
         var table = generator.Generate(new CadPadSet([cad]), grid, settings);
 
-        Assert.True(eligibility.HasRows);
-        Assert.Equal(_v22Only, eligibility.EligibleVersions);
-        Assert.Equal(1, eligibility.EstimatedRowCount);
+        Assert.False(eligibility.HasRows);
+        Assert.Empty(eligibility.EligibleVersions);
+        Assert.Equal(0, eligibility.EstimatedRowCount);
         Assert.Equal(1, eligibility.AnchorRegularPadId);
-        Assert.Equal("Legacy mode with 2 matched freeform regular(s).", eligibility.Reason);
-        var row = Assert.Single(table.Rows);
-        Assert.Equal(NotchAlgorithmVersion.V22, row.Version);
-        Assert.Equal(cad.Id, row.CadPadId);
-        Assert.Equal(0, row.RegularPadIndex);
+        Assert.Equal("v2.2: freeform not compatible (XYWay)", eligibility.Reason);
+        Assert.NotEmpty(table.Rows);
     }
 
     private static ProjectSettings CreateSettings(NotchComputationMode mode) => new()

@@ -43,7 +43,7 @@ public sealed class DxfResetUndoCoverageTests
 
         vm.ResetAllDxfEditsCommand.Execute(null);
 
-        Assert.Equal("DXF edit: reset hidden (1), combined (0), layer edits (1), rotated (1).", vm.StatusText);
+        Assert.Equal("DXF edit: reset hidden (1), merged (0), layer edits (1), rotated (1).", vm.StatusText);
         Assert.True(vm.HasUnsavedChanges);
         await WaitForGridRebuildAsync(vm);
         Assert.False(vm.HasAnyCadEdits);

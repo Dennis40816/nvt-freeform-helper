@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Presentation;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -41,7 +42,6 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     /// <param name="getCadV22TargetAllocationSummary">A function that returns the target allocation summary of a CAD pad ID, or <c>null</c>.</param>
     /// <param name="cadOutputFwDiffAutoMode">The automatic mode for the output FW diff index.</param>
     /// <param name="inspectorSnapshot">Optional inspector snapshot of the shown pads.</param>
-    /// <param name="notchComputationMode">The notch computation mode.</param>
     public CadPadInfoViewModel(
         IReadOnlyList<CadPad> pads,
         Func<int, int?> getDxfIndex,
@@ -67,8 +67,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         Func<int, string?>? getCadV22CompensationDiagnostics = null,
         Func<int, NotchV22TargetAllocationSummary?>? getCadV22TargetAllocationSummary = null,
         CadOutputFwDiffAutoMode cadOutputFwDiffAutoMode = CadOutputFwDiffAutoMode.BestMatchDirect,
-        PadInspectorSnapshot? inspectorSnapshot = null,
-        NotchComputationMode notchComputationMode = NotchComputationMode.CadAllocation)
+        PadInspectorSnapshot? inspectorSnapshot = null)
     {
         _cadOutputFwDiffAutoMode = cadOutputFwDiffAutoMode;
         _getDxfIndex = getDxfIndex;
@@ -89,7 +88,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
             getMatchedRegularPadIds, getMatchedRegularLinks, getRegularPadIcDiff,
             _highlightCadOwnerPads, _highlightRegularPads, getCadV22CompensationPreview,
             getCadV22CompensationDiagnostics, getCadV22TargetAllocationSummary,
-            inspectorSnapshot, notchComputationMode);
+            inspectorSnapshot);
         _singleCadPadId = IsMulti ? null : pads[0].Id;
         _allNotchOwnerCadIds = _display.Notch.AllNotchOwnerCadIds;
         DxfIndexText = _display.Identity.DxfIndexText;
@@ -129,8 +128,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         Func<int, (double ToRegularRatio, double ToFullRatio, double CombinedRatio, bool IsToFullEnabled)?>? getCadV22CompensationPreview,
         Func<int, string?>? getCadV22CompensationDiagnostics,
         Func<int, NotchV22TargetAllocationSummary?>? getCadV22TargetAllocationSummary,
-        PadInspectorSnapshot? inspectorSnapshot,
-        NotchComputationMode notchComputationMode)
+        PadInspectorSnapshot? inspectorSnapshot)
     {
         var selectedCount = pads.Count;
         var isMulti = pads.Count > 1;
@@ -156,7 +154,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
             pad.Id, display, getMatchedRegularLinks, getMatchedRegularPadIds,
             getRegularPadIcDiff, getCadOutputFwDiffOverride, isDxfIndexAnchor,
             getCadV22CompensationPreview, getCadV22CompensationDiagnostics,
-            getCadV22TargetAllocationSummary, highlightRegularPads, highlightCadOwnerPads, notchComputationMode);
+            getCadV22TargetAllocationSummary, highlightRegularPads, highlightCadOwnerPads);
     }
 
     private static DisplayValues BuildIdentityDisplay(
@@ -293,8 +291,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         Func<int, string?>? getCadV22CompensationDiagnostics,
         Func<int, NotchV22TargetAllocationSummary?>? getCadV22TargetAllocationSummary,
         Action<IReadOnlyCollection<int>>? highlightRegularPads,
-        Action<IReadOnlyCollection<int>>? highlightCadOwnerPads,
-        NotchComputationMode notchComputationMode)
+        Action<IReadOnlyCollection<int>>? highlightCadOwnerPads)
     {
         var matchedLinks = getMatchedRegularLinks?.Invoke(cadPadId)
             .OrderByDescending(link => link.RegularCoverage)
@@ -327,7 +324,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         };
         return BuildCallbackNotchDisplay(
             cadPadId, display, getCadV22CompensationPreview, getCadV22CompensationDiagnostics,
-            getCadV22TargetAllocationSummary, highlightRegularPads, highlightCadOwnerPads, notchComputationMode);
+            getCadV22TargetAllocationSummary, highlightRegularPads, highlightCadOwnerPads);
     }
 
     private static DisplayValues BuildCallbackNotchDisplay(
@@ -337,8 +334,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         Func<int, string?>? getCadV22CompensationDiagnostics,
         Func<int, NotchV22TargetAllocationSummary?>? getCadV22TargetAllocationSummary,
         Action<IReadOnlyCollection<int>>? highlightRegularPads,
-        Action<IReadOnlyCollection<int>>? highlightCadOwnerPads,
-        NotchComputationMode notchComputationMode)
+        Action<IReadOnlyCollection<int>>? highlightCadOwnerPads)
     {
         var compensation = getCadV22CompensationPreview?.Invoke(cadPadId);
         if (!compensation.HasValue)
@@ -370,8 +366,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                     area.EffectiveArea)).ToList(),
                 target.RegularPadIds)).ToList(),
             diagnostics,
-            allocation?.TargetCoverageProjection,
-            notchComputationMode);
+            allocation?.TargetCoverageProjection);
         return BuildNotchDisplay(display, notchDisplay, cadPadId, highlightRegularPads, highlightCadOwnerPads);
     }
 
@@ -404,8 +399,8 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                 TargetAllocationLines = targetAllocationLines,
                 TargetAllocationItems = targetAllocationItems,
                 ToFullDiagnosticsText = notchDisplay.ToFullDiagnosticsText,
-                ToFullReasonFullText = notchDisplay.ToFullReasonFullText,
-                ToFullReasonShortText = notchDisplay.ToFullReasonShortText,
+                ToFullReasonFullText = NotchDisplayText.BuildToFullReasonText(notchDisplay.ToFullReasonFullText),
+                ToFullReasonShortText = NotchDisplayText.BuildToFullReasonText(notchDisplay.ToFullReasonShortText),
                 NotchOwnerLinks = notchOwnerLinks,
                 AllNotchOwnerCadIds = allNotchOwnerCadIds,
                 OwnerSummaryText = notchDisplay.OwnerSummaryText,
@@ -462,8 +457,8 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         IReadOnlyList<int> AllNotchOwnerCadIds,
         IReadOnlyList<string> RuleTraceLines,
         string NotchRowSummaryText = "Notch rows: -",
-        string ToRegularRatioText = "Undo NF (To Regular): -",
-        string ToFullRatioText = "To Full: -",
+        string ToRegularRatioText = "Area restore: -",
+        string ToFullRatioText = "Expand to empty: -",
         string ToRegularValueText = "-",
         string ToFullValueText = "-",
         string CombinedValueText = "-",

@@ -291,8 +291,8 @@ public sealed partial class NotchExportSelectionViewModelTests
         Assert.False(vm.HasNoToFullCoverageExpectations);
         Assert.True(vm.HasToFullCoveragePass);
         Assert.False(vm.HasToFullCoverageWarning);
-        Assert.Equal("ToFull coverage ok 3/3", vm.ToFullCoverageBadgeText);
-        Assert.Contains("All 3 ToFull target diff(s) are covered", vm.ToFullCoverageSummaryText, StringComparison.Ordinal);
+        Assert.Equal("Expand to empty coverage ok 3/3", vm.ToFullCoverageBadgeText);
+        Assert.Contains("All 3 Expand to empty target diff(s) are covered", vm.ToFullCoverageSummaryText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public sealed partial class NotchExportSelectionViewModelTests
         Assert.False(vm.HasNoToFullCoverageExpectations);
         Assert.True(vm.HasToFullCoverageWarning);
         Assert.True(vm.HasToFullCoverageMissingList);
-        Assert.Equal("ToFull coverage missing 2/4", vm.ToFullCoverageBadgeText);
+        Assert.Equal("Expand to empty coverage missing 2/4", vm.ToFullCoverageBadgeText);
         Assert.Contains("IC 1 / FW Diff 323 -> FW Diff 325 | CAD 4823/4848", vm.ToFullCoverageMissingListText, StringComparison.Ordinal);
         Assert.Contains("IC 1 / FW Diff 396 -> FW Diff 397 | CAD 3660", vm.ToFullCoverageMissingListText, StringComparison.Ordinal);
     }

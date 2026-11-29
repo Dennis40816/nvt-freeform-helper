@@ -191,7 +191,7 @@ public sealed class CadDocumentEngineCharacterizationTests
 
         var vm = await LoadAsync(files, project);
 
-        Assert.Contains("Combined DXF groups could not be restored: 23", vm.StatusText, StringComparison.Ordinal);
+        Assert.Contains("Merged DXF groups could not be restored: 23", vm.StatusText, StringComparison.Ordinal);
         Assert.Equal(1, vm.CombinedCadPadCount);
         Assert.Equal(new[] { baseline[1].Id, accepted.OutputPads[0].Id }, vm.CadPads.Select(static pad => pad.Id).Order());
         var saved = await SaveAsync(files, vm);

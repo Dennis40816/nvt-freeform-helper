@@ -20,7 +20,6 @@ public sealed class NotchAlgorithmSettingsPropertyTests
     [
         new(nameof(FreeformHelperViewModel.EnableV21), false, true),
         new(nameof(FreeformHelperViewModel.EnableV22), false, true),
-        new(nameof(FreeformHelperViewModel.LenScale), 3m, true),
         new(nameof(FreeformHelperViewModel.NullValue), 7m, true),
         new(nameof(FreeformHelperViewModel.NotchThresholdQ7), 5m, true),
         new(nameof(FreeformHelperViewModel.NotchThresholdPercent), 5m, true),
@@ -56,7 +55,6 @@ public sealed class NotchAlgorithmSettingsPropertyTests
 
         Assert.True(vm.EnableV21);
         Assert.True(vm.EnableV22);
-        Assert.Equal(10m, vm.LenScale);
         Assert.Equal(65535m, vm.NullValue);
         Assert.Equal(0m, vm.NotchThresholdQ7);
         Assert.Equal(0m, vm.NotchThresholdPercent);

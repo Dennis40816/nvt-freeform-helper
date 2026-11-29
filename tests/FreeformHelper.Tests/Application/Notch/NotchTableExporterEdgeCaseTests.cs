@@ -28,9 +28,6 @@ public sealed class NotchTableExporterEdgeCaseTests
         [int.MinValue, -101, -100, -99, -1, 0, 1, 99, 100, 101, int.MaxValue];
 
     private static readonly string[] _noTypeLimits = ["-Wno-type-limits"];
-    private static readonly int[] _v21Types = [0, 1, 2];
-    private static readonly int[] _v21RegularBoundaries = [int.MinValue, -1, 0, 1, 254, 255, 256, int.MaxValue];
-    private static readonly int[] _v21Q7Boundaries = [int.MinValue, -1, 0, 1, 127, 128, 254, 255, 256, int.MaxValue];
     private static readonly int[] _v21RoundTripDiffs = [10, 20];
     private static readonly int[] _v21RoundTripBefore = [100, 0];
     private static readonly int[] _v22SingleRowDiffs = [10, 20];
@@ -169,24 +166,6 @@ public sealed class NotchTableExporterEdgeCaseTests
                 RunCompensation(text, 0, _v22SingleRowDiffs, _v22SingleRowBefore));
         }
     }
-
-    [Fact]
-    public void ExportAsCInitializer_OneV21LegacyRow_IsExact()
-    {
-        var table = new NotchTable([V21Row(0, 10, [10, 100, 120, 20, 1, 38, NullDiff, 0, 0], "only")]);
-
-        var text = ExportC(table, settings: CreateSettings(computationMode: NotchComputationMode.LegacyRegularAnchor), columnsPerIc: 21);
-
-        Assert.Contains("#define USER_NHC_NODE_NUM        (1u)", text, StringComparison.Ordinal);
-        Assert.Equal(
-            "    {    10, 100, 120,            20, NHC_TYPE_ADD,   38, NHC_DIFF_NONE, NHC_TYPE_NONE,    0 }, // only",
-            TableLine(text, "// only"));
-        if (IsGccAvailable)
-        {
-            Assert.Equal([[0, 10, 100, 120, 20, 1, 38, NullDiff, 0, 0]], DumpV21Table(text));
-        }
-    }
-
     [Fact]
     public void ExportAsCInitializer_OneV21CadAllocationRow_SplitsIntoSelfAndLegNodes()
     {
@@ -427,85 +406,6 @@ public sealed class NotchTableExporterEdgeCaseTests
     }
 
     [Fact]
-    public void ExportAsCInitializer_V21LegacyBoundaries_AreClampedAndTypesNormalized()
-    {
-        RequireGcc();
-        var rows = new List<NotchTableRow>();
-        var expected = new List<int[]>();
-        foreach (var percent in _v21RegularBoundaries)
-        {
-            foreach (var q7 in _v21Q7Boundaries)
-            {
-                var destination = rows.Count;
-                rows.Add(V21Row(0, destination, [destination, percent, percent, 40, 1, q7, 50, 2, q7], $"b{destination:D3}"));
-                var clampedPercent = Math.Clamp(percent, 0, 255);
-                var clampedQ7 = Math.Clamp(q7, 0, 255);
-                expected.Add([0, destination, clampedPercent, clampedPercent, 40, 1, clampedQ7, 50, 2, clampedQ7]);
-            }
-        }
-
-        var text = ExportC(
-            new NotchTable(rows),
-            settings: CreateSettings(computationMode: NotchComputationMode.LegacyRegularAnchor), columnsPerIc: 80);
-
-        Assert.Equal(expected, DumpV21Table(text));
-    }
-
-    [Fact]
-    public void ExportAsCInitializer_V21LegacyBoundaries_OutOfRangeTypesBecomeNone()
-    {
-        RequireGcc();
-        int[] types = [int.MinValue, -1, 0, 1, 2, 3, 255, int.MaxValue];
-        var rows = types
-            .Select(static (type, index) => V21Row(0, index, [index, 100, 100, 40, type, 50, 60, type, 70], $"t{index}"))
-            .ToArray();
-
-        var dump = DumpV21Table(ExportC(
-            new NotchTable(rows),
-            settings: CreateSettings(computationMode: NotchComputationMode.LegacyRegularAnchor), columnsPerIc: 61));
-
-        var normalized = types.Select(static type => type is 1 or 2 ? type : 0).ToArray();
-        Assert.Equal(
-            normalized.Select(static (type, index) => new[] { 0, index, 100, 100, 40, type, 50, 60, type, 70 }),
-            dump);
-    }
-
-    [Fact]
-    public void ExportAsCInitializer_V21EveryTypeInBothSlots_IsWrittenAsItsNamedConstant()
-    {
-        var rows = new List<NotchTableRow>();
-        foreach (var first in _v21Types)
-        {
-            foreach (var second in _v21Types)
-            {
-                var destination = rows.Count;
-                rows.Add(V21Row(0, destination, [destination, 100, 100, 40, first, 50, 60, second, 70], $"slot{destination}"));
-            }
-        }
-
-        var text = ExportC(
-            new NotchTable(rows),
-            settings: CreateSettings(computationMode: NotchComputationMode.LegacyRegularAnchor), columnsPerIc: 61);
-
-        string[] names = ["NHC_TYPE_NONE", "NHC_TYPE_ADD", "NHC_TYPE_SUB"];
-        for (var index = 0; index < rows.Count; index++)
-        {
-            var line = TableLine(text, $"// slot{index}");
-            Assert.Contains(
-                $", {names[index / 3]},   50,            60, {names[index % 3]},   70 }}",
-                line,
-                StringComparison.Ordinal);
-        }
-
-        if (IsGccAvailable)
-        {
-            Assert.Equal(
-                Enumerable.Range(0, 9).Select(static index => new[] { 0, index, 100, 100, 40, index / 3, 50, 60, index % 3, 70 }),
-                DumpV21Table(text));
-        }
-    }
-
-    [Fact]
     public void ExportAsCInitializer_V21CadAllocationBoundaries_FollowTheQ7AndPercentRules()
     {
         RequireGcc();
@@ -614,15 +514,17 @@ public sealed class NotchTableExporterEdgeCaseTests
 
         var csvRow = Lines(NotchTableExporter.ExportAsCsv(v22))[1];
         var v22Text = ExportC(v22, columnsPerIc: 21);
-        var v21Text = ExportC(v21, settings: CreateSettings(computationMode: NotchComputationMode.LegacyRegularAnchor), columnsPerIc: 21);
+        var v21Text = ExportC(v21, settings: CreateSettings(computationMode: NotchComputationMode.CadAllocation), columnsPerIc: 21);
 
         Assert.EndsWith($",\"{comment}\"", csvRow, StringComparison.Ordinal);
         Assert.EndsWith($" }}, // {comment}; NODE KEEP=90% MOVE=30%", TableLine(v22Text, "// xxx"), StringComparison.Ordinal);
-        Assert.EndsWith($" }}, // {comment}", TableLine(v21Text, "// xxx"), StringComparison.Ordinal);
+        Assert.All(Lines(v21Text).Where(line => line.Contains("// LEG", StringComparison.Ordinal) ||
+            line.Contains("// SELF", StringComparison.Ordinal)),
+            line => Assert.EndsWith($"{comment} srcD=10", line, StringComparison.Ordinal));
         if (IsGccAvailable)
         {
             Assert.Equal([[0, 10, 120, 20, 30, NullDiff, 0, 0]], DumpV22Table(v22Text));
-            Assert.Equal([[0, 10, 100, 120, 20, 1, 38, NullDiff, 0, 0]], DumpV21Table(v21Text));
+            Assert.NotEmpty(DumpV21Table(v21Text));
         }
     }
 
@@ -637,10 +539,10 @@ public sealed class NotchTableExporterEdgeCaseTests
 
         Assert.EndsWith(" }, // -; NODE KEEP=90% MOVE=30%", TableLine(ExportC(v22, columnsPerIc: 21), "NODE KEEP"), StringComparison.Ordinal);
         Assert.EndsWith(
-            " }, // -",
+            " }, // LEG - srcD=10",
             TableLine(
-                ExportC(v21, settings: CreateSettings(computationMode: NotchComputationMode.LegacyRegularAnchor), columnsPerIc: 21),
-                "NHC_TYPE_ADD,   38"),
+                ExportC(v21, settings: CreateSettings(computationMode: NotchComputationMode.CadAllocation), columnsPerIc: 21),
+                "// LEG -"),
             StringComparison.Ordinal);
     }
 

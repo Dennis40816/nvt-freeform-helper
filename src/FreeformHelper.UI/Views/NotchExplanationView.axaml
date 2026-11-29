@@ -13,7 +13,7 @@
         <Grid ColumnDefinitions="Auto,*">
         <Border Width="{DynamicResource NotchExplanationRowLabelWidth}"/>
         <UniformGrid Grid.Column="1" Columns="7" Classes="explainTableHeader">
-          <TextBlock Text="source diff"/><TextBlock Text="combine %"/>
+          <TextBlock Text="source diff"/><TextBlock Text="Total %"/>
           <TextBlock Text="to diff"/><TextBlock Text="%"/>
           <TextBlock Text="to diff"/><TextBlock Text="%"/><TextBlock Text="flags"/>
         </UniformGrid>

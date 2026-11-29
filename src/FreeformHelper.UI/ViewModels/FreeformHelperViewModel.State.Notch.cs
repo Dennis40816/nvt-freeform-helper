@@ -62,27 +62,8 @@ public sealed partial class FreeformHelperViewModel
 
     partial void OnEnableV22Changing(bool value);
 
-    /// <summary>
-    /// Gets or sets the length scale factor for notch calculations.
-    /// </summary>
-    public decimal LenScale
-    {
-        get => _notchAlgorithm.LenScale;
-        set
-        {
-            if (_notchAlgorithm.LenScale == value)
-            {
-                return;
-            }
 
-            OnLenScaleChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { LenScale = value };
-            OnPropertyChanged();
-        }
-    }
 
-    partial void OnLenScaleChanging(decimal value);
 
     /// <summary>
     /// Gets or sets the null value used in notch tables.
@@ -652,29 +633,28 @@ public sealed partial class FreeformHelperViewModel
         {
             new(
                 NotchCompensationModel.CurrentGain,
-                "Current (Gain)",
-                "To Regular x To Full (current model)."),
+                "Expanded area",
+                "Area restore x Expand to empty (current model)."),
             new(
                 NotchCompensationModel.ConservativeNoGain,
-                "Conservative (No Gain)",
-                "Apply ToRegular source combine; ToFull adds no gain."),
+                "Overlap area",
+                "Apply Area restore source total; Expand to empty adds no gain."),
             new(
                 NotchCompensationModel.Disabled,
-                "Disabled",
-                "Turn off To Full and To Regular for baseline comparison."),
+                "Off (baseline)",
+                "Turn off Expand to empty and Area restore for baseline comparison."),
         };
 
-    partial void OnShowNotchToRegularLabelsChanging(bool value) => TrackUndo(ShowNotchToRegularLabels, value, v => ShowNotchToRegularLabels = v, "Toggle To Regular labels");
+    partial void OnShowNotchToRegularLabelsChanging(bool value) => TrackUndo(ShowNotchToRegularLabels, value, v => ShowNotchToRegularLabels = v, "Toggle Area restore labels");
     partial void OnEnableV21Changing(bool value) => TrackUndo(EnableV21, value, v => EnableV21 = v, "Export v2.1");
     partial void OnEnableV22Changing(bool value) => TrackUndo(EnableV22, value, v => EnableV22 = v, "Export v2.2");
-    partial void OnSelectedNotchCompensationModelOptionChanging(NotchCompensationModelOption value) => TrackUndo(SelectedNotchCompensationModelOption, value, v => SelectedNotchCompensationModelOption = v, "Compensation model");
-    partial void OnEnableToRegularChanging(bool value) => TrackUndo(EnableToRegular, value, v => EnableToRegular = v, "To Regular");
-    partial void OnEnableToFullChanging(bool value) => TrackUndo(EnableToFull, value, v => EnableToFull = v, "To Full");
-    partial void OnToFullStrictOverlapPercentChanging(decimal value) => TrackUndo(ToFullStrictOverlapPercent, value, v => ToFullStrictOverlapPercent = v, "To Full owner TH");
-    partial void OnLenScaleChanging(decimal value) => TrackUndo(LenScale, value, v => LenScale = v, "LenScale");
+    partial void OnSelectedNotchCompensationModelOptionChanging(NotchCompensationModelOption value) => TrackUndo(SelectedNotchCompensationModelOption, value, v => SelectedNotchCompensationModelOption = v, "Allocation area");
+    partial void OnEnableToRegularChanging(bool value) => TrackUndo(EnableToRegular, value, v => EnableToRegular = v, "Area restore");
+    partial void OnEnableToFullChanging(bool value) => TrackUndo(EnableToFull, value, v => EnableToFull = v, "Expand to empty");
+    partial void OnToFullStrictOverlapPercentChanging(decimal value) => TrackUndo(ToFullStrictOverlapPercent, value, v => ToFullStrictOverlapPercent = v, "Min overlap");
     partial void OnNullValueChanging(decimal value) => TrackUndo(NullValue, value, v => NullValue = v, "Null value");
-    partial void OnNotchThresholdQ7Changing(decimal value) => TrackUndo(NotchThresholdQ7, value, v => NotchThresholdQ7 = v, "Notch gate v2.1");
-    partial void OnNotchThresholdPercentChanging(decimal value) => TrackUndo(NotchThresholdPercent, value, v => NotchThresholdPercent = v, "Notch gate TH");
+    partial void OnNotchThresholdQ7Changing(decimal value) => TrackUndo(NotchThresholdQ7, value, v => NotchThresholdQ7 = v, "Min share v2.1");
+    partial void OnNotchThresholdPercentChanging(decimal value) => TrackUndo(NotchThresholdPercent, value, v => NotchThresholdPercent = v, "Min share");
     partial void OnLinkNotchThresholdsChanging(bool value) => TrackUndo(LinkNotchThresholds, value, v => LinkNotchThresholds = v, "Link notch TH");
 
     private static List<NotchExportFileTypeOption> BuildNotchExportFileTypeOptions() =>

@@ -16,8 +16,7 @@ public sealed class NotchDetailUseCase
         ProjectSettings settings, IReadOnlySet<int>? activeRegularPadIds,
         IReadOnlyDictionary<int, int> cadOutputFwDiffByCadId, bool firmwareOutput = true)
     {
-        if (settings.Notch.ComputationMode != NotchComputationMode.CadAllocation ||
-            !settings.Notch.EnabledVersions.Contains(NotchAlgorithmVersion.V22))
+        if (!settings.Notch.EnabledVersions.Contains(NotchAlgorithmVersion.V22))
         {
             return NotchDetailExplanation.WithoutRows("Row explanations require CadAllocation with V2.2 enabled.");
         }
@@ -74,7 +73,7 @@ public sealed class NotchDetailUseCase
         v22Settings.Notch.EnabledVersions.Add(NotchAlgorithmVersion.V22);
         var eligibility = service.EvaluateCadRowEligibility(selectedCad, grid, v22Settings);
         return "No V2.2 output row. " + (eligibility.EligibleVersions.Contains(NotchAlgorithmVersion.V22)
-            ? "No freeform anchor or effective To Full influence on an active regular."
+            ? "No freeform anchor or effective Expand to empty influence on an active regular."
             : eligibility.Reason);
     }
 
@@ -241,8 +240,7 @@ public sealed class NotchDetailUseCase
             : "TH=0 (disabled)";
         var display = NotchDisplayProjector.Build(
             compensation,
-            resolved.TargetAllocation,
-            computationMode: settings.Notch.ComputationMode);
+            resolved.TargetAllocation);
 
         return new NotchDetailViewModel(
             cadPad,

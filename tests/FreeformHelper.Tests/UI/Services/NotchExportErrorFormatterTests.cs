@@ -14,7 +14,7 @@ public sealed class NotchExportErrorFormatterTests
 
         var message = NotchExportErrorFormatter.Format("C", ex);
 
-        Assert.Contains("C export failed: combine ratio overflow (>255%)", message, StringComparison.Ordinal);
+        Assert.Contains("C export failed: Total % overflow (>255%)", message, StringComparison.Ordinal);
         Assert.Contains("IC3/diff120", message, StringComparison.Ordinal);
         Assert.Contains("CAD 4767", message, StringComparison.Ordinal);
         Assert.Contains("Suggested action:", message, StringComparison.Ordinal);
@@ -37,7 +37,7 @@ public sealed class NotchExportErrorFormatterTests
 
         var message = NotchExportErrorFormatter.Format("CSV", ex);
 
-        Assert.Contains("CSV export failed: combine ratio overflow (>255%)", message, StringComparison.Ordinal);
+        Assert.Contains("CSV export failed: Total % overflow (>255%)", message, StringComparison.Ordinal);
         Assert.Contains("IC4/diff88", message, StringComparison.Ordinal);
         Assert.Contains("raw 301.80%", message, StringComparison.Ordinal);
     }

@@ -8,7 +8,6 @@ namespace FreeformHelper.UI.ViewModels;
 /// </summary>
 /// <param name="EnableV21">Whether Notch Algorithm Version 2.1 is enabled.</param>
 /// <param name="EnableV22">Whether the Notch 2.2 output path is enabled.</param>
-/// <param name="LenScale">The length scale factor for notch calculations.</param>
 /// <param name="NullValue">The null value used in notch tables.</param>
 /// <param name="NotchThresholdQ7">The v2.1 threshold gate in Q7 (/128).</param>
 /// <param name="NotchThresholdPercent">The v2.2 threshold gate in percent.</param>
@@ -25,7 +24,6 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed record NotchAlgorithmSettings(
     bool EnableV21,
     bool EnableV22,
-    decimal LenScale,
     decimal NullValue,
     decimal NotchThresholdQ7,
     decimal NotchThresholdPercent,
@@ -46,7 +44,6 @@ public sealed record NotchAlgorithmSettings(
     public static NotchAlgorithmSettings Initial { get; } = new(
         false,
         false,
-        0m,
         0m,
         0m,
         0m,

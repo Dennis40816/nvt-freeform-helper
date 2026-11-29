@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Converters;
 using FreeformHelper.UI.Services;
 using Nvt.Core.LogConsole;
 using Nvt.Core.Threading;
@@ -11,6 +13,20 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class ConsoleSessionTests
 {
+    [AvaloniaFact]
+    public async Task ConsolePreservesNamesContainingAlgorithmTerms()
+    {
+        const string message = "Loaded panel combined (2).dxf; layer ToFull; CAD DXF combine.";
+        using var store = await ConsoleLogTestSupport.CreateSeededStoreAsync("naming", message);
+        using var session = new ConsoleSession(store,
+            new UiEventRunner(static (_, _) => { }, static (_, _) => { }), new ConsoleLinkOpener());
+
+        await ConsoleLogTestSupport.WaitForProjectionAsync(session.Controller, projection => projection.Rows.Length == 1);
+
+        Assert.Equal(message, Assert.Single(ConsoleLogTestSupport.RowTexts(session.Controller.Projection)));
+        Assert.Equal(message, new AlgorithmNameConverter().Convert(message, typeof(string), null, CultureInfo.InvariantCulture));
+    }
+
     [AvaloniaFact]
     public async Task CopyVisibleCommand_WithAClipboard_WritesTheVisibleRowsOnce()
     {

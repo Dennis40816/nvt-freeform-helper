@@ -39,12 +39,7 @@ public sealed class NotchSettings
         _enabledVersions = NormalizeEnabledVersions(versions);
     }
 
-    /// <summary>
-    /// Gets or sets the scale factor applied to calculated notch lengths before they are stored in the notch table.
-    /// This is typically used to convert floating-point lengths into integer representations.
-    /// The reference system often uses a scale of 10.
-    /// </summary>
-    public int LenScale { get; set; } = 10;
+
 
     /// <summary>
     /// Gets or sets the integer value used to represent a "NULL" or undefined entry

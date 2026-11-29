@@ -12,7 +12,7 @@ internal sealed partial class DxfEditWorkflow
     {
         if (!publication.Capture().HasAny)
         {
-            effects.SetStatus("DXF edit: no hidden/combined/layer edits.");
+            effects.SetStatus("DXF edit: no hidden/merged/layer edits.");
             _logger.Debug(CultureInfo.InvariantCulture, "DXF edit reset-all skipped: nothing to reset.");
             return;
         }
@@ -25,7 +25,7 @@ internal sealed partial class DxfEditWorkflow
         var restoredRotations = document.EditDelta.Rotated;
         ResetDocumentEdits(previous);
 
-        effects.SetStatus($"DXF edit: reset hidden ({restored}), combined ({removedCombined}), layer edits ({restoredLayerMoves}), rotated ({restoredRotations}).");
+        effects.SetStatus($"DXF edit: reset hidden ({restored}), merged ({removedCombined}), layer edits ({restoredLayerMoves}), rotated ({restoredRotations}).");
         _logger.Info(
             CultureInfo.InvariantCulture,
             "DXF edit reset all edits. hidden={0}, combined={1}, relayered={2}, rotated={3}.",

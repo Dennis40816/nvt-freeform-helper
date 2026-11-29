@@ -1,21 +1,46 @@
 # Behavior inventory
+
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. `Use To Full rule engine`, its tooltip and summary are unchanged. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
 Last updated: 2026-10-28
 
 Current document baseline: FreeformHelper g1 current-state audit, production evidence commit `ef08945`. Historical stale-checks preserve decision context; the R13.005 calibration sections represent the current owner/result/reader state.
 
 ## S10.10 stale-check（2026-03-08）
 - DXF edit behavior has been extended to the full project state:
-  - `Save Project` saves the `Hidden / Combined / Layer move` state of DXF edits.
+  - `Save Project` saves the `Hidden / Merged / Layer move` state of DXF edits.
   - `Load Project` replays the same DXF edit state, rather than restoring only hidden.
 - Left-side `DXF edits` contract:
-  - The `Hidden / Combined / Moved` summary badges are clickable entries that open the `DXF edit details` modal.
+  - The `Hidden / Merged / Moved` summary badges are clickable entries that open the `DXF edit details` modal.
   - `Reset all DXF edits` resets all three types of changes: hidden, combined, and layer move, rather than restoring only hidden.
   - `Remove combined` clears only the currently selected combined group, not all groups.
 - `DXF edit details` modal contract:
-  - Displays currently modified CAD pads in tabs by `Hidden / Combined / Moved` type.
+  - Displays currently modified CAD pads in tabs by `Hidden / Merged / Moved` type.
   - Each row can `Focus` on AA/canvas and can also restore an individual change:
     - `Hidden` → restore hidden
-    - `Combined` → clear combine group
+    - `Merged` → clear combine group
     - `Moved` → restore original layer
 - `Layers On / Off` contract:
   - This is an aggregate state display + batch action, not a single layer toggle.
@@ -34,7 +59,7 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
 
 ## S11.18 stale-check（2026-03-10）
 - The concrete UI host for `DXF edit details` is fixed as `DxfEditChangeListWindow`:
-  - The only user entry is the left-side `DXF edits > Hidden / Combined / Moved` summary badges.
+  - The only user entry is the left-side `DXF edits > Hidden / Merged / Moved` summary badges.
   - The window only projects the existing DXF edit project state and handles restore/focus actions; it should not contain another set of DXF edit logic.
 - The `CAD load overlay` contract is fixed to a single path:
   - The only user-visible entries are `Open DXF` and `Load Project`.
@@ -98,8 +123,8 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
   - `CombinedRatio = ToRegularRatio * ToFullRatio` is a CAD-level diagnostic; the v2.2 row payload must not use it directly as a source-wide gain.
 - `Target allocation` contract:
   - `NotchV22TargetAllocationService` must read `compensation.Stage3Area` and must not recalculate it through a path other than `cadArea * ToFullRatio` on its own.
-  - `Current (Gain)` must use per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
-  - `Conservative (No Gain)` must use per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`; ToFull does not directly increase the target amount.
+  - `Expanded area` must use per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
+  - `Overlap area` must use per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`; Expand to empty does not directly increase the target amount.
   - `ToRegularRatio = Σ(overlapArea / targetRegularArea)` is retained only as a CAD-level diagnostic; the whole-CAD `R` must no longer be aggregated first and then multiplied into each target share.
 - `Per-IC CAD allocation pool` contract:
   - ordinary admission must use the Q7-positive predicate shared by `NotchAllocationService` and `BuildAllocations`; raw overlap quantized to Q7=0 does not constitute ordinary membership in that IC.
@@ -110,7 +135,7 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
 - `Resolved result` contract:
   - `NotchV22ResolvedResultService` is the per-CAD projection entry for UI/query; it is not the repository-wide export source-of-truth.
   - `PadInspector`, `Notch preview`, and `RuntimeQuery query notch` read only the resolved result and must not independently rebuild `enabled / stage2 / stage3 / target allocation`. Notch Detail rows read generation explanations and the projected export table; its raw overlap allocation/Q7/freeform remains the existing view projection and is outside the target-allocation resolved model.
-  - current boundary: normal `CadAllocation` export already has a separate Application-owned output-request-neutral candidate batch; matching export does not rebuild candidates because of versions, threshold, `NullValue`, or target guard/cap. Phases 1～3 resolution and phase 4 final projection are separated; concurrent Export/Simulation with the same CAD/grid/Step3/computation identity and generation epoch share one in-flight resolution task, while each caller still projects with the final request frozen at its own entry. A fingerprint hit still performs full computation-settings equality; a fault removes the task for retry; final-only changes retain the task/batch, while full invalidation advances the epoch, detaches the old task, and rejects its store/publish. Live UI guard/cap-only changes also retain Step3 revision, per-CAD sparse identity, and this batch, clearing only the current Step5 table/validation and notifying Simulation source revision; only a full Step5 clear evicts the batch and resets operation state. A generation request freezes cache generation epoch, Step5 final-projection revision, and Simulation source revision; completion may commit row count, last table, progress/flow, and caller continuation only when all three are still current, and the Simulation session also retains the accepted source revision from that request. The CurrentGain target guard reserves the original 100% only for row-less targets with an electrode in the same CAD output assignment used by export; targets with their own rows keep their retained-coverage calculation before Release no-op filtering. The V22 C exporter and simulation also share final node normalization from `NotchV22FirmwareProjector`; a batch request can reuse the exact resolved instance for the current single selected CAD, or return at most one identity-bound result after cold resolution and promote it back to the existing per-CAD owner after validating currentness. The batch still stores only compact candidate evidence, not polygons/debug results for all CADs. R13.101e makes normal generator/UI compensation build a complete `NotchV22CompensationContext` first; allocation/boundary/active/strict-query/policy evidence is no longer assembled from partial nullable values by the caller to control stage order; the old public API acts only as an adapter, explicitly empty allocations do not fall back to geometry, and final-output state still does not enter the context. `LegacyRegularAnchor` now fixes versions/threshold/`NullValue`/`LenScale` for the same generation through an owned request and uses the same explicit V21/V22 switch for generation and eligibility; the unused strategy registry/injection seam has been removed, but the request-specific table cache remains. The owner closed R13.101, R13.102 and R13.103 on 2026-10-07 because their work is delivered; V21 and `LegacyRegularAnchor` stay as they are (`ROADMAP.md`, section 2.1). V22 Notch Detail reads uncached generation evidence; compatibility and unsupported-mode detail retain the standalone resolved projection.
+  - current boundary: normal `CadAllocation` export already has a separate Application-owned output-request-neutral candidate batch; matching export does not rebuild candidates because of versions, threshold, `NullValue`, or target guard/cap. Phases 1～3 resolution and phase 4 final projection are separated; concurrent Export/Simulation with the same CAD/grid/Step3/computation identity and generation epoch share one in-flight resolution task, while each caller still projects with the final request frozen at its own entry. A fingerprint hit still performs full computation-settings equality; a fault removes the task for retry; final-only changes retain the task/batch, while full invalidation advances the epoch, detaches the old task, and rejects its store/publish. Live UI guard/cap-only changes also retain Step3 revision, per-CAD sparse identity, and this batch, clearing only the current Step5 table/validation and notifying Simulation source revision; only a full Step5 clear evicts the batch and resets operation state. A generation request freezes cache generation epoch, Step5 final-projection revision, and Simulation source revision; completion may commit row count, last table, progress/flow, and caller continuation only when all three are still current, and the Simulation session also retains the accepted source revision from that request. The CurrentGain target guard reserves the original 100% only for row-less targets with an electrode in the same CAD output assignment used by export; targets with their own rows keep their retained-coverage calculation before Release no-op filtering. The V22 C exporter and simulation also share final node normalization from `NotchV22FirmwareProjector`; a batch request can reuse the exact resolved instance for the current single selected CAD, or return at most one identity-bound result after cold resolution and promote it back to the existing per-CAD owner after validating currentness. The batch still stores only compact candidate evidence, not polygons/debug results for all CADs. R13.101e makes normal generator/UI compensation build a complete `NotchV22CompensationContext` first; allocation/boundary/active/strict-query/policy evidence is no longer assembled from partial nullable values by the caller to control stage order; the old public API acts only as an adapter, explicitly empty allocations do not fall back to geometry, and final-output state still does not enter the context. Old numeric computation mode `0` is converted before validation, with a persistent English load notice also sent to the console. Old `lenScale` values are ignored. Only the current resolved-batch cache remains; V21 firmware output is preserved. V22 Notch Detail reads uncached generation evidence; compatibility and unsupported-mode detail retain the standalone resolved projection.
 
 ## S11.9 Notch 2.2 shared display projection（2026-03-09）
 - `NotchDisplayProjector` is the single path for Notch 2.2 display strings:
@@ -122,14 +147,14 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
   - `ToRegularValueText`
   - `ToFullValueText`
   - `CombinedValueText`
-  - `To Full reason`（short / full）
+  - `Expand to empty reason`（short / full）
   - `Stage3AreaText`
   - `TargetAllocationSummaryText`
   - `TargetAllocationLines`
   - `OwnerSummaryText`
   - `formatted diagnostics`
 - `PadInspector` contract:
-  - `Reason / To Regular / Combined` must read the shared display projection and must not independently parse `diagnostics` or reconstruct ratio text.
+  - `Reason / Area restore / Combined` must read the shared display projection and must not independently parse `diagnostics` or reconstruct ratio text.
 - `PadInfo` contract:
   - The notch section of `CadPadInfoViewModel` (ratio / reason / stage3 / target summary / owner summary) must read the shared display projection.
 - `Notch detail` contract:
@@ -148,7 +173,7 @@ There are currently two source-of-truth result scopes and a Simulation review pr
 | Result scope | Current owner / entry | Readers | Current second-pass debt |
 | --- | --- | --- | --- |
 | Per-CAD diagnostics | `NotchV22ResolvedResultService`; root VM revision/cache; combined-overflow and normal target effective membership are projected by `NotchV22TargetAllocationPolicy` | Step3 preview/Canvas, deferred Inspector, CAD PadInfo, RuntimeQuery `pad/notch/notch-stage/multi-owner` | normal UI readers and `query multi-owner` already consume the revisioned per-CAD result; public compatibility `NotchDetailUseCase.Build` still retains unanchored standalone behavior; `GetCrossIcOwnerSharesForRegularPad` still derives from geometry, and the display projector still parses diagnostics (R13.102/104) |
-| Generated firmware artifact | `GenerateCurrentNotchTableAsync` -> `NotchExportGenerationCacheService` -> `NotchTableGenerator`; `NotchV22FirmwareProjector` owns final V22 node normalization | UI Step5 export, Notch Detail (uncached generation), Runtime export adapter, Simulation workspace, Step6/Runtime validation | The normal `CadAllocation` cache stores a compact output-request-neutral candidate batch; phases 1～3 are resolved once by an identity/epoch-bound task, and concurrent full-table consumers share the task before each performs phase 4 final projection. final-only changes do not detach the task; full invalidation detaches it and rejects old stores; faults can be retried, and fingerprint collisions still reject incorrect joins through full settings identity. Generation completion also checks currentness using the captured cache epoch, final-projection revision, and source revision. The V22 exporter and simulation now share the `SourceRows`/`NodesByIc` projection; the selected sparse bridge lets the batch reuse a warm result or return at most one CAD + anchor-keyed resolved result when cold, promoting it back to the same per-CAD owner after validating currentness, without retaining complete diagnostics for the other candidates. R13.101e has consolidated the complete evidence and policy for normal generator/UI compensation into a single context/compute path; the compatibility adapter and explicit-empty correction do not change the final request, row projection, or schema. V21/V22 final projectors and Step6/Runtime validation share an Application-owned `0..65535` null-sentinel guard; an invalid sentinel fails fast in the VM/direct UseCase, actual IPC returns the exact message through the existing `IPC_ERROR` envelope, and default-sentinel C is unchanged. Legacy now shares an owned request within the same generation, and callback mutation affects only the next generation; generation/eligibility share fixed explicit V21/V22 dispatch, and the registry/injection seam has been removed. `LegacyRegularAnchor` still retains the request-specific `NotchTable` and compatibility boundary. The owner closed R13.101, R13.102 and R13.103 on 2026-10-07 because their work is delivered; V21 and `LegacyRegularAnchor` stay as they are (`ROADMAP.md`, section 2.1) |
+| Generated firmware artifact | `GenerateCurrentNotchTableAsync` -> `NotchExportGenerationCacheService` -> `NotchTableGenerator`; `NotchV22FirmwareProjector` owns final V22 node normalization | UI Step5 export, Notch Detail (uncached generation), Runtime export adapter, Simulation workspace, Step6/Runtime validation | The normal `CadAllocation` cache stores a compact output-request-neutral candidate batch; phases 1～3 are resolved once by an identity/epoch-bound task, and concurrent full-table consumers share the task before each performs phase 4 final projection. final-only changes do not detach the task; full invalidation detaches it and rejects old stores; faults can be retried, and fingerprint collisions still reject incorrect joins through full settings identity. Generation completion also checks currentness using the captured cache epoch, final-projection revision, and source revision. The V22 exporter and simulation now share the `SourceRows`/`NodesByIc` projection; the selected sparse bridge lets the batch reuse a warm result or return at most one CAD + anchor-keyed resolved result when cold, promoting it back to the same per-CAD owner after validating currentness, without retaining complete diagnostics for the other candidates. R13.101e has consolidated the complete evidence and policy for normal generator/UI compensation into a single context/compute path; the compatibility adapter and explicit-empty correction do not change the final request, row projection, or schema. V21/V22 final projectors and Step6/Runtime validation share an Application-owned `0..65535` null-sentinel guard; an invalid sentinel fails fast in the VM/direct UseCase, actual IPC returns the exact message through the existing `IPC_ERROR` envelope, and default-sentinel C is unchanged. Old mode `0` is migrated to mode `1` with a visible/console notice after load. The legacy row builders and request-specific table cache are removed. V21 firmware output is preserved |
 | Simulation review | `NotchApplySimulationReviewUseCase` -> `NotchApplySimulationResult` / `SimulationSafetyAuditResult`; the EMS after-cap decision is owned by `SimulationSafetyAuditService.IsEmsAfterCapViolation`, and workspace/overview/export base severity, no-cell cap text, Copper replay severity, and Notch cap/target-cap guidance are owned respectively by `SimulationSafetyTextProjector.BuildStatusText`/`FormatEmsAfterCap`/`BuildReplayStatusText`/guidance builders; overview and physical-only export summary share `BuildPhysicalAuditSummaryText` evidence | `SimulationWorkspaceUseCase`, Simulation VM/overlay/validation, `CopperPillarPathReplayArtifactService`, export selection safety badge/summary, Step 3/5 Notch guidance, Runtime Query simulation regular snapshot, cell/overview/high-risk projections | This scope is a valid projection of the generated table; the active-surface mask is an additional explicit input, not a recalculation of Notch geometry. R13.104a-1 has consolidated the EMS predicate, a-4 through a-8 have consolidated workspace/overview/replay/export status and physical evidence, a-9 makes active Step 3/5 guidance read the current overview cap together, and a-10 further makes active Step 3 target-cap help use current target/EMS caps through the shared template. The guard editors and their help now appear only in the right Step 3 panel; the Settings draft properties remain for compatibility. The complete EMS-blocked dialog text retains the existing contract, the artifact row synchronizes the JSON-ignored global-flow fact, and the serialized schema is unchanged. Overview-only stale/unavailable remains at the boundary, `HasRisk` means only EMS danger, `NeedsAttention` also includes physical/stale, and `MarginToCap` serves only as numeric evidence; other hard-coded cap and cell/high-risk/export/replay display/text debt still awaits the R13.104 parent. |
 
 Reader assessment:
@@ -207,7 +232,7 @@ Notes:
 
 ### Freeform and Notch
 - Freeform auto-detection now supports XWay/YWay, with the option to enable XYWay auto-detection.
-- The Legacy notch flow is retained; Notch mode can switch between the old and new flows (as a refactoring transition).
+- Notch generation has one flow. The Legacy flow and its mode switch are removed. Loading a project that used Legacy mode shows a notice that exported results can differ.
 - AFEIndex has been retired; core keys have converged on `(IcIndex, DiffIndex)` and geometry allocation.
 - Step3 overlay has converged on layer policy (`ToRegularLabel / ToFullSeed / ToFullCandidate / ToFullFinal`).
 - The Step3 stage display contract is mutually exclusive:
@@ -215,15 +240,15 @@ Notes:
   - `Stage 2` displays only `ToFullCandidate`
   - `Stage 3` displays only `ToFullFinal`
   - Previous stage overlays are no longer displayed cumulatively.
-- Step3 display toggles are separated into `Show To Regular labels` and `Show To Full overlay` (affecting only AA display, not computation).
+- Step3 display toggles are separated into `Show Area restore labels` and `Show Expand overlay` (affecting only AA display, not computation).
 - If Step1 match results are updated and a CAD is already selected, Step3 preview refreshes immediately (without manually pressing Step3 again).
-- The Step3 layer legend shows `Active/Hidden` state, and stage/autoplay controls are enabled only when the To Full overlay is visible.
+- The Step3 layer legend shows `Active/Hidden` state, and stage/autoplay controls are enabled only when the Expand overlay is visible.
 - Step6 Validation quick trace is now a panel grouped by `DIRECT / IN / OUT`, using the same source data from `NotchValidationTraceService`.
-- The Step3 To Full gate has been split into a rule engine (with a legacy switch), `rule trace` can be toggled, and `query notch` / `query multi-owner` can return per-regular trace.
+- The Step3 Expand to empty gate has been split into a rule engine (with a legacy switch), `rule trace` can be toggled, and `query notch` / `query multi-owner` can return per-regular trace.
 
 ### Step3 Recompute / Compensation trigger timing (N0.4)
 - Definitions:
-  - `Compensation computation`: the `NotchV22CompensationService.Compute(...)` path (the source of To Regular / To Full ratios and stage overlays).
+  - `Compensation computation`: the `NotchV22CompensationService.Compute(...)` path (the source of Area restore / Expand to empty ratios and stage overlays).
   - `Recompute selected (Step 3)`: `ExecuteStep3PreviewWorkflow()`, which first clears Step3 downstream and then recalculates the preview for the currently selected CAD.
   - `Display toggle`: affects only canvas overlay visibility, without changing compensation algorithm results.
 - Automatic triggers (without pressing Recompute):
@@ -232,8 +257,8 @@ Notes:
   - Step3 computation toggle/parameter changes (`EnableToRegular`, `EnableToFull`, `EnableToFullRuleEngine`, `EnableToFullRuleTrace`, `ToFullStrictOverlapPercent`):
     - invalidation cache + downstream invalidate + refresh preview (if prerequisites are met).
 - Display-only effects (no recomputation):
-  - `Show To Regular labels`
-  - `Show To Full overlay`
+  - `Show Area restore labels`
+  - `Show Expand overlay`
   - `NotchPreviewVisualizationStep`（Stage 1/2/3）
   - `NotchPreviewAutoPlayEnabled` / interval
   - The above only trigger overlay visibility notifications and `CanvasHost.Invalidate()`.
@@ -262,7 +287,7 @@ Notes:
 - The g1 current settings area still presents numbered Step1~5 and Step6 validation; Step4/6 are diagnostics but have not yet been moved out of the normal-flow surface (R13.305a debt).
 - The right-side Panel is now split into `Settings / Inspector` tabs; Inspector and Step settings no longer share the same scrolling content.
 - `RightWorkflowPanel > General Settings` retains editable shortcut fields (Grid/AA/source/alignment) and shares a single source with `SettingsWindow`.
-- Step3 boundary virtual-area and target coverage guard editors and their summaries are available only in the right workflow panel. `SettingsWindow` retains the derived To Regular/To Full rows and the multi-owner strict-overlap input; guard settings and persisted fields remain unchanged.
+- Step3 boundary virtual-area and target coverage guard editors and their summaries are available only in the right workflow panel. `SettingsWindow` retains the derived Area restore/Expand to empty rows and the multi-owner Min overlap input; guard settings and persisted fields remain unchanged.
 - The `WorkspaceHeader` Display popup retains frequent real-time visual items; `SettingsWindow` should handle only necessary operator-facing settings, without aiming to make the entire persistence schema editable.
 - Important controls now use tokens (colors, spacing, borders, shadows), with layout guard tests added.
 - ScrollViewer/Scrollbar now use a unified style, reducing inconsistent interaction across pages.
@@ -521,3 +546,5 @@ The seven UseCases listed in the original draft are not currently "all complete"
 - `RunWorkflowStepAsync` still delegates to underlying handlers through a switch; the documentation may only claim that UI/CLI share handlers/policy, not that the switch has been eliminated or that there is already a unique execution entry.
 - R13.305a target: successful Step3 proceeds directly to Step5, with Step4 mapping and Step6 validation moved to unnumbered Diagnostics/Inspector; R13.302a first replaces readiness guesses based on row count, preview count, freeform value, or summary string with revisioned `Completed/Stale`.
 - Regular Visibility Mask is a required explicit input of Step1 and may remain in the normal flow; Step4 Analyze is the optional diagnostics.
+
+Freeform evidence: null match results or empty CAD-to-regular links produce no assignments. Explicit Step 2 requires nonempty Step 1 links; project-load replay skips Step 2 without them. Primary matched IDs and scores are insufficient evidence.

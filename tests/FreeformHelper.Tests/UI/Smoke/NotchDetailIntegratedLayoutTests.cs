@@ -27,7 +27,7 @@ public sealed class NotchDetailIntegratedLayoutTests
         var model = NotchDetailPreviewSample.Build();
         model.SelectedSource = model.SelectedSource! with
         {
-            AddedTitle = "To Full (support only)",
+            AddedTitle = "Expand to empty (support only)",
             Cells = model.SelectedSource.Cells.SetItem(0, model.SelectedSource.Cells[0] with { DiffIndex = 120 })
                 .SetItem(1, model.SelectedSource.Cells[1] with { OmissionReason = "guard rounded to 0" }),
             DifferenceText = "rounding and drops: −1.50",

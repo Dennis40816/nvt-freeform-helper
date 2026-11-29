@@ -22,7 +22,7 @@ namespace FreeformHelper.Tests;
 public sealed class ExportNotchRowsIntegratedLayoutTests
 {
     private static readonly string[] _lowFrequencyFields =
-        ["Combine", "Target 1", "Target 2", "Ratio sum", "Flags", "Comment"];
+        ["Total %", "Target 1", "Target 2", "Ratio sum", "Flags", "Comment"];
     private static readonly string[] _helperFooterButtons = ["Clear", "Cancel", "Apply"];
     private static readonly string[] _columnFooterButtons = ["Cancel", "Apply"];
     private static readonly string[] _expectedRangeKeys = ["9", "12"];

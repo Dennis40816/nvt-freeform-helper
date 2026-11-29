@@ -26,7 +26,7 @@ public sealed class FreeformDetector
             return DetectAssignmentsFromOverlapLinks(grid, matchResult, threshold, enableXy, enableEdgeSpecialization);
         }
 
-        return DetectAssignmentsFromLegacyMatches(grid, threshold, enableXy);
+        return new Dictionary<int, FreeformType>();
     }
 
     public static void ApplyAssignments(RegularGrid grid, IReadOnlyDictionary<int, FreeformType> assignments)
@@ -248,48 +248,4 @@ public sealed class FreeformDetector
         return effectiveCoverage >= threshold;
     }
 
-    private static Dictionary<int, FreeformType> DetectAssignmentsFromLegacyMatches(RegularGrid grid, double threshold, bool enableXy)
-    {
-        var assignments = new Dictionary<int, FreeformType>();
-        var groups = grid.Pads
-            .Where(pad => pad.MatchedCadPadId is not null && pad.MatchScore > 0)
-            .GroupBy(pad => pad.MatchedCadPadId!.Value)
-            .ToList();
-
-        foreach (var group in groups)
-        {
-            var pads = group.ToList();
-            if (pads.Count < 2)
-            {
-                continue;
-            }
-
-            var minR = pads.Min(p => p.Row);
-            var maxR = pads.Max(p => p.Row);
-            var minC = pads.Min(p => p.Col);
-            var maxC = pads.Max(p => p.Col);
-
-            var spanRows = maxR - minR + 1;
-            var spanCols = maxC - minC + 1;
-            var xSpread = spanCols <= 1 ? 0.0 : (spanCols - 1.0) / spanCols;
-            var ySpread = spanRows <= 1 ? 0.0 : (spanRows - 1.0) / spanRows;
-            var dominantSpread = Math.Max(xSpread, ySpread);
-
-            if (dominantSpread < threshold)
-            {
-                continue;
-            }
-
-            var type = enableXy && xSpread >= threshold && ySpread >= threshold
-                ? FreeformType.XYWay
-                : (xSpread >= ySpread ? FreeformType.XWay : FreeformType.YWay);
-
-            foreach (var pad in pads)
-            {
-                assignments[pad.RegularPadId] = type;
-            }
-        }
-
-        return assignments;
-    }
 }

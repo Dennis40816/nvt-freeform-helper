@@ -20,7 +20,7 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class DxfEditDetailsIntegratedLayoutTests
 {
-    private static readonly string[] _categoryLabels = ["Hidden 2", "Duplicate 3", "Combined 1", "Moved 1", "Rotated 1"];
+    private static readonly string[] _categoryLabels = ["Hidden 2", "Duplicate 3", "Merged 1", "Moved 1", "Rotated 1"];
     private static readonly string[] _columnLabels = ["Pad", "Change"];
     private static readonly int[] _restoredIds = [20, 22];
     private static readonly int[] _rehiddenIds = [21];

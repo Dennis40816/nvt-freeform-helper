@@ -1,4 +1,29 @@
 # Runtime CLI / IPC (Phase A++)
+
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. `Use To Full rule engine`, its tooltip and summary are unchanged. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
 Last updated: 2026-10-31
 
 ## Goals
@@ -27,7 +52,7 @@ Last updated: 2026-10-31
   - Returns: geometry, diff/ic/freeform, and matched CAD for the specified Regular pad.
   - Added: `snapshot` (from the same source as Pad Inspector) and `ruleTrace`.
 - `freeformhelper.exe query notch --cad-id <id> [--limit N] [--target-limit T] [--polygon-limit M]`
-  - Returns: Notch 2.2 ratios, a To Full debug breakdown for each regular (overlap/source/blocker/reachable),
+  - Returns: Notch 2.2 ratios, a Expand to empty debug breakdown for each regular (overlap/source/blocker/reachable),
     and seed/final polygon bounds (with an optional limit).
   - Added: `stage3Allocation` (a comparison table of `cadArea/stage3Area` and `area/ratio` for each target diff).
   - Added: revision-based cache (key=`step3Revision + cadId`); repeated queries at the same revision do not recompute compensation.
@@ -57,7 +82,7 @@ Last updated: 2026-10-31
 - `freeformhelper.exe query clear-selection`
   - Clears the current selection.
 - `freeformhelper.exe query set-tofull --enable <true|false>`
-  - Toggles the Notch 2.2 To Full switch (shared with the UI setting).
+  - Toggles the Notch 2.2 Expand to empty switch (shared with the UI setting).
 - `freeformhelper.exe query export-notch --format <csv|c-v21|c-v22> --path <outputPath>`
   - `csv` means a CSV review artifact, not an FW direct-import contract; `.c` is the format for direct FW import.
   - Runs Step 5 export non-interactively (writes the file directly, without a save dialog / row selection window).
@@ -186,6 +211,6 @@ Last updated: 2026-10-31
 - `RuntimeQueryUseCase`: maps queries to ViewModel snapshots / common workflow actions.
 - `FreeformHelperViewModel.GetWorkflowStateSnapshot()`: provides workflow gate state to the CLI.
 - After `R13.102b-2`, `query multi-owner` first confirms that the CAD is still in the visible collection, then obtains only one current-revision `NotchV22ResolvedResult` determined by the current setting or `--overlap-percent` override; the lightweight Inspector snapshot only supplies existing CAD response metadata, and all multi-owner evidence is projected from `resolved.Compensation.RegularDebugInfos`. CLI arguments, payload schema, ordering, limit/truncation, and error codes remain unchanged.
-- After `R13.102a-2b-2`, the normal `CadAllocation` generation cache stores a compact output-request-neutral candidate batch; a matching request in the same `ExportNotchCommand` performs final projection using the current enabled versions, threshold, `NullValue`, and target coverage guard/cap, then serializes using the current profile/file type. UI and Runtime export still share the same command/write path; a batch request can carry the resolved result for the currently selected single CAD, reusing the exact instance when warm, or returning at most one when cold and promoting it to the existing per-CAD owner after currentness validation. The batch does not retain complete polygons/debug evidence for the other candidates; `LegacyRegularAnchor` retains its request-specific table cache. R13.101e also makes both the normal generator/UI compensation execute only the complete `NotchV22CompensationContext`, with the old multi-parameter API serving only as a compatibility adapter; Runtime commands, payload schema, and final-output identity remain unchanged. R13.101c-2/R13.102/R13.102a-2/R13.103 remain open under their respective exit criteria.
+- After `R13.102a-2b-2`, the normal `CadAllocation` generation cache stores a compact output-request-neutral candidate batch; a matching request in the same `ExportNotchCommand` performs final projection using the current enabled versions, threshold, `NullValue`, and target coverage guard/cap, then serializes using the current profile/file type. UI and Runtime export still share the same command/write path; a batch request can carry the resolved result for the currently selected single CAD, reusing the exact instance when warm, or returning at most one when cold and promoting it to the existing per-CAD owner after currentness validation. The batch does not retain complete polygons/debug evidence for the other candidates; the legacy request-specific table cache has been removed. R13.101e also makes both the normal generator/UI compensation execute only the complete `NotchV22CompensationContext`, with the old multi-parameter API serving only as a compatibility adapter; Runtime commands, payload schema, and final-output identity remain unchanged. R13.101c-2/R13.102/R13.102a-2/R13.103 remain open under their respective exit criteria.
 - The IPC schema is unchanged: `status.cache.exportGenerationCache.entryRowCount` on a batch-backed `CadAllocation` entry represents the latest projected table row count, not the candidate count or batch size; a zero-row projection can therefore show both `hasEntry=true` and `entryRowCount=0`. A warm cache hit only executes/reports phase 4 and does not fabricate phase 1～3 work.
 

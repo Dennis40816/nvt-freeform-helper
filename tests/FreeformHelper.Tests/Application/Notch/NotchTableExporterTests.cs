@@ -285,37 +285,6 @@ public sealed partial class NotchTableExporterTests
         });
     }
 
-    private static NotchTable CreateRuntimeParityLegacyV21Table()
-    {
-        return new NotchTable(new NotchTableRow[]
-        {
-            new(
-                NotchAlgorithmVersion.V21,
-                icIndex: 0,
-                diffIndex: 0,
-                regularPadIndex: 0,
-                cadPadId: 100,
-                values: [0, 100, 50, 1, 1, 64, 65535, 0, 0],
-                comment: "ic0 destination scale and add"),
-            new(
-                NotchAlgorithmVersion.V21,
-                icIndex: 0,
-                diffIndex: 2,
-                regularPadIndex: 2,
-                cadPadId: 102,
-                values: [2, 100, 100, 0, 2, 32, 65535, 0, 0],
-                comment: "ic0 destination subtract"),
-            new(
-                NotchAlgorithmVersion.V21,
-                icIndex: 1,
-                diffIndex: 1,
-                regularPadIndex: 4,
-                cadPadId: 201,
-                values: [1, 100, 120, 0, 1, -128, 2, 2, 300],
-                comment: "ic1 malformed magnitudes normalize at UINT8 boundary"),
-        });
-    }
-
     private static double[] SimulateWithCSharp(
         RegularGrid grid,
         NotchTable table,

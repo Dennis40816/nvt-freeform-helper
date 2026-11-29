@@ -12,45 +12,12 @@ internal static class NotchV21FirmwareProjector
         IReadOnlyList<NotchTableRow> rows,
         int nullValue,
         int icCount,
-        NotchComputationMode computationMode,
         ICollection<string>? diagnostics = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         NotchSettings.ValidateNullValueOrThrow(nullValue);
 
-        return computationMode == NotchComputationMode.CadAllocation
-            ? ProjectCadAllocation(rows, nullValue, icCount, diagnostics)
-            : ProjectLegacy(rows, icCount);
-    }
-
-    private static NotchV21FirmwareProjection ProjectLegacy(
-        IReadOnlyList<NotchTableRow> rows,
-        int icCount)
-    {
-        var nodesByIc = CreateNodeBuckets(icCount);
-        foreach (var row in rows)
-        {
-            if (row.Version != NotchAlgorithmVersion.V21)
-            {
-                continue;
-            }
-
-            var values = PadValues(row.Values);
-            _ = TryAddNode(row.IcIndex, nodesByIc, new NotchV21FirmwareNode(
-                DestinationDiffIndex: values[0],
-                RegularPercent: Math.Clamp(values[1], 0, byte.MaxValue),
-                ReguToFullPercent: Math.Clamp(values[2], 0, byte.MaxValue),
-                FirstDiffIndex: values[3],
-                FirstType: NormalizeType(values[4]),
-                FirstRatioQ7: NotchV21Q7Codec.NormalizeMagnitude(values[5]),
-                SecondDiffIndex: values[6],
-                SecondType: NormalizeType(values[7]),
-                SecondRatioQ7: NotchV21Q7Codec.NormalizeMagnitude(values[8]),
-                Comment: NormalizeComment(row.Comment)));
-        }
-
-        SortNodes(nodesByIc);
-        return BuildProjection(nodesByIc, Array.Empty<NotchV21ProjectedSourceRow>());
+        return ProjectCadAllocation(rows, nullValue, icCount, diagnostics);
     }
 
     private static NotchV21FirmwareProjection ProjectCadAllocation(
@@ -258,13 +225,6 @@ internal static class NotchV21FirmwareProjector
         }
 
         return values;
-    }
-
-    private static int NormalizeType(int type)
-    {
-        return type is NotchV21Q7Codec.TypeAdd or NotchV21Q7Codec.TypeSub
-            ? type
-            : NotchV21Q7Codec.TypeNone;
     }
 
     private static string BuildTermComment(NotchTableRow row, string kind)

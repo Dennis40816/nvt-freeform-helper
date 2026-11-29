@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
@@ -109,62 +107,6 @@ public sealed class NotchDisplayProjectorTests
             Assert.Null(allocation.TargetCoverageProjection.RawCombinedPercent);
         }
     }
-
-    [AvaloniaFact]
-    public void Build_LegacyRegularAnchor_DisabledRoundedZeroTargetPreservesPreviousDisplay()
-    {
-        // The assertions compare formatted numbers with the en-US decimal separator.
-        using var culture = TestCulture.UseEnUs();
-        var grid = TestGeometryFactory.CreateRegularGrid(1, 2, cellWidth: 10, cellHeight: 10,
-            diffIndexSelector: static (_, col) => col);
-        var cad = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 10.045, 10);
-        foreach (var regular in grid.Pads)
-        {
-            regular.Freeform = FreeformType.XWay;
-            regular.MatchedCadPadId = cad.Id;
-            regular.MatchScore = 1.0;
-        }
-
-        var vm = new FreeformHelperViewModel
-        {
-            CadPads = new ObservableCollection<CadPad>([cad]),
-            RegularPads = new ObservableCollection<RegularPad>(grid.Pads),
-            EnableToRegular = true,
-            EnableToFull = false,
-            ToFullStrictOverlapPercent = 0.01m,
-        };
-        vm.SelectedNotchCompensationModelOption = Assert.Single(
-            vm.NotchCompensationModelOptions,
-            static option => option.Value == NotchCompensationModel.Disabled);
-        FreeformHelperViewModelPrivateAccess.Grid(vm) = grid;
-        FreeformHelperViewModelPrivateAccess.Cad(vm) = new CadPadSet([cad]);
-        var project = FreeformHelperViewModelPrivateAccess.ProjectFile(vm);
-        project.Settings.Notch.ComputationMode = NotchComputationMode.LegacyRegularAnchor;
-        vm.CadIndexMaps.OutputFwDiffIndexByCadId.Add(cad.Id, 0);
-        vm.CadIndexMaps.IcIndexByCadId.Add(cad.Id, 0);
-        vm.InvalidateWorkflowDataSnapshot();
-
-        var snapshot = Assert.IsType<PadInspectorSnapshot>(vm.BuildCadPadInspectorSnapshot(
-            cad.Id, includeNotchRowEligibilityDetails: false));
-        var notch = Assert.IsType<PadInspectorNotchSnapshot>(snapshot.Cad?.Notch);
-        var roundedZero = Assert.Single(notch.Targets, static target => target.DiffIndex == 1);
-        var display = NotchDisplayProjector.Build(notch);
-
-        Assert.Equal(0.45, roundedZero.EffectiveArea, 9);
-        Assert.True(roundedZero.PassesStrictThreshold);
-        Assert.False(roundedZero.IsAnchorDiff);
-        Assert.Equal(0, roundedZero.RatioPercentRounded);
-        Assert.True(Assert.Single(notch.Targets, static target => target.DiffIndex == 0).IsAnchorDiff);
-        Assert.True(notch.TargetCoverageProjection!.HasEmittedTargetMembership);
-        Assert.Empty(notch.TargetCoverageProjection!.EmittedTargets);
-        Assert.Null(notch.TargetCoverageProjection.RawCombinedPercent);
-        Assert.Equal("Targets: 1 effective / 2 total", display.TargetAllocationSummaryText);
-        Assert.Equal("IC1/diff1  A 0.45 mm²  R 0%", Assert.Single(display.TargetAllocationLines));
-        var displayedTarget = Assert.Single(display.TargetAllocationItems, static item => item.DiffText == "IC1/diff1");
-        Assert.Equal("Target", displayedTarget.RoleText);
-        Assert.Equal("0%", displayedTarget.RatioText);
-    }
-
     [Fact]
     public void Build_FromPadInspectorSnapshot_ProducesSharedDisplayProjection()
     {

@@ -380,7 +380,7 @@ internal sealed class SimulationSelectionOwner
                 var sourceImpact = new NotchApplySimulationImpactItemViewModel(
                     "Anchor retain",
                     $"FW Diff Idx {action.AnchorDiffIndex} keeps {action.SourceRetainedPercent}%",
-                    $"Combine {action.CombinePercent}% · CAD {sourceCadText}",
+                    $"Total {action.CombinePercent}% · CAD {sourceCadText}",
                     sourceDelta.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture),
                     sourceRowsText);
                 AppendImpactForDiff(
@@ -714,7 +714,7 @@ internal sealed class SimulationSelectionOwner
                 legs.Add(new SimulationSelectedFlowLegViewModel(
                     "Source retain",
                     $"FW Diff {action.AnchorDiffIndex} keeps {action.SourceRetainedPercent}%",
-                    $"Combine {action.CombinePercent}% · CAD {FormatCadPadId(action.CadPadId)}",
+                    $"Total {action.CombinePercent}% · CAD {FormatCadPadId(action.CadPadId)}",
                     _formatSignedSafetyValue(delta),
                     sourceRowsText));
             }

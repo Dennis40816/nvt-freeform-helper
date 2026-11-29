@@ -123,15 +123,164 @@
         </controls:HidePanelBlock>
         <controls:HidePanelBlock Title="Notch reference" IsExpanded="False" DefaultExpanded="False">
           <StackPanel Spacing="{DynamicResource Space12}">
+            <corePrimitives:SectionFrame Title="Screen names: old to new">
+              <StackPanel Spacing="{DynamicResource Space4}">
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Old name" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Current name" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Compensation model" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Allocation area" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Current (Gain)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Expanded area" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Conservative (No Gain)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Overlap area" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="To Full" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Expand to empty" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="To Regular(Undo NF)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Area restore" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Disabled (compensation)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Off (baseline)" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Combine (V2.2 row)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Total %" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Combined (Pad Info)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Total coverage" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Combine / split (DXF)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Merge / Split" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Target coverage guard / cap" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Target cap" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Boundary virtual-area cap / ToFull area cap" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Expand limit" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Multi-owner strict overlap (%)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Min overlap (%)" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Keep To Full trace" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Expand reasons" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Notch gate TH" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Min share" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="v2.1 / v2.2 (format pickers)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="V2.1 (per target) / V2.2 (per source)" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Release / Debug" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Release / Debug (unchanged)" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="MAIN / CONT (screen rows)" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Main / More" TextWrapping="Wrap"/>
+                </Grid>
+              </StackPanel>
+            </corePrimitives:SectionFrame>
             <corePrimitives:SectionFrame Title="Notch Terms &amp; Thresholds">
               <StackPanel Spacing="{DynamicResource Space6}">
                 <SelectableTextBlock Text="- BBoxArea: CAD pad bounding-box area, formula = width × height (used by V2.1 REGU_TO_FULL field)."/>
                 <SelectableTextBlock Text="- Freeform TH (Settings &gt; Step 2; ratio 0–1): decides XWay/YWay/XYWay/None classification during auto-detect."/>
-                <SelectableTextBlock Text="- Notch gate TH (Settings &gt; Step 5; v2.1 Q7/128, v2.2 percent): after allocation, max allocation below the active TH skips that CAD from notch export."/>
-                <SelectableTextBlock Text="- To Full scope: every CAD-overlapped regular with reachable free area can expand, not only boundary regulars."/>
+                <SelectableTextBlock Text="- Min share (Settings &gt; Step 5; v2.1 Q7/128, v2.2 percent): after allocation, max allocation below the active TH skips that CAD from notch export."/>
+                <SelectableTextBlock Text="- Expand to empty scope: every CAD-overlapped regular with reachable free area can expand, not only boundary regulars."/>
                 <SelectableTextBlock Text="- Multi-owner gate: a shared regular is blocked only when it has no reachable free area."/>
                 <SelectableTextBlock Text="- Active regular visibility mask: boundary inactive-neighbor check uses current active regular set (match result scope), not all grid cells."/>
                 <SelectableTextBlock Text="- Export Notch Rows opens a row picker to manually include/exclude each generated notch row before file output."/>
+                <SelectableTextBlock Text="The figures below predate the current UI: Notch TH means Min share. Use the current workflow and names above."/>
                 <Image Source="avares://FreeformHelper.UI/Assets/HowTo/notch-flow.png" Height="{DynamicResource HowToFigureHeight}"
                        Stretch="Uniform" HorizontalAlignment="Left"/>
                 <Image Source="avares://FreeformHelper.UI/Assets/HowTo/threshold-scope.png" Height="{DynamicResource HowToFigureHeight}"

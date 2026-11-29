@@ -37,6 +37,11 @@ internal sealed class ProjectLoadApplier(
             var cadReload = await ReloadCadAfterProjectLoadAsync(file, path, status);
 
             cadReload.CombinedGroupReplay?.ReportWarnings(status.ReportWarning, message => _operations.WarnFormat("{0}", message));
+            if (file.MigrationNotice is { } notice)
+            {
+                status.ReportWarning(notice);
+                _operations.Warn(notice);
+            }
             totalSw.Stop();
             LogProjectLoadTiming(path, persistenceElapsedMs, totalSw.ElapsedMilliseconds, applyStateSw.ElapsedMilliseconds, cadReload);
 

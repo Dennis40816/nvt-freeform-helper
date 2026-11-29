@@ -24,7 +24,6 @@ public sealed class ProjectSnapshotMappingCharacterizationTests
         vm.EnableAutoDetectXy = false;
         vm.EnableFreeformEdgeSpecialization = true;
         vm.LinkNotchThresholds = false;
-        vm.LenScale = 2.5m;
         vm.NullValue = 6.5m;
         vm.NotchThresholdQ7 = 12.5m;
         vm.NotchThresholdPercent = 21.25m;
@@ -52,7 +51,6 @@ public sealed class ProjectSnapshotMappingCharacterizationTests
         }, snapshot.Matching, strict: true);
         Assert.Equivalent(new UiNotchSnapshot
         {
-            LenScale = 2,
             NullValue = 6,
             ThresholdQ7 = 12,
             ThresholdPercentV22 = 21.25,
