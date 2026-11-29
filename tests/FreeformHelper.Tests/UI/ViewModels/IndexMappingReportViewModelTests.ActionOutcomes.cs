@@ -28,7 +28,7 @@ public sealed partial class IndexMappingReportViewModelTests
         vm.ClearOverrideCommand.Execute(null);
 
         Assert.Equal(777, Assert.Single(calls));
-        Assert.Equal("Failed to clear mapping override.", vm.ActionStatus);
+        Assert.Equal("No override to clear.", vm.ActionStatus);
         Assert.Equal(66, row.OverrideRegularPadIndex);
         Assert.Equal(66, issue.OverrideRegularPadIndex);
 
@@ -37,7 +37,7 @@ public sealed partial class IndexMappingReportViewModelTests
 
         Assert.Equal(2, calls.Count);
         Assert.All(calls, cadId => Assert.Equal(777, cadId));
-        Assert.Equal("Mapping override cleared.", vm.ActionStatus);
+        Assert.Equal("Override cleared.", vm.ActionStatus);
         Assert.Null(row.OverrideRegularPadIndex);
         Assert.Null(issue.OverrideRegularPadIndex);
         Assert.Equal("Override: none.", row.OverrideText);

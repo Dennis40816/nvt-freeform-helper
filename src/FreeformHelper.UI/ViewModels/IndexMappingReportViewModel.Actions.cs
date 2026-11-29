@@ -2,6 +2,41 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class IndexMappingReportViewModel
 {
+    private bool _isRefreshing;
+
+    // The analysis reads the saved overrides off the UI thread, so nothing may change them until it ends.
+    private Action WhenNotRefreshing(Action repair) => () =>
+    {
+        if (_isRefreshing)
+        {
+            ActionStatus = "Report is updating. Try again.";
+            return;
+        }
+
+        repair();
+    };
+
+    private void RequestRefresh()
+    {
+        if (_reanalyze is not { } reanalyze)
+        {
+            return;
+        }
+
+        BackgroundWork.Run(RefreshWorkName, async () =>
+        {
+            _isRefreshing = true;
+            try
+            {
+                await reanalyze(Reload);
+            }
+            finally
+            {
+                _isRefreshing = false;
+            }
+        });
+    }
+
     private List<IndexMappingDecisionRowViewModel> GetSelectedSegmentRepairRows()
     {
         if (SelectedDecision is null || !SelectedDecision.HasSegmentScope)
@@ -106,6 +141,7 @@ public sealed partial class IndexMappingReportViewModel
             SelectedDecision.SetOverride(regularPadIndex);
             SelectedIssue?.SetOverride(regularPadIndex);
             ActionStatus = "Mapping override applied.";
+            RequestRefresh();
         }
         else
         {
@@ -139,6 +175,10 @@ public sealed partial class IndexMappingReportViewModel
         ActionStatus = applied
             ? "Diff repair override applied."
             : "Failed to apply diff repair override.";
+        if (applied)
+        {
+            RequestRefresh();
+        }
     }
 
     private void ApplySegmentDiffOverridesForSelectedDecision()
@@ -183,6 +223,10 @@ public sealed partial class IndexMappingReportViewModel
         }
 
         ActionStatus = $"Segment diff repair applied for {appliedCount}/{segmentRows.Count} rows.";
+        if (appliedCount > 0)
+        {
+            RequestRefresh();
+        }
     }
 
     private void ApplyCadOutputFwDiffOverrides()
@@ -215,6 +259,10 @@ public sealed partial class IndexMappingReportViewModel
         }
 
         ActionStatus = $"Visible diff repairs applied for {appliedCount}/{visibleRows.Count} rows.";
+        if (appliedCount > 0)
+        {
+            RequestRefresh();
+        }
     }
 
     private void ClearOverrideForSelectedDecision()
@@ -242,11 +290,12 @@ public sealed partial class IndexMappingReportViewModel
         {
             SelectedDecision.SetOverride(null);
             SelectedIssue?.SetOverride(null);
-            ActionStatus = "Mapping override cleared.";
+            ActionStatus = "Override cleared.";
+            RequestRefresh();
         }
         else
         {
-            ActionStatus = "Failed to clear mapping override.";
+            ActionStatus = "No override to clear.";
         }
     }
 }

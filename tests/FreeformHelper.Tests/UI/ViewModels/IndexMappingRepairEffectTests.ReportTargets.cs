@@ -18,6 +18,7 @@ public sealed partial class IndexMappingRepairEffectTests
         using var workspace = new RepairWorkspace();
         var vm = await workspace.OpenAsync();
         var report = await RepairWorkspace.AnalyzeAsync(vm);
+        var refresh = RecordRefreshes(report);
         var selected = SelectRepair(report);
         var cadId = selected.CadPadId!.Value;
         var regularId = selected.ApplyRegularPadIndex!.Value;
@@ -26,18 +27,21 @@ public sealed partial class IndexMappingRepairEffectTests
         report.ApplyOverrideCommand.Execute(null);
 
         Assert.Equal("Mapping override applied.", report.ActionStatus);
-        Assert.Equal(regularId, selected.OverrideRegularPadIndex);
         Assert.Equal($"Mapping override saved: CAD {cadId} -> regular id {regularId}.", vm.StatusText);
+        await refresh.LastStartedAsync(IndexMappingReportViewModel.RefreshWorkName);
+        Assert.Equal(regularId, GetRepair(report, cadId).OverrideRegularPadIndex);
         var reopened = await RepairWorkspace.AnalyzeAsync(vm);
         var saved = GetRepair(reopened, cadId);
         Assert.Equal(regularId, saved.OverrideRegularPadIndex);
         reopened.SelectDecisionCommand.Execute(saved);
+        var reopenedRefresh = RecordRefreshes(reopened);
 
         reopened.ClearOverrideCommand.Execute(null);
 
-        Assert.Equal("Mapping override cleared.", reopened.ActionStatus);
-        Assert.Null(saved.OverrideRegularPadIndex);
-        Assert.Equal($"Mapping override cleared: CAD {cadId}.", vm.StatusText);
+        Assert.Equal("Override cleared.", reopened.ActionStatus);
+        Assert.Equal($"Override cleared: CAD {cadId}.", vm.StatusText);
+        await reopenedRefresh.LastStartedAsync(IndexMappingReportViewModel.RefreshWorkName);
+        Assert.Null(GetRepair(reopened, cadId).OverrideRegularPadIndex);
         var cleared = await RepairWorkspace.AnalyzeAsync(vm);
         Assert.Null(GetRepair(cleared, cadId).OverrideRegularPadIndex);
     }

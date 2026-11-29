@@ -48,12 +48,12 @@ public sealed partial class IndexMappingReportViewModelTests
 
         viewModel.ClearOverrideCommand.Execute(null);
 
-        Assert.Equal("Failed to clear mapping override.", viewModel.ActionStatus);
+        Assert.Equal("No override to clear.", viewModel.ActionStatus);
         Assert.Equal(88, row.OverrideRegularPadIndex);
         Assert.Equal(88, issue.OverrideRegularPadIndex);
         acceptClear = true;
         viewModel.ClearOverrideCommand.Execute(null);
-        Assert.Equal("Mapping override cleared.", viewModel.ActionStatus);
+        Assert.Equal("Override cleared.", viewModel.ActionStatus);
         Assert.Null(row.OverrideRegularPadIndex);
         Assert.Null(issue.OverrideRegularPadIndex);
         Assert.Equal("Override: none.", row.OverrideText);
@@ -85,6 +85,54 @@ public sealed partial class IndexMappingReportViewModelTests
         Assert.Equal("Diagnostic target is not visible.", viewModel.ActionStatus);
         Assert.Same(selected, viewModel.SelectedDecision);
         Assert.True(selected.IsInspectorSelected);
+    }
+
+    [Fact]
+    public async Task RepairCommands_WhileTheReportRefreshes_ChangeNothingUntilItEndsAsync()
+    {
+        var calls = new List<string>();
+        using var release = new SemaphoreSlim(0);
+        var runner = new RecordingBackgroundWorkRunner();
+        var viewModel = CreateActionAvailabilityViewModel(
+            CreateRepairOutcomeReport(CreateRepairOutcomeRow(9011, 22)), calls, reanalyze: _ => release.WaitAsync());
+        viewModel.BackgroundWork.Runner = runner;
+
+        viewModel.ApplyDiffOverrideCommand.Execute(null);
+        var repairs = new[]
+        {
+            viewModel.ApplyOverrideCommand, viewModel.ApplyDiffOverrideCommand, viewModel.ApplySegmentDiffOverridesCommand,
+            viewModel.ApplyCadOutputFwDiffOverridesCommand, viewModel.ClearOverrideCommand,
+        };
+        foreach (var command in repairs)
+        {
+            viewModel.ActionStatus = string.Empty;
+
+            command.Execute(null);
+
+            Assert.Equal("Report is updating. Try again.", viewModel.ActionStatus);
+        }
+
+        Assert.Equal("diff override", Assert.Single(calls));
+        release.Release();
+        await runner.LastStartedAsync(IndexMappingReportViewModel.RefreshWorkName);
+
+        viewModel.ClearOverrideCommand.Execute(null);
+
+        Assert.Equal("Override cleared.", viewModel.ActionStatus);
+    }
+
+    [Fact]
+    public void Reload_WhenTheSelectedRowIsGone_SelectsNothingAndShowsTheNewResult()
+    {
+        var viewModel = new IndexMappingReportViewModel("before", CreateOverrideOutcomeReport());
+        Assert.NotNull(viewModel.SelectedDecision);
+
+        viewModel.Reload("after", CreateRepairOutcomeReport(CreateRepairOutcomeRow(9011, 22)));
+
+        Assert.Null(viewModel.SelectedDecision);
+        Assert.Equal("after", viewModel.Summary);
+        Assert.Equal(9011, Assert.Single(viewModel.DecisionRows).CadPadId);
+        Assert.Equal(0, viewModel.LowConfidenceDecisionCount);
     }
 
     private static DxfRegularMappingReport CreateOverrideOutcomeReport()
@@ -222,9 +270,11 @@ public sealed partial class IndexMappingReportViewModelTests
     }
 
     private static IndexMappingReportViewModel CreateActionAvailabilityViewModel(
-        DxfRegularMappingReport report, List<string> calls)
+        DxfRegularMappingReport report, List<string> calls,
+        Func<Action<string, DxfRegularMappingReport>, Task>? reanalyze = null)
     {
         return new IndexMappingReportViewModel("mapping", report,
+            reanalyze: reanalyze,
             locateTarget: (_, _) =>
             {
                 calls.Add("locate");
