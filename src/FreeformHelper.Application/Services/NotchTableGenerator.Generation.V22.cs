@@ -659,6 +659,7 @@ public sealed partial class NotchTableGenerator
         var candidatesByProfile = new List<KeyValuePair<(int IcIndex, int DiffIndex), V22CadCandidate>>?[cadProfiles.Count];
         var selectedResolvedByProfile = new NotchV22ResolvedResult?[cadProfiles.Count];
         var processedInParallel = 0;
+        var progressLock = new Lock();
         var candidateTimingAccumulator = new CandidateTimingAccumulator();
         var candidateStopwatch = Stopwatch.StartNew();
         try
@@ -672,19 +673,23 @@ public sealed partial class NotchTableGenerator
                     candidateTimingAccumulator,
                     out selectedResolvedByProfile[index]);
 
-                var processed = Interlocked.Increment(ref processedInParallel);
-                if (ShouldReportGenerationProgress(processed, totalCount))
+                // Keep progress numbering and reporting ordered across parallel workers.
+                lock (progressLock)
                 {
-                    ReportGenerationProgress(
-                        progress,
-                        processed,
-                        totalCount,
-                        0,
-                        profile.CadPad.Id,
-                        null,
-                        GenerationPhaseBuildCanonicalCandidates,
-                        phaseStep: candidatePhaseStep,
-                        phaseStepCount: phaseStepCount);
+                    var processed = ++processedInParallel;
+                    if (ShouldReportGenerationProgress(processed, totalCount))
+                    {
+                        ReportGenerationProgress(
+                            progress,
+                            processed,
+                            totalCount,
+                            0,
+                            profile.CadPad.Id,
+                            null,
+                            GenerationPhaseBuildCanonicalCandidates,
+                            phaseStep: candidatePhaseStep,
+                            phaseStepCount: phaseStepCount);
+                    }
                 }
             });
         }
