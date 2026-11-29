@@ -51,22 +51,9 @@ public sealed partial class FreeformHelperViewModel
 
     private void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
     {
-        foreach (var toggle in LayerToggles)
-        {
-            toggle.PropertyChanging -= OnLayerToggleChanging;
-            toggle.PropertyChanged -= OnLayerToggleChanged;
-        }
-
-        var toggles = new ObservableCollection<LayerToggle>();
-        foreach (var state in snapshot.ToggleStates)
-        {
-            var toggle = new LayerToggle(state.Name, state.IsSelected);
-            toggle.PropertyChanging += OnLayerToggleChanging;
-            toggle.PropertyChanged += OnLayerToggleChanged;
-            toggles.Add(toggle);
-        }
-
-        LayerToggles = toggles;
+        DxfWorkspace.PublishLayerToggles(
+            snapshot.ToggleStates.Select(static state => (state.Name, state.IsSelected)),
+            OnLayerToggleChanging, OnLayerToggleChanged);
         HasCadLayers = snapshot.HasCadLayers;
 
         using (_settingsSuppression.EnterBoundLayerSelectionChange())

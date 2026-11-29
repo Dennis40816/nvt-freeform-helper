@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -32,7 +31,7 @@ public sealed partial class FreeformHelperViewModel
             RunUiProgressOperationAsync(operationName, setBusy, setProgress, operationAsync, onError, onStart),
         _logger);
 
-    /// <summary>Gets the stable child that owns DXF overlap presentation state.</summary>
+    /// <summary>Gets the stable child that owns DXF layers and overlap presentation state.</summary>
     public DxfWorkspaceViewModel DxfWorkspace { get; }
 
     private DxfWorkspaceViewModel CreateDxfWorkspace()
@@ -47,17 +46,29 @@ public sealed partial class FreeformHelperViewModel
     /// Gets or sets the observable collection of <see cref="LayerToggle"/> objects
     /// used to control the visibility of CAD layers.
     /// </summary>
-    [ObservableProperty] private ObservableCollection<LayerToggle> _layerToggles = new();
+    public ObservableCollection<LayerToggle> LayerToggles
+    {
+        get => DxfWorkspace.LayerToggles;
+        set => DxfWorkspace.LayerToggles = value;
+    }
 
     /// <summary>
     /// Gets or sets the available layer options for bounding the grid.
     /// </summary>
-    [ObservableProperty] private ObservableCollection<BoundLayerOption> _boundLayerOptions = new();
+    public ObservableCollection<BoundLayerOption> BoundLayerOptions
+    {
+        get => DxfWorkspace.BoundLayerOptions;
+        set => DxfWorkspace.BoundLayerOptions = value;
+    }
 
     /// <summary>
     /// Gets or sets the available layer options for DXF regular source mode.
     /// </summary>
-    [ObservableProperty] private ObservableCollection<RegularSourceLayerOption> _regularSourceLayerOptions = new();
+    public ObservableCollection<RegularSourceLayerOption> RegularSourceLayerOptions
+    {
+        get => DxfWorkspace.RegularSourceLayerOptions;
+        set => DxfWorkspace.RegularSourceLayerOptions = value;
+    }
 
     // --- DXF Quality Check Properties ---
 

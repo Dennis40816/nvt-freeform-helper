@@ -3,6 +3,7 @@
 using System.Collections.Concurrent;
 using Avalonia.Headless.XUnit;
 using CommunityToolkit.Mvvm.Input;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using NLog;
 using NLog.Config;
@@ -82,6 +83,38 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
     }
 
     [AvaloniaFact]
+    public async Task Check_FailureAfterResultPublicationClearsPartialResultBeforeErrorAndFinishLog()
+    {
+        var path = FreeformHelperViewModelTests.CreateTempDxfFile(
+            ("signal", 0, 0, 10, 20), ("ground", 5, 5, 15, 25));
+        try
+        {
+            var vm = new FreeformHelperViewModel { PickOpenDxfPathAsync = () => Task.FromResult<string?>(path) };
+            await vm.OpenDxfCommand.ExecuteAsync(null);
+            await vm.WaitForGridRebuildIdleAsync();
+            using var trace = new OverlapTrace(vm);
+            using var failure = OnNextChangeThrowingExpectedException(
+                vm, nameof(vm.DxfOverlapHighlightedCadIds), new InvalidOperationException("published"));
+
+            await vm.CheckDxfQualityCommand.ExecuteAsync(null);
+
+            Assert.True(failure.WasInvoked);
+            Assert.Empty(vm.DxfOverlapIssues);
+            Assert.Empty(vm.DxfOverlapHighlightedCadIds);
+            Assert.Empty(vm.DxfOverlapResult.LastCadIds);
+            Assert.Equal([
+                "summary:DXF check: running...", "result:0", "status:DXF check: running...",
+                "log:DXF overlap check started (visible pads=2).", "issues", "highlights",
+                "summary:DXF check failed.", "issues", "highlights", "result:0",
+                "status:DXF overlap check failed: published", "log:DXF overlap check failed.", "finished",
+            ], trace.Events);
+            Assert.False(vm.IsCheckingDxfOverlap);
+            Assert.Equal(1.0, vm.DxfOverlapProgress);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [AvaloniaFact]
     public async Task Check_WithoutDocumentClearsSeededResultBeforeStatusAndSkipLog()
     {
         var vm = new FreeformHelperViewModel
@@ -104,8 +137,11 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
     [AvaloniaFact]
     public void ClearThenSelect_PreservesLastIdsAndRestoresHighlightsBeforeStatusAndLog()
     {
+        var canvas = new SelectionLayerCanvasProbe();
+        canvas.SetSelection([17, 29], [3]);
         var vm = new FreeformHelperViewModel
         {
+            CanvasHost = canvas,
             DxfOverlapResult = new DxfOverlapResult("seeded", ["issue"], [17, 29], [17, 29]),
         };
         var lastIds = vm.DxfOverlapResult.LastCadIds;
@@ -114,10 +150,14 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
         vm.ClearDxfOverlapHighlightsCommand.Execute(null);
 
         Assert.Empty(vm.DxfOverlapHighlightedCadIds);
+        Assert.Empty(canvas.SelectedCadIds);
+        Assert.Empty(canvas.SelectedRegularIds);
         Assert.Same(lastIds, vm.DxfOverlapResult.LastCadIds);
         Assert.Equal([17, 29], vm.DxfOverlapResult.LastCadIds);
         vm.SelectDxfOverlapPadsCommand.Execute(null);
         Assert.Equal([17, 29], vm.DxfOverlapHighlightedCadIds);
+        Assert.Equal([17, 29], canvas.SelectedCadIds);
+        Assert.Empty(canvas.SelectedRegularIds);
         Assert.Equal([
             "highlights", "result:1", "status:DXF check: highlight cleared.",
             "log:DXF overlap highlight + selection cleared.",

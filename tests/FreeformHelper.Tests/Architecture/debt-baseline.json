@@ -11,7 +11,7 @@
     "bareCatch": 0,
     "catchException": 1,
     "suppressFlagFields": 2,
-    "freeformViewModelStateMembers": 36,
+    "freeformViewModelStateMembers": 33,
     "shellNavigationBooleans": 0,
     "noWarnIds": 1
   },
@@ -38,7 +38,6 @@
     ],
     "freeformViewModelStateMembers": [
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:77", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:97", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:100",
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs:50", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs:55", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs:60",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.IndexMapping.cs:12",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.NotchDetails.AutoPlay.cs:10",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerFiltering.cs:64",
