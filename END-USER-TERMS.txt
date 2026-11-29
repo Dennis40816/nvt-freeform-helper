@@ -1,0 +1,99 @@
+END-USER TERMS FOR THE MICROSOFT COMPONENTS IN FREEFORMHELPER
+
+FreeformHelper contains .NET runtime software that Microsoft licenses under the
+Microsoft Software License Terms for the Microsoft .NET Library (the "Microsoft
+components"). In licenses/THIRD-PARTY-NOTICES.md they are the row ".NET runtime
+inside the single-file executable, as Microsoft licenses it on Windows". The
+full text of their license is in licenses/dotnet-library/LICENSE.txt.
+
+These terms apply only to the Microsoft components. They give you no rights in
+FreeformHelper itself (see LICENSE). Components under the MIT License or another
+open source license keep their own licenses, and these terms do not restrict
+them.
+
+These terms also apply to updates and supplements for the Microsoft components,
+and to internet-based services and support services for them, unless other terms
+come with those items.
+
+By using FreeformHelper you agree to these terms. If you do not agree, do not
+use it. If you have prior written authorization from Dennis Liu to pass
+FreeformHelper on, you must require those who receive it to agree to terms that
+protect the Microsoft components at least as much as these.
+
+1. SCOPE
+
+The Microsoft components are licensed, not sold. Where you are allowed to use
+FreeformHelper, you may use them only as part of it. Microsoft reserves all
+other rights. Unless applicable law gives you more rights despite this
+limitation, you may use them only as these terms expressly permit, and you must
+comply with any technical limitations in them that only allow you to use them in
+certain ways.
+
+2. RESTRICTIONS
+
+You may not:
+- work around any technical limitation in the Microsoft components;
+- reverse engineer, decompile or disassemble them, except and only to the extent
+  that applicable law expressly permits despite this limitation;
+- publish them for others to copy;
+- rent, lease or lend them;
+- transfer them or these terms to any third party, other than as part of
+  FreeformHelper where you are authorized in writing to pass FreeformHelper on;
+- use them for commercial software hosting services;
+- alter any copyright, trademark or patent notice in them;
+- use Microsoft's trademarks in the name of a product, or in a way that suggests
+  that a product comes from or is endorsed by Microsoft;
+- include them in malicious, deceptive or unlawful programs; or
+- modify or distribute the source code of any of them so that any part becomes
+  subject to an Excluded License. An Excluded License is one that requires, as a
+  condition of use, modification or distribution, that the code be disclosed or
+  distributed in source code form, or that others have the right to modify it.
+
+3. EXPORT RESTRICTIONS
+
+The Microsoft components are subject to United States export laws and
+regulations. You must comply with all domestic and international export laws and
+regulations that apply to them, including restrictions on destinations, end
+users and end use. See www.microsoft.com/exporting.
+
+4. SUPPORT
+
+Because the Microsoft components are provided "as is", Microsoft may decide not
+to provide support services for them.
+
+5. ENTIRE AGREEMENT
+
+For the Microsoft components, these terms and the terms for their updates,
+supplements, internet-based services and support services are the entire
+agreement.
+
+6. DISCLAIMER OF WARRANTY
+
+THE MICROSOFT COMPONENTS ARE LICENSED "AS-IS." YOU BEAR THE RISK OF USING THEM.
+MICROSOFT GIVES NO EXPRESS WARRANTIES, GUARANTEES OR CONDITIONS. TO THE EXTENT
+PERMITTED UNDER YOUR LOCAL LAWS, MICROSOFT EXCLUDES THE IMPLIED WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+7. LIMITATION ON AND EXCLUSION OF REMEDIES AND DAMAGES
+
+YOU CAN RECOVER FROM MICROSOFT AND ITS SUPPLIERS ONLY DIRECT DAMAGES UP TO
+U.S. $5.00. YOU CANNOT RECOVER ANY OTHER DAMAGES, INCLUDING CONSEQUENTIAL, LOST
+PROFITS, SPECIAL, INDIRECT OR INCIDENTAL DAMAGES.
+
+This limitation applies to anything related to the Microsoft components,
+services, content (including code) on third party internet sites, or third party
+programs, and to claims for breach of contract, breach of warranty, guarantee or
+condition, strict liability, negligence, or other tort, to the extent permitted
+by applicable law. It applies even if Microsoft knew or should have known about
+the possibility of the damages. The limitation or exclusion may not apply to you
+because your country may not allow the exclusion or limitation of incidental,
+consequential or other damages.
+
+8. YOUR LEGAL RIGHTS
+
+You may have other rights under the laws of your country. These terms do not
+change those rights if the laws of your country do not permit it. You may have
+additional consumer rights or statutory guarantees under your local laws, which
+these terms cannot change. For Australia: you have statutory guarantees under
+the Australian Consumer Law, and nothing in these terms is intended to affect
+those rights.
