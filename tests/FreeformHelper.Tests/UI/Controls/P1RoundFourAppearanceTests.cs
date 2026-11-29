@@ -145,6 +145,8 @@ public sealed class P1RoundFourAppearanceTests(ITestOutputHelper output)
     {
         await using var fixture = await MainWindowGlobalInputFixture.CreateAsync();
         var window = fixture.Window;
+        Assert.Single(window.GetVisualDescendants().OfType<LeftPanelRail>()).FindControl<Button>("ExpandButton")!
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         window.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
         window.Classes.Add("reducedMotion");
         await HeadlessUiPump.FlushQueueAsync();
@@ -210,6 +212,8 @@ public sealed class P1RoundFourAppearanceTests(ITestOutputHelper output)
     {
         await using var fixture = await MainWindowGlobalInputFixture.CreateAsync();
         var window = fixture.Window;
+        Assert.Single(window.GetVisualDescendants().OfType<LeftPanelRail>()).FindControl<Button>("ExpandButton")!
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         window.RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
         window.Classes.Add("reducedMotion");
         fixture.Helper.LayerToggles[0].IsSelected = false;

@@ -8,7 +8,7 @@
     <Grid x:Name="CanvasToolbar" ColumnDefinitions="*,Auto" VerticalAlignment="Top"
           Margin="{StaticResource Inset8}" ColumnSpacing="{StaticResource Space8}" Panel.ZIndex="5">
       <Grid x:Name="CanvasLeftOverlay">
-        <Border Classes="canvasQuickToolbar">
+        <Border Classes="canvasQuickToolbar" Margin="{StaticResource InsetLeft6}">
           <primitives:BalancedWrapPanel ItemSpacing="{DynamicResource Space4}" LineSpacing="{DynamicResource Space4}"
                                       BalanceLastRow="False">
           <ToggleButton Classes="actionGhost flat marked" Content="CAD layer"

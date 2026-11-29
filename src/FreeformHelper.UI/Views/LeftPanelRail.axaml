@@ -7,7 +7,7 @@
   <UserControl.Styles>
     <Style Selector="Button.rail">
       <Setter Property="Height" Value="NaN"/>
-      <Setter Property="Padding" Value="{DynamicResource Inset4}"/>
+      <Setter Property="Padding" Value="{DynamicResource Inset8_4}"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
     <Style Selector="Button.rail TextBlock">
