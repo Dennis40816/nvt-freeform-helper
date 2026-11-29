@@ -145,14 +145,15 @@ public sealed partial class FreeformHelperViewModel
         DxfOverlapResult = DxfOverlapResult.CreateNotRun() with { Summary = summary };
     }
 
-    partial void OnDxfOverlapResultChanged(DxfOverlapResult? oldValue, DxfOverlapResult newValue)
+    /// <summary>Gets the stable child that owns DXF overlap presentation state.</summary>
+    public DxfWorkspaceViewModel DxfWorkspace { get; }
+
+    private DxfWorkspaceViewModel CreateDxfWorkspace()
     {
-        ArgumentNullException.ThrowIfNull(oldValue);
-        RaiseWhenChanged(oldValue.Summary, newValue.Summary, nameof(DxfOverlapSummary));
-        RaiseWhenChanged(oldValue.Issues, newValue.Issues, nameof(DxfOverlapIssues));
-        RaiseWhenChanged(oldValue.Issues.Count, newValue.Issues.Count, nameof(DxfOverlapIssueCount));
-        RaiseWhenChanged(oldValue.Issues.Count > 0, newValue.Issues.Count > 0, nameof(HasDxfOverlapIssues));
-        RaiseWhenChanged(oldValue.HighlightedCadIds, newValue.HighlightedCadIds, nameof(DxfOverlapHighlightedCadIds));
+        var child = new DxfWorkspaceViewModel();
+        child.PropertyChanging += (_, args) => OnPropertyChanging(args);
+        child.PropertyChanged += (_, args) => OnPropertyChanged(args);
+        return child;
     }
 
     /// <summary>
@@ -178,34 +179,38 @@ public sealed partial class FreeformHelperViewModel
     /// The properties below forward to it and raise their change notification when their own
     /// value changed.
     /// </summary>
-    [ObservableProperty] private DxfOverlapResult _dxfOverlapResult = DxfOverlapResult.CreateNotRun();
+    public DxfOverlapResult DxfOverlapResult
+    {
+        get => DxfWorkspace.DxfOverlapResult;
+        set => DxfWorkspace.DxfOverlapResult = value;
+    }
     /// <summary>
     /// Gets the summary message for DXF overlap issues (e.g., "no overlaps detected").
     /// </summary>
-    public string DxfOverlapSummary => DxfOverlapResult.Summary;
+    public string DxfOverlapSummary => DxfWorkspace.DxfOverlapSummary;
 
     /// <summary>
     /// Gets the observable collection of detailed DXF overlap issue messages.
     /// </summary>
-    public ObservableCollection<string> DxfOverlapIssues => DxfOverlapResult.Issues;
+    public ObservableCollection<string> DxfOverlapIssues => DxfWorkspace.DxfOverlapIssues;
 
     /// <summary>
     /// Gets the number of overlap issues currently loaded in details.
     /// </summary>
-    public int DxfOverlapIssueCount => DxfOverlapResult.Issues.Count;
+    public int DxfOverlapIssueCount => DxfWorkspace.DxfOverlapIssueCount;
 
     /// <summary>
     /// Gets a value indicating whether any DXF overlap issues were found.
     /// </summary>
-    public bool HasDxfOverlapIssues => DxfOverlapResult.Issues.Count > 0;
+    public bool HasDxfOverlapIssues => DxfWorkspace.HasDxfOverlapIssues;
 
     /// <summary>
     /// Gets or sets a value indicating whether DXF overlap checking is currently running.
     /// </summary>
     public bool IsCheckingDxfOverlap
     {
-        get => _dxfOverlapState.Current.IsBusy;
-        set => SetOperationBusy(_dxfOverlapState, value, nameof(IsCheckingDxfOverlap));
+        get => DxfWorkspace.IsCheckingDxfOverlap;
+        set => DxfWorkspace.IsCheckingDxfOverlap = value;
     }
 
     /// <summary>
@@ -213,13 +218,13 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public double DxfOverlapProgress
     {
-        get => _dxfOverlapState.Current.Progress;
-        set => SetOperationProgress(_dxfOverlapState, value, nameof(DxfOverlapProgress));
+        get => DxfWorkspace.DxfOverlapProgress;
+        set => DxfWorkspace.DxfOverlapProgress = value;
     }
 
     /// <summary>
     /// Gets the CAD pad IDs highlighted by overlap checking.
     /// </summary>
-    public ObservableCollection<int> DxfOverlapHighlightedCadIds => DxfOverlapResult.HighlightedCadIds;
+    public ObservableCollection<int> DxfOverlapHighlightedCadIds => DxfWorkspace.DxfOverlapHighlightedCadIds;
 }
 

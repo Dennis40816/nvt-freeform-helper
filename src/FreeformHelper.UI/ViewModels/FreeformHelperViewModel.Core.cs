@@ -186,6 +186,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
 
     internal FreeformHelperViewModel(AppGeneralSettingsStore? appGeneralSettingsStore, UiEventRunner? uiEvents)
     {
+        DxfWorkspace = CreateDxfWorkspace();
         var editEngine = CreateCadEditEngine();
         (_cadEditWorkflow, _cadEditReplay) = (editEngine.Workflow, editEngine.Replay);
         _selectionOwner = new(CreateSelectionOwner, LazyThreadSafetyMode.None);
