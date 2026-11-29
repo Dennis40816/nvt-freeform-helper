@@ -2,6 +2,10 @@
 
 - [x] After the Core release that ships `UiEventRunner` (0.9.1), delete the CoreSource project, drop `NVT_CORE_SOURCE_CONSUMPTION`, and bump the Core package pin. Remove copy-specific integrity guards and exclusions. Refs [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64).
 
+# Settings Save with a grid rebuild (R13.302 review)
+
+- [ ] No deadline. A Save that changes a step 3 setting (for example To Regular) together with a grid value keeps the old notch preview until the rebuild publishes, and keeps it if the rebuild fails. `SettingsApplyCoordinator` drops `RefreshNotchCanvasPreview` while a rebuild is pending, and `InvalidateStep3` clears only steps 4 and 5. Clear the preview at once and add a test that changes no step 2 setting. Refs [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64).
+
 # Spinner process sites without tests
 
 - [ ] No deadline. `CadLoadSpinnerProcessHost.EnsureProcessStartedAsync`, the warmup `catch` in `QueueStateSync` and `CleanupProcess` have no test. Reaching them needs a real spinner process, and the only seam is `Process.Start` (`CadLoadSpinnerProcessHost.cs`). Moving that statement behind a delegate makes the ledger count a new banned-API fingerprint (RS0030), which it refuses. When the ledger tool stops treating a move as a new fingerprint, put `Process.Start` behind a delegate and test these sites.

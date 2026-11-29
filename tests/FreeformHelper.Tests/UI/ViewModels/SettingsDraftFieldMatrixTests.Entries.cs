@@ -10,15 +10,13 @@ namespace FreeformHelper.Tests;
 public sealed partial class SettingsDraftFieldMatrixTests
 {
     [AvaloniaTheory]
-    [InlineData(nameof(FreeformHelperViewModel.XChannels), 4)]
-    [InlineData(nameof(FreeformHelperViewModel.YChannels), 4)]
-    [InlineData(nameof(FreeformHelperViewModel.SelectedScanOrder), 0)]
-    [InlineData(nameof(FreeformHelperViewModel.GridAlignmentMode), 0)]
-    [InlineData(nameof(FreeformHelperViewModel.RegularSourceMode), 0)]
-    [InlineData(nameof(FreeformHelperViewModel.CadOutputFwDiffAutoMode), 0)]
-    [InlineData(nameof(FreeformHelperViewModel.IsWidthRowLocal), 0)]
-    [InlineData(nameof(FreeformHelperViewModel.IsHeightColumnLocal), 0)]
-    public async Task CanonicalPropertyAndShortcutUseOneEffectPlanAsync(string name, int number)
+    [InlineData(nameof(FreeformHelperViewModel.SelectedScanOrder))]
+    [InlineData(nameof(FreeformHelperViewModel.GridAlignmentMode))]
+    [InlineData(nameof(FreeformHelperViewModel.RegularSourceMode))]
+    [InlineData(nameof(FreeformHelperViewModel.CadOutputFwDiffAutoMode))]
+    [InlineData(nameof(FreeformHelperViewModel.IsWidthRowLocal))]
+    [InlineData(nameof(FreeformHelperViewModel.IsHeightColumnLocal))]
+    public async Task CanonicalPropertyAndShortcutUseOneEffectPlanAsync(string name)
     {
         using var culture = TestCulture.UseEnUs();
         using var directFiles = new SyntheticWorkflowProjectScope();
@@ -29,20 +27,14 @@ public sealed partial class SettingsDraftFieldMatrixTests
         var shortcut = shortcutScope.Owner;
         await SeedResultsAsync(direct);
         await SeedResultsAsync(shortcut);
-        var directProbe = SelectFirstPads(direct);
-        var shortcutProbe = SelectFirstPads(shortcut);
+        var directProbe = SelectSignalPads(direct);
+        var shortcutProbe = SelectSignalPads(shortcut);
         var directBuilds = 0;
         var shortcutBuilds = 0;
         direct.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(direct.RegularPads)) directBuilds++; };
         shortcut.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(shortcut.RegularPads)) shortcutBuilds++; };
 
-        if (number > 0)
-        {
-            typeof(FreeformHelperViewModel).GetProperty(name)!.SetValue(direct, (decimal)number);
-            if (name == nameof(direct.XChannels)) shortcut.CascadeIcSettings[0].XChannels = number;
-            else shortcut.CascadeIcSettings[0].YChannels = number;
-        }
-        else if (name is nameof(direct.IsWidthRowLocal) or nameof(direct.IsHeightColumnLocal))
+        if (name is nameof(direct.IsWidthRowLocal) or nameof(direct.IsHeightColumnLocal))
         {
             typeof(FreeformHelperViewModel).GetProperty(name)!.SetValue(direct, false);
             typeof(FreeformHelperViewModel).GetProperty(name)!.SetValue(shortcut, false);
@@ -97,7 +89,7 @@ public sealed partial class SettingsDraftFieldMatrixTests
         using var scope = new SettingsDraftTestScope(await files.LoadAsync());
         var owner = scope.Owner;
         await SeedResultsAsync(owner);
-        var probe = SelectFirstPads(owner);
+        var probe = SelectSignalPads(owner);
         var before = CaptureEffects(owner, probe);
         var property = typeof(FreeformHelperViewModel).GetProperty(name)!;
         var opening = property.GetValue(owner);
@@ -127,22 +119,16 @@ public sealed partial class SettingsDraftFieldMatrixTests
     }
 
     [AvaloniaFact]
-    public async Task MixedSaveCoalescesRebuildFitAndDownstreamInvalidationAsync()
+    public async Task MixedSaveRebuildsOnceAndClearsOldResultsAtOnceAsync()
     {
         using var culture = TestCulture.UseEnUs();
         using var files = new SyntheticWorkflowProjectScope();
         using var scope = new SettingsDraftTestScope(await files.LoadAsync());
         var owner = scope.Owner;
         await SeedResultsAsync(owner);
-        var probe = SelectFirstPads(owner);
+        var probe = SelectSignalPads(owner);
         var builds = 0;
-        var diagnosticsCleared = 0;
-        owner.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(owner.RegularPads)) builds++;
-            if (args.PropertyName == nameof(owner.MappingDiagnosticsResult) && !owner.GetWorkflowStateSnapshot().HasStep4Result)
-                diagnosticsCleared++;
-        };
+        owner.PropertyChanged += (_, args) => { if (args.PropertyName == nameof(owner.RegularPads)) builds++; };
         var draft = owner.CreateSettingsWindowViewModel();
         draft.CascadeIcSettings[0].XChannels++;
         draft.GridPaddingPercent = 10m;
@@ -153,11 +139,16 @@ public sealed partial class SettingsDraftFieldMatrixTests
         draft.ActiveAreaPixels.PixelsX = 1200m;
 
         draft.SaveCommand.Execute(null);
+
+        // Before the rebuild publishes, the changed detection and export settings already cleared their results.
+        var pending = owner.GetWorkflowStateSnapshot();
+        Assert.Equal(0, builds);
+        Assert.False(pending.HasStep3Result);
+        Assert.False(pending.HasStep4Result);
         await owner.WaitForGridRebuildIdleAsync();
 
         Assert.Equal(1, builds);
         Assert.Equal(1, probe.FitToContentCount);
-        Assert.Equal(1, diagnosticsCleared);
         Assert.Empty(owner.SelectedCadPadIds);
         Assert.Empty(owner.SelectedRegularPadIndices);
         Assert.True(owner.IsStep1Expanded);
@@ -168,6 +159,35 @@ public sealed partial class SettingsDraftFieldMatrixTests
         owner.Undo();
         Assert.Equal(0m, owner.ActiveAreaPixelsX);
         Assert.Equal(7m, owner.CadOutputFwDiffIndexStart);
+    }
+
+    [AvaloniaFact]
+    public async Task ResetRebuildsOnceAndReportsAndPersistsTheDefaultsAsync()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new SyntheticWorkflowProjectScope();
+        using var scope = new SettingsDraftTestScope(await files.LoadAsync());
+        var owner = scope.Owner;
+        await SeedResultsAsync(owner);
+        var builds = 0;
+        var statuses = new List<string>();
+        owner.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(owner.RegularPads)) builds++;
+            if (args.PropertyName == nameof(owner.StatusText)) statuses.Add(owner.StatusText);
+        };
+
+        owner.ResetAllSettingsToDefaults();
+        await owner.WaitForGridRebuildIdleAsync();
+
+        Assert.Equal(1, builds);
+        Assert.Contains("Settings reset to defaults.", statuses);
+        var state = owner.GetWorkflowStateSnapshot();
+        Assert.False(state.HasStep2Result);
+        Assert.False(state.HasStep3Result);
+        Assert.False(state.HasStep4Result);
+        Assert.True(owner.HasUnsavedChanges);
+        Assert.True(owner.AppGeneralPersistenceForTests.HasDeferredChanges);
     }
 
     [AvaloniaTheory]

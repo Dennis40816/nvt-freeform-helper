@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -23,8 +24,8 @@ public sealed partial class SettingsDraftFieldMatrixTests
         var owner = draftScope.Owner;
         await SeedResultsAsync(direct);
         await SeedResultsAsync(owner);
-        var directProbe = SelectFirstPads(direct);
-        var draftProbe = SelectFirstPads(owner);
+        var directProbe = SelectSignalPads(direct);
+        var draftProbe = SelectSignalPads(owner);
         var openingState = direct.GetWorkflowStateSnapshot();
         Assert.False(direct.CanUndo);
         Assert.False(owner.CanUndo);
@@ -124,8 +125,18 @@ public sealed partial class SettingsDraftFieldMatrixTests
     private static async Task SeedResultsAsync(FreeformHelperViewModel owner)
     {
         await owner.AutoDetectFreeformsCommand.ExecuteAsync(null);
+        // Auto-detection finds nothing in the synthetic project, so tag the signal pad by hand and preview it.
+        var (cad, regular) = SignalPads(owner);
+        owner.SetFreeformForPadIndices([regular.Index], FreeformType.XWay);
+        owner.ApplyCanvasSelection([cad.Id], []);
         await owner.RunWorkflowStepAsync(WorkflowStepId.Step3NotchPreview);
         await owner.AnalyzeIndexMappingCommand.ExecuteAsync(null);
+        // Without these, an assertion that a result was cleared could never fail.
+        var seeded = owner.GetWorkflowStateSnapshot();
+        Assert.True(seeded.HasStep1Result);
+        Assert.True(seeded.HasStep2Result);
+        Assert.True(seeded.HasStep3Result);
+        Assert.True(seeded.HasStep4Result);
         owner.HasUnsavedChanges = false;
     }
 
@@ -182,14 +193,23 @@ public sealed partial class SettingsDraftFieldMatrixTests
         nameof(SettingsWindowViewModel.ShowNotchToRegularLabels) or nameof(SettingsWindowViewModel.HighlightStrokeWidthAdjust) or
         nameof(SettingsWindowViewModel.ImportOnlyClosedPolylines) or nameof(SettingsWindowViewModel.ImportBlockPolylines);
 
-    private static SelectionLayerCanvasProbe SelectFirstPads(FreeformHelperViewModel owner)
+    private static (CadPad Cad, RegularPad Regular) SignalPads(FreeformHelperViewModel owner)
+    {
+        var cad = Assert.Single(owner.CadPads, static pad => pad.Layer == "signal-a");
+        return (cad, Assert.Single(owner.RegularPads, pad => pad.MatchedCadPadId == cad.Id));
+    }
+
+    // Selecting the previewed pad keeps the step 3 result alive until the action under test runs.
+    private static SelectionLayerCanvasProbe SelectSignalPads(FreeformHelperViewModel owner)
     {
         var probe = new SelectionLayerCanvasProbe();
         owner.CanvasHost = probe;
-        int[] cad = [owner.CadPads[0].Id];
-        int[] regular = [owner.RegularPads[0].Index];
+        var pads = SignalPads(owner);
+        int[] cad = [pads.Cad.Id];
+        int[] regular = [pads.Regular.Index];
         probe.SetSelection(cad, regular);
         owner.ApplyCanvasSelection(cad, regular);
+        Assert.True(owner.GetWorkflowStateSnapshot().HasStep3Result);
         return probe;
     }
 

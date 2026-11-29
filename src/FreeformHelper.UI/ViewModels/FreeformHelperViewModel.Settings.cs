@@ -201,5 +201,11 @@ public sealed partial class FreeformHelperViewModel
         {
             ApplySettingsOrchestration(e.PropertyName);
         }
+        else if (SettingsStateViewModel.IsDirtySetting(e.PropertyName))
+        {
+            // No plan runs for a normalized or suppressed notification, but the stored value still changed.
+            MarkUnsaved();
+            SchedulePersistAppGeneralSettings();
+        }
     }
 }

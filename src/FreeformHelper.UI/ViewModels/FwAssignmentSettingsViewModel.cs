@@ -40,8 +40,6 @@ internal sealed class FwAssignmentSettingsViewModel
         {
             _host.NotifySelectedAutoModeChanged();
         }
-
-        if (_host.IsLoadingSettings) return;
     }
 
     private void OnCadOutputFwDiffIndexAnchorCadIdChanged(decimal value)

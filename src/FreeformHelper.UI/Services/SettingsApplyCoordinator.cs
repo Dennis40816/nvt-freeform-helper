@@ -43,21 +43,18 @@ internal static class SettingsApplyCoordinator
 
         var rebuildsGrid = plan.Effects.HasFlag(SettingsChangeEffects.TriggerGridRebuildWithFit) ||
                            plan.Effects.HasFlag(SettingsChangeEffects.TriggerGridRebuild);
-        // Grid publication (including an empty/failed build) already clears all downstream results.
-        if (!rebuildsGrid)
+        // Old results must not look current while a grid rebuild is still running, so invalidate now.
+        // The earliest invalidation already clears every later result.
+        foreach (var effect in new[]
         {
-            // The earliest invalidation already clears every later result.
-            foreach (var effect in new[]
-            {
-                SettingsChangeEffects.InvalidateStep2,
-                SettingsChangeEffects.InvalidateStep3,
-                SettingsChangeEffects.InvalidateStep4,
-            })
-            {
-                if (!plan.Effects.HasFlag(effect)) continue;
-                sink.RunEffect(effect);
-                break;
-            }
+            SettingsChangeEffects.InvalidateStep2,
+            SettingsChangeEffects.InvalidateStep3,
+            SettingsChangeEffects.InvalidateStep4,
+        })
+        {
+            if (!plan.Effects.HasFlag(effect)) continue;
+            sink.RunEffect(effect);
+            break;
         }
         ApplyEffects(sink, rebuildsGrid ? plan.Effects & ~SettingsChangeEffects.RefreshNotchCanvasPreview : plan.Effects,
         [
