@@ -41,7 +41,7 @@
             BorderThickness="{StaticResource BorderLeftThin}">
       <Grid RowDefinitions="Auto,*">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="{StaticResource InsetBottom12}">
-          <SelectableTextBlock Text="DXF" FontWeight="SemiBold"/>
+          <SelectableTextBlock Text="DXF" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <Button Grid.Column="1"
                   Classes="actionIconButton panelChromeToggle actionGhost"
                   ToolTip.Tip="Hide Layers &amp; DXF panel"

@@ -42,15 +42,23 @@ public sealed class WorkspaceTopBarTests
         var displayEdge = TextInWindow(chevron).Right;
         var statusEdge = TextInWindow(status).Left;
         var titleEdge = TextInWindow(title).Left;
+        var collapse = Assert.Single(Assert.IsType<Grid>(title.Parent).Children.OfType<Button>());
+        var titleCentre = LineCentre(title);
+        var collapseCentre = LineCentre(Assert.IsType<FontIcon>(collapse.Content));
         TestContext.Current.TestOutputHelper?.WriteLine(
-            $"Width {width}: Settings right={settingsEdge}, Display chevron right={displayEdge}; status left={statusEdge}, DXF left={titleEdge}.");
+            $"Width {width}: Settings right={settingsEdge}, Display chevron right={displayEdge}; status left={statusEdge}, DXF left={titleEdge}; DXF centre={titleCentre}, collapse centre={collapseCentre}.");
 
         Assert.Multiple(
             () => Assert.True(Math.Abs(settingsEdge - displayEdge) <= 0.5,
                 $"Settings text right={settingsEdge}, Display chevron right={displayEdge} at width {width}."),
             () => Assert.True(Math.Abs(statusEdge - titleEdge) <= 0.5,
-                $"Status text left={statusEdge}, DXF title left={titleEdge} at width {width}."));
+                $"Status text left={statusEdge}, DXF title left={titleEdge} at width {width}."),
+            () => Assert.True(Math.Abs(titleCentre - collapseCentre) <= 1,
+                $"DXF title centre={titleCentre}, collapse icon centre={collapseCentre} at width {width}."));
     }
+
+    private static double LineCentre(TextBlock text) =>
+        InWindow(text).Top + text.Padding.Top + (Assert.Single(text.TextLayout.TextLines).Height / 2);
 
     [AvaloniaTheory]
     [InlineData(1024, 768)]
