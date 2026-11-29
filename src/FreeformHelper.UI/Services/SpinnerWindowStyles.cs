@@ -1,3 +1,6 @@
+using System.Runtime.InteropServices;
+using Avalonia.Controls;
+
 namespace FreeformHelper.UI.Services;
 
 /// <summary>
@@ -26,4 +29,53 @@ internal static class SpinnerWindowStyles
     internal const uint SwpNozorder = 0x0004;
     internal const uint SwpNoActivate = 0x0010;
     internal const uint SwpFrameChanged = 0x0020;
+
+    internal static void ApplyWindowPresentationContract(Window window)
+    {
+        window.IsHitTestVisible = false;
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var platformHandle = window.TryGetPlatformHandle();
+        if (platformHandle?.Handle is not nint hwnd || hwnd == nint.Zero)
+        {
+            return;
+        }
+
+        var style = GetWindowLongPtr(hwnd, GwlStyle).ToInt64();
+        style &= ~(WsCaption | WsThickFrame | WsBorder | WsDlgFrame | WsSysMenu | WsMinimizeBox | WsMaximizeBox);
+        SetWindowLongPtr(hwnd, GwlStyle, new nint(style));
+
+        var exStyle = GetWindowLongPtr(hwnd, GwlExStyle).ToInt64();
+        exStyle |= WsExTransparent | WsExNoActivate | WsExToolWindow | WsExLayered;
+        SetWindowLongPtr(hwnd, GwlExStyle, new nint(exStyle));
+
+        SetWindowPos(
+            hwnd,
+            nint.Zero,
+            0,
+            0,
+            0,
+            0,
+            SwpNomove | SwpNosize | SwpNozorder | SwpNoActivate | SwpFrameChanged);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
+    private static extern nint GetWindowLongPtr(nint hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    private static extern nint SetWindowLongPtr(nint hWnd, int nIndex, nint dwNewLong);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(
+        nint hWnd,
+        nint hWndInsertAfter,
+        int x,
+        int y,
+        int cx,
+        int cy,
+        uint uFlags);
 }
