@@ -1,12 +1,16 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Windows.Input;
+using FreeformHelper.UI.Workspaces;
 
 namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>Computes header presentation from the current result and navigation owners.</summary>
 internal sealed class WorkspaceNavigationPresentation(
     IWorkspaceNavigationSource source,
+    IDxfWorkspace dxf,
+    IMatchingWorkspace matching,
+    INotchWorkspace notch,
     Action<WorkspaceWorkStep> moveToStep,
     Action<string> propertyChanged)
 {
@@ -24,10 +28,10 @@ internal sealed class WorkspaceNavigationPresentation(
 
     public ICommand WorkspacePrimaryActionCommand => WorkspaceActionStep switch
     {
-        null => source.OpenDxfCommand,
-        WorkspaceWorkStep.Step1Match => source.MatchCommand,
-        WorkspaceWorkStep.Step2Freeform => source.AutoDetectFreeformsCommand,
-        _ => source.ExportNotchCommand,
+        null => dxf.OpenDxfCommand,
+        WorkspaceWorkStep.Step1Match => matching.MatchCommand,
+        WorkspaceWorkStep.Step2Freeform => matching.AutoDetectFreeformsCommand,
+        _ => notch.ExportNotchCommand,
     };
 
     public string WorkspaceWorkHint => WorkspaceActionStep switch

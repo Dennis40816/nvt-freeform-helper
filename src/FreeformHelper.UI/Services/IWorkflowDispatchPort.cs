@@ -2,7 +2,7 @@
 
 namespace FreeformHelper.UI.Services;
 
-/// <summary>Existing workflow operations and result owners used by ordered dispatch.</summary>
+/// <summary>Shell presentation and readiness used by ordered workflow dispatch.</summary>
 internal interface IWorkflowDispatchPort
 {
     WorkflowStateSnapshot BuildWorkflowStateSnapshot();
@@ -11,13 +11,4 @@ internal interface IWorkflowDispatchPort
     void ApplyExpansion(WorkflowStepExpansionState expansion);
     void SetStatus(string message);
     void InvalidateCanvas();
-    void ClearStep1Result();
-    void ClearStep2Result();
-    void ClearStep3Result();
-    void ClearStep4Result();
-    void ClearStep5Result();
-    void RefreshStep3Preview();
-    Task MatchAsync();
-    Task AutoDetectFreeformsAsync();
-    Task AnalyzeIndexMappingAsync();
 }

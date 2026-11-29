@@ -1,5 +1,5 @@
 # Behavior inventory
-Last updated: 2026-10-28
+Last updated: 2026-11-30
 
 Current document baseline: FreeformHelper g1 current-state audit, production evidence commit `ef08945`. Historical stale-checks preserve decision context; the R13.005 calibration sections represent the current owner/result/reader state.
 
@@ -283,15 +283,46 @@ Notes:
 
 ## Commands
 
-### FreeformHelperViewModel (src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Commands.cs)
+R13.401 shell boundary: `FreeformHelperViewModel` retains composition, project session,
+navigation, canvas/view callbacks and the public compatibility facade. Existing owners
+remain `ProjectSessionState` / `ProjectPersistenceCoordinator`, `DxfEditViewModel` /
+`CadExportViewModel`, `GridMatchingOwner` / `GridRebuildOwner`, `SettingsStateViewModel`,
+`FwAssignmentSettingsViewModel`, `CanvasAppearanceState` and `RegularMaskViewModel`.
+Notch state stays on the root. No state moves in this slice.
+
+Navigation takes `IDxfWorkspace`, `IMatchingWorkspace` and `INotchWorkspace` for the
+original async command instances. `WorkflowDispatchCoordinator` takes the same
+operation contracts for run/clear; `IWorkflowDispatchPort` retains only snapshot,
+status, readiness, expansion, status publication and canvas invalidation. The root
+implements these contracts temporarily; bindings and RuntimeQuery keep the root facade.
+
+### FreeformHelperViewModel compatibility facade
+
+Command names below include the `Command` suffix; braces expand to each listed name.
+The existing `Commands.cs`, `DxfEditing.cs`, `NotchDetails.cs`, `ProjectSession.cs`,
+`Selection.cs` and `WorkflowSteps.cs` partials expose these entries.
+
+| Boundary | Commands and current owner |
+| --- | --- |
+| DXF load/export/diagnostics | `OpenDxfCommand`; `ExportDxf{Visible,All,LayerImage}Command` -> `CadExport`; `CheckDxfQualityCommand`, `SelectDxfOverlapPadsCommand`, `ClearDxfOverlapHighlightsCommand`, `ShowDxfOverlapDetailsCommand`, `AnalyzeIndexMappingCommand`, `OffsetSelectedCadOutputFwDiffIndicesCommand`, `SelectStep4DuplicateDiffGroupCommand` -> root adapters / mapping owners |
+| DXF editing | `DeleteSelectedCadPadsCommand`, `RestoreLastDeletedCadPadsCommand`, `RestoreAllHiddenCadPadsCommand`, `CombineSelectedCadPadsCommand`, `ClearCombinedCadPadsCommand`, `ResetAllDxfEditsCommand`, `Open{Hidden,Duplicate,Combined,Moved,Rotated}DxfEditChangeListCommand`, `MoveSelectedCadPadsToLayerCommand`, `CreateLayerAndMoveSelectedCadPadsCommand`, `RotateSelectedCadPadsCommand` -> `DxfEdit` |
+| Matching/tagging | `MatchCommand`, `AutoDetectFreeformsCommand`, `SetFreeform{None,X,Y,XY}Command` -> `GridMatching`; `{Import,Clear}RegularVisibilityMaskCommand` -> `RegularMask` |
+| Notch | `ExportNotchCommand`, `ShowNotchDetailCommand`, `UseSelectedRegularForNotchValidationCommand`, `AnalyzeNotchValidationCommand`, `ClearNotchValidationCommand`, `FocusNotchValidationItemCommand`, `{Previous,Next}NotchPreviewStageCommand` -> existing export/detail/validation/preview owners |
+| Shell/workflow | `{Save,Load}ProjectCommand`, `FitCommand`, `UndoCommand`, `ClearSelectionCommand`, `QuickFocusCommand`, `ClearStep{1,2,3,4,5}ResultCommand`; computed `WorkspacePrimaryActionCommand` returns Open DXF without CAD, Match at Step1, Detect at Step2, Export at Step3/5 |
+
+Current operation effects (the commands above retain their editing/session guards):
+
 - OpenDxfCommand → OpenDxfAsync (src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.CadLoad.cs)
   - [Status] [Rebuild] [View] [Clear selection]
   - Also updates layer toggles, CadPads, RegularPads, and MarkUnsaved.
   - `CadLoadWorkflowService` internally wraps import / apply / rebuild in `RunWithCadLoadCanvasOverlayAsync(...)`.
 - MatchCommand → MatchAsync
-  - [Status] (CanvasHost.Invalidate)
+  - Publishes match/index/links, clears Steps2/3/4/5 in order, advances to Step2,
+    refreshes selected-CAD preview, then status/source/canvas. Keeps selection; no fit.
 - AutoDetectFreeformsCommand → AutoDetectFreeformsAsync
-  - [Status] [Statistics] (updates Freeform stats table, CanvasHost.Invalidate)
+  - Clears Steps3/4/5 before replacing tags, updates statistics and selected-CAD preview,
+    advances to Step3, then status/source/canvas. Keeps selection; no fit. Zero tags
+    still mean Step2 is not ready under the existing content-derived predicate.
 - SaveProjectCommand → SaveProjectAsync (src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Persistence.Project.cs)
   - [Status] (writes the project and clears HasUnsavedChanges)
 - LoadProjectCommand → LoadProjectAsync
@@ -307,9 +338,23 @@ Notes:
 - UndoCommand → Undo (src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Undo.cs)
   - [Undo] [Status]
 - SetFreeformNone/X/Y/XY → SetFreeformForSelection (src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Overrides.cs)
-  - [Status] (CanvasHost.Invalidate, MarkUnsaved)
+  - `GridMatchingOwner` writes tags/manual overrides, invalidates Steps3/4/5, updates
+    stats/preview, advances to Step3, publishes status/source/canvas, then marks dirty.
+    Keeps selection; no fit.
 - CheckDxfQualityCommand → CheckDxfQualityAsync (src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs)
   - [Status]
+- `RunWorkflowStepAsync(Step3NotchPreview)` invalidates Steps4/5 before refreshing
+  preview/status, and advances to Step5 only when the preview succeeds. There is no manual
+  preview command.
+- `ClearWorkflowStep` clears the requested result, then downstream results in numeric
+  order, applies expansion, then final status. Step1 first clears preview, then match
+  links/assignments; Step2 also clears saved manual overrides. Step3 clears preview/cache;
+  Step4 resets diagnostics/progress; Step5 resets table, validation, progress and generation
+  cache. These clears keep selection and never fit. Step5 clear preserves Step4.
+- Dirty is still driven by existing persisted-setting notifications and explicit edits;
+  clears/preview can trigger those notifications. In the selected-CAD characterization
+  fixture, re-matching after Save marks dirty; explicit preview refresh after Save keeps
+  it clean. This slice does not add a new dirty or fit policy.
 
 ### ShellViewModel (src/FreeformHelper.UI/ViewModels/ShellViewModel.cs)
 - ShowWorkspaceCommand / ShowHowToUseCommand / ShowDevCommand
@@ -333,13 +378,43 @@ Notes:
 
 ## Settings and property-change triggers
 
-### FreeformHelperViewModel.Settings*.cs (FreeformHelperViewModel.Settings.cs, FreeformHelperViewModel.Settings.PropertyCallbacks.*.cs, FreeformHelperViewModel.Settings.NotchPreview.cs and FreeformHelperViewModel.Settings.DirtyTracking.cs; MatchThreshold is in FreeformHelperViewModel.State.Configuration.cs)
+### FreeformHelperViewModel.Settings*.cs (Settings.cs, Settings.PropertyCallbacks.*.cs, Settings.NotchPreview.cs; MatchThreshold is in State.Configuration.cs)
+
+R13.401 callback coverage also includes the callbacks below. These route through
+`ApplySettingsOrchestration` -> `SettingsApplyPlanBuilder` -> `ApplySettingsChangeEffects`
+for rebuild, indexing, cache/final projection, downstream invalidation and preview effects. Dirty
+state does not come from this route: the `OnPropertyChanged` override marks it for the names in
+`SettingsStateViewModel.IsDirtySetting`, and the settings window apply path marks it for its own saves:
+`OnRegularSourceModeChanged`, `OnSelectedRegularSourceLayerOptionChanged`; Step2's
+`OnFreeformAxisThresholdChanged`, `OnEnableAutoDetectXyChanged`,
+`OnEnableFreeformEdgeSpecializationChanged`; Notch's `OnSelectedNotchCompensationModelOptionChanged`,
+`OnEnableToRegularChanged`, `OnToFullStrictOverlapPercentChanged`, and the boundary/target guard
+and cap callbacks.
+
+These do not take that route:
+- `OnSelectedBoundLayerOptionChanged` calls `TriggerGridRebuildAsync(requestFit: true)` itself, and
+  only when the alignment mode is `FromCadBounds`.
+- `OnCoordinatePixelWidthChanged`, `OnCoordinatePixelHeightChanged` and
+  `OnCoordinatePreferredAaOutlineLayerNameChanged` only normalize the value.
+- `OnSelectedNotchExportFileTypeOptionChanged` only raises dependent property notifications.
+- `OnSelectedNotchExportProfileOptionChanged` raises a notification and writes
+  `_projectFile.Settings.Notch.ExportProfile` directly, so export reads the new profile at once.
+- `OnNotchThresholdQ7Changed`, `OnNotchThresholdPercentChanged` and `OnLinkNotchThresholdsChanged`
+  clamp and keep the two linked threshold values in step.
+- `OnIsNotchExportingChanged` and `OnNotchExportProgressChanged` only refresh the progress visibility.
+
+`FwAssignmentSettingsViewModel` owns `CadOutputFwDiffIndexStart`,
+`CadOutputFwDiffAutoMode` and `CadOutputFwDiffIndexAnchorCadId` setter callbacks,
+including clamp/suppression/notifications. Appearance setters remain on
+`CanvasAppearanceState`; inspector expansion, status/hints, panel selection and
+`SimulationSafetyOverview` publication remain shared presentation callbacks.
+
 - OnActiveAreaWidthChanged / OnActiveAreaHeightChanged
   - [Rebuild] [View] [Status]
 - OnPanelBiasXChanged / OnPanelBiasYChanged (when IsPanelAlignment)
   - [Rebuild] [View] [Status]
-- OnCadLineOpacityChanged / OnRegularLineOpacityChanged
-  - [Rebuild] [Status]
+- `CanvasStrokeFillState.CadLineOpacity` / `RegularLineOpacity` setters
+  - [Visual] (canvas invalidation without rebuilding geometry)
 - OnSelectedScanOrderChanged (SelectedScanOrderOption is derived from the value)
   - [Rebuild] [Status]
 - OnGridAlignmentModeChanged (SelectedGridAlignmentOption is derived from the value)
@@ -353,8 +428,8 @@ Notes:
   - [Compatibility] Not read by the current overlap matcher; has no normal-flow editor or live ViewModel owner, and is only round-tripped unchanged by the project persistence adapter
 - OnRecalcBoundsOnLayerFilterChanged
   - [Rebuild] [View] [Status] (MarkUnsaved)
-- OnShowCadChanged / OnShowRegularChanged / OnHighlightUnmatchedChanged / OnHighlightFreeformChanged / OnColorCadByAreaChanged
-  - SyncWorkspaceToggle（UI）+ [Undo]（UndoHooks）
+- `CanvasAppearanceState.ShowCad` / `ShowRegular` / `HighlightUnmatched` / `HighlightFreeform` / `ColorCadByArea` setters
+  - `SetToggle` synchronizes `WorkspaceToggleRegistry` + [Undo] + root notifications
 - OnShowNotchCanvasPreviewChanged / OnShowNotchToRegularLabelsChanged / OnNotchPreviewVisualizationStepChanged
   - Updates overlay visibility + triggers CanvasHost.Invalidate (immediate AA overlay refresh)
 - OnEnableToFullChanged
@@ -363,16 +438,19 @@ Notes:
   - Step3 compensation cache invalidation + downstream invalidation + immediate preview recomputation
 - OnNotchPreviewAutoPlayEnabledChanged / OnNotchPreviewAutoPlayIntervalMsChanged
   - Synchronizes autoplay summary text; restarts the autoplay loop when the interval changes
-- OnCadLineColorHexChanged / OnRegularLineColorHexChanged
-  - Updates CadLineColor / RegularLineColor + [Undo]
-- OnRegularSelectedColorHexChanged / OnRegularSelectedColorChanged / OnRegularSelectedFillOpacityChanged
-  - Updates RegularSelectedColor / RegularSelectedFillOpacity (selection colors are adjustable in the UI)
+- `CanvasAppearanceState.CadLineColorHex` / `RegularLineColorHex` / `RegularSelectedColorHex` setters
+  - `EditableCanvasColor.HexText` parses/synchronizes ARGB and publishes root notifications + [Undo]
+- `CanvasStrokeFillState.RegularSelectedFillOpacity` setter
+  - Clamps opacity and publishes root notifications + [Undo]
 - OnCascadeSettingChanged (per-IC X/Y changes)
   - [Rebuild] [View] [Status]
 - OnCascadeSettingChanging
   - [Undo]
+- `OnLayerToggleChanging` / `OnLayerToggleChanged` (`Operations.LayerSelection.cs`)
+  - [Undo] then filter visible CAD, update bounds/indexing, rebuild/invalidate and mark dirty
 - OnPropertyChanged（_dirtySettingNames）
-  - MarkUnsaved (persisted settings)
+  - `SettingsStateViewModel.IsDirtySetting` -> MarkUnsaved and scheduled app settings
+    persistence, unless loading settings. Deferred writes still flush only after successful Save.
 
 ### FreeformHelperViewModel.State*.cs (FreeformHelperViewModel.State.cs and FreeformHelperViewModel.State.Configuration.cs)
 - OnUseLocalSizingChanged / OnIsWidthRowLocalChanged / OnIsHeightColumnLocalChanged
@@ -380,7 +458,7 @@ Notes:
 - OnStatusTextChanged
   - [Status] (updates StatusDisplayText/HasStatusDisplay)
 
-### FreeformHelperViewModel.ManualSizing.cs
+### ManualSizingOwner (root ManualSizing.cs facade)
 - OnManualRowsRangeChanged / OnManualColsRangeChanged / OnPendingColumnWidthChanged / OnPendingRowHeightChanged
   - TryApplyManualSizingAsync
   - [Clear selection] when ranges are cleared
@@ -422,6 +500,24 @@ Notes:
   - Provides Save/Load/Open dialogs
 - ConfirmEmbedDxfAsync（Pickers.cs）
   - Displays ConfirmDialog
+- `OnDetachedFromVisualTree` / `DetachViewModel` remove the canvas/interaction/picker
+  hooks; `OnObservedViewModelPropertyChanged` observes the CAD load spinner.
+- `OpenSettingsWindow_Click` / `OnRightPanelOpenSettingsRequested` open Settings;
+  reset/DXF reset confirmations keep the existing view delegates.
+- `HandleDirtyPadInfo` / `EnsureNoPendingEdits` retain the PadInfo commit/discard guard.
+  `ShowNotchExportSelectionWindowAsync`, `HideNotchExportSelectionWindowForInspect`,
+  `RestoreNotchExportSelectionWindowIfHidden` retain export selection hide/restore.
+
+### RuntimeQuery readers
+
+`RuntimeQueryUseCase.ExecuteAsync` remains the IPC entry. `RuntimeQueryStatusCommands`
+reads status/selection; `RuntimeQueryWorkflowCommands` calls load/run/clear/select/set-tofull;
+`RuntimeQueryPadCommands` reads pad snapshots; `RuntimeQueryNotchCommands` reads resolved
+Notch/stages/validation; `RuntimeQueryMultiOwnerCommands` reads resolved multi-owner
+results; `RuntimeQueryOutputCommands` handles Simulation/export through existing owners
+and `ExportNotchCommand`. They retain root facade readers and numeric payloads.
+Terminal/help remain shell/protocol concerns. These are acceptable multiple entries
+converging on the same operation/result owners, without a second computation path.
 
 ### PadInfoPopover (src/FreeformHelper.UI/Views/PadInfoPopover.axaml.cs)
 - ApplyAndClose_Click
