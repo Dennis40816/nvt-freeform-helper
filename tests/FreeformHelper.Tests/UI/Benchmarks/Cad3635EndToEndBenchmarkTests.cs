@@ -2,6 +2,7 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI;
 using FreeformHelper.UI.Services;
@@ -98,24 +99,24 @@ public sealed class Cad3635EndToEndBenchmarkTests
             vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(exportPath);
             vm.OpenNotchExportSelectionAsync = null;
 
-            var total = TimeProvider.System.GetTimestamp();
-            var loadProject = await MeasureStageAsync(
+            var (loadProject, loadProjectElapsed) = await MeasureStageAsync(
                 "Load project",
                 () => vm.LoadProjectCommand.ExecuteAsync(null),
                 window);
-            var step1Match = await MeasureStageAsync(
+            var (step1Match, step1MatchElapsed) = await MeasureStageAsync(
                 "Step 1 match",
                 () => vm.MatchCommand.ExecuteAsync(null),
                 window);
-            var step2Freeform = await MeasureStageAsync(
+            var (step2Freeform, step2FreeformElapsed) = await MeasureStageAsync(
                 "Step 2 freeform",
                 () => vm.AutoDetectFreeformsCommand.ExecuteAsync(null),
                 window);
-            var step5Export = await MeasureStageAsync(
+            var (step5Export, step5ExportElapsed) = await MeasureStageAsync(
                 "Step 5 export",
                 () => vm.ExportNotchCommand.ExecuteAsync(null),
                 window);
-            var totalMs = (long)TimeProvider.System.GetElapsedTime(total).TotalMilliseconds;
+            var totalMs = (long)(loadProjectElapsed + step1MatchElapsed
+                + step2FreeformElapsed + step5ExportElapsed).TotalMilliseconds;
             Assert.True(vm.CadPads.Count > 0, "Benchmark load did not populate CAD pads.");
             Assert.True(vm.LayerToggles.Count > 0, "Benchmark load did not populate DXF layer toggles.");
             Assert.True(File.Exists(exportPath), "Benchmark Step 5 export did not write an output file.");
@@ -139,11 +140,19 @@ public sealed class Cad3635EndToEndBenchmarkTests
         }
     }
 
-    private static async Task<Cad3635EndToEndStageSample> MeasureStageAsync(
+    private static async Task<(Cad3635EndToEndStageSample Sample, TimeSpan Elapsed)> MeasureStageAsync(
         string name,
         Func<Task> action,
         Window window)
     {
+        // Local values override styles/templates so animations do not distort flush/capture timings.
+        // Repeat before each stage to include visuals created by earlier stages, outside all timings.
+        foreach (var visual in window.GetVisualDescendants().Prepend(window))
+        {
+            visual.Transitions = null;
+        }
+
+        var stage = TimeProvider.System.GetTimestamp();
         var compute = TimeProvider.System.GetTimestamp();
         await action();
         var computeMs = (long)TimeProvider.System.GetElapsedTime(compute).TotalMilliseconds;
@@ -159,11 +168,12 @@ public sealed class Cad3635EndToEndBenchmarkTests
         }
 
         var captureMs = (long)TimeProvider.System.GetElapsedTime(capture).TotalMilliseconds;
-        return new Cad3635EndToEndStageSample(
+        var sample = new Cad3635EndToEndStageSample(
             name,
             computeMs,
             renderFlushMs,
             captureMs);
+        return (sample, TimeProvider.System.GetElapsedTime(stage));
     }
 
     private static string ResolveOutputPath(string? outputPath)
