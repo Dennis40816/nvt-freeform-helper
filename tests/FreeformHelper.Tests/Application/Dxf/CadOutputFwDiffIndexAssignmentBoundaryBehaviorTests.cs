@@ -8,6 +8,28 @@ namespace FreeformHelper.Tests;
 
 public sealed class CadOutputFwDiffIndexAssignmentBoundaryBehaviorTests
 {
+    [Theory]
+    [InlineData(CadOutputFwDiffAutoMode.BestMatchDirect)]
+    [InlineData(CadOutputFwDiffAutoMode.StrictUnique)]
+    public void DropHeldRepairSuggestions_WithoutConflict_OnlyStrictUniqueDropsStoredSuggestion(
+        CadOutputFwDiffAutoMode autoMode)
+    {
+        var decision = CadOutputFwDiffAssignmentDecision.Empty(101, 0, CadOutputFwDiffAssignmentMode.CsvConstrained) with
+        {
+            CurrentPrimaryDiffIndex = 8,
+            RepairSuggestionDiffIndex = 7,
+        };
+        var assigned = new Dictionary<int, int> { [101] = 8, [102] = 7 };
+        var icByCadId = new Dictionary<int, int> { [101] = 0, [102] = 0 };
+
+        var result = CadOutputFwDiffIndexAssignmentService.DropHeldRepairSuggestions(
+            new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [101] = decision }, assigned, icByCadId, [], autoMode);
+
+        Assert.Equal(autoMode == CadOutputFwDiffAutoMode.StrictUnique ? null : (int?)7, result[101].RepairSuggestionDiffIndex);
+        Assert.Equal(8, result[101].CurrentPrimaryDiffIndex);
+        Assert.Equal(7, decision.RepairSuggestionDiffIndex);
+    }
+
     [Fact]
     public void Assign_EmptyPadSelection_IgnoresStaleSeedsAndOverrides()
     {

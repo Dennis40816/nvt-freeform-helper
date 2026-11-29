@@ -14,6 +14,28 @@ namespace FreeformHelper.Tests;
 public sealed class DxfAssignmentConflictBehaviorTests
 {
     [AvaloniaFact]
+    public async Task StrictUniqueUnassignedPadDoesNotSuggestTheDiffHeldByItsNeighbourAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var model = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("first", 0, 0, 10, 20), ("second", 0, 0, 15, 20));
+        model.CadOutputFwDiffAutoMode = CadOutputFwDiffAutoMode.StrictUnique;
+
+        await model.MatchCommand.ExecuteAsync(null);
+
+        var snapshot = FreeformHelperViewModelPrivateAccess.BuildWorkflowDataSnapshot(model);
+        var assigned = Assert.Single(snapshot.CadOutputFwDiffIndexByCadId);
+        var unassigned = Assert.Single(model.CadPads, pad => pad.Id != assigned.Key);
+        Assert.Equal(0, assigned.Value);
+        Assert.Equal(snapshot.CadIcIndexByCadId[assigned.Key], snapshot.CadIcIndexByCadId[unassigned.Id]);
+        Assert.Empty(Assert.IsType<CadOutputFwDiffIndexMap>(snapshot.CadOutputFwDiffIndexByCadId).Conflicts);
+        var decision = snapshot.CadOutputFwDiffAssignmentDecisionsByCadId[unassigned.Id];
+        Assert.Null(decision.CurrentPrimaryDiffIndex);
+        Assert.Equal(0, Assert.Single(decision.GeometryCandidates).DiffIndex);
+        Assert.Null(decision.RepairSuggestionDiffIndex);
+    }
+
+    [AvaloniaFact]
     public async Task MatchCsvRepairResolvesDuplicateBeforeConflictResolutionAsync()
     {
         using var files = new LoadingModeTestScope();

@@ -14,6 +14,7 @@ public sealed class IndexMappingMaskAuditRowViewModel
         RawCadCoverage = row.RawSeed.CadCoverage;
         MaskedRegularPadIndex = row.MaskedSeed.RegularPadIndex;
         MaskedDiffIndex = row.MaskedSeed.BestMatchFwDiffIndex;
+        MaskedSuggestionDiffIndex = row.IsMaskedDiffHeldByAnotherPad ? null : MaskedDiffIndex;
         CsvConfirmedCandidates = row.CsvConfirmedCandidates;
         CsvConfirmedConfidence = row.CsvConfirmedConfidence;
         SuggestedDiffIndex = row.SuggestedDiffIndex;
@@ -50,6 +51,7 @@ public sealed class IndexMappingMaskAuditRowViewModel
     public double? RawCadCoverage { get; }
     public int? MaskedRegularPadIndex { get; }
     public int? MaskedDiffIndex { get; }
+    public int? MaskedSuggestionDiffIndex { get; }
     public int? CurrentAssignedDiffIndex { get; }
     public int? PrimaryAssignedDiffIndex { get; }
     public int? PassiveCompensationDiffIndex { get; }

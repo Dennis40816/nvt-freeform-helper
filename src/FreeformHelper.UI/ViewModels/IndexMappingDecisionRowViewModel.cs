@@ -365,7 +365,7 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
                 ? $"diff {repairedDiff}"
                 : row.SuggestedDiffIndex is int suggestedDiff
                     ? $"diff {suggestedDiff}"
-                    : row.MaskedDiffIndex is int maskedDiff
+                    : row.MaskedSuggestionDiffIndex is int maskedDiff
                         ? $"diff {maskedDiff}"
                         : "-",
             row.ReasonCodeText,
