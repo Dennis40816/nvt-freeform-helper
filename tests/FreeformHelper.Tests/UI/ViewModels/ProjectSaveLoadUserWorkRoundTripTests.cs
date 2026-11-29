@@ -7,6 +7,7 @@ using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
@@ -68,6 +69,38 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         Assert.True(loaded.TryGetCadOutputFwDiffIndex(cadId, out var diff));
         Assert.Equal(panelDiff, diff);
         Assert.Equal(expected, actual);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveLoadKeepsTheStep3PreviewOfAToFullPadAsync(bool replayStep2)
+    {
+        using var files = new LoadingModeTestScope();
+        var original = await OpenAsync(files, ("signal", 7, 3.5, 13, 6.5));
+        original.AutoReplayStep2AfterProjectLoad = replayStep2;
+        await original.MatchCommand.ExecuteAsync(null);
+        var cadId = Assert.Single(original.CadPads).Id;
+        original.ShowNotchCanvasPreview = true;
+        await SelectCadPadsAsync(original, [cadId]);
+        await original.RunWorkflowStepAsync(WorkflowStepId.Step3NotchPreview);
+        Assert.True(original.NotchCanvasPreviewItems.Count == 1, "before save: " + original.StatusText);
+        var expected = original.NotchCanvasPreviewItems[0];
+        Assert.True(expected.IsToFullEnabled);
+        Assert.NotEmpty(expected.ToFullFinalOutlinePolygons);
+
+        Assert.True(await original.SaveProjectAsync(), original.StatusText);
+        var loaded = await LoadFreshAsync(files);
+        await SelectCadPadsAsync(loaded, [cadId]);
+        var step = await loaded.RunWorkflowStepAsync(WorkflowStepId.Step3NotchPreview);
+
+        Assert.True(loaded.NotchCanvasPreviewItems.Count == 1,
+            $"after load: ready={step.IsReady}, show={loaded.ShowNotchCanvasPreview}, status={loaded.StatusText}");
+        var actual = loaded.NotchCanvasPreviewItems[0];
+        Assert.True(actual.IsToFullEnabled);
+        Assert.Equal(expected.ToFullRatio, actual.ToFullRatio, 9);
+        Assert.Equal(expected.ToFullFinalOutlinePolygons.Select(CaptureVertices),
+            actual.ToFullFinalOutlinePolygons.Select(CaptureVertices));
     }
 
     [AvaloniaFact]

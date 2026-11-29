@@ -1,4 +1,6 @@
+using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Services;
 using Xunit;
 
@@ -131,7 +133,53 @@ public sealed class ManualSizingServiceTests
     }
 
     [Fact]
-    public void ResetSizing_RowLocalWidth_ClearsSelectedCellFlagAndScalesTheRowToTheGridWidth()
+    public void ResetSizing_ColumnGlobalWidth_SharesTheSpaceEquallyWhenOtherColumnsAreFree()
+    {
+        var grid = new GridSettings
+        {
+            XChannels = 3,
+            YChannels = 1,
+            ActiveAreaWidth = 90,
+            ActiveAreaHeight = 10,
+            WidthScope = WidthAdjustmentScope.ColumnGlobal,
+            ColumnWidths = new List<double> { 30, 30, 30 },
+        };
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: 50, height: null);
+
+        var result = ManualSizingService.ResetSizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [], cols: [0]);
+
+        Assert.True(result.Success);
+        Assert.Equal(new List<double> { 30, 30, 30 }, grid.ColumnWidths);
+        Assert.Equal(new List<bool> { false, false, false }, grid.ColumnOverrides);
+    }
+
+    [Fact]
+    public void ResetSizing_RowGlobalHeight_SharesTheSpaceEquallyWhenOtherRowsAreFree()
+    {
+        var grid = new GridSettings
+        {
+            XChannels = 1,
+            YChannels = 3,
+            ActiveAreaWidth = 10,
+            ActiveAreaHeight = 90,
+            HeightScope = HeightAdjustmentScope.RowGlobal,
+            RowHeights = new List<double> { 30, 30, 30 },
+        };
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: null, height: 50);
+
+        var result = ManualSizingService.ResetSizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: []);
+
+        Assert.True(result.Success);
+        Assert.Equal(new List<double> { 30, 30, 30 }, grid.RowHeights);
+        Assert.Equal(new List<bool> { false, false, false }, grid.RowOverrides);
+    }
+
+    [Fact]
+    public void ResetSizing_RowLocalWidth_ClearsSelectedCellFlagAndSharesTheRowEqually()
     {
         var grid = new GridSettings
         {
@@ -149,14 +197,87 @@ public sealed class ManualSizingServiceTests
             grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [1], cols: [0]);
 
         Assert.True(result.Success);
-        // Pins the current result: the reset does not give back equal cells; 62.5 and 37.5 add up to the grid width.
-        Assert.Equal(62.5, grid.RowWidthOverrides[1][0], 6);
-        Assert.Equal(37.5, grid.RowWidthOverrides[1][1], 6);
+        // No cell of the row stays fixed, so both are the column width again.
+        Assert.Equal(new List<double> { 0, 0 }, grid.RowWidthOverrides[1]);
         Assert.Equal(new List<bool> { false, false }, grid.RowWidthOverrideFlags[1]);
+        var built = BuildGrid(grid);
+        Assert.Equal(50, built.Pads.Single(static pad => pad.Row == 1 && pad.Col == 0).Bounds.Width, 6);
+        Assert.Equal(50, built.Pads.Single(static pad => pad.Row == 1 && pad.Col == 1).Bounds.Width, 6);
     }
 
     [Fact]
-    public void ResetSizing_ColumnLocalHeight_ClearsSelectedCellFlagAndScalesTheColumnToTheGridHeight()
+    public void ResetSizing_RowLocalWidth_KeepsTheColumnWideFixedWidthOfAnUntouchedRow()
+    {
+        var grid = new GridSettings
+        {
+            XChannels = 3,
+            YChannels = 1,
+            ActiveAreaWidth = 90,
+            ActiveAreaHeight = 50,
+            WidthScope = WidthAdjustmentScope.ColumnGlobal,
+            ColumnWidths = new List<double> { 30, 30, 30 },
+        };
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: 50, height: null);
+        grid.WidthScope = WidthAdjustmentScope.RowLocal;
+
+        var result = ManualSizingService.ResetSizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [2]);
+
+        Assert.True(result.Success);
+        Assert.Equal(new List<double> { 50, 20, 20 }, BuildGrid(grid).Pads.OrderBy(static pad => pad.Col).Select(static pad => pad.Bounds.Width));
+    }
+
+    [Fact]
+    public void ResetSizing_RowLocalWidth_KeepsTheOtherFixedCellOfTheRow()
+    {
+        // The state of a new project: the default scopes and no column widths.
+        var grid = new GridSettings
+        {
+            XChannels = 3,
+            YChannels = 1,
+            ActiveAreaWidth = 90,
+            ActiveAreaHeight = 50,
+        };
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: 50, height: null);
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [1], width: 20, height: null);
+
+        var result = ManualSizingService.ResetSizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0]);
+
+        Assert.True(result.Success);
+        Assert.Equal(new List<double> { 35, 20, 35 }, BuildGrid(grid).Pads.OrderBy(static pad => pad.Col).Select(static pad => pad.Bounds.Width));
+    }
+
+    [Fact]
+    public void ResetSizing_ColumnGlobalWidth_KeepsTheOtherFixedColumn()
+    {
+        var grid = new GridSettings
+        {
+            XChannels = 3,
+            YChannels = 1,
+            ActiveAreaWidth = 90,
+            ActiveAreaHeight = 50,
+            WidthScope = WidthAdjustmentScope.ColumnGlobal,
+            ColumnWidths = new List<double> { 30, 30, 30 },
+        };
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: 50, height: null);
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [1], width: 30, height: null);
+
+        var result = ManualSizingService.ResetSizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [1]);
+
+        Assert.True(result.Success);
+        Assert.Equal(new List<double> { 50, 20, 20 }, grid.ColumnWidths);
+        Assert.Equal(new List<double> { 50, 20, 20 }, BuildGrid(grid).Pads.OrderBy(static pad => pad.Col).Select(static pad => pad.Bounds.Width));
+    }
+
+    [Fact]
+    public void ResetSizing_ColumnLocalHeight_ClearsSelectedCellFlagAndSharesTheColumnEqually()
     {
         var grid = new GridSettings
         {
@@ -174,10 +295,12 @@ public sealed class ManualSizingServiceTests
             grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [1], cols: [0]);
 
         Assert.True(result.Success);
-        // Pins the current result: the reset does not give back equal cells; 37.5 and 62.5 add up to the grid height.
-        Assert.Equal(37.5, grid.ColumnHeightOverrides[0][0], 6);
-        Assert.Equal(62.5, grid.ColumnHeightOverrides[0][1], 6);
+        // No cell of the column stays fixed, so both are the row height again.
+        Assert.Equal(new List<double> { 0, 0 }, grid.ColumnHeightOverrides[0]);
         Assert.Equal(new List<bool> { false, false }, grid.ColumnHeightOverrideFlags[0]);
+        var built = BuildGrid(grid);
+        Assert.Equal(50, built.Pads.Single(static pad => pad.Row == 0 && pad.Col == 0).Bounds.Height, 6);
+        Assert.Equal(50, built.Pads.Single(static pad => pad.Row == 1 && pad.Col == 0).Bounds.Height, 6);
     }
 
     [Fact]
@@ -374,4 +497,7 @@ public sealed class ManualSizingServiceTests
 
         public int GetHashCode(List<double> obj) => obj.Count.GetHashCode();
     }
+
+    private static RegularGrid BuildGrid(GridSettings grid) =>
+        RegularGridBuilder.BuildFromSettings(grid, GridAlignmentMode.FromPanelAa);
 }
