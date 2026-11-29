@@ -11,7 +11,7 @@ Saving writes mode `1`; a fresh reload has no conversion notice. Obsolete `lenSc
 The current CadAllocation V2.1/V2.2 C output, Release/Debug profiles, header comments, firmware fields and Runtime CLI keys are unchanged. V2.1 firmware export, Q7 encoding and simulation remain supported. The removed computation mode and the V2.1 firmware version are separate concepts.
 
 
-- Scope: the handoff groups `g1` to `g7` before `1.0.0`. They were named `1.3.0` to `1.3.5` before 2026-10-07; older commits and reviews use the old names.
+- Scope: the handoff groups `g1` to `g8` before `1.0.0`. This document has no slice spec or exit criteria for `g8` (ST1 to ST5) yet. The groups `g1` to `g7` were named `1.3.0` to `1.3.5` before 2026-10-07; older commits and reviews use the old names.
 - This document keeps the rules that every 1.0.x refactor slice must follow: the zero-difference policy, the Firmware C and Q7 contract, the gates G0 to G6, the golden update rules, the targeted suites, and the specs of the open slices.
 - Status, target versions and order live in `ROADMAP.md`. This document does not track progress.
 - It was split out of `docs/guides/refactor-roadmap-1.3.x.md` on 2026-10-07. The finished g1 slice specs, the 2026-07-20 gate-gap history (old 1.2), the release-train table (old 4) and the reviewer traceability tables (old 11.1 to 11.3) were removed; git history keeps them.
