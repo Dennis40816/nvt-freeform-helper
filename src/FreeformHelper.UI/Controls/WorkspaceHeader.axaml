@@ -181,7 +181,7 @@
           BorderThickness="{StaticResource BorderBottomThin}"
           Padding="{StaticResource Inset10_4}">
     <Grid ColumnDefinitions="*,Auto,Auto,Auto"
-          RowDefinitions="Auto">
+          RowDefinitions="Auto" Margin="{StaticResource InsetWorkspaceHeaderTrailingOffset}">
       <Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Left"
             VerticalAlignment="Center" Margin="{StaticResource InsetRight12}">
         <SelectableTextBlock x:Name="StatusMessage" Classes="workspaceHeaderStatus"

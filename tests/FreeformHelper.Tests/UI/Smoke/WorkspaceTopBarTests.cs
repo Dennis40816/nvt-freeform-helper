@@ -18,6 +18,41 @@ namespace FreeformHelper.Tests;
 public sealed class WorkspaceTopBarTests
 {
     [AvaloniaTheory]
+    [InlineData(1366, 728)]
+    [InlineData(1920, 1080)]
+    public async Task ContentEdgesAlignAcrossTheTopBarAndWorkspaceAsync(int width, int height)
+    {
+        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync();
+        fixture.Window.Width = width;
+        fixture.Window.Height = height;
+        fixture.Helper.StatusText = "DXF loaded.";
+        HeadlessUiPump.Drain(fixture.Window);
+
+        var menu = fixture.Window.FindControl<Menu>("MainMenu")!;
+        var settings = Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Header, "Settings"));
+        var settingsText = Assert.Single(settings.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Settings");
+        var header = Header(fixture.Window);
+        var display = header.FindControl<ToggleButton>("ViewMenuButton")!;
+        var chevron = Assert.IsType<FontIcon>(Assert.IsType<StackPanel>(display.Content).Children.Last());
+        var status = header.FindControl<SelectableTextBlock>("StatusMessage")!;
+        var workspace = Assert.Single(fixture.Window.GetVisualDescendants().OfType<FreeformHelperView>());
+        var leftPanel = workspace.FindControl<Border>("LeftPanel")!;
+        var title = Assert.Single(leftPanel.GetVisualDescendants().OfType<SelectableTextBlock>(), text => text.Text == "DXF");
+        var settingsEdge = TextInWindow(settingsText).Right;
+        var displayEdge = TextInWindow(chevron).Right;
+        var statusEdge = TextInWindow(status).Left;
+        var titleEdge = TextInWindow(title).Left;
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"Width {width}: Settings right={settingsEdge}, Display chevron right={displayEdge}; status left={statusEdge}, DXF left={titleEdge}.");
+
+        Assert.Multiple(
+            () => Assert.True(Math.Abs(settingsEdge - displayEdge) <= 0.5,
+                $"Settings text right={settingsEdge}, Display chevron right={displayEdge} at width {width}."),
+            () => Assert.True(Math.Abs(statusEdge - titleEdge) <= 0.5,
+                $"Status text left={statusEdge}, DXF title left={titleEdge} at width {width}."));
+    }
+
+    [AvaloniaTheory]
     [InlineData(1024, 768)]
     [InlineData(1366, 768)]
     [InlineData(1920, 1080)]
@@ -243,6 +278,16 @@ public sealed class WorkspaceTopBarTests
 
     private static Avalonia.Rect InWindow(Control control) => new(
         Avalonia.VisualExtensions.TranslatePoint(control, default, TopLevel.GetTopLevel(control)!)!.Value, control.Bounds.Size);
+
+    private static Avalonia.Rect TextInWindow(TextBlock text)
+    {
+        Assert.True(text.IsEffectivelyVisible);
+        var line = Assert.Single(text.TextLayout.TextLines);
+        Assert.True(line.Width > 0);
+        var bounds = InWindow(text);
+        return new Avalonia.Rect(bounds.Left + text.Padding.Left + line.Start + line.OverhangLeading, bounds.Top,
+            line.Width - line.OverhangLeading - line.OverhangTrailing, bounds.Height);
+    }
 
     private static void AssertInside(Control child, Control parent)
     {
