@@ -75,7 +75,7 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
     }
 
     [AvaloniaFact]
-    public async Task CancelButtonCharacterizationWritesNothingAndKeepsPreviousStatusAndLayerChoicesAsync()
+    public async Task CancelButtonWritesNothingReportsTheCancelAndForgetsDialogLayerChoicesAsync()
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var owner = new Window();
@@ -84,7 +84,6 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
             owner.Show();
             string path = TestFiles.NewTempFilePath("layer-window-cancel-", ".png");
             var viewModel = await LoadDxfAsync(owner, path);
-            string previousStatus = viewModel.StatusText;
             var export = viewModel.ExportDxfLayerImageCommand.ExecuteAsync(null);
             await HeadlessUiPump.FlushQueueAsync();
             var window = Assert.Single(owner.OwnedWindows.OfType<LayerImageExportWindow>());
@@ -98,7 +97,7 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
 
             Assert.False(window.IsVisible);
             Assert.False(File.Exists(path));
-            Assert.Equal(previousStatus, viewModel.StatusText);
+            Assert.Equal("Layer image export cancelled.", viewModel.StatusText);
             var reopenedExport = viewModel.ExportDxfLayerImageCommand.ExecuteAsync(null);
             await HeadlessUiPump.FlushQueueAsync();
             var reopened = Assert.Single(owner.OwnedWindows.OfType<LayerImageExportWindow>());

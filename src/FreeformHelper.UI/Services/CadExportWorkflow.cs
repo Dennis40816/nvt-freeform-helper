@@ -147,6 +147,7 @@ internal sealed class CadExportWorkflow(
             var request = await openDialogAsync(context);
             if (request is null || string.IsNullOrWhiteSpace(request.SavePath) || request.Layers.Count == 0)
             {
+                effects.SetStatus("Layer image export cancelled.");
                 return;
             }
 

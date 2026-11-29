@@ -389,7 +389,6 @@ public sealed class CadExportCharacterizationTests
         {
             await opened.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await ReplaceProjectAsync(vm, replacementPath);
-            var status = vm.StatusText;
             var canUndo = vm.CanUndo;
 
             dialog.SetResult(null);
@@ -399,8 +398,8 @@ public sealed class CadExportCharacterizationTests
             Assert.Empty(vm.CadPads);
             Assert.False(vm.HasUnsavedChanges);
             Assert.Equal(canUndo, vm.CanUndo);
-            // KNOWN DEFECT: Cancelling an image export provides no cancellation feedback in the status text.
-            Assert.Equal(status, vm.StatusText);
+            // The cancel is reported; the replacement project itself stays untouched.
+            Assert.Equal("Layer image export cancelled.", vm.StatusText);
             Assert.False(File.Exists(files.PathFor("cancelled.png")));
             Assert.True(await vm.SaveProjectAsync());
             Assert.Equal(before, ReadPreferences(replacementPath));

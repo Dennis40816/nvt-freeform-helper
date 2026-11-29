@@ -109,7 +109,8 @@ public static partial class ManualSizingService
                 grid.ColumnOverrides[c] = false;
             }
 
-            // Redistribute remaining space among non-overridden columns.
+            // The columns that are not fixed share the remaining space equally.
+            ClearFreeSizes(grid.ColumnWidths, grid.ColumnOverrides);
             var target = GetTargetGridSize(grid, alignmentMode, cad);
             return TryDistributeSizesWithOverrides(grid.ColumnWidths, grid.ColumnOverrides, target.width, out var colError)
                 ? null
@@ -131,8 +132,16 @@ public static partial class ManualSizingService
                 rowFlags[c] = false;
             }
 
-            // Recalculate and redistribute widths for this row.
+            // A row with no fixed cell left follows the column widths again, including column-wide fixed ones.
+            if (!rowFlags.Contains(true))
+            {
+                ClearFreeSizes(rowVals, rowFlags);
+                continue;
+            }
+
+            // The cells of this row that are not fixed share the remaining width equally.
             var composed = ComposeRowWidths(grid, r);
+            ClearFreeSizes(composed, rowFlags);
             // autoFlags indicates which cells should automatically adjust their size.
             var autoFlags = BuildAutoFlags(rowFlags, composed.Count);
             if (!TryDistributeSizes(composed, autoFlags, rowTarget.width, out var err))
@@ -146,6 +155,18 @@ public static partial class ManualSizingService
         }
 
         return null;
+    }
+
+    // A zero size gets an equal share when the distribution has no current sizes to scale.
+    private static void ClearFreeSizes(List<double> sizes, List<bool> fixedFlags)
+    {
+        for (var i = 0; i < sizes.Count; i++)
+        {
+            if (i >= fixedFlags.Count || !fixedFlags[i])
+            {
+                sizes[i] = 0.0;
+            }
+        }
     }
 
     // Returns null when the heights were reset, or the error of the redistribution.
@@ -166,7 +187,8 @@ public static partial class ManualSizingService
                 grid.RowOverrides[r] = false;
             }
 
-            // Redistribute remaining space among non-overridden rows.
+            // The rows that are not fixed share the remaining space equally.
+            ClearFreeSizes(grid.RowHeights, grid.RowOverrides);
             var target = GetTargetGridSize(grid, alignmentMode, cad);
             return TryDistributeSizesWithOverrides(grid.RowHeights, grid.RowOverrides, target.height, out var rowError)
                 ? null
@@ -188,8 +210,16 @@ public static partial class ManualSizingService
                 colFlags[r] = false;
             }
 
-            // Recalculate and redistribute heights for this column.
+            // A column with no fixed cell left follows the row heights again, including row-wide fixed ones.
+            if (!colFlags.Contains(true))
+            {
+                ClearFreeSizes(colVals, colFlags);
+                continue;
+            }
+
+            // The cells of this column that are not fixed share the remaining height equally.
             var composed = ComposeColumnHeights(grid, c);
+            ClearFreeSizes(composed, colFlags);
             var autoFlags = BuildAutoFlags(colFlags, composed.Count);
             if (!TryDistributeSizes(composed, autoFlags, columnTarget.height, out var err))
             {

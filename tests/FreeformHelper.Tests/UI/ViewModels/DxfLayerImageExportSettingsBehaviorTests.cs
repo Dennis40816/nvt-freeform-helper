@@ -165,7 +165,6 @@ public sealed class DxfLayerImageExportSettingsBehaviorTests
     {
         using var project = await ProjectFixture.LoadAsync();
         var path = Path.Combine(project.DirectoryPath, "cancelled.bmp");
-        var statusBeforeCancel = project.Vm.StatusText;
         var pickerCalls = 0;
         var writerCalls = 0;
         bool? closed = null;
@@ -196,7 +195,7 @@ public sealed class DxfLayerImageExportSettingsBehaviorTests
         Assert.Equal(0, pickerCalls);
         Assert.Equal(0, writerCalls);
         Assert.False(File.Exists(path));
-        Assert.Equal(statusBeforeCancel, project.Vm.StatusText);
+        Assert.Equal("Layer image export cancelled.", project.Vm.StatusText);
         Assert.Equal(DxfLayerImageFormat.Png, CaptureContext(project.Vm).Format);
         Assert.False(project.Vm.HasUnsavedChanges);
     }
