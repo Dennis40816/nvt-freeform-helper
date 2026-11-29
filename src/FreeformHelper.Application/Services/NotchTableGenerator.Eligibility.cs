@@ -30,7 +30,7 @@ public sealed partial class NotchTableGenerator
             return CreateEmptyCadRowEligibility(cadPad.Id, "No regular overlap.");
         }
 
-        var anchor = SelectCadAllocationAnchor(cadPad.Id, allocations);
+        var anchor = SelectCadAllocationAnchor(new CadPadId(cadPad.Id), allocations);
         var maxRatio = allocations[0].Ratio;
         if (anchor is null)
         {
@@ -56,8 +56,9 @@ public sealed partial class NotchTableGenerator
             eligible.Add(version);
         }
 
+        var anchorId = new RegularPadId(anchor.RegularPadId);
         var reason = eligible.Count > 0
-            ? $"Anchor REG{anchor.RegularPadId}, freeform={anchor.Freeform}."
+            ? $"Anchor REG{anchorId.Value}, freeform={anchor.Freeform}."
             : blocked.Count > 0
                 ? string.Join("; ", blocked)
                 : "No eligible strategy.";
@@ -66,7 +67,7 @@ public sealed partial class NotchTableGenerator
             CadPadId: cadPad.Id,
             EligibleVersions: eligible,
             EstimatedRowCount: eligible.Count,
-            AnchorRegularPadId: anchor.RegularPadId,
+            AnchorRegularPadId: anchorId.Value,
             Reason: reason);
     }
 

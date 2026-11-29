@@ -40,8 +40,8 @@ public sealed class PadMatcher
         Action<double>? reportProgress = null)
     {
         var cadPads = cad.Pads;
-        var cadToRegular = new Dictionary<int, List<PadMatchLink>>(cadPads.Count);
-        var regularToCad = new Dictionary<int, List<PadMatchLink>>(Math.Max(1, grid.Pads.Count / 2));
+        var cadToRegular = new Dictionary<CadPadId, List<PadMatchLink>>(cadPads.Count);
+        var regularToCad = new Dictionary<RegularPadId, List<PadMatchLink>>(Math.Max(1, grid.Pads.Count / 2));
         var candidateCellsPerCad = new int[cadPads.Count];
         var counters = new OverlapScanCounters();
         var cadCount = Math.Max(1, cadPads.Count);
@@ -55,7 +55,7 @@ public sealed class PadMatcher
             if (links.Count > 0)
             {
                 links.Sort(static (a, b) => CompareForwardLinksDescending(a, b));
-                cadToRegular[cadPad.Id] = links;
+                cadToRegular[new CadPadId(cadPad.Id)] = links;
             }
 
             candidateCellsPerCad[cadIndex] = candidateCountForCad;
@@ -85,10 +85,10 @@ public sealed class PadMatcher
 
         return new PadMatchResult(
             cadToRegular.ToDictionary(
-                pair => pair.Key,
+                pair => pair.Key.Value,
                 pair => (IReadOnlyList<PadMatchLink>)pair.Value.AsReadOnly()),
             regularToCad.ToDictionary(
-                pair => pair.Key,
+                pair => pair.Key.Value,
                 pair => (IReadOnlyList<PadMatchLink>)pair.Value.AsReadOnly()),
             telemetry);
     }
@@ -107,7 +107,7 @@ public sealed class PadMatcher
     private static List<PadMatchLink> ScanCadCandidateCells(
         RegularGrid grid,
         CadPad cadPad,
-        Dictionary<int, List<PadMatchLink>> regularToCad,
+        Dictionary<RegularPadId, List<PadMatchLink>> regularToCad,
         OverlapScanCounters counters,
         out int candidateCountForCad)
     {
@@ -149,10 +149,10 @@ public sealed class PadMatcher
 
                 counters.PolygonIntersections++;
                 links.Add(link);
-                if (!regularToCad.TryGetValue(regularPad.RegularPadId, out var regularLinks))
+                if (!regularToCad.TryGetValue(new RegularPadId(regularPad.RegularPadId), out var regularLinks))
                 {
                     regularLinks = new List<PadMatchLink>();
-                    regularToCad[regularPad.RegularPadId] = regularLinks;
+                    regularToCad[new RegularPadId(regularPad.RegularPadId)] = regularLinks;
                 }
 
                 regularLinks.Add(link);
@@ -164,7 +164,7 @@ public sealed class PadMatcher
 
     private static void ApplyBestMatchesToRegularPads(
         RegularGrid grid,
-        Dictionary<int, List<PadMatchLink>> regularToCad,
+        Dictionary<RegularPadId, List<PadMatchLink>> regularToCad,
         Action<double>? reportProgress)
     {
         var regularCount = Math.Max(1, grid.Pads.Count);
@@ -172,7 +172,7 @@ public sealed class PadMatcher
         for (var i = 0; i < grid.Pads.Count; i++)
         {
             var regularPad = grid.Pads[i];
-            if (regularToCad.TryGetValue(regularPad.RegularPadId, out var links) && links.Count > 0)
+            if (regularToCad.TryGetValue(new RegularPadId(regularPad.RegularPadId), out var links) && links.Count > 0)
             {
                 var best = links[0];
                 regularPad.ReplaceMatch(best.CadPadId, best.RegularCoverage);
@@ -240,8 +240,8 @@ public sealed class PadMatcher
     {
         var byCoverage = CompareLinksDescending(left, right);
         if (byCoverage != 0) return byCoverage;
-        var byCadId = left.CadPadId.CompareTo(right.CadPadId);
-        return byCadId != 0 ? byCadId : left.RegularPadId.CompareTo(right.RegularPadId);
+        var byCadId = left.CadIdentity.CompareTo(right.CadIdentity);
+        return byCadId != 0 ? byCadId : left.RegularIdentity.CompareTo(right.RegularIdentity);
     }
 
     private static PadMatchTelemetry BuildTelemetry(
