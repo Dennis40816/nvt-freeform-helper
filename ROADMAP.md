@@ -91,10 +91,10 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
   - Today Clear removes the Regular mapping only. It does not undo an FW diff repair, so the user still sees the repaired value after Clear. Found by the repair effect tests (2026-11-08). Changing it changes visible behaviour (tier A).
 - [ ] **P-IDXMAP-STALE When an open decision updates after a repair** · Target: - · Status: Waiting for owner · PR: -
   - Today an open decision shows the old result until the user analyzes again. The user can read a stale decision right after a repair. Found by the repair effect tests (2026-11-08). Changing it changes visible behaviour (tier A).
-- [ ] **P-LOAD-NONE Manual None freeform tag after a project load with replay** · Target: - · Status: Waiting for owner · PR: -
-  - Today a pad that the user set to None is detected as XY again after Save and Load when replay is on. The user loses that manual choice. Found by the project round trip tests (2026-11-08). Changing it changes saved-project behaviour (tier A).
-- [ ] **P-LOAD-MISSING-DXF Loading a project whose un-embedded DXF is missing** · Target: - · Status: Waiting for owner · PR: -
-  - Today the load shows no warning, and saving again clears the hidden-pad edits. The user can lose DXF edits without knowing. Found by the project round trip tests (2026-11-08). Changing it changes visible behaviour (tier A).
+- [x] **P-LOAD-NONE Manual None freeform tag after a project load with replay** · Target: - · Status: Done: merged on 2026-11-08 (merge commit `b26d948`) · PR: [#404](https://github.com/Dennis40816/nvt-freeform-helper/pull/404)
+  - A pad that the user set to None was detected as XY again after Save and Load when replay was on. The pad now stays None. Found by the project round trip tests (2026-11-08).
+- [x] **P-LOAD-MISSING-DXF Loading a project whose un-embedded DXF is missing** · Target: - · Status: Done: merged on 2026-11-08 (merge commit `7e7b00c`) · PR: [#403](https://github.com/Dennis40816/nvt-freeform-helper/pull/403)
+  - The load showed no warning, and saving again cleared the saved DXF edits. The load now warns, and saving keeps the edits. Found by the project round trip tests (2026-11-08).
 - [ ] **P-LAYERIMG-CANCEL Cancel in the DXF layer image export gives no message** · Target: - · Status: Waiting for owner · PR: -
   - Today Cancel closes the window, writes no file and keeps the old status text, so the user gets no sign that the export was cancelled. Suggested: show a short `cancelled` status, as the Coordinate preview export does. Found by the window tests (2026-11-08). Changing it changes visible text (tier A).
 - [ ] **P-PREVIEW-WRAP Notch preview previous and next stage wrap around** · Target: - · Status: Waiting for owner · PR: -
