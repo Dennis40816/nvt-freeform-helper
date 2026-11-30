@@ -1,9 +1,15 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.UI.Workspaces;
+
 namespace FreeformHelper.UI.Services;
 
 /// <summary>Dispatches run, clear and navigation effects in their existing synchronous order.</summary>
-internal sealed class WorkflowDispatchCoordinator(IWorkflowDispatchPort port)
+internal sealed class WorkflowDispatchCoordinator(
+    IWorkflowDispatchPort port,
+    IDxfWorkspace dxf,
+    IMatchingWorkspace matching,
+    INotchWorkspace notch)
 {
     internal void MoveToWorkflowStep(WorkflowStepId step)
     {
@@ -75,16 +81,16 @@ internal sealed class WorkflowDispatchCoordinator(IWorkflowDispatchPort port)
         switch (step)
         {
             case WorkflowStepId.Step2Freeform:
-                port.ClearStep2Result();
+                matching.ClearStep2Result();
                 break;
             case WorkflowStepId.Step3NotchPreview:
-                port.ClearStep3Result();
+                notch.ClearStep3Result();
                 break;
             case WorkflowStepId.Step4IndexDiagnostics:
-                port.ClearStep4Result();
+                dxf.ClearStep4Result();
                 break;
             case WorkflowStepId.Step5Export:
-                port.ClearStep5Result();
+                notch.ClearStep5Result();
                 break;
         }
     }
@@ -92,7 +98,7 @@ internal sealed class WorkflowDispatchCoordinator(IWorkflowDispatchPort port)
     internal void ExecuteStep3PreviewWorkflow()
     {
         OnWorkflowStepChanged(WorkflowStepId.Step3NotchPreview, showStatus: false);
-        port.RefreshStep3Preview();
+        notch.RefreshStep3Preview();
     }
 
     internal void ExecuteClearWorkflowStep(WorkflowStepId step)
@@ -100,28 +106,28 @@ internal sealed class WorkflowDispatchCoordinator(IWorkflowDispatchPort port)
         switch (step)
         {
             case WorkflowStepId.Step1Match:
-                port.ClearStep1Result();
+                matching.ClearStep1Result();
                 ResetWorkflowFromStep(WorkflowStepId.Step1Match, showStatus: false);
                 port.InvalidateCanvas();
                 port.SetStatus("Step 1 result cleared.");
                 break;
             case WorkflowStepId.Step2Freeform:
-                port.ClearStep2Result();
+                matching.ClearStep2Result();
                 ResetWorkflowFromStep(WorkflowStepId.Step2Freeform, showStatus: false);
                 port.SetStatus("Step 2 result cleared.");
                 break;
             case WorkflowStepId.Step3NotchPreview:
-                port.ClearStep3Result();
+                notch.ClearStep3Result();
                 ResetWorkflowFromStep(WorkflowStepId.Step3NotchPreview, showStatus: false);
                 port.SetStatus("Step 3 result cleared.");
                 break;
             case WorkflowStepId.Step4IndexDiagnostics:
-                port.ClearStep4Result();
+                dxf.ClearStep4Result();
                 ResetWorkflowFromStep(WorkflowStepId.Step4IndexDiagnostics, showStatus: false);
                 port.SetStatus("Step 4 result cleared.");
                 break;
             case WorkflowStepId.Step5Export:
-                port.ClearStep5Result();
+                notch.ClearStep5Result();
                 MoveToWorkflowStep(WorkflowStepId.Step5Export);
                 port.SetStatus("Step 5 result cleared.");
                 break;
@@ -133,16 +139,16 @@ internal sealed class WorkflowDispatchCoordinator(IWorkflowDispatchPort port)
         switch (step)
         {
             case WorkflowStepId.Step1Match:
-                await port.MatchAsync();
+                await matching.MatchAsync();
                 break;
             case WorkflowStepId.Step2Freeform:
-                await port.AutoDetectFreeformsAsync();
+                await matching.AutoDetectFreeformsAsync();
                 break;
             case WorkflowStepId.Step3NotchPreview:
                 ExecuteStep3PreviewWorkflow();
                 break;
             case WorkflowStepId.Step4IndexDiagnostics:
-                await port.AnalyzeIndexMappingAsync();
+                await dxf.AnalyzeIndexMappingAsync();
                 break;
             default:
                 return WorkflowStepExecutionResult.Unsupported(step, port.BuildWorkflowStateSnapshot(), port.StatusText);

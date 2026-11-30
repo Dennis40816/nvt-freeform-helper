@@ -3,10 +3,12 @@ using System.Windows.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Services;
+using FreeformHelper.UI.Workspaces;
 
 namespace FreeformHelper.UI.ViewModels;
 
-public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWorkspaceNavigationSource
+public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWorkspaceNavigationSource,
+    IDxfWorkspace, IMatchingWorkspace, INotchWorkspace
 {
     private const string DiagnosticsNotRunSummary = MappingDiagnosticsResult.NotRunSummary;
     private const string NotchExportNotRunSummary = "Notch export: not run.";
@@ -101,19 +103,19 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     bool IWorkflowDispatchPort.CanAdvanceTo(WorkflowStepId step) => TryEnsureWorkflowStep(step, suppressStatus: true);
     void IWorkflowDispatchPort.SetStatus(string message) => SetStatus(message);
     void IWorkflowDispatchPort.InvalidateCanvas() => CanvasHost?.Invalidate();
-    void IWorkflowDispatchPort.ClearStep1Result()
+    void IMatchingWorkspace.ClearStep1Result()
     {
         ClearNotchCanvasPreview();
         ClearPadMatchResult(clearRegularAssignments: true);
     }
-    void IWorkflowDispatchPort.ClearStep2Result() => ClearStep2ResultCore();
-    void IWorkflowDispatchPort.ClearStep3Result() => ClearStep3ResultCore();
-    void IWorkflowDispatchPort.ClearStep4Result() => ClearStep4ResultCore();
-    void IWorkflowDispatchPort.ClearStep5Result() => ClearStep5ResultCore();
-    void IWorkflowDispatchPort.RefreshStep3Preview() => RefreshNotchCanvasPreview(showStatus: true);
-    Task IWorkflowDispatchPort.MatchAsync() => MatchAsync();
-    Task IWorkflowDispatchPort.AutoDetectFreeformsAsync() => AutoDetectFreeformsAsync();
-    Task IWorkflowDispatchPort.AnalyzeIndexMappingAsync() => AnalyzeIndexMappingAsync();
+    void IMatchingWorkspace.ClearStep2Result() => ClearStep2ResultCore();
+    void INotchWorkspace.ClearStep3Result() => ClearStep3ResultCore();
+    void IDxfWorkspace.ClearStep4Result() => ClearStep4ResultCore();
+    void INotchWorkspace.ClearStep5Result() => ClearStep5ResultCore();
+    void INotchWorkspace.RefreshStep3Preview() => RefreshNotchCanvasPreview(showStatus: true);
+    Task IMatchingWorkspace.MatchAsync() => MatchAsync();
+    Task IMatchingWorkspace.AutoDetectFreeformsAsync() => AutoDetectFreeformsAsync();
+    Task IDxfWorkspace.AnalyzeIndexMappingAsync() => AnalyzeIndexMappingAsync();
 
     void IWorkflowDispatchPort.ApplyExpansion(WorkflowStepExpansionState expansion)
         => _workflowPanelState.ApplyExpansion(expansion.IsStep1Expanded, expansion.IsStep2Expanded,
@@ -146,10 +148,6 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         get => _inspectorPanel.WorkStep;
         set => _inspectorPanel = _inspectorPanel with { WorkStep = value };
     }
-    ICommand IWorkspaceNavigationSource.OpenDxfCommand => OpenDxfCommand;
-    ICommand IWorkspaceNavigationSource.MatchCommand => MatchCommand;
-    ICommand IWorkspaceNavigationSource.AutoDetectFreeformsCommand => AutoDetectFreeformsCommand;
-    ICommand IWorkspaceNavigationSource.ExportNotchCommand => ExportNotchCommand;
     int IWorkspaceNavigationSource.SelectedRegularCount => SelectionSummaryResult.RegularCount;
     bool IWorkspaceNavigationSource.IsDxfOverlapNotRun => DxfOverlapSummary == DxfOverlapResult.NotRunSummary;
 }
