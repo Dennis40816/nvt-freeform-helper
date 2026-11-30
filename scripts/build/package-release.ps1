@@ -1,5 +1,5 @@
-# Builds the customer package of the current commit: a zip with the app, its licenses and nothing else, and a
-# SHA-256 file next to it. It creates no tag and no GitHub Release.
+# Builds the customer package of the current commit: a zip with the app, its licenses, the end-user terms and
+# nothing else, and a SHA-256 file next to it. It creates no tag and no GitHub Release.
 param(
     # Folder that receives the zip and the checksum file. Its package-work subfolder is recreated on each run.
     [string]$OutputRoot = "build/release",
@@ -26,6 +26,15 @@ foreach ($old in @($zip, "$zip.sha256")) {
 
 # Debug files and XML documentation from the build are not shipped.
 $leftOut = @(".pdb", ".xml")
+
+# Checked before the publish, which takes much longer than this.
+$repoTexts = @("LICENSE", "END-USER-TERMS.txt")
+foreach ($file in $repoTexts) {
+    $path = Join-Path $repoRoot $file
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path -Force).Length -eq 0) {
+        throw "$file is missing or empty."
+    }
+}
 
 if (-not $PublishDir) {
     if (-not $AllowDirty) {
@@ -94,7 +103,9 @@ foreach ($file in @("FreeformHelper.UI.exe", "NLog.config")) {
     Copy-Item -LiteralPath (Join-Path $source $file) -Destination $staging
 }
 Copy-Item -LiteralPath (Join-Path $source "licenses") -Destination $staging -Recurse
-Copy-Item -LiteralPath (Join-Path $repoRoot "LICENSE") -Destination $staging
+foreach ($file in $repoTexts) {
+    Copy-Item -LiteralPath (Join-Path $repoRoot $file) -Destination $staging
+}
 
 try {
     # Not Compress-Archive: it leaves hidden files out without saying so.
