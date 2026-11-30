@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace FreeformHelper.UI.ViewModels;
 
-/// <summary>Owns DXF layer visibility and overlap presentation independently of the project-session shell.</summary>
+/// <summary>Owns DXF import, edit, export, layer visibility and overlap presentation independently of the project-session shell.</summary>
 public sealed partial class DxfWorkspaceViewModel : ObservableObject
 {
     /// <summary>Gets or sets the latest overlap result, replaced as a whole by the check workflow.</summary>

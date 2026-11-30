@@ -239,44 +239,53 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the command to export the notch table in the currently selected format.
     /// </summary>
-    public IAsyncRelayCommand ExportNotchCommand => _notchCommands.ExportNotchCommand;
+    public IAsyncRelayCommand ExportNotchCommand => NotchWorkspace.Commands.ExportNotchCommand;
 
     /// <summary>
     /// Gets the command to open the notch detail view for the selected CAD pad.
     /// </summary>
-    public IAsyncRelayCommand ShowNotchDetailCommand => _notchCommands.ShowNotchDetailCommand;
+    public IAsyncRelayCommand ShowNotchDetailCommand => NotchWorkspace.Commands.ShowNotchDetailCommand;
 
     /// <summary>
     /// Gets the command to set notch validation target REG from current selection.
     /// </summary>
-    public IRelayCommand UseSelectedRegularForNotchValidationCommand => _notchCommands.UseSelectedRegularForNotchValidationCommand;
+    public IRelayCommand UseSelectedRegularForNotchValidationCommand => NotchWorkspace.Commands.UseSelectedRegularForNotchValidationCommand;
 
     /// <summary>
     /// Gets the command to analyze notch rows/flow for current validation REG.
     /// </summary>
-    public IRelayCommand AnalyzeNotchValidationCommand => _notchCommands.AnalyzeNotchValidationCommand;
+    public IRelayCommand AnalyzeNotchValidationCommand => NotchWorkspace.Commands.AnalyzeNotchValidationCommand;
 
     /// <summary>
     /// Gets the command to clear notch validation result.
     /// </summary>
-    public IRelayCommand ClearNotchValidationCommand => _notchCommands.ClearNotchValidationCommand;
+    public IRelayCommand ClearNotchValidationCommand => NotchWorkspace.Commands.ClearNotchValidationCommand;
 
     /// <summary>
     /// Gets the command to focus canvas selection based on one validation row.
     /// </summary>
-    public IRelayCommand<NotchValidationDisplayItem> FocusNotchValidationItemCommand => _notchCommands.FocusNotchValidationItemCommand;
+    public IRelayCommand<NotchValidationDisplayItem> FocusNotchValidationItemCommand => NotchWorkspace.Commands.FocusNotchValidationItemCommand;
 
     /// <summary>
     /// Gets the command to move Notch Stage preview to previous stage.
     /// </summary>
-    public IRelayCommand PreviousNotchPreviewStageCommand => _notchCommands.PreviousNotchPreviewStageCommand;
+    public IRelayCommand PreviousNotchPreviewStageCommand => NotchWorkspace.Commands.PreviousNotchPreviewStageCommand;
 
     /// <summary>
     /// Gets the command to move Notch Stage preview to next stage.
     /// </summary>
-    public IRelayCommand NextNotchPreviewStageCommand => _notchCommands.NextNotchPreviewStageCommand;
+    public IRelayCommand NextNotchPreviewStageCommand => NotchWorkspace.Commands.NextNotchPreviewStageCommand;
 
-    private readonly NotchCommands _notchCommands;
+    /// <summary>Gets the stable Notch display and command child for this workspace.</summary>
+    public NotchWorkspaceViewModel NotchWorkspace { get; }
+
+    private NotchWorkspaceViewModel CreateNotchWorkspace()
+    {
+        var child = new NotchWorkspaceViewModel();
+        child.PropertyChanging += (_, args) => OnPropertyChanging(args);
+        child.PropertyChanged += (_, args) => OnPropertyChanged(args);
+        return child;
+    }
 
     /// <summary>Creates the notch commands once during construction.</summary>
     private NotchCommands CreateNotchCommands()

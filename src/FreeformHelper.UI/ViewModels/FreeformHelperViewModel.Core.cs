@@ -184,6 +184,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
 
     internal FreeformHelperViewModel(AppGeneralSettingsStore? appGeneralSettingsStore, UiEventRunner? uiEvents)
     {
+        NotchWorkspace = CreateNotchWorkspace();
         DxfWorkspace = CreateDxfWorkspace();
         var editEngine = CreateCadEditEngine();
         (_cadEditWorkflow, _cadEditReplay) = (editEngine.Workflow, editEngine.Replay);
@@ -241,7 +242,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         StartupPerfTracker.Mark("workspace.vm-header-initialized");
         RebuildCascadeSettings(); // Initialize cascade-related settings.
         StartupPerfTracker.Mark("workspace.vm-cascade-initialized");
-        _notchCommands = CreateNotchCommands(); // Register Notch commands first.
+        NotchWorkspace.Commands = CreateNotchCommands(); // Register Notch commands first.
         // Register project commands next, through the existing editing session registry.
         _projectCommands = new ProjectCommandOwner(
             CreateEditingAsyncCommand, CreateEditingAsyncCommand, SaveProjectAsync, LoadProjectAsync);

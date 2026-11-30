@@ -24,6 +24,8 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         vm.RegularMask.IsEnabled = true;
         await vm.WaitForGridRebuildIdleAsync();
         Assert.True(await vm.SaveProjectAsync());
+        var editChild = vm.DxfEdit;
+        var exportChild = vm.CadExport;
         var document = vm.ProjectSession.Document;
         var reloadPath = files.PathFor("reload.dxf");
         TestFiles.CopyOverwriting(files.PathFor("input.dxf"), reloadPath);
@@ -37,8 +39,8 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         await vm.OpenDxfCommand.ExecuteAsync(null);
         await vm.WaitForGridRebuildIdleAsync();
 
-        Assert.Same(vm.DxfEdit, vm.DxfWorkspace.DxfEdit);
-        Assert.Same(vm.CadExport, vm.DxfWorkspace.CadExport);
+        Assert.Same(editChild, vm.DxfEdit);
+        Assert.Same(exportChild, vm.CadExport);
         Assert.Same(document, vm.ProjectSession.Document);
         Assert.Equal(reloadPath, document.LastDxfPath);
         Assert.Null(vm.ProjectSession.LastSavedPath);
@@ -64,6 +66,7 @@ public sealed class DxfImportOrchestrationCharacterizationTests
     [AvaloniaTheory]
     [InlineData("unwired")]
     [InlineData("guard")]
+    [InlineData("unwired-guard")]
     [InlineData("cancel")]
     [InlineData("missing")]
     [InlineData("invalid")]
@@ -78,6 +81,8 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         vm.RegularMask.IsEnabled = true;
         await vm.WaitForGridRebuildIdleAsync();
         vm.HasUnsavedChanges = false;
+        var editChild = vm.DxfEdit;
+        var exportChild = vm.CadExport;
         var document = vm.ProjectSession.Document;
         var savedPath = vm.ProjectSession.LastSavedPath;
         Assert.NotNull(savedPath);
@@ -87,8 +92,13 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         var toggles = vm.LayerToggles;
         var originalStatus = vm.StatusText;
         var picks = 0;
-        vm.EnsureNoPendingEdits = () => entry != "guard";
-        vm.PickOpenDxfPathAsync = entry == "unwired" ? null : () =>
+        var guards = 0;
+        vm.EnsureNoPendingEdits = () =>
+        {
+            guards++;
+            return entry is not ("guard" or "unwired-guard");
+        };
+        vm.PickOpenDxfPathAsync = entry is "unwired" or "unwired-guard" ? null : () =>
         {
             picks++;
             return Task.FromResult<string?>(entry switch
@@ -106,9 +116,10 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         await vm.OpenDxfCommand.ExecuteAsync(null);
         await vm.WaitForGridRebuildIdleAsync();
 
-        Assert.Equal(entry is "guard" or "unwired" ? 0 : 1, picks);
-        Assert.Same(vm.DxfEdit, vm.DxfWorkspace.DxfEdit);
-        Assert.Same(vm.CadExport, vm.DxfWorkspace.CadExport);
+        Assert.Equal(entry is "unwired" or "unwired-guard" ? 0 : 1, guards);
+        Assert.Equal(entry is "guard" or "unwired" or "unwired-guard" ? 0 : 1, picks);
+        Assert.Same(editChild, vm.DxfEdit);
+        Assert.Same(exportChild, vm.CadExport);
         Assert.Same(document, vm.ProjectSession.Document);
         Assert.Equal(savedPath, vm.ProjectSession.LastSavedPath);
         Assert.Equal(dxfPath, document.LastDxfPath);
@@ -120,7 +131,7 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         Assert.False(vm.HasUnsavedChanges);
         Assert.Equal(0, canvas.FitToContentCount);
         Assert.False(vm.IsCadLoadCanvasOverlayVisible);
-        if (entry == "unwired") Assert.Equal("Open DXF: dialog handler not wired.", vm.StatusText);
+        if (entry is "unwired" or "unwired-guard") Assert.Equal("Open DXF: dialog handler not wired.", vm.StatusText);
         else if (entry == "missing") Assert.Equal("DXF import failed: file not found.", vm.StatusText);
         else if (entry == "invalid") Assert.StartsWith("DXF import failed:", vm.StatusText, StringComparison.Ordinal);
         else Assert.Equal(originalStatus, vm.StatusText);
@@ -153,6 +164,73 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         Assert.Equal(1, vm.DeletedCadPadCount);
         Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "beta").IsSelected);
         Assert.Empty(vm.CadPads);
+    }
+
+    [AvaloniaFact]
+    public async Task Reload_DifferentContent_ReplacesCadDocumentAndLayerCatalog()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var cad = vm.CadDocument.Cad;
+        var catalog = vm.DxfWorkspace.CatalogSource.Catalog;
+        var layers = vm.LayerToggles;
+        using var replacement = new DxfEditingBehaviorTestScope();
+
+        await replacement.OpenAsync(vm, ("replacement", 2, 3, 7, 9));
+
+        Assert.NotSame(cad, vm.CadDocument.Cad);
+        Assert.NotSame(catalog, vm.DxfWorkspace.CatalogSource.Catalog);
+        var replacementCatalog = vm.DxfWorkspace.CatalogSource.Catalog;
+        Assert.Contains(replacementCatalog.Layers, static layer => layer.Name == "replacement");
+        Assert.DoesNotContain(replacementCatalog.Layers, static layer => layer.Name is "alpha" or "beta");
+        Assert.NotSame(layers, vm.LayerToggles);
+        Assert.Equal("replacement", Assert.Single(vm.CadDocument.Cad!.Pads).Layer);
+        Assert.Contains(vm.LayerToggles, static layer => layer.Name == "replacement");
+        Assert.DoesNotContain(vm.LayerToggles, static layer => layer.Name is "alpha" or "beta");
+    }
+
+    [AvaloniaFact]
+    public async Task Reload_LayerPublicationFails_PreservesPathsAndDirtyAndClosesOverlay()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        Assert.True(await vm.SaveProjectAsync());
+        var document = vm.ProjectSession.Document;
+        var dxfPath = document.LastDxfPath;
+        var savedPath = vm.ProjectSession.LastSavedPath;
+        Assert.NotNull(savedPath);
+        Assert.False(vm.HasUnsavedChanges);
+        var overlay = new List<bool>();
+        var published = false;
+        void OnChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(vm.IsCadLoadCanvasOverlayVisible))
+                overlay.Add(vm.IsCadLoadCanvasOverlayVisible);
+            if (args.PropertyName != nameof(vm.LayerToggles)) return;
+            published = true;
+            Assert.True(vm.IsCadLoadCanvasOverlayVisible);
+            throw new InvalidOperationException("Layer publication failed.");
+        }
+        vm.PropertyChanged += OnChanged;
+        try
+        {
+            using var replacement = new DxfEditingBehaviorTestScope();
+            await replacement.OpenAsync(vm, ("replacement", 2, 3, 7, 9));
+        }
+        finally
+        {
+            vm.PropertyChanged -= OnChanged;
+        }
+
+        Assert.True(published);
+        Assert.Equal("replacement", Assert.Single(vm.CadDocument.Cad!.Pads).Layer);
+        Assert.Same(document, vm.ProjectSession.Document);
+        Assert.Equal(dxfPath, document.LastDxfPath);
+        Assert.Equal(savedPath, vm.ProjectSession.LastSavedPath);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.Equal([true, false], overlay);
+        Assert.False(vm.IsCadLoadCanvasOverlayVisible);
+        Assert.Contains("Layer publication failed.", vm.StatusText, StringComparison.Ordinal);
     }
 
     private static void AssertBefore(List<ImportFrame> frames, string first, string second)
