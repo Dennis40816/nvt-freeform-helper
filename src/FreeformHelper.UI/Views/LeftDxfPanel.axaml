@@ -72,38 +72,44 @@
       </panels:CollapsiblePanel.HeaderRight>
       <StackPanel Spacing="{StaticResource Space8}">
             <controls:LayerSearchBox x:Name="LayerSearch" IsVisible="{Binding HasCadLayers}"/>
-            <ItemsControl ItemsSource="{Binding LayerToggles}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <ToggleButton Classes="layerToggle actionGhost flat"
-                                IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Left"
-                                Padding="{StaticResource Inset4}"
-                                ToolTip.Tip="Ctrl+click: show only this layer.">
-                    <ToggleButton.IsVisible>
-                      <MultiBinding Converter="{x:Static converters:LayerSearchConverters.IsMatch}">
-                        <Binding Path="Name"/>
-                        <Binding Path="#LayerSearch.Query"/>
-                      </MultiBinding>
-                    </ToggleButton.IsVisible>
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
-                      <controls:FontIcon Classes="symbols iconSm"
-                                         Glyph="{Binding IsSelected, Converter={StaticResource LayerVisibilityGlyph}}"/>
-                      <controls:HighlightedTextBlock Text="{Binding Name}"
-                                                     VerticalAlignment="Center">
-                        <controls:HighlightedTextBlock.Ranges>
-                          <MultiBinding Converter="{x:Static converters:LayerSearchConverters.Ranges}">
+            <ScrollViewer x:Name="LayerListScroll" Classes="viewportBoundScroll"
+                          MaxHeight="{StaticResource LayerListMaxHeight}"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <Border Classes="viewportBoundContent">
+                <ItemsControl ItemsSource="{Binding LayerToggles}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <ToggleButton Classes="layerToggle actionGhost flat"
+                                    IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="{StaticResource Inset4}"
+                                    ToolTip.Tip="Ctrl+click: show only this layer.">
+                        <ToggleButton.IsVisible>
+                          <MultiBinding Converter="{x:Static converters:LayerSearchConverters.IsMatch}">
                             <Binding Path="Name"/>
                             <Binding Path="#LayerSearch.Query"/>
                           </MultiBinding>
-                        </controls:HighlightedTextBlock.Ranges>
-                      </controls:HighlightedTextBlock>
-                    </StackPanel>
-                  </ToggleButton>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                        </ToggleButton.IsVisible>
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
+                          <controls:FontIcon Classes="symbols iconSm"
+                                             Glyph="{Binding IsSelected, Converter={StaticResource LayerVisibilityGlyph}}"/>
+                          <controls:HighlightedTextBlock Text="{Binding Name}"
+                                                         VerticalAlignment="Center">
+                            <controls:HighlightedTextBlock.Ranges>
+                              <MultiBinding Converter="{x:Static converters:LayerSearchConverters.Ranges}">
+                                <Binding Path="Name"/>
+                                <Binding Path="#LayerSearch.Query"/>
+                              </MultiBinding>
+                            </controls:HighlightedTextBlock.Ranges>
+                          </controls:HighlightedTextBlock>
+                        </StackPanel>
+                      </ToggleButton>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+            </ScrollViewer>
             <SelectableTextBlock x:Name="NoLayerMatchHint" Classes="stepNote" Text="No layers match">
               <SelectableTextBlock.IsVisible>
                 <MultiBinding Converter="{x:Static converters:LayerSearchConverters.HasNoMatch}">
