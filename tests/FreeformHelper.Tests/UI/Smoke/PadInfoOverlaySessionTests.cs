@@ -221,7 +221,12 @@ public sealed class PadInfoOverlaySessionTests
         tracking.SetPending(true);
         Assert.False(host.Canvas.IsHitTestVisible);
         host.ControlsAvailable = true;
+        host.Events.Clear();
+        host.BoundsAtViewEvents.Clear();
         host.Session.ClosePadInfoViaState();
+        // The bounds are still in place while the view is torn down, hit testing included.
+        Assert.Equal<string>(["overlay:hidden", "content:clear", "hit:enabled"], host.Events);
+        Assert.Equal([bounds, bounds, bounds], host.BoundsAtViewEvents);
         Assert.Null(host.Popover.DataContext);
         Assert.Null(host.BoundsWorld);
         Assert.Empty(host.SelectedBounds);
