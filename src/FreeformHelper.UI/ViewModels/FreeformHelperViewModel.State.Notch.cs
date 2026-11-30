@@ -638,7 +638,7 @@ public sealed partial class FreeformHelperViewModel
             new(
                 NotchCompensationModel.ConservativeNoGain,
                 "Overlap area",
-                "Apply Area restore source combine; Expand to empty adds no gain."),
+                "Apply Area restore source total; Expand to empty adds no gain."),
             new(
                 NotchCompensationModel.Disabled,
                 "Off (baseline)",

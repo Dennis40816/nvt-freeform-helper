@@ -486,7 +486,13 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
 
         foreach (var versionCount in catalog)
         {
-            var display = $"{versionCount.Version.ToDisplayLabel()} ({versionCount.Count})";
+            var label = versionCount.Version switch
+            {
+                NotchAlgorithmVersion.V21 => "V2.1 (per target)",
+                NotchAlgorithmVersion.V22 => "V2.2 (per source)",
+                _ => versionCount.Version.ToDisplayLabel(),
+            };
+            var display = $"{label} ({versionCount.Count})";
             options.Add(new NotchExportVersionOption(versionCount.Version, display));
         }
 

@@ -40,7 +40,7 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
   - Displays currently modified CAD pads in tabs by `Hidden / Merged / Moved` type.
   - Each row can `Focus` on AA/canvas and can also restore an individual change:
     - `Hidden` → restore hidden
-    - `Total coverage` → clear combine group
+    - `Merged` → clear combine group
     - `Moved` → restore original layer
 - `Layers On / Off` contract:
   - This is an aggregate state display + batch action, not a single layer toggle.

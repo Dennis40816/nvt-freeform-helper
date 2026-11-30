@@ -145,7 +145,7 @@ If an anchor has more than two target legs:
 
 1. `Combine` always comes from the per-target regular coverage sum
 - UI / export / simulation must not calculate it independently.
-- `Area restore * Expand to empty` remains only a CAD-level diagnostic concept and must not be used to derive the row payload.
+- `ToRegular * ToFull` remains only a CAD-level diagnostic concept and must not be used to derive the row payload.
 
 2. Stage overlays are only display projections
 - They must not feed back as business truth.

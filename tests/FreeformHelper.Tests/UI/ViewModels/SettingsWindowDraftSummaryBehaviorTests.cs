@@ -16,7 +16,7 @@ public sealed class SettingsWindowDraftSummaryBehaviorTests
         "Allocation area: Expanded area; expanded target coverage determines each share.",
         "Expanded area")]
     [InlineData(NotchCompensationModel.ConservativeNoGain, true, "Overlap area",
-        "Apply Area restore source combine; Expand to empty adds no gain.",
+        "Apply Area restore source total; Expand to empty adds no gain.",
         "Allocation area: Overlap area; expansion provides support without increasing each share.",
         "Overlap area")]
     [InlineData(NotchCompensationModel.Disabled, false, "Off (baseline)",

@@ -206,7 +206,7 @@ flowchart LR
   - Other versions use `PassesV21ThresholdQ7`.
 - `Build V22 candidate`
   - First run `NotchV22CompensationService.Compute(...)` to obtain Area restore/Expand to empty.
-  - Retain `Area restore%` / `Expand to empty%` as diagnostics/comments.
+  - Retain `ToRegular%` / `ToFull%` as diagnostics/comments.
   - Since beta0.9, `CombinePercent` for `Current (Gain)` / `Conservative (No Gain)` has been determined by the sum of per-target regular coverage, capped at 255:
     - `Expanded area`: `Σ(stage3EffectiveAreaOnTarget / targetRegularArea)`.
     - `Overlap area`: `Σ(overlapAreaOnTarget / targetRegularArea)`.
@@ -290,7 +290,7 @@ flowchart LR
    - Target allocation still needs an `area-preserving + EMS-guarded` audit: preserve area ratios, check net-flow residuals, and treat `After > 480` as a safety risk.
 10. Version and mode recommendations
    - canonical truth: `v2.2 + without gain`
-   - `without gain`: `C = Area restore`; Expand to empty retains only support / cap / allowance and does not amplify the source combine
+   - `without gain`: `C = ToRegular`; Expand to empty retains only support / cap / allowance and does not amplify the source combine
    - `v2.1`: compatibility projection only
    - `with gain`: changed to Stage3 effective allocation, but retained for calibration/research and unsuitable as the default main path
 

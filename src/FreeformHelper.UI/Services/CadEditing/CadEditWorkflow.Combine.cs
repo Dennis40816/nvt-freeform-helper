@@ -181,7 +181,7 @@ internal sealed partial class CadEditWorkflow
 
     private void PublishClearCombinedStatus(string statusPrefix, string logContext, int groups, int removed, int restoredSources)
     {
-        effects.SetStatus($"{statusPrefix}: groups={groups}, combined={removed}, restored={restoredSources}.");
+        effects.SetStatus($"{statusPrefix}: groups={groups}, merged={removed}, restored={restoredSources}.");
         _editLogger.Info(
             CultureInfo.InvariantCulture,
             "{0}. groups={1}, combinedRemoved={2}, restoredSources={3}, hiddenTotal={4}.",
