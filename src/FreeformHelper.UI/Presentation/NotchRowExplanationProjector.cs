@@ -101,7 +101,7 @@ public static class NotchRowExplanationProjector
 
     private static string DescribeDisposition(NotchV22TargetDisposition disposition) => disposition switch
     {
-        NotchV22TargetDisposition.BelowStrictThreshold => "below TH",
+        NotchV22TargetDisposition.BelowStrictThreshold => "below Min overlap",
         NotchV22TargetDisposition.RoundedToZero => "rounds to 0",
         NotchV22TargetDisposition.GuardRoundedToZero => "guard rounded to 0",
         _ => "omitted by export profile",

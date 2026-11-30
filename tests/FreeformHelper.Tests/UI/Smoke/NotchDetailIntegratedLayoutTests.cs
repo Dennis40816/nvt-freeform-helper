@@ -184,7 +184,7 @@ public sealed class NotchDetailIntegratedLayoutTests
         await WithWindowAsync(model, (window, content) =>
         {
             var blocks = content.GetVisualDescendants().OfType<SelectableTextBlock>().ToArray();
-            var warning = Assert.Single(blocks, static block => block.Text == "Below TH (skip notch output)");
+            var warning = Assert.Single(blocks, static block => block.Text == "Below Min share (skip notch output)");
             Assert.Equal(below, model.IsBelowThreshold);
             Assert.Equal(below, warning.IsEffectivelyVisible);
             Assert.Contains(blocks, block => block.Text == model.CadTitle);

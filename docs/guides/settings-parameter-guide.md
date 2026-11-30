@@ -123,9 +123,9 @@ Tuning recommendations: first enter the actual number of cascaded ICs in `Cascad
 | `Export type` | Selects the output format, such as C source or CSV diagnostics. | Use a C profile for FW handoff; use CSV diagnostics for analysis and diff review. |
 | `C export profile` | Selects the C output profile expected by downstream FW integration. | Match the target codebase version; mismatched profiles cause integration friction. |
 | `Null value` | Placeholder for empty entries in the notch payload. | Usually use the FW-agreed value, such as 65535; confirm the FW parser before changing it. |
-| `Min share v2.1 (Q7/128)` | v2.1 gate threshold in Q7 units, where 128 means 100%. | Adjust when v2.1 compatibility is needed; `Link TH` synchronizes it when linked to v2.2. |
+| `Min share v2.1 (Q7/128)` | v2.1 gate threshold in Q7 units, where 128 means 100%. | Adjust when v2.1 compatibility is needed; `Link Min share` synchronizes it when linked to v2.2. |
 | `Min share v2.2 (%)` | v2.2 gate threshold, expressed directly as a percentage. | Percentages are more intuitive; keep linkage enabled as recommended if FW consumes both v2.1/v2.2. |
-| `Link TH (v2.1 Q7 <-> v2.2 %)` | Synchronizes v2.1 Q7 and v2.2 percent thresholds during editing. | Keep enabled as recommended unless deliberately comparing thresholds between versions. |
+| `Link Min share (v2.1 Q7 <-> v2.2 %)` | Synchronizes v2.1 Q7 and v2.2 percent thresholds during editing. | Keep enabled as recommended unless deliberately comparing thresholds between versions. |
 
 ## Related code entry points
 

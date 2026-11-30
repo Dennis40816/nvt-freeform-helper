@@ -21,7 +21,7 @@
     </ComboBox>
     <SelectableTextBlock Classes="explainNote" Text="{Binding SelectedSource.CompetitionText}"
                          IsVisible="{Binding HasCompetition}" TextWrapping="Wrap"/>
-    <SelectableTextBlock Text="Below TH (skip notch output)" Foreground="{DynamicResource NfcWarningTextBrush}"
+    <SelectableTextBlock Text="Below Min share (skip notch output)" Foreground="{DynamicResource NfcWarningTextBrush}"
                          IsVisible="{Binding IsBelowThreshold}"/>
     <Border Classes="explainCard">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space16}">

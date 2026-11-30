@@ -55,7 +55,7 @@ public sealed class NotchRowPresentationTests
     }
 
     [Theory]
-    [InlineData(NotchV22TargetDisposition.BelowStrictThreshold, "below TH", .385, 38)]
+    [InlineData(NotchV22TargetDisposition.BelowStrictThreshold, "below Min overlap", .385, 38)]
     [InlineData(NotchV22TargetDisposition.RoundedToZero, "rounds to 0", .004, 0)]
     [InlineData(NotchV22TargetDisposition.GuardRoundedToZero, "guard rounded to 0", .385, 38)]
     public void DroppedTargetKeepsItsExactValueAndExplainsTheOmission(

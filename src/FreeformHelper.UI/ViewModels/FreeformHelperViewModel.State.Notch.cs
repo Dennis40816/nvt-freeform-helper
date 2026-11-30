@@ -655,7 +655,7 @@ public sealed partial class FreeformHelperViewModel
     partial void OnNullValueChanging(decimal value) => TrackUndo(NullValue, value, v => NullValue = v, "Null value");
     partial void OnNotchThresholdQ7Changing(decimal value) => TrackUndo(NotchThresholdQ7, value, v => NotchThresholdQ7 = v, "Min share v2.1");
     partial void OnNotchThresholdPercentChanging(decimal value) => TrackUndo(NotchThresholdPercent, value, v => NotchThresholdPercent = v, "Min share");
-    partial void OnLinkNotchThresholdsChanging(bool value) => TrackUndo(LinkNotchThresholds, value, v => LinkNotchThresholds = v, "Link notch TH");
+    partial void OnLinkNotchThresholdsChanging(bool value) => TrackUndo(LinkNotchThresholds, value, v => LinkNotchThresholds = v, "Link Min share");
 
     private static List<NotchExportFileTypeOption> BuildNotchExportFileTypeOptions() =>
         new List<NotchExportFileTypeOption>

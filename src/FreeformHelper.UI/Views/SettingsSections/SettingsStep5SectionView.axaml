@@ -148,7 +148,7 @@
               <StackPanel Grid.Column="0"
                           Classes="panelFormField"
                           VerticalAlignment="Center">
-                <corePrimitives:InfoLabel Text="Link TH (v2.1 Q7 &lt;-&gt; v2.2 %)" Tip="Keep v2.1 Q7 and v2.2 percent thresholds synchronized while editing."/>
+                <corePrimitives:InfoLabel Text="Link Min share (v2.1 Q7 &lt;-&gt; v2.2 %)" Tip="Keep v2.1 Q7 and v2.2 percent thresholds synchronized while editing."/>
               </StackPanel>
               <ToggleSwitch Grid.Column="1"
                             IsChecked="{Binding LinkNotchThresholds, Mode=TwoWay}"

@@ -74,7 +74,7 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.Step5NotchExport, "Null value", "NullValue"),
         (SettingsWindowSection.Step5NotchExport, "Min share v2.1 (Q7/128)", "NotchThresholdQ7"),
         (SettingsWindowSection.Step5NotchExport, "Min share v2.2 (%)", "NotchThresholdPercent"),
-        (SettingsWindowSection.Step5NotchExport, "Link TH (v2.1 Q7 <-> v2.2 %)", "LinkNotchThresholds"),
+        (SettingsWindowSection.Step5NotchExport, "Link Min share (v2.1 Q7 <-> v2.2 %)", "LinkNotchThresholds"),
     ];
 
     private static readonly (SettingsWindowSection Section, string Sentence)[] _movedText =
