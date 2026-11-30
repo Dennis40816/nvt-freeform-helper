@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.UI.Controls;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -281,7 +282,11 @@ public sealed partial class FreeformHelperViewModel
 
     private NotchWorkspaceViewModel CreateNotchWorkspace()
     {
-        var child = new NotchWorkspaceViewModel();
+        var child = new NotchWorkspaceViewModel(
+            new NotchValidationOperations(GetPrimarySelectedRegularPadIdForNotchValidation,
+                TryBuildNotchValidationTrace, SetStatus),
+            (cadIds, regularIds, notVisibleStatus, successStatusBuilder) =>
+                TryLocateSelection(cadIds, regularIds, true, notVisibleStatus, successStatusBuilder));
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
         child.PropertyChanged += (_, args) => OnPropertyChanged(args);
         return child;
