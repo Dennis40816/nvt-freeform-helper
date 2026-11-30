@@ -183,12 +183,12 @@ public sealed class ShortWorkflowPanelTests
         Assert.All(controls.OfType<TextBlock>(), AssertTextFits);
         if (panelWidth == 360)
         {
-            var target = AssertGuardRow(step, 255m, "Target coverage cap", "%");
-            var boundary = AssertGuardRow(step, 1000m, "ToFull area cap", "% overlap");
+            var target = AssertGuardRow(step, 255m, "Target cap", "%");
+            var boundary = AssertGuardRow(step, 1000m, "Expand limit", "% overlap");
             Assert.Equal(target.X, boundary.X, 2);
             var switches = step.GetVisualDescendants().OfType<ToggleSwitch>().ToArray();
-            Assert.Equal("Target coverage cap", AutomationProperties.GetName(switches[0]));
-            Assert.Equal("ToFull area cap", AutomationProperties.GetName(switches[1]));
+            Assert.Equal("Target cap", AutomationProperties.GetName(switches[0]));
+            Assert.Equal("Expand limit", AutomationProperties.GetName(switches[1]));
             Assert.All(controls, control => AssertWithin(control, scroll, horizontalOnly: false));
             Assert.Equal(0, scroll.Offset.Y);
         }
@@ -211,7 +211,7 @@ public sealed class ShortWorkflowPanelTests
         HeadlessUiPump.Drain(window);
         Assert.Equal(220, view.FindControl<Border>("RightPanel")!.Bounds.Width, 2);
         var step = Assert.Single(view.GetVisualDescendants().OfType<RightWorkflowStep3View>());
-        foreach (var labelText in new[] { "Target coverage cap", "ToFull area cap" })
+        foreach (var labelText in new[] { "Target cap", "Expand limit" })
         {
             var toggle = Assert.Single(step.GetVisualDescendants().OfType<ToggleSwitch>(),
                 control => AutomationProperties.GetName(control) == labelText);

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Collections.ObjectModel;
-using FreeformHelper.UI.Services;
+using FreeformHelper.UI.Presentation;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -31,7 +31,7 @@ internal static class PadInspectorCompensationLineProjector
             Tone: toFullTone));
         if (!string.IsNullOrWhiteSpace(values.ToFullReasonFullText))
         {
-            lines.Add(new("Reason", NotchDisplayProjector.BuildToFullReasonText(values.ToFullReasonFullText),
+            lines.Add(new("Reason", NotchDisplayText.BuildToFullReasonText(values.ToFullReasonFullText),
                 IsEmphasized: true, Tone: reasonTone));
         }
 

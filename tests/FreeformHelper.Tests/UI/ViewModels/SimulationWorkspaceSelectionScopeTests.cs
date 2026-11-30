@@ -82,7 +82,7 @@ public sealed class SimulationWorkspaceSelectionScopeTests
         NotchApplySimulationImpactItemViewModel[] expected =
         [
             new("Target receive", "From FW Diff Idx 12 at 30%", "CAD - · anchor REG 2", "+30", "Rows: #2"),
-            new("Anchor retain", "FW Diff Idx 11 keeps 80%", "Combine 100% · CAD 102", "-20", "Rows: #3"),
+            new("Anchor retain", "FW Diff Idx 11 keeps 80%", "Total 100% · CAD 102", "-20", "Rows: #3"),
             new("Target receive", "From FW Diff Idx 10 at 20%", "CAD 101 · anchor REG 0", "+20", "Rows: #1"),
         ];
         Assert.Equal(expected, vm.SelectedImpactItems);

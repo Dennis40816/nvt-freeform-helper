@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.UI.Services;
+using FreeformHelper.UI.Presentation;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -99,7 +99,7 @@ internal static class PadInspectorTraceSectionProjector
                 : PadInspectorFreeformDirection.None;
             return new PadInspectorDisplayLine(
                 label == "To Full ratio" ? "Expand to empty ratio" : label,
-                label == "Rule" ? NotchDisplayProjector.BuildToFullReasonText(value) : value,
+                label == "Rule" ? NotchDisplayText.BuildToFullReasonText(value) : value,
                 Tone: tone, FreeformDirection: freeformDirection);
         }
 
