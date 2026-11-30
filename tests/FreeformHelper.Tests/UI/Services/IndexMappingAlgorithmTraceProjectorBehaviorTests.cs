@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Globalization;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -25,7 +26,7 @@ public sealed class IndexMappingAlgorithmTraceProjectorBehaviorTests
             IcIndex: 1, RowIndex: 7, SegmentIndex: 0, SegmentMemberCount: 4);
         var row = IndexMappingDecisionRowViewModel.FromMaskAudit(new IndexMappingMaskAuditRowViewModel(audit));
 
-        var entries = IndexMappingAlgorithmTraceProjector.Build(row, 3, new DateTime(2026, 11, 8, 12, 34, 56, DateTimeKind.Utc));
+        var entries = IndexMappingAlgorithmTraceProjector.Build(row, 3, new DateTime(2026, 11, 8, 12, 34, 56, DateTimeKind.Local));
 
         var values = entries.ToDictionary(entry => entry.Label, entry => entry.Value, StringComparer.Ordinal);
         Assert.Equal("11", values["derived.passiveCompensationDiff"]);
@@ -38,7 +39,24 @@ public sealed class IndexMappingAlgorithmTraceProjectorBehaviorTests
         Assert.Equal("1", values["candidateCount"]);
         Assert.Equal("IC 1, row 7, segment 0", values["segment"]);
         Assert.Equal("3", values["traceSchemaVersion"]);
-        Assert.Equal("2026-11-08 12:34:56 UTC", values["generatedAt"]);
+        Assert.Equal("2026-11-08 12:34:56", values["generatedAt"]);
+    }
+
+    [Fact]
+    public void DefaultBuilder_StampsTheTraceWithTheSystemLocalTime()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var row = IndexMappingDecisionRowViewModel.FromIssue(new IndexMappingReportIssueViewModel(
+            new DxfRegularMappingIssue(DxfRegularMappingIssueKind.UnmappedCad, "No counterpart", CadPadId: 101)));
+        const string format = "yyyy-MM-dd HH:mm:ss";
+
+        // On a machine whose local zone is UTC this cannot tell local time from UTC.
+        var before = TimeProvider.System.GetLocalNow().DateTime.ToString(format, CultureInfo.InvariantCulture);
+        var entries = IndexMappingTraceBuilder.Instance.Build(row, 3);
+        var after = TimeProvider.System.GetLocalNow().DateTime.ToString(format, CultureInfo.InvariantCulture);
+
+        var generatedAt = Assert.Single(entries, entry => entry.Label == "generatedAt").Value;
+        Assert.InRange(generatedAt, before, after, StringComparer.Ordinal);
     }
 
     [Fact]
@@ -48,7 +66,7 @@ public sealed class IndexMappingAlgorithmTraceProjectorBehaviorTests
         var row = IndexMappingDecisionRowViewModel.FromIssue(new IndexMappingReportIssueViewModel(
             new DxfRegularMappingIssue(DxfRegularMappingIssueKind.UnmappedCad, "No counterpart", CadPadId: 101)));
 
-        var entries = IndexMappingAlgorithmTraceProjector.Build(row, 3, new DateTime(2026, 11, 8, 12, 34, 56, DateTimeKind.Utc));
+        var entries = IndexMappingAlgorithmTraceProjector.Build(row, 3, new DateTime(2026, 11, 8, 12, 34, 56, DateTimeKind.Local));
 
         Assert.Equal("n/a", Assert.Single(entries, entry => entry.Label == "confidence").Value);
         Assert.Equal("No counterpart", Assert.Single(entries, entry => entry.Label == "final reason").Value);

@@ -7,11 +7,11 @@ internal static class IndexMappingAlgorithmTraceProjector
     public static IReadOnlyList<IndexMappingAlgorithmTraceEntryViewModel> Build(
         IndexMappingDecisionRowViewModel row,
         int traceSchemaVersion,
-        DateTime generatedAtUtc)
+        DateTime generatedAtLocal)
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        var generatedAt = generatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", System.Globalization.CultureInfo.InvariantCulture);
+        var generatedAt = generatedAtLocal.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
         var entries = new List<IndexMappingAlgorithmTraceEntryViewModel>
         {
             new("algorithm", "DxfCadOutputFwDiffAssignment + MaskAudit", true),
@@ -60,7 +60,7 @@ internal interface IIndexMappingTraceBuilder
     IReadOnlyList<IndexMappingAlgorithmTraceEntryViewModel> Build(IndexMappingDecisionRowViewModel row, int traceSchemaVersion);
 }
 
-/// <summary>Default builder: the projector with the current UTC time.</summary>
+/// <summary>Default builder: the projector with the current system local time.</summary>
 internal sealed class IndexMappingTraceBuilder : IIndexMappingTraceBuilder
 {
     public static IndexMappingTraceBuilder Instance { get; } = new();
@@ -70,7 +70,7 @@ internal sealed class IndexMappingTraceBuilder : IIndexMappingTraceBuilder
     }
 
     public IReadOnlyList<IndexMappingAlgorithmTraceEntryViewModel> Build(IndexMappingDecisionRowViewModel row, int traceSchemaVersion) =>
-        IndexMappingAlgorithmTraceProjector.Build(row, traceSchemaVersion, TimeProvider.System.GetUtcNow().UtcDateTime);
+        IndexMappingAlgorithmTraceProjector.Build(row, traceSchemaVersion, TimeProvider.System.GetLocalNow().DateTime);
 }
 
 /// <summary>
