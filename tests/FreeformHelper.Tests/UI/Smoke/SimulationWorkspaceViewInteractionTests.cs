@@ -113,6 +113,37 @@ public sealed class SimulationWorkspaceViewInteractionTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task SelectionCountBelongsToTheViewAndNotToTheWorkspaceAsync()
+    {
+        var vm = CreateWorkspace();
+        var view = new SimulationWorkspaceView { DataContext = vm };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var canvas = Assert.IsType<PadCanvas>(view.FindControl<PadCanvas>("SimulationPadCanvas"));
+            var text = Assert.IsType<TextBlock>(view.FindControl<TextBlock>("SimulationSelectionCount"));
+            canvas.SetSelection([], [1, 0]);
+
+            view.DataContext = CreateWorkspace();
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.Equal("Selected pads: 2; inspecting the first regular pad.", text.Text);
+
+            var rebuilt = new SimulationWorkspaceView { DataContext = vm };
+            window.Content = rebuilt;
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.Null(Assert.IsType<TextBlock>(rebuilt.FindControl<TextBlock>("SimulationSelectionCount")).Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(Key.B, NotchApplySimulationCanvasViewMode.Before)]
     [InlineData(Key.A, NotchApplySimulationCanvasViewMode.After)]
