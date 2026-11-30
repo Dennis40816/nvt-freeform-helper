@@ -54,7 +54,7 @@
                     VerticalAlignment="Top" IsVisible="{Binding HasVersionOptions}">
           <TextBlock VerticalAlignment="Center" Text="Notch version" ToolTip.Tip="{Binding VersionHintText}"/>
           <ComboBox x:Name="VersionSelector" ItemsSource="{Binding VersionOptions}"
-                    Width="{StaticResource NotchExportSortDropdownWidth}"
+                    Width="{StaticResource NotchExportVersionDropdownWidth}"
                     AutomationProperties.Name="Notch version"
                     IsEnabled="{Binding CanSelectVersion}"
                     SelectedItem="{Binding SelectedVersionOption, Mode=TwoWay}">
