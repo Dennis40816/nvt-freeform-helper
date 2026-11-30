@@ -72,9 +72,10 @@
             <corePrimitives:InfoLabel Text="AA size X (mm)" Tip="Active-area width in millimeters for generated regular grid placement."/>
             <controls:NumberScrubber Minimum="0.1"
                                      Maximum="{StaticResource NumericInputMaximum}"
-                                     SmallChange="0.0001"
+                                     SmallChange="0.01"
                                      FormatString="0.####"
                                      SnapToStep="False"
+                                     WholeDragSteps="True"
                                      Value="{Binding ActiveAreaWidth, Mode=TwoWay}"/>
           </StackPanel>
           <StackPanel Grid.Row="1"
@@ -84,9 +85,10 @@
             <corePrimitives:InfoLabel Text="AA size Y (mm)" Tip="Active-area height in millimeters for generated regular grid placement."/>
             <controls:NumberScrubber Minimum="0.1"
                                      Maximum="{StaticResource NumericInputMaximum}"
-                                     SmallChange="0.0001"
+                                     SmallChange="0.01"
                                      FormatString="0.####"
                                      SnapToStep="False"
+                                     WholeDragSteps="True"
                                      Value="{Binding ActiveAreaHeight, Mode=TwoWay}"/>
           </StackPanel>
           <StackPanel Grid.Row="2"

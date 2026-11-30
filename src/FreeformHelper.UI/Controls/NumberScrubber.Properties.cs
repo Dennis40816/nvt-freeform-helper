@@ -32,6 +32,9 @@ public sealed partial class NumberScrubber
     public static readonly StyledProperty<bool> SnapToStepProperty =
         AvaloniaProperty.Register<NumberScrubber, bool>(nameof(SnapToStep), true);
 
+    public static readonly StyledProperty<bool> WholeDragStepsProperty =
+        AvaloniaProperty.Register<NumberScrubber, bool>(nameof(WholeDragSteps), false);
+
     public static readonly StyledProperty<double> ScrubPixelsPerStepProperty =
         AvaloniaProperty.Register<NumberScrubber, double>(nameof(ScrubPixelsPerStep), 6.0);
 
@@ -87,6 +90,13 @@ public sealed partial class NumberScrubber
     {
         get => GetValue(SnapToStepProperty);
         set => SetValue(SnapToStepProperty, value);
+    }
+
+    /// <summary>Dragging moves by whole multiples of <see cref="SmallChange"/> from the drag start. Typed input is not rounded.</summary>
+    public bool WholeDragSteps
+    {
+        get => GetValue(WholeDragStepsProperty);
+        set => SetValue(WholeDragStepsProperty, value);
     }
 
     public double ScrubPixelsPerStep
