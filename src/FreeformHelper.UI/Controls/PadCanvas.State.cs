@@ -33,8 +33,7 @@ public sealed partial class PadCanvas
 
     // --- Selection State ---
 
-    private readonly HashSet<int> _selectedCadIds = new(); // Set of IDs of currently selected CAD pads.
-    private readonly HashSet<int> _selectedRegIdx = new(); // Set of indices of currently selected regular pads.
+    private readonly PadCanvasSelectionState _selectionState = new(); // UI thread only; shared by mutation and drawing.
     private readonly HashSet<int> _highlightedCadIds = new(); // CAD pads highlighted by overlap diagnostics.
     private readonly HashSet<int> _diffIndexOverrideCadIds = new(); // CAD pads with manual CAD Output FW Diff overrides.
     private readonly HashSet<int> _diffIndexAnchorCadPadIds = new(); // CAD pads used as per-IC CAD Output FW Diff anchors.

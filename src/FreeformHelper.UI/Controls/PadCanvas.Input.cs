@@ -1,20 +1,12 @@
 using Avalonia;
 using Avalonia.Input;
-using Avalonia.Threading;
 
 namespace FreeformHelper.UI.Controls;
 
 public sealed partial class PadCanvas
 {
     // --- Selection Debouncing for Single Click ---
-    // These fields are used to differentiate between a single click for selection
-    // and the start of a drag/box selection, or a double click.
     private static readonly TimeSpan _pendingSingleSelectionDelay = TimeSpan.FromMilliseconds(150);
-    private DispatcherTimer? _pendingSingleTimer; // Timer to wait before confirming a single selection.
-    private HitResult? _pendingSingleHit; // Stores the hit test result for a potential single selection.
-    private int _pendingSelectionVersion; // Version of selection when single click was initiated.
-    private int _selectionVersion; // Incremented whenever selection changes, used to invalidate pending selections.
-    private HitResult? _lastSingleSelectedPad; // Tracks the last individually selected pad for extend selection.
 
 
     /// <summary>
@@ -161,12 +153,12 @@ public sealed partial class PadCanvas
 
     private PadCanvasClickReleaseHandler CreateClickReleaseHandler() => new(new PadCanvasClickReleaseHandler.Services(
         HitTest,
-        () => _lastSingleSelectedPad,
-        hit => _lastSingleSelectedPad = hit,
+        () => _selectionState.LastSingleSelectedPad,
+        hit => _selectionState.LastSingleSelectedPad = hit,
         ApplyExtendSelection,
         () => ClearSelectionInternal(),
         () => RequestVisualRefresh(),
-        () => _selectedCadIds.Count + _selectedRegIdx.Count,
+        () => _selectionState.SelectedCadIds.Count + _selectionState.SelectedRegularIndices.Count,
         IsHitSelected,
         SchedulePendingSingleSelection,
         ApplyHitSelection));

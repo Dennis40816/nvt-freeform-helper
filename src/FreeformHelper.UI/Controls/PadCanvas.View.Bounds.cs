@@ -106,22 +106,22 @@ public sealed partial class PadCanvas
             maxY = Math.Max(maxY, r.MaxY);
         }
 
-        if (_selectedCadIds.Count > 0 && CadPads is { Count: > 0 })
+        if (_selectionState.SelectedCadIds.Count > 0 && CadPads is { Count: > 0 })
         {
             foreach (var pad in CadPads)
             {
-                if (_selectedCadIds.Contains(pad.Id))
+                if (_selectionState.SelectedCadIds.Contains(pad.Id))
                 {
                     Include(pad.Bounds);
                 }
             }
         }
 
-        if (_selectedRegIdx.Count > 0 && RegularPads is { Count: > 0 })
+        if (_selectionState.SelectedRegularIndices.Count > 0 && RegularPads is { Count: > 0 })
         {
             foreach (var pad in RegularPads)
             {
-                if (_selectedRegIdx.Contains(pad.Index))
+                if (_selectionState.SelectedRegularIndices.Contains(pad.Index))
                 {
                     Include(pad.Bounds);
                 }

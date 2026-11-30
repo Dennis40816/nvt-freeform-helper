@@ -9,7 +9,7 @@ public sealed partial class PadCanvas
 {
     private void DrawMatchAllocationLabels(DrawingContext context, IList<Rect> occupiedLabelRects)
     {
-        if (_selectedRegIdx.Count == 0 || _selectedCadIds.Count == 0)
+        if (_selectionState.SelectedRegularIndices.Count == 0 || _selectionState.SelectedCadIds.Count == 0)
         {
             return;
         }
@@ -37,11 +37,11 @@ public sealed partial class PadCanvas
 
         // CAD-centric: one CAD + many regulars -> show CAD coverage on regular pads.
         var drewCadCentric = false;
-        if (_selectedCadIds.Count == 1 && _selectedRegIdx.Count >= 1)
+        if (_selectionState.SelectedCadIds.Count == 1 && _selectionState.SelectedRegularIndices.Count >= 1)
         {
             drewCadCentric = DrawRegularCoverageLabels(
                 context,
-                _selectedCadIds.First(),
+                _selectionState.SelectedCadIds.First(),
                 labelBrush,
                 backgroundBrush,
                 stroke,
@@ -57,11 +57,11 @@ public sealed partial class PadCanvas
         }
 
         // Regular-centric: one regular + many CADs -> show regular coverage on CAD pads.
-        if (!drewCadCentric && _selectedRegIdx.Count == 1 && _selectedCadIds.Count >= 1)
+        if (!drewCadCentric && _selectionState.SelectedRegularIndices.Count == 1 && _selectionState.SelectedCadIds.Count >= 1)
         {
             DrawCadCoverageLabels(
                 context,
-                _selectedRegIdx.First(),
+                _selectionState.SelectedRegularIndices.First(),
                 labelBrush,
                 backgroundBrush,
                 stroke,
@@ -100,7 +100,7 @@ public sealed partial class PadCanvas
 
         var drew = false;
 
-        foreach (var regularId in _selectedRegIdx)
+        foreach (var regularId in _selectionState.SelectedRegularIndices)
         {
             if (!_matchLinksByRegularId.TryGetValue(regularId, out var links) || links.Count == 0)
             {
@@ -166,7 +166,7 @@ public sealed partial class PadCanvas
             return;
         }
 
-        foreach (var cadId in _selectedCadIds)
+        foreach (var cadId in _selectionState.SelectedCadIds)
         {
             if (!_matchLinksByCadId.TryGetValue(cadId, out var links) || links.Count == 0)
             {
