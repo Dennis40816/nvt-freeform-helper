@@ -79,7 +79,8 @@ public sealed class WorkspaceRailAndConsoleTests
     [InlineData("Edits", "DXF edits")]
     public async Task RailShowsExpandsAndFocusesTheRequestedSectionAsync(string item, string title)
     {
-        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync(width: 1366, height: 768);
+        // The layer list stops growing at LayerListMaxHeight, so a short window makes the left column overflow.
+        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync(width: 1366, height: 560);
         var view = Workspace(fixture.Window);
         fixture.Helper.LayerToggles = new System.Collections.ObjectModel.ObservableCollection<LayerToggle>(
             Enumerable.Range(0, 40).Select(index => new LayerToggle($"Layer {index}")));
@@ -87,6 +88,8 @@ public sealed class WorkspaceRailAndConsoleTests
         HeadlessUiPump.Drain(fixture.Window);
         view.FindControl<ScrollViewer>("LeftSettingsScroll")!.ScrollToEnd();
         HeadlessUiPump.Drain(fixture.Window);
+        // The first section headers are out of view before the rail is used.
+        Assert.True(view.FindControl<ScrollViewer>("LeftSettingsScroll")!.Offset.Y >= 150);
         HideButton(view.FindControl<Border>("LeftPanel")!).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         HeadlessUiPump.Drain(fixture.Window);
         var sections = view.FindControl<LeftDxfPanel>("LeftSections")!;
