@@ -17,8 +17,6 @@ namespace FreeformHelper.UI.Views;
 public sealed partial class FreeformHelperView
 {
     // --- Pad Info Popover State ---
-    private Rect2? _padInfoBoundsWorld; // World coordinates of the pad(s) for which info is shown.
-    private IReadOnlyList<Rect2> _padInfoSelectedBounds = Array.Empty<Rect2>(); // Bounding boxes of all selected pads for layout.
     private PadInfoOverlaySession? _padInfoSession; // UI thread only, retained across reattach.
 
     internal PadInfoContext? _pendingPadInfoContext
@@ -32,8 +30,6 @@ public sealed partial class FreeformHelperView
         () => _padInfoOverlay,
         () => _padInfoPopover,
         () => _canvas,
-        bounds => _padInfoBoundsWorld = bounds,
-        bounds => _padInfoSelectedBounds = bounds,
         ShowPadInfoOverlay);
 
     private PadInfoOverlayRenderer PadInfoRenderer => _padInfoRenderer ??= new(
@@ -44,8 +40,8 @@ public sealed partial class FreeformHelperView
         () => _padInfoAnchor,
         () => _canvas,
         point => _canvas!.WorldToScreen(point),
-        () => _padInfoBoundsWorld,
-        () => _padInfoSelectedBounds);
+        () => PadInfoSession.BoundsWorld,
+        () => PadInfoSession.SelectedBounds);
 
     private void QueuePadInfoLayoutUpdate() => PadInfoRenderer.QueueLayoutUpdate();
 
