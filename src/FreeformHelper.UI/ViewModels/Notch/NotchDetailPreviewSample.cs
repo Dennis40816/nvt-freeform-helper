@@ -42,7 +42,7 @@ public static class NotchDetailPreviewSample
             new NotchDetailAllocation(a.Pad.Index, a.Pad.Row, a.Pad.Col, a.Pad.IcIndex, a.Q7, a.Ratio)).ToImmutableArray();
         var source = NotchRowExplanationProjector.Build(Evidence, Rows, NotchCompensationModel.CurrentGain, false);
         var detail = new NotchDetailViewModel(cad, 0, FreeformType.None, allocations, pads, 0,
-            allocations.Max(static a => a.Q7), "TH=0 (disabled)", 0, string.Empty, string.Empty, string.Empty,
+            allocations.Max(static a => a.Q7), "Min share=0 (disabled)", 0, string.Empty, string.Empty, string.Empty,
             Evidence.PreviewPolygons);
         detail.ShowExplanation(new NotchDetailExplanation([source], string.Empty, [],
             [new CadPad(2, "synthetic neighbor", "SENSOR", Rect(5.25, .25, 9.75, 4.75)),

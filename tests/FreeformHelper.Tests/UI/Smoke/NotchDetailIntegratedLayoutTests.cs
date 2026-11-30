@@ -108,7 +108,7 @@ public sealed class NotchDetailIntegratedLayoutTests
         var allocations = Enumerable.Range(0, 40).Select(static index =>
             new NotchDetailAllocation(index, index / 3, index % 3, 0, 64, .5)).ToArray();
         var many = new NotchDetailViewModel(model.CadPad, 0, model.FreeformType, allocations,
-            model.PreviewRegularPads, 0, 64, "TH=0 (disabled)", 0, "", "", "", model.ToFullPolygons);
+            model.PreviewRegularPads, 0, 64, "Min share=0 (disabled)", 0, "", "", "", model.ToFullPolygons);
         many.ShowExplanation(new NotchDetailExplanation(model.Sources, "", [], model.NeighborCadPads));
         await WithWindowAsync(many, async (window, content) =>
         {
@@ -179,7 +179,7 @@ public sealed class NotchDetailIntegratedLayoutTests
     {
         var sample = NotchDetailPreviewSample.Build();
         var model = new NotchDetailViewModel(sample.CadPad, 0, sample.FreeformType, sample.Allocations,
-            sample.PreviewRegularPads, threshold, maximum, "TH=0 (disabled)", 0,
+            sample.PreviewRegularPads, threshold, maximum, "Min share=0 (disabled)", 0,
             "Undo NF ratio", "To Full ratio", "Combined ratio", sample.ToFullPolygons);
         await WithWindowAsync(model, (window, content) =>
         {

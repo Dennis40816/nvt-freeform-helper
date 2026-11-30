@@ -43,7 +43,7 @@ public sealed partial class NotchTableGenerator
         {
             if (!PassesThresholdForVersion(version, maxRatio, settings.Notch))
             {
-                blocked.Add($"{version.ToDisplayLabel()}: below gate TH");
+                blocked.Add($"{version.ToDisplayLabel()}: below Min share");
                 continue;
             }
 

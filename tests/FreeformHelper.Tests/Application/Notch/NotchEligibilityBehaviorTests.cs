@@ -55,7 +55,7 @@ public sealed class NotchEligibilityBehaviorTests
 
     [Theory]
     [InlineData(NotchComputationMode.CadAllocation, 1,
-        "Anchor REG0, freeform=XWay.", "v2.1: below gate TH; v2.2: below gate TH")]
+        "Anchor REG0, freeform=XWay.", "v2.1: below Min share; v2.2: below Min share")]
     public void EvaluateEligibility_IndependentVersionGates_AdmitTheBoundaryAndCountRows(
         NotchComputationMode mode, int expectedRows, string eligibleReason, string blockedReason)
     {

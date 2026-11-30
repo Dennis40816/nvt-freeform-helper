@@ -235,8 +235,8 @@ public sealed class NotchDetailUseCase
         var maxQ7 = items.Count == 0 ? 0 : items.Max(a => a.Q7);
         var thresholdQ7 = settings.Notch.ThresholdQ7;
         var thresholdSummary = thresholdQ7 > 0
-            ? $"TH={thresholdQ7}/128, Max={maxQ7}/128"
-            : "TH=0 (disabled)";
+            ? $"Min share={thresholdQ7}/128, Max={maxQ7}/128"
+            : "Min share=0 (disabled)";
         var display = NotchDisplayProjector.Build(
             compensation,
             resolved.TargetAllocation);
