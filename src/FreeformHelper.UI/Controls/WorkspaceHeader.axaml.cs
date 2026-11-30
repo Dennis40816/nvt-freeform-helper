@@ -278,7 +278,7 @@ public partial class WorkspaceHeader : UserControl
             return;
         }
 
-        var maxSize = WorkspaceHeaderPopupPolicy.MaxSize(_topLevel.Bounds.Size);
+        var maxSize = WorkspaceHeaderPopupPolicy.MaxSize(_topLevel.Bounds.Size, this);
         ViewMenuPopupRoot.MaxWidth = maxSize.Width;
         ViewMenuPopupRoot.MaxHeight = maxSize.Height;
     }
