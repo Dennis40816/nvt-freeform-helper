@@ -143,6 +143,13 @@ internal static class PadCanvasPrivateAccess
     public static extern PadCanvas.HoverDebugSnapshot? BuildHoverDebugSnapshot(PadCanvas canvas);
 
     // Selection and view seams.
+    // No public clock seam drives the DispatcherTimer callback; invoke its selection operation directly.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyPendingSingleSelection")]
+    public static extern void ApplyPendingSingleSelection(PadCanvas canvas);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CancelPendingSingleSelection")]
+    public static extern void CancelPendingSingleSelection(PadCanvas canvas);
+
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyAxisLabelSelection")]
     public static extern void ApplyAxisLabelSelection(PadCanvas canvas, PadCanvas.AxisLabelHit hit, bool additive);
 

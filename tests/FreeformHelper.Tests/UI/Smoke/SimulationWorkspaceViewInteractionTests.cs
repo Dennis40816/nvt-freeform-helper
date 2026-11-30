@@ -25,6 +25,94 @@ public sealed class SimulationWorkspaceViewInteractionTests
     private const double Tolerance = 0.5;
     private static readonly int[] _diffIndices = [10, 11];
 
+    [AvaloniaFact]
+    public async Task SelectionCountStartsUnsetAndTracksDistinctCanvasMembershipAsync()
+    {
+        var vm = CreateWorkspace();
+        var view = new SimulationWorkspaceView { DataContext = vm };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var text = Assert.IsType<TextBlock>(view.FindControl<TextBlock>("SimulationSelectionCount"));
+            var canvas = Assert.IsType<PadCanvas>(view.FindControl<PadCanvas>("SimulationPadCanvas"));
+            Assert.Null(text.Text);
+
+            canvas.SetSelection([], [1, 0, 1]);
+
+            Assert.Equal("Selected pads: 2; inspecting the first regular pad.", text.Text);
+            Assert.Equal(0, vm.SelectedRegularPadId);
+            canvas.ClearSelection();
+            Assert.Equal(string.Empty, text.Text);
+            Assert.False(vm.HasSelectedRegular);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SourceChangeKeepsCountFromLastCanvasNotificationAsync()
+    {
+        var vm = CreateWorkspace();
+        var view = new SimulationWorkspaceView { DataContext = vm };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var canvas = Assert.IsType<PadCanvas>(view.FindControl<PadCanvas>("SimulationPadCanvas"));
+            var text = Assert.IsType<TextBlock>(view.FindControl<TextBlock>("SimulationSelectionCount"));
+            canvas.SetSelection([], [1, 0]);
+            var changes = 0;
+            canvas.SelectionChanged += (_, _) => changes++;
+
+            vm.SelectedInputSourceOption = vm.SourceOptions.Single(static option => option.Value == SimulationInputSourceMode.Copper);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.True(vm.IsCopperSource);
+            Assert.Equal("Selected pads: 2; inspecting the first regular pad.", text.Text);
+            Assert.Equal(0, vm.SelectedRegularPadId);
+            Assert.Equal(0, changes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task AreaChangeClearsExcludedInspectorButKeepsLastCanvasCountAsync()
+    {
+        var vm = CreateWorkspace(static col => col);
+        var view = new SimulationWorkspaceView { DataContext = vm };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var canvas = Assert.IsType<PadCanvas>(view.FindControl<PadCanvas>("SimulationPadCanvas"));
+            var text = Assert.IsType<TextBlock>(view.FindControl<TextBlock>("SimulationSelectionCount"));
+            canvas.SetSelection([], [1, 0]);
+            var changes = 0;
+            canvas.SelectionChanged += (_, _) => changes++;
+
+            vm.SelectedAreaOption = vm.AreaOptions.Single(static option => option.IcIndex == 1);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.False(vm.HasSelectedRegular);
+            Assert.Equal(-1, vm.SelectedRegularPadId);
+            Assert.Equal("Selected pads: 2; inspecting the first regular pad.", text.Text);
+            Assert.Equal(0, changes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(Key.B, NotchApplySimulationCanvasViewMode.Before)]
     [InlineData(Key.A, NotchApplySimulationCanvasViewMode.After)]
@@ -166,9 +254,9 @@ public sealed class SimulationWorkspaceViewInteractionTests
 
     private static Window CreateWindow(Control content) => new() { Content = content, Width = 1400, Height = 1000 };
 
-    private static SimulationWorkspaceViewModel CreateWorkspace()
+    private static SimulationWorkspaceViewModel CreateWorkspace(Func<int, int>? icIndexSelector = null)
     {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(_diffIndices);
+        var grid = TestGeometryFactory.CreateLinearRegularGrid(_diffIndices, icIndexSelector: icIndexSelector);
         var table = new NotchTable(new[]
         {
             new NotchTableRow(icIndex: 0, diffIndex: 10, regularPadIndex: 0, cadPadId: 313,

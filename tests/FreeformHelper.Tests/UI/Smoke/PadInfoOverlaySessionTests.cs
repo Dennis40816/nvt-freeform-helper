@@ -31,6 +31,8 @@ public sealed class PadInfoOverlaySessionTests
         Assert.NotNull(snapshot);
         vm.PadInspectorUi.Snapshot = snapshot;
         host.Open(new object());
+        var replacementBounds = new Rect2(20, 30, 40, 50);
+        Rect2[] replacementSelection = [new(20, 30, 25, 35), new(35, 45, 40, 50)];
         host.Events.Clear();
         var replacement = new object();
         PadInfoContext? activeDuringClose = null;
@@ -39,7 +41,7 @@ public sealed class PadInfoOverlaySessionTests
             if (e.Context is null) activeDuringClose = vm.InteractionState.ActivePadInfo;
         };
 
-        host.Session.TryOpenPadInfo(vm, replacement, [pad.Bounds]);
+        host.Session.TryOpenPadInfo(vm, replacement, replacementSelection);
 
         Assert.Same(replacement, vm.InteractionState.ActivePadInfo?.ViewModel);
         Assert.Same(vm.InteractionState.ActivePadInfo, activeDuringClose);
@@ -47,8 +49,8 @@ public sealed class PadInfoOverlaySessionTests
         Assert.Null(host.Session.PendingContext);
         Assert.Equal<string>(["overlay:hidden", "content:clear", "bounds:clear", "selection:clear",
             "bounds:set", "selection:set", "content:set", "show", "overlay:visible"], host.Events);
-        Assert.Equal(pad.Bounds, host.BoundsWorld);
-        Assert.Equal(pad.Bounds, Assert.Single(host.SelectedBounds));
+        Assert.Equal(replacementBounds, host.BoundsWorld);
+        Assert.Equal(replacementSelection, host.SelectedBounds);
     }
 
     [AvaloniaTheory]
@@ -66,7 +68,10 @@ public sealed class PadInfoOverlaySessionTests
         var tracking = new TrackingInfo(host.Events);
         host.Open(tracking);
         tracking.SetPending(true);
-        var replacement = host.Context(new object());
+        var originalBounds = host.BoundsWorld;
+        var originalSelection = host.SelectedBounds.ToArray();
+        var replacement = new PadInfoContext(new object(), new Rect2(20, 30, 40, 50),
+            [new Rect2(20, 30, 25, 35), new Rect2(35, 45, 40, 50)]);
         host.Events.Clear();
 
         Assert.True(host.Session.RequestClosePadInfo(replacement));
@@ -75,6 +80,8 @@ public sealed class PadInfoOverlaySessionTests
         Assert.Same(replacement, host.Session.PendingContext);
         Assert.True(host.Popover.IsCloseConfirmVisible);
         Assert.False(host.Canvas.IsHitTestVisible);
+        Assert.Equal(originalBounds, host.BoundsWorld);
+        Assert.Equal(originalSelection, host.SelectedBounds);
         await HeadlessUiPump.FlushQueueAsync();
         host.Events.Clear();
         UiEventProbe.Click(FindButton(host.Popover, button));
@@ -83,6 +90,8 @@ public sealed class PadInfoOverlaySessionTests
         Assert.Same(replacement, vm.InteractionState.ActivePadInfo);
         Assert.Same(replacement.ViewModel, host.Popover.DataContext);
         Assert.Null(host.Session.PendingContext);
+        Assert.Equal(replacement.BoundsWorld, host.BoundsWorld);
+        Assert.Equal(replacement.SelectedBounds, host.SelectedBounds);
         Assert.Same(snapshot, vm.PadInspectorUi.Snapshot);
         Assert.Equal(new[] { button, "overlay:hidden", "content:clear", "hit:enabled", "bounds:clear",
             "selection:clear", "bounds:set", "selection:set", "content:set", "show", "overlay:visible" }, host.Events);
