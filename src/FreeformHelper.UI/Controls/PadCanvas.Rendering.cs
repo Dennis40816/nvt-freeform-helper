@@ -70,7 +70,7 @@ public sealed partial class PadCanvas
             padPainter.Draw(context, renderFrame.ShowRegular, renderFrame.ShowCad, regularStyle, cadStyle, renderFrame.LowDetailMode);
             geometryDrawElapsedMs = ElapsedMilliseconds(geometryStarted);
 
-            if (!_isBoxSelecting && !renderFrame.SecondaryVisualsDeferred)
+            if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect) && !renderFrame.SecondaryVisualsDeferred)
             {
                 overlayElapsedMs += DrawWorldOverlays(context, renderFrame);
             }
@@ -185,7 +185,7 @@ public sealed partial class PadCanvas
         long labelElapsedMs = 0;
         var secondaryVisualsDeferred = renderFrame.SecondaryVisualsDeferred;
         var occupiedRatioLabelRects = new List<Rect>();
-        if (!_isBoxSelecting && !secondaryVisualsDeferred && !ShouldSimplifyAggregateNotchPreviewVisuals())
+        if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect) && !secondaryVisualsDeferred && !ShouldSimplifyAggregateNotchPreviewVisuals())
         {
             var labelStarted = TimeProvider.System.GetTimestamp();
             // Priority: Match labels stay first; notch ratio labels are placed around them.
@@ -194,7 +194,7 @@ public sealed partial class PadCanvas
             DrawSimulationRegularLabels(context);
             labelElapsedMs += ElapsedMilliseconds(labelStarted);
         }
-        else if (!_isBoxSelecting && !secondaryVisualsDeferred)
+        else if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect) && !secondaryVisualsDeferred)
         {
             var simulationLabelStarted = TimeProvider.System.GetTimestamp();
             DrawSimulationRegularLabels(context);
@@ -207,7 +207,7 @@ public sealed partial class PadCanvas
         // Draw To-Full final result near the end so it stays on top of other canvas geometry.
         var showCadFinal = ShowCad && CadPads is { Count: > 0 };
         var hasToFullPreview = _notchPreviewByCadId.Values.Any(item => item.IsToFullEnabled);
-        if (!_isBoxSelecting && !secondaryVisualsDeferred && ShowNotchToFullFinalOverlay && showCadFinal && hasToFullPreview)
+        if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect) && !secondaryVisualsDeferred && ShowNotchToFullFinalOverlay && showCadFinal && hasToFullPreview)
         {
             using (context.PushTransform(renderFrame.ViewFrame.WorldToScreen))
             {
@@ -216,7 +216,7 @@ public sealed partial class PadCanvas
         }
 
         // Draw the box selection rectangle if active.
-        if (_isBoxSelecting)
+        if (_gestures.HasFlag(PadCanvasGestures.BoxSelect))
         {
             var rect = new Rect(_boxStart, _boxEnd).Normalize(); // Normalize ensures positive width/height.
             var selectionStroke = GetResourceBrush("BrushCanvasSelection", Brushes.Transparent);

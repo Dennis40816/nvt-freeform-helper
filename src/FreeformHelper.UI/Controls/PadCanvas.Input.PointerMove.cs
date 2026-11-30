@@ -16,7 +16,7 @@ public sealed partial class PadCanvas
         var p = e.GetPosition(this); // Current pointer position.
 
         // --- Panning Logic ---
-        if (_isMiddlePanning || _isSpacePanning)
+        if ((_gestures & (PadCanvasGestures.MiddlePan | PadCanvasGestures.SpacePan)) != PadCanvasGestures.None)
         {
             ClearHoverDebugHit(invalidateVisual: false);
             var delta = p - _lastPointer; // Calculate movement delta.
@@ -36,20 +36,20 @@ public sealed partial class PadCanvas
         }
 
         // --- Box Selection Logic ---
-        if (_isLeftPointerDown)
+        if (_gestures.HasFlag(PadCanvasGestures.LeftPress))
         {
             ClearHoverDebugHit(invalidateVisual: false);
-            if (!_isBoxSelecting) // If not yet box selecting, check if drag threshold is met.
+            if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect)) // If not yet box selecting, check if drag threshold is met.
             {
                 var delta = p - _pointerDown; // Distance from initial mouse down.
                 if (Math.Abs(delta.X) > DragThreshold || Math.Abs(delta.Y) > DragThreshold)
                 {
-                    _isBoxSelecting = true; // Start box selection.
+                    _gestures |= PadCanvasGestures.BoxSelect; // Start box selection.
                     _boxStart = _pointerDown; // Box starts from the initial mouse down.
                 }
             }
 
-            if (_isBoxSelecting) // If currently box selecting, update box end point and redraw.
+            if (_gestures.HasFlag(PadCanvasGestures.BoxSelect)) // If currently box selecting, update box end point and redraw.
             {
                 _boxEnd = p;
                 var now = TimeProvider.System.GetUtcNow().UtcTicks;

@@ -62,7 +62,7 @@ public sealed partial class PadCanvas
         // --- Middle Mouse Button Panning ---
         if (props.IsMiddleButtonPressed)
         {
-            _isMiddlePanning = true;
+            _gestures |= PadCanvasGestures.MiddlePan;
             _lastPanRedrawTicks = 0;
             e.Pointer.Capture(this); // Capture pointer for continuous panning even if mouse leaves control.
             e.Handled = true;
@@ -79,7 +79,7 @@ public sealed partial class PadCanvas
         // --- Spacebar Panning (alternative to middle mouse) ---
         if (props.IsLeftButtonPressed && IsSpaceDown())
         {
-            _isSpacePanning = true;
+            _gestures |= PadCanvasGestures.SpacePan;
             _lastPanRedrawTicks = 0;
             e.Pointer.Capture(this);
             e.Handled = true;
@@ -89,7 +89,7 @@ public sealed partial class PadCanvas
         // --- Left Mouse Button Down (potential drag or box selection) ---
         if (props.IsLeftButtonPressed)
         {
-            _isLeftPointerDown = true;
+            _gestures |= PadCanvasGestures.LeftPress;
             _pointerDown = _lastPointer; // Store the initial mouse down position.
             _boxStart = _lastPointer; // Initialize box selection start point.
             _boxEnd = _lastPointer; // Initialize box selection end point.
@@ -118,10 +118,9 @@ public sealed partial class PadCanvas
         base.OnPointerReleased(e);
 
         // Release pointer capture if panning was active.
-        if (_isMiddlePanning || _isSpacePanning)
+        if ((_gestures & (PadCanvasGestures.MiddlePan | PadCanvasGestures.SpacePan)) != PadCanvasGestures.None)
         {
-            _isMiddlePanning = false;
-            _isSpacePanning = false;
+            _gestures &= ~(PadCanvasGestures.MiddlePan | PadCanvasGestures.SpacePan);
             _lastPanRedrawTicks = 0;
             RequestViewRefresh();
             ReleaseGestureCapture(e.Pointer);
@@ -130,7 +129,7 @@ public sealed partial class PadCanvas
         }
 
         // --- Box Selection Completion ---
-        if (_isBoxSelecting)
+        if (_gestures.HasFlag(PadCanvasGestures.BoxSelect))
         {
             var modifiers = e.KeyModifiers;
             var additive = modifiers.HasFlag(KeyModifiers.Control) || modifiers.HasFlag(KeyModifiers.Shift);
@@ -139,8 +138,7 @@ public sealed partial class PadCanvas
             var rect = new Rect(_boxStart, _boxEnd).Normalize(); // Normalize rect to ensure positive width/height.
             ApplyBoxSelection(rect, additive, regularOnly); // Apply selection based on the box.
 
-            _isBoxSelecting = false; // Reset box selection state.
-            _isLeftPointerDown = false; // Reset left pointer down flag before releasing capture.
+            _gestures &= ~(PadCanvasGestures.BoxSelect | PadCanvasGestures.LeftPress); // Reset before releasing capture.
             _lastBoxSelectionRedrawTicks = 0;
             ReleaseGestureCapture(e.Pointer);
             RequestVisualRefresh();
@@ -151,10 +149,10 @@ public sealed partial class PadCanvas
         }
 
         // --- Single Click Selection Completion ---
-        if (_isLeftPointerDown)
+        if (_gestures.HasFlag(PadCanvasGestures.LeftPress))
         {
             CreateClickReleaseHandler().Handle(e.GetPosition(this), e.KeyModifiers);
-            _isLeftPointerDown = false;
+            _gestures &= ~PadCanvasGestures.LeftPress;
             ReleaseGestureCapture(e.Pointer);
             e.Handled = true;
             RefreshHoverDebugHitFromCurrentPointer(e.KeyModifiers);

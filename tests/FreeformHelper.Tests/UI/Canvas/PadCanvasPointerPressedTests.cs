@@ -100,7 +100,7 @@ public sealed class PadCanvasPointerPressedTests
 
         Assert.True(handled);
         Assert.Empty(PadCanvasPrivateAccess.SelectedRegIdx(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
     }
 
     [AvaloniaFact]
@@ -131,7 +131,7 @@ public sealed class PadCanvasPointerPressedTests
         Assert.Empty(change.SelectedCadPadIds);
         Assert.Equal([0], change.SelectedRegularPadIndices);
         Assert.Equal(["selection", "activation", "context"], order);
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
     }
 
     [AvaloniaFact]
@@ -143,7 +143,7 @@ public sealed class PadCanvasPointerPressedTests
         var handled = Press(canvas, _firstRegular, MouseButton.Left);
 
         Assert.True(handled);
-        Assert.True(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 1);
     }
 
@@ -161,7 +161,7 @@ public sealed class PadCanvasPointerPressedTests
 
         Assert.True(handled);
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 1);
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
     }
 
     [AvaloniaFact]

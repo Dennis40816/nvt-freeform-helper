@@ -15,7 +15,7 @@ public sealed partial class PadCanvas
     {
         _axisLabelHits.Clear();
         var lowDetailZoomThreshold = GetResourceDouble("CanvasLowDetailZoomThreshold", 0.3);
-        if (_isMiddlePanning || _isSpacePanning || _zoom <= lowDetailZoomThreshold)
+        if ((_gestures & (PadCanvasGestures.MiddlePan | PadCanvasGestures.SpacePan)) != PadCanvasGestures.None || _zoom <= lowDetailZoomThreshold)
         {
             return;
         }

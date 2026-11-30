@@ -31,10 +31,10 @@ public sealed class PadCanvasPointerReleasedTests
         var window = WindowOf(canvas);
 
         window.MouseDown(ToWindow(canvas, _firstRegular), MouseButton.Middle);
-        Assert.True(PadCanvasPrivateAccess.IsMiddlePanning(canvas));
+        Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.MiddlePan));
         window.MouseUp(ToWindow(canvas, _firstRegular), MouseButton.Middle);
 
-        Assert.False(PadCanvasPrivateAccess.IsMiddlePanning(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.MiddlePan));
         Assert.Equal(0, PadCanvasPrivateAccess.LastPanRedrawTicks(canvas));
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 1);
     }
@@ -49,8 +49,8 @@ public sealed class PadCanvasPointerReleasedTests
 
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0, 1);
         Assert.Empty(PadCanvasPrivateAccess.SelectedCadIds(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
         Assert.Equal(0, PadCanvasPrivateAccess.LastBoxSelectionRedrawTicks(canvas));
         Assert.NotEmpty(changes);
     }
@@ -112,7 +112,7 @@ public sealed class PadCanvasPointerReleasedTests
 
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0);
         Assert.Equal(new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 0), PadCanvasPrivateAccess.LastSingleSelectedPad(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
         Assert.NotEmpty(changes);
     }
 
@@ -139,7 +139,7 @@ public sealed class PadCanvasPointerReleasedTests
         Assert.Empty(PadCanvasPrivateAccess.SelectedRegIdx(canvas));
         Assert.Empty(PadCanvasPrivateAccess.SelectedCadIds(canvas));
         Assert.Null(PadCanvasPrivateAccess.LastSingleSelectedPad(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
     }
 
     [AvaloniaFact]
@@ -214,7 +214,7 @@ public sealed class PadCanvasPointerReleasedTests
 
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0, 1);
         Assert.Equal(new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 0), PadCanvasPrivateAccess.PendingSingleHit(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
     }
 
     [AvaloniaFact]
@@ -276,7 +276,7 @@ public sealed class PadCanvasPointerReleasedTests
         var end = ToWindow(canvas, to);
         window.MouseDown(start, MouseButton.Left, modifiers);
         window.MouseMove(end, modifiers);
-        Assert.True(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
+        Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
         window.MouseUp(end, MouseButton.Left, modifiers);
     }
 

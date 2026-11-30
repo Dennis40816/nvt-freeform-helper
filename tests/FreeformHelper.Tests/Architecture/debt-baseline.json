@@ -10,7 +10,7 @@
     "directClockReads": 0,
     "bareCatch": 0,
     "catchException": 1,
-    "suppressFlagFields": 2,
+    "suppressFlagFields": 0,
     "freeformViewModelStateMembers": 37,
     "shellNavigationBooleans": 0,
     "noWarnIds": 1
@@ -32,10 +32,7 @@
     "catchException": [
       "src/FreeformHelper.UI/Program.cs:54"
     ],
-    "suppressFlagFields": [
-      "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.cs:64",
-      "src/FreeformHelper.UI/ViewModels/WorkspaceHeaderItem.cs:16"
-    ],
+    "suppressFlagFields": [],
     "freeformViewModelStateMembers": [
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:77", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:97", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:100",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs:162", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs:167", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs:172", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.DxfQuality.cs:181",

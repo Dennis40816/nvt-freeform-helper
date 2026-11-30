@@ -658,6 +658,9 @@
   <x:Double x:Key="ViewMenuPopupMinWidth">200</x:Double>
   <x:Double x:Key="ViewMenuPopupWidth">264</x:Double>
   <x:Double x:Key="ViewMenuPopupMaxWidth">320</x:Double>
+  <x:Double x:Key="WorkspaceHeaderPopupBoundsMinWidth">260</x:Double>
+  <x:Double x:Key="WorkspaceHeaderPopupBoundsMinHeight">200</x:Double>
+  <x:Double x:Key="WorkspaceHeaderPopupWindowMargin">30</x:Double>
   <x:Double x:Key="ViewMenuValueWidth">44</x:Double>
   <x:Double x:Key="ViewMenuSwitchMinWidth">44</x:Double>
   <x:Double x:Key="WorkspaceHeaderActionMinHeight">24</x:Double>
