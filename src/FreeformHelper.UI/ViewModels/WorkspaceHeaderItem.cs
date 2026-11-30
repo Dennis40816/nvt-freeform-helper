@@ -12,8 +12,8 @@ public sealed class WorkspaceHeaderItem : ObservableObject
     private readonly Action<bool>? _onToggle;
     // Backing field for the IsChecked property.
     private bool _isChecked;
-    // Flag to suppress the _onToggle action when IsChecked is set programmatically.
-    private bool _suppressToggle;
+    // UI thread only; suppresses the callback during source synchronization.
+    private readonly UndoSuppression _suppressToggle = new();
 
     /// <summary>
     /// Gets the unique identifier for this header item.
@@ -52,7 +52,7 @@ public sealed class WorkspaceHeaderItem : ObservableObject
         set
         {
             // Only invoke _onToggle if the value actually changed and it's not being suppressed.
-            if (SetProperty(ref _isChecked, value) && !_suppressToggle)
+            if (SetProperty(ref _isChecked, value) && !_suppressToggle.IsActive)
             {
                 _onToggle?.Invoke(value);
             }
@@ -66,8 +66,9 @@ public sealed class WorkspaceHeaderItem : ObservableObject
     /// <param name="value">The new checked state.</param>
     public void SetCheckedFromSource(bool value)
     {
-        _suppressToggle = true; // Suppress the _onToggle action.
-        IsChecked = value; // Set the property.
-        _suppressToggle = false; // Re-enable _onToggle.
+        using (_suppressToggle.Enter())
+        {
+            IsChecked = value;
+        }
     }
 }
