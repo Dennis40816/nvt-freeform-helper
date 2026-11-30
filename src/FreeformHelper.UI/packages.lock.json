@@ -315,7 +315,7 @@
         "type": "Project",
         "dependencies": {
           "Clipper2": "[2.0.0, )",
-          "FreeformHelper.Domain": "[1.0.0-g.4, )"
+          "FreeformHelper.Domain": "[1.0.0-g.5, )"
         }
       },
       "freeformhelper.domain": {
@@ -324,8 +324,8 @@
       "freeformhelper.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "FreeformHelper.Application": "[1.0.0-g.4, )",
-          "FreeformHelper.Domain": "[1.0.0-g.4, )",
+          "FreeformHelper.Application": "[1.0.0-g.5, )",
+          "FreeformHelper.Domain": "[1.0.0-g.5, )",
           "Nvt.Core": "[0.9.8, 0.9.8]"
         }
       },

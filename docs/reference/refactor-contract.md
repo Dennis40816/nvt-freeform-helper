@@ -374,9 +374,9 @@ Exit criteria: preserve the distinct CadBest and hover rules and all user-visibl
 ### R13.303 Simulation color and brush policy
 
 - Share the simulation intensity/color scale, but only move numeric mappings that are truly identical.
-- `NotchApplySimulationAaView` auto-scale and color mode remain presentation policy. Share the existing `SimulationColorScaleResolver`. Do not move them into Domain or Application business results unless a non-visual consumer appears.
-- Owner decision (2026-10-04): in g5, after the g3 exit, use 0.9 as the opacity fallback for AaView and HeatmapView. This approved visual change requires updated snapshots. Do not expand it into a global table of defaults.
-- Share the 4 duplicated `GetBrush(Color)` cache primitives. Do not absorb View-specific resource lookup or cache lifetime.
+- Simulation auto-scale and color mode remain presentation policy. Share the existing `SimulationColorScaleResolver`. Do not move them into Domain or Application business results unless a non-visual consumer appears.
+- Owner decision (2026-10-04): in g5, after the g3 exit, use 0.9 as the opacity fallback. The decision named `AaView` and `HeatmapView`; both were deleted later (commit `24b180f3`), and the remaining fallback is in the simulation brush code. This approved visual change requires updated snapshots. Do not expand it into a global table of defaults.
+- Share the 2 duplicated `GetBrush(Color)` cache primitives. Do not absorb View-specific resource lookup or cache lifetime.
 - When removing code-behind magic fallbacks, first add tokens and runtime guard tests. If the scope goes beyond the known color/opacity views, open a follow-up slice rather than expanding R13.303.
 
 ### R13.304 Console behavior consolidation
@@ -483,7 +483,7 @@ Exit criteria: the root VM is noticeably thinner. UI, IPC, keyboard shortcuts, a
 
 - Area-bucket membership is not a pure brush detail. Currently `PadCanvas.Caches` computes buckets separately, while `CadAreaBucketService` is already used for selection. Project colors from a shared service/result instead, eliminating the second derivation between selection and coloring.
 - Freeform hatch `Rect` clipping, screen-to-world spacing, and Avalonia `DrawingContext` belong to the renderer and explicitly stay in the UI. Extract a pure geometry helper only when a non-Avalonia consumer appears, or when the same geometry result gets a second reader.
-- R13.303 owns AaView color and auto-scale. This item does not move them again.
+- R13.303 owns the simulation color and auto-scale. This item does not move them again.
 
 Completion criteria: under the same tolerance, area-bucket selection and coloring read the same membership. The hatch ownership decision has test or document evidence, and no speculative move is made for layer purity.
 

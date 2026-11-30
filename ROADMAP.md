@@ -25,8 +25,8 @@ Links of the form `Dennis40816/FreeformHelper/issues/N` point to the archived pr
 
 | Item | Value |
 |---|---|
-| Development line | Version line `1.0.x` (`VERSION` = 1.0.0-g.4). The branch is `main` |
-| Next customer release | `1.0.0`, after handoff group g8, target before 2026-12-10 (owner decisions, 2026-11-27; they replace the 2026-10-07 plan to ship after g4) |
+| Development line | Version line `1.0.x` (`VERSION` = 1.0.0-g.5). The branch is `main` |
+| Next customer release | `1.0.0`, after handoff group g8 and the items of section 2.7; no fixed date (owner decision, 2026-11-30; it replaces the 2026-11-27 target before 2026-12-10) |
 | Latest customer release in this repository | None yet |
 | Latest release overall | `1.2`, tagged only in the archived private repository. It was never shipped to customers |
 
@@ -61,13 +61,15 @@ Groups g1 to g7 were named 1.3.0 to 1.3.5 before 2026-10-07. Older commits, PRs 
 | g1 | 1.3.0 | Trusted gates and numeric contracts | Zero difference after the signed R13.002 correction | Done | None. Its commits are only in the archived private repository |
 | g2 | 1.3.1 | Notch single-result pipeline | Zero difference | Done. The owner closed it with A1/A2 on 2026-10-04; B1/B2 are accepted exceptions | None, for the same reason |
 | g3 | 1.3.2 | Matching and domain state | Zero difference | Done. The owner closed it with the delivered scope on 2026-10-06 | `dev/1.0.x/g3-matching-domain` (the retired format, kept) at the closing merge of [#39](https://github.com/Dennis40816/nvt-freeform-helper/pull/39) |
-| g4 | 1.3.3, first part | Core integration (line 3) and the state batch-0 fixes | Zero data difference; the look PR changes appearance with owner approval | In progress: the R13.306 manual desktop checks, the C-CTRL approval record and the owner's exit decision remain | `v1.0.0-g.4` |
-| g5 | 1.3.3, second part | Settings and presentation | Zero data difference; the R13.303 opacity change changes appearance with owner approval | Not started. Waits for the g4 exit | `v1.0.0-g.5` |
-| g6 | 1.3.4 | Workspace ViewModel split | Zero difference | Not started as a group. Earlier view-model splits (for example #690, #691, #693, #697, #700, #701, #705) touch the R13.402 to R13.405 areas and are not checked against those slices. Waits for the g5 exit | `v1.0.0-g.6` |
-| g7 | 1.3.5 | UI structure and token cleanup | Zero data difference | Partly done: R13.502, R13.503, R13.505, R13.506 and R13.507 are done, and R13.501 is partly done. R13.504 is in [#767](https://github.com/Dennis40816/nvt-freeform-helper/pull/767), which waits for the g6 exit | `v1.0.0-g.7` |
-| g8 | - | State refactor ST1 to ST5 | Zero difference | Partly done: parts of ST1 to ST4 are merged. The rest waits for the g7 exit | `v1.0.0-g.8` |
+| g4 | 1.3.3, first part | Core integration (line 3) and the state batch-0 fixes | Zero data difference; the look PR changes appearance with owner approval | Done: the owner passed the exit on 2026-11-30 | `v1.0.0-g.4`, at `88cc089f` |
+| g5 | 1.3.3, second part | Settings and presentation | Zero data difference; the R13.303 opacity change changes appearance with owner approval | In progress: R13.301, R13.302, R13.303 and R13.305 are open | `v1.0.0-g.5` |
+| g6 | 1.3.4 | Workspace ViewModel split | Zero difference | Partly done: R13.401 ([#772](https://github.com/Dennis40816/nvt-freeform-helper/pull/772)) and R13.406 ([#773](https://github.com/Dennis40816/nvt-freeform-helper/pull/773)) are done. Earlier view-model splits (for example #690, #691, #693, #697, #700, #701, #705) touch the R13.402 to R13.405 areas and are not checked against those slices. The group exit waits for the g5 exit | `v1.0.0-g.6` |
+| g7 | 1.3.5 | UI structure and token cleanup | Zero data difference | Items done: R13.501 to R13.507. The group exit waits for the g6 exit | `v1.0.0-g.7` |
+| g8 | - | State refactor ST1 to ST5 | Zero difference | Partly done: ST2 is done, and parts of ST1, ST3, ST4 and ST5 are merged. The rest waits for the g7 exit | `v1.0.0-g.8` |
 
-`1.0.0` ships after g8. g5 to g8 are all part of `1.0.0`, and the release target is before 2026-12-10 (owner decisions, 2026-11-27 16:3x and 16:54). g8 no longer waits for the NVT Core 1.0.0 release (owner decision, 2026-11-27 16:54).
+A B-level change with no screen difference may merge before the exit of the group in front of it (owner decision, 2026-11-30).
+
+`1.0.0` ships after g8 and the items of section 2.7. g5 to g8 are all part of `1.0.0` (owner decisions, 2026-11-27 16:3x and 16:54). The code size and layering items of section 2.7 are also part of `1.0.0`, and the release has no fixed date (owner decision, 2026-11-30). g8 no longer waits for the NVT Core 1.0.0 release (owner decision, 2026-11-27 16:54).
 
 Order rules:
 
@@ -99,24 +101,24 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
   - Cancel closed the window, wrote no file and kept the old status text. The status bar now says `Layer image export cancelled.` Found by the window tests (2026-11-08).
 - [ ] **P-PREVIEW-WRAP Notch preview previous and next stage wrap around** · Target: - · Status: Waiting for owner · PR: -
   - Today Previous on stage 1 goes to stage 3 and Next on stage 3 goes to stage 1. The tests lock this. Suggested: keep the wrap, because three stages are few and the buttons stay always usable. Stopping at the ends would disable a button. Changing it changes visible behaviour (tier A).
-- [ ] **P-PREVIEW-TICK A queued auto-play tick can still advance the Notch preview after a restart** · Target: after 2026-12-10 · Status: Not started · PR: -
+- [ ] **P-PREVIEW-TICK A queued auto-play tick can still advance the Notch preview after a restart** · Target: after 1.0.0 · Status: Not started · PR: -
   - The work that auto-play queues on the UI thread checks only that auto-play is on and the preview is visible. It does not check that its own loop is still the current one. So a stop and restart can be followed by one extra step from the old loop. Found in the review of the R13.404 plan (2026-11-30), from reading the code. It was not reproduced.
 - [x] **P-RESET-SIZING Reset sizing does not give back equal cells** · Target: - · Status: Done: merged on 2026-11-29 (merge commit `245829f`) · PR: [#756](https://github.com/Dennis40816/nvt-freeform-helper/pull/756)
   - Reset on a RowLocal width or a ColumnLocal height did not make the freed cells equal. The cells that are no longer fixed now share the remaining space equally. Found by the tests that came before the refactor of `ManualSizingService.ResetSizing` (2026-11-08).
 - [ ] **P-LOAD-STEP3-PREVIEW Step 3 shows no preview after a project load** · Target: - · Status: Blocked: not reproduced. A regression test is in place. Reopen when it appears again · PR: [#756](https://github.com/Dennis40816/nvt-freeform-helper/pull/756) (test only)
   - Reported from the Runtime query contract tests (2026-11-08): after Load Project, Step 3 said `Notch 2.2 preview: selected CAD has no effective To Full result.` although Step 1 and Step 2 had results. On 2026-11-29 a To Full pad showed the same Step 3 preview before and after Save and Load, with and without Step 2 replay.
-- [ ] **P-RESET-ZERO-SIZE A zero size saved by an old reset is rescaled later** · Target: after 2026-12-10 · Status: Not started · PR: -
+- [ ] **P-RESET-ZERO-SIZE A zero size saved by an old reset is rescaled later** · Target: after 1.0.0 · Status: Not started · PR: -
   - A project saved after a grid-wide reset in an older version can hold a zero size. A later size entry on a neighbour is then rescaled by the grid builder. Another reset of that column removes the zero. This predates #756.
-- [ ] **P-RESET-ROW-FIXED A row-scope width entry treats grid-wide fixed columns as free** · Target: after 2026-12-10 · Status: Not started · PR: -
+- [ ] **P-RESET-ROW-FIXED A row-scope width entry treats grid-wide fixed columns as free** · Target: after 1.0.0 · Status: Not started · PR: -
   - Entering a width in the row scope still treats grid-wide fixed columns as free in that row. This predates #756. Changing it changes visible behaviour (tier A).
-- [ ] **P-GRID-TILING Tell the user when manual sizes leave gaps or overlaps in the grid** · Target: after 2026-12-10 · Status: Not started · PR: -
+- [ ] **P-GRID-TILING Tell the user when manual sizes leave gaps or overlaps in the grid** · Target: after 1.0.0 · Status: Not started · PR: -
   - [#748](https://github.com/Dennis40816/nvt-freeform-helper/pull/748) fixed a related problem: matching missed overlapped cells on grids with local sizes. A notice would change visible behaviour (tier A).
 
-### 2.2 g5 settings and presentation (after the g4 exit)
+### 2.2 g5 settings and presentation
 
-- [ ] **R13.301 Settings draft snapshot with per-field Apply, Discard and round-trip tests; save only dirty fields** · Target: g5 · Status: Not started · PR: -
-- [ ] **R13.302 One apply plan and side-effect owner for all settings entries; typed Step 2/4/5 invalidation** · Target: g5 · Status: Not started · PR: -
-- [ ] **R13.303 Converge the simulation color and opacity scale, brush cache and token fallback** · Target: g5 · Status: Not started · PR: -
+- [ ] **R13.301 Settings draft snapshot with per-field Apply, Discard and round-trip tests; save only dirty fields** · Target: g5 · Status: In progress: on a branch, no PR yet · PR: -
+- [ ] **R13.302 One apply plan and side-effect owner for all settings entries; typed Step 2/4/5 invalidation** · Target: g5 · Status: In progress: partly on a branch, no PR yet · PR: -
+- [ ] **R13.303 Converge the simulation color and opacity scale, brush cache and token fallback** · Target: g5 · Status: In progress: on a branch, no PR yet · PR: -
   - The owner approved the 0.9 opacity fallback on 2026-10-04. It changes appearance and needs snapshot updates.
 - [x] **R13.304 Structured console dedup; one action path for both hosted modes** · Target: g5 · Status: Closed: superseded by C-CONSOLE (owner decision, 2026-10-07) · PR: -
 - [ ] **R13.305 Move non-routine parameters out of normal Settings; Step 3 goes straight to Step 5; diagnostics area** · Target: g5 · Status: Not started · PR: -
@@ -124,19 +126,19 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
 
 ### 2.3 g6 and g7
 
-- [ ] **R13.401 Root project-session shell and child ViewModel compatibility contract** · Target: g6 · Status: Not started · PR: -
-- [ ] **R13.402 Move `DxfWorkspaceViewModel` orchestration** · Target: g6 · Status: Not started · PR: -
-- [ ] **R13.403 Move `MatchingWorkspaceViewModel` orchestration** · Target: g6 · Status: Not started · PR: -
-- [ ] **R13.404 Move `NotchWorkspaceViewModel` orchestration** · Target: g6 · Status: Not started · PR: -
+- [x] **R13.401 Root project-session shell and child ViewModel compatibility contract** · Target: g6 · Status: Done: merged on 2026-11-30 (merge commit `6ed9aaa`) · PR: [#772](https://github.com/Dennis40816/nvt-freeform-helper/pull/772)
+- [ ] **R13.402 Move `DxfWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: partly on a branch, no PR yet · PR: -
+- [ ] **R13.403 Move `MatchingWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: no PR yet · PR: -
+- [ ] **R13.404 Move `NotchWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: partly on a branch, no PR yet · PR: -
 - [ ] **R13.405 Converge the `ProjectSessionViewModel` facade, Save/Load/IPC and cross-workspace tests** · Target: g6 · Status: Not started · PR: -
-- [ ] **R13.406 Remaining typed-ID chains (from R13.203) and RegularPad writer transitions (from R13.204)** · Target: g6 · Status: Not started. Waits for the g5 exit · PR: -
+- [x] **R13.406 Remaining typed-ID chains (from R13.203) and RegularPad writer transitions (from R13.204)** · Target: g6 · Status: Done: merged on 2026-11-30 (merge commit `15dea89`) · PR: [#773](https://github.com/Dennis40816/nvt-freeform-helper/pull/773)
   - Convert one API chain at a time and keep the integer adapters. Persistence, export, CSV, CLI and IPC stay numeric.
   - First verify four single-source risks: best-match identity, duplicate (IC, diff) grouping, matched-identity lookup and anchor identity.
-- [ ] **R13.501 Split Controls.Core responsibilities; scoped BasedOn and template dedup** · Target: g7 · Status: In progress: the style file is split; one template pair is still to be merged or kept with a reason · PR: [#738](https://github.com/Dennis40816/nvt-freeform-helper/pull/738)
-  - Compared on 2026-11-30: the two `ControlTemplate`s in `Controls.Action.axaml` have the same body and differ only in `TargetType` (`Button` and `ToggleButton`). The UI project has no `ControlTheme`, so `BasedOn` has nothing to apply to.
+- [x] **R13.501 Split Controls.Core responsibilities; scoped BasedOn and template dedup** · Target: g7 · Status: Done: the style file is split and the last template pair is merged · PR: [#738](https://github.com/Dennis40816/nvt-freeform-helper/pull/738), [#771](https://github.com/Dennis40816/nvt-freeform-helper/pull/771)
+  - The UI project has no `ControlTheme`, so `BasedOn` has nothing to apply to and none is added.
 - [x] **R13.502 Split the DevView preview sections; keep the action-role laboratory** · Target: g7 · Status: Done · PR: [#734](https://github.com/Dennis40816/nvt-freeform-helper/pull/734)
 - [x] **R13.503 Shared layout shell for Simulation and Coordinate** · Target: g7 · Status: Done: the column splitters share one style; the inventory found nothing else identical, so nothing else is extracted · PR: [#743](https://github.com/Dennis40816/nvt-freeform-helper/pull/743)
-- [ ] **R13.504 Converge synonym tokens and legacy aliases** · Target: g7 · Status: In progress: reviewed; waits for the g6 exit · PR: [#767](https://github.com/Dennis40816/nvt-freeform-helper/pull/767)
+- [x] **R13.504 Converge synonym tokens and legacy aliases** · Target: g7 · Status: Done: merged on 2026-11-30 · PR: [#767](https://github.com/Dennis40816/nvt-freeform-helper/pull/767)
   - Banner first, bulk alias second.
 - [x] **R13.505 Explicit NumberScrubber init contract** · Target: g7 · Status: Done: the explicit contract and its control tests are in [#728](https://github.com/Dennis40816/nvt-freeform-helper/pull/728); the Settings UI regression test is in [#766](https://github.com/Dennis40816/nvt-freeform-helper/pull/766) · PR: [#728](https://github.com/Dennis40816/nvt-freeform-helper/pull/728), [#766](https://github.com/Dennis40816/nvt-freeform-helper/pull/766)
 - [x] **R13.506 Narrow testable seams for the PadCanvas selection and visible-draw engines** · Target: g7 · Status: Done · PR: [#729](https://github.com/Dennis40816/nvt-freeform-helper/pull/729)
@@ -150,11 +152,14 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
 These five batches are group g8 and part of `1.0.0`. The owner first scheduled them after the NVT Core 1.0.0 release and removed that condition on 2026-11-27 16:54. Each batch is one PR, and each starts with tests that pin the current behavior. The g8 exit criteria are in section 10a of `docs/reference/refactor-contract.md`.
 
 - [ ] **ST1 Compute derived values instead of storing them in `FreeformHelperViewModel`** · Target: g8 · Status: In progress: partly done under [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64) before the batch, for example `HasStep4DuplicateDiffGroups` is now computed ([#196](https://github.com/Dennis40816/nvt-freeform-helper/pull/196)) · PR: [#196](https://github.com/Dennis40816/nvt-freeform-helper/pull/196)
-- [ ] **ST2 Nesting-safe suppression guards, a view-model mode enum and a PadCanvas gesture enum** · Target: g8 · Status: In progress: the nesting-safe suppression scopes ([#95](https://github.com/Dennis40816/nvt-freeform-helper/pull/95), [#100](https://github.com/Dennis40816/nvt-freeform-helper/pull/100)) and the `ProjectSessionMode` enum ([#54](https://github.com/Dennis40816/nvt-freeform-helper/pull/54)) are done under [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64). The PadCanvas gesture enum is not done, and two private `_suppress*` flags remain (`_suppressPreviewCallback` and `_suppressToggle`) · PR: [#95](https://github.com/Dennis40816/nvt-freeform-helper/pull/95), [#100](https://github.com/Dennis40816/nvt-freeform-helper/pull/100), [#54](https://github.com/Dennis40816/nvt-freeform-helper/pull/54)
+- [x] **ST2 Nesting-safe suppression guards, a view-model mode enum and a PadCanvas gesture enum** · Target: g8 · Status: Done: the suppression scopes and the `ProjectSessionMode` enum came first under [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64); the PadCanvas gesture flags and the last two `_suppress*` flags followed on 2026-11-30 · PR: [#95](https://github.com/Dennis40816/nvt-freeform-helper/pull/95), [#100](https://github.com/Dennis40816/nvt-freeform-helper/pull/100), [#54](https://github.com/Dennis40816/nvt-freeform-helper/pull/54), [#770](https://github.com/Dennis40816/nvt-freeform-helper/pull/770)
   - The owner decided that editing is blocked while a project loads.
 - [ ] **ST3 Group fields that always change together into records** · Target: g8 · Status: In progress: partly done under [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64), which moved fields into state holder classes (for example [#164](https://github.com/Dennis40816/nvt-freeform-helper/pull/164), [#165](https://github.com/Dennis40816/nvt-freeform-helper/pull/165), [#168](https://github.com/Dennis40816/nvt-freeform-helper/pull/168), [#171](https://github.com/Dennis40816/nvt-freeform-helper/pull/171), [#198](https://github.com/Dennis40816/nvt-freeform-helper/pull/198), [#199](https://github.com/Dennis40816/nvt-freeform-helper/pull/199) and [#200](https://github.com/Dennis40816/nvt-freeform-helper/pull/200)) · PR: -
 - [ ] **ST4 Extract five child view models: DxfEditState, NotchValidationPanel, PadInspector, SimulationSafetyOverview and the background operations** · Target: g8 · Status: In progress: the DXF edit child (#700) and the Pad Inspector owner (#688, #702) are merged; how far they meet this item, and the other three, are not checked · PR: [#688](https://github.com/Dennis40816/nvt-freeform-helper/pull/688), [#700](https://github.com/Dennis40816/nvt-freeform-helper/pull/700), [#702](https://github.com/Dennis40816/nvt-freeform-helper/pull/702)
-- [ ] **ST5 Coordinate planner corners and guides, PadCanvas selection ownership, and view code-behind copies** · Target: g8 · Status: Not started · PR: -
+- [ ] **ST5 Coordinate planner corners and guides, PadCanvas selection ownership, and view code-behind copies** · Target: g8 · Status: In progress: the canvas selection and overlay geometry owners are merged; the rest is open · PR: [#776](https://github.com/Dennis40816/nvt-freeform-helper/pull/776)
+- [ ] **P-COORD-SELECT The Coordinate table loses its selected row when a setting change alters that row** · Target: 1.0.0; it does not block g5 · Status: Not started · PR: - · Issue: [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64)
+  - Reproduced on 2026-11-30 on `main` (`8ec2a007`) with a temporary headless test: with the top-left AA row selected, a change of `CopperPillarDiameter` cleared the selection. A change of `MachineWidth`, which leaves that row equal, kept it.
+  - `CoordinatePresentationOwner.Rebuild` restores the selection before it raises the `ArtifactRows` change, and the table then writes null back. A corner edit through the X and Y boxes leaves the edited corner row selected, because it selects that row again after the rebuild (same test). Dragging a corner also leaves the edited corner row selected (a test from [#649](https://github.com/Dennis40816/nvt-freeform-helper/pull/649), extended in [#776](https://github.com/Dennis40816/nvt-freeform-helper/pull/776)). The fix changes screen behavior, so it needs owner approval (tier A).
 
 ### 2.5 Repository, CI and release
 
@@ -163,7 +168,7 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
   - On 2026-10-28 three CI test groups (`ui-snapshots`, `notch-core`, `ui-stable`) ended with test host exit 1 and zero results, the cause is unknown, and [#210](https://github.com/Dennis40816/nvt-freeform-helper/pull/210) now prints fixed host-error labels so that the next failure can be traced.
   - The commit that added the note above (`52c6622`) was pushed without its verification in the commit body and without a `lint.ps1` run before it. Lint ran afterwards on the same tree and passed (exit 0). The results are in the checks of [#211](https://github.com/Dennis40816/nvt-freeform-helper/pull/211), and the commit is not rewritten, as `docs/agents/issue-tracker.md` allows.
 - [x] **R13.306-F1 Give the four main-window tests a fake CAD load spinner host** · Target: - · Status: Done: merged on 2026-11-08 (merge commit `36ff672`) · PR: [#390](https://github.com/Dennis40816/nvt-freeform-helper/pull/390)
-- [ ] **PERF-E2E Follow up the end-to-end slowdown since the end of 1.3.2 (`2d6aa754`)** · Target: - · Status: Not started: no product code changes for speed before 2026-12-10; review the open causes after that date · PR: [#753](https://github.com/Dennis40816/nvt-freeform-helper/pull/753) · Issue: [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64)
+- [ ] **PERF-E2E Follow up the end-to-end slowdown since the end of 1.3.2 (`2d6aa754`)** · Target: - · Status: Not started: no product code changes for speed before the layering refactor of section 2.7 is done; performance is still measured (PC-Commander, 2026-11-30) · PR: [#753](https://github.com/Dennis40816/nvt-freeform-helper/pull/753) · Issue: [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64)
   - Measured on 2026-11-29 against `main` at `4165f359`: one PC, Release build, headless software rendering, 8 alternating rounds, control transitions cleared on both sides. The baseline is `2d6aa754`, the commit that ended 1.3.2 on 2026-10-06. It is not a customer release. End to end is 1.15 times the baseline (1388 ms to 1598 ms). Project load takes most of it (817 ms to 990 ms). Export is not slower. Release notes will use 1.15 times and +0.17 s on load, and will name this baseline.
   - An earlier ratio of 1.41 included button color animations that the benchmark captured. #753 fixes the benchmark.
   - Grid rebuild stage of project load: +54 ms since [#716](https://github.com/Dennis40816/nvt-freeform-helper/pull/716) (Core 0.9.7 and the move to Core styles). It happens only with a window. The grid rebuild task itself is not slower. The package update and the style move are not measured apart.
@@ -233,7 +238,7 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
 
 ### 2.6 UI text and redesign
 
-- [ ] **UI-NAMES Rename the algorithm and mode names** · Target: 1.0.0 (before 2026-12-10) · Status: Not started · PR: -
+- [ ] **UI-NAMES Rename the algorithm and mode names** · Target: 1.0.0 · Status: In progress: the PR is open · PR: [#777](https://github.com/Dennis40816/nvt-freeform-helper/pull/777)
   - Owner decision, 2026-11-28: change screen text and six documents only. Project file fields, C output, firmware fields and Runtime CLI keys stay unchanged.
 - [ ] **UI-TEXT1 Shorten the resident texts of the right panel, Step 4 first** · Target: - · Status: Not started · PR: -
   - The owner approved Step 4 as the first panel on 2026-10-18. Keep the scope small. Add no new structure for the current layout, because UI-REDESIGN replaces it.
@@ -279,6 +284,27 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
 - [ ] **UI-REDESIGN Redesign the whole NFH UI** · Target: - · Status: Waiting for owner (scope and timing) · PR: -
   - Owner, 2026-10-18, on the right-panel text proposal: 「可以，但由於 NFH 是很久之前設計，理論上是整個都要大改」 ("Yes, but NFH was designed long ago, so in principle all of it needs a major redesign").
 
+### 2.7 Code size and layering
+
+Owner, 2026-11-30: 「NFH 不急發布了，把降 code size 和重構邏輯層都包含到 1.0.0」 ("NFH's release is not urgent now; include both the code size reduction and the logic layer refactor in 1.0.0"), after 「將 code size 縮減納入，包含淘汰舊的程式，優化程式寫法等等」 ("Include code size reduction: retire old code, improve how the code is written, and so on") and 「這次發布前 能直接刪的都直接刪掉」 ("Before this release, delete everything that can be deleted outright").
+
+PC-Commander checks every deletion list before anything is deleted. Each change shows with tests that behavior is unchanged. Work that must change a result or the screen becomes a separate item.
+
+Starting point at `8abf3c53`, with the 2026-11-01 value at `60c07be9` in brackets: test C# 154,518 lines (61,133); UI C# 74,919 (63,133); UI axaml 12,771 (15,840); `docs/archive` Markdown 5,194 (5,194). A read-only inventory on 2026-11-30 found far less to remove than the growth suggests: 1,555 lines of unlinked old documents, no code proven safe to delete outright, about 220 to 270 lines of duplicates and covered tests, and about 4,100 lines of UI files that hold logic (part of them stays in the UI).
+
+- [ ] **CS0 Delete old documents that nothing links to** · Target: 1.0.0 · Status: In progress: PC-Commander approved the list on 2026-12-01 · PR: -
+- [ ] **CS1 Share the duplicated test fixtures of the export selection and simulation workspace tests** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **CS2 Retire three area color characterization tests that `CadAreaBucketServiceTests` covers** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **CS3 One rotation angle normalization** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **CS4 One formatter for the match text of the inspector and Pad Info** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **CS5 One handler for the repeated Settings section handlers; after R13.302 and R13.305** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **LY1 Move the DXF export formatter to Application** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **LY2 Move manual sizing, selection facts and cascade layout rules to Application, with one index range formatter; after R13.302** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **LY3 Move Notch validation and trace to Application; after R13.404** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **LY4 Move the simulation calculation boundary to Application; after ST4** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **LY5 Move the coordinate array math to the Application calculation boundary** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **LY6 Move the rules inside `IndexAssignmentOwner` and `SimulationSelectionOwner` to Application, after a member-level inventory; after R13.402, R13.403 and ST4** · Target: 1.0.0 · Status: Not started · PR: -
+
 ## 3. Core integration
 
 - [x] **H09 Adopt the pinned Core C# health bundle and enroll NFH** · Target: 1.0.0 · Status: Done. The baseline was enrolled in [#71](https://github.com/Dennis40816/nvt-freeform-helper/pull/71). The `dotnet / build` job runs Verify against the pull request base since [#75](https://github.com/Dennis40816/nvt-freeform-helper/pull/75) · Issue: [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64).
@@ -290,7 +316,7 @@ Theme adoption follows two steps (owner decision, 2026-10-07): step 1 pins the C
 - [x] **C-PKG1 Core packages 0.1.0 and the Core UI-thread helper; NFH's copy deleted** · Target: g4 · Status: Done · PR: [#44](https://github.com/Dennis40816/nvt-freeform-helper/pull/44)
 - [x] **R13.307-Q0 Runtime Query characterization tests before the Core move** · Target: g4 · Status: Done · PR: [#47](https://github.com/Dennis40816/nvt-freeform-helper/pull/47)
 - [x] **C-THEME1 Theme step 1: pin Core 0.2.0 with no visual change** · Target: g4 · Status: Done · PR: [#50](https://github.com/Dennis40816/nvt-freeform-helper/pull/50)
-- [ ] **R13.306 Upgrade to Avalonia 12 and net10** · Target: g4 · Status: In progress: only the manual desktop checks remain (console editor, rendering, dialogs, input) · PR: [#41](https://github.com/Dennis40816/nvt-freeform-helper/pull/41)
+- [x] **R13.306 Upgrade to Avalonia 12 and net10** · Target: g4 · Status: Done: the owner passed the g4 exit on 2026-11-30. The middle-button drag was not tested; it does not block · PR: [#41](https://github.com/Dennis40816/nvt-freeform-helper/pull/41)
 - [x] **R13.307-Q7 Switch to the Core Runtime Query layers; the test list and outcomes stay equal to 847cc453** · Target: g4 · Status: Done · PR: [#55](https://github.com/Dennis40816/nvt-freeform-helper/pull/55)
   - Same-user pipe access with network logons denied, bounded in-flight shutdown, and pipe-creation failure diagnostic timing are owner-approved behavior changes (owner decision, 2026-10-07: 「接受 Core 的行為 (Recommended)」); every other behavior is unchanged.
 - [x] **R13.307-M2 Use the Core UiResourceResolver and delete NFH's copy** · Target: g4 · Status: Done · PR: [#58](https://github.com/Dennis40816/nvt-freeform-helper/pull/58)
@@ -319,7 +345,7 @@ Theme adoption follows two steps (owner decision, 2026-10-07): step 1 pins the C
   - The pinned Fonts 0.1.0 package supplies the Core license, three font license files and Material Symbols NOTICE. It omits a standalone Inter OFL license; the Core packaging follow-up must supply it before customer distribution. NFH already ships its own copy as `licenses/Inter/LICENSE` (`src/FreeformHelper.UI/licenses/Inter/LICENSE`, included by `FreeformHelper.UI.csproj`).
 - [x] **C-LSC Use LoadingScopeCoordinator from the Core non-UI library** · Target: g4 · Status: Done; Core side in [Core #44](https://github.com/Dennis40816/nvt_fw_core/pull/44) · PR: [#61](https://github.com/Dennis40816/nvt-freeform-helper/pull/61)
 - [x] **C-NONUI Move CoalescedRefresh and UndoService to the Core non-UI library** · Target: g4 · Status: Done · PR: [#60](https://github.com/Dennis40816/nvt-freeform-helper/pull/60)
-- [ ] **C-CTRL Move cards, dialogs and input controls to Core** · Target: g4 · Status: In progress: the code moves of the 1.0.0 scope are merged; no owner approval of before-and-after images for #740 is recorded · PR: [#709](https://github.com/Dennis40816/nvt-freeform-helper/pull/709), [#716](https://github.com/Dennis40816/nvt-freeform-helper/pull/716), [#740](https://github.com/Dennis40816/nvt-freeform-helper/pull/740)
+- [x] **C-CTRL Move cards, dialogs and input controls to Core** · Target: g4 · Status: Done: the code moves of the 1.0.0 scope are merged. [#740](https://github.com/Dennis40816/nvt-freeform-helper/pull/740) merged without a separate owner review of its pictures; its before and after pictures (light and dark) were part of the g4 exit material, and the owner passed that exit on 2026-11-30 · PR: [#709](https://github.com/Dennis40816/nvt-freeform-helper/pull/709), [#716](https://github.com/Dennis40816/nvt-freeform-helper/pull/716), [#740](https://github.com/Dennis40816/nvt-freeform-helper/pull/740)
   - #709 switches BalancedWrapPanel to Core and removes the unused ReviewWorkspaceShell.
   - #716 uses the Core CollapsiblePanel header roles. InfoLabel, SectionFrame and CollapsiblePanel were to follow C-THEME2 with before-and-after PNG images in Light and Dark approved by the owner. #740 moves InfoLabel and SectionFrame to Core. It merged without an owner review and without attached images. Its description reports identical screenshots outside the Dev page in Light and Dark, and a new preview on the Dev page.
   - Dialogs, NumberScrubber and cards keep the NFH versions in 1.0.0; deleting them moves after 1.0.0 (decided 2026-11-26).
