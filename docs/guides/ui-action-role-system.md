@@ -108,7 +108,7 @@ Rules:
 Use this contract when writing or reviewing XAML:
 
 - `Classes="{primitive} {role}"` is the preferred final form for action controls.
-- `icon`, `iconTextButton`, `panelAction`, `workspaceActionButton`, `simulationActionButton`, and other legacy layout helpers are migration aliases only. S12.026 may temporarily bridge them, but new XAML should use the final primitives and roles.
+- `icon`, `iconTextButton`, `panelAction`, `workspaceActionButton`, and other legacy layout helpers are migration aliases only. S12.026 may temporarily bridge them, but new XAML should use the final primitives and roles.
 - Domain-specific classes may only set layout that is local to the view, such as row placement or visibility. They must not set `Background`, `BorderBrush`, `Foreground`, `Padding`, `MinWidth`, `Width`, `Height`, `CornerRadius`, or icon foreground for an action control.
 - `chipStatus` is passive and must not be used on `Button` or `ToggleButton`.
 - `chipAction` is interactive and must be used on a control with `Command=`, `Click=`, or a documented selection binding.
