@@ -81,6 +81,8 @@ public sealed class ProjectLoadingInputTests
 
     private static async Task<CheckBox> OpenImportEditorAsync(FreeformHelperView view)
     {
+        Assert.IsType<LeftPanelRail>(view.FindControl<LeftPanelRail>("LeftRail")).FindControl<Button>("ExpandButton")!
+            .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Assert.Single(view.GetVisualDescendants().OfType<CollapsiblePanel>(), static panel => panel.Title == "Import & DXF check")
             .SetCurrentValue(CollapsiblePanel.IsExpandedProperty, true);
         await HeadlessUiPump.FlushQueueAsync();
@@ -153,6 +155,82 @@ public sealed class ProjectLoadingInputTests
             window.Close();
             File.Delete(path);
         }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Expand")]
+    [InlineData("Dxf")]
+    [InlineData("Layers")]
+    [InlineData("Edits")]
+    public async Task ProjectLoad_BlocksRailNavigationAtFrameAwaitAndRestoresItAfterCompletionAsync(string item)
+    {
+        var path = TestFiles.NewTempFilePath("loading-rail-", ".json");
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var vm = new FreeformHelperViewModel();
+        FreeformHelperViewModelPrivateAccess.CadLoadOverlayScope(vm) = new LoadingScopeCoordinator(() =>
+        {
+            entered.TrySetResult();
+            return release.Task.WaitAsync(TestContext.Current.CancellationToken);
+        }, TimeSpan.Zero);
+        var view = new FreeformHelperView { DataContext = vm };
+        var window = new Window { Width = 1200, Height = 800, Content = view };
+        Task? load = null;
+        try
+        {
+            await new JsonProjectStore().SaveAsync(path, new ProjectFile(), CancellationToken.None);
+            window.Show();
+            var editor = await OpenImportEditorAsync(view);
+            var panel = Assert.IsType<Border>(view.FindControl<Border>("LeftPanel"));
+            Assert.Single(panel.GetVisualDescendants().OfType<Button>(), static button => button.Classes.Contains("panelChromeToggle"))
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            HeadlessUiPump.Drain(window);
+            var rail = Assert.IsType<LeftPanelRail>(view.FindControl<LeftPanelRail>("LeftRail"));
+            var button = Assert.Single(rail.GetVisualDescendants().OfType<Button>(), button => Equals(button.Tag, item));
+            var sections = panel.GetVisualDescendants().OfType<CollapsiblePanel>().ToArray();
+            var expanded = sections.Select(static section => section.IsExpanded).ToArray();
+            Assert.True(button.Focus());
+            load = vm.LoadProjectFromPathAsync(path);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.False(rail.IsEffectivelyEnabled);
+            Assert.False(button.Focus());
+            ClickRailWithPointer(window, button);
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            window.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            HeadlessUiPump.Drain(window);
+            Assert.False(panel.IsVisible);
+            Assert.True(rail.IsEffectivelyVisible);
+            Assert.Equal(expanded, sections.Select(static section => section.IsExpanded));
+            Assert.False(editor.IsFocused);
+            Assert.DoesNotContain(panel.GetVisualDescendants().OfType<InputElement>(), static control => control.IsFocused);
+            Assert.False(vm.HasUnsavedChanges);
+
+            release.SetResult();
+            await load;
+            Assert.True(rail.IsEffectivelyEnabled);
+            ClickRailWithPointer(window, button);
+            HeadlessUiPump.Drain(window);
+            Assert.True(panel.IsVisible);
+        }
+        finally
+        {
+            release.TrySetResult();
+            if (load is not null) await load;
+            window.Close();
+            File.Delete(path);
+        }
+    }
+
+    private static void ClickRailWithPointer(Window window, Button button)
+    {
+        var point = button.TranslatePoint(new Rect(button.Bounds.Size).Center, window);
+        Assert.NotNull(point);
+        window.MouseMove(point.Value);
+        window.MouseDown(point.Value, MouseButton.Left);
+        window.MouseUp(point.Value, MouseButton.Left);
     }
 
     private static void SendInputWhileLoading(Window window, FreeformHelperView view, CheckBox editor)

@@ -29,24 +29,34 @@ public sealed class FreeformHelperViewPartialMergeCharacterizationTests
         var view = new FreeformHelperView();
         var grid = Assert.IsType<Grid>(view.FindControl<Grid>("LayoutGrid"));
         var expectedWidth = new GridLength(value, unit);
-        grid.ColumnDefinitions[column].Width = expectedWidth;
         var owner = Show(view);
+        if (side == "Left")
+        {
+            Click(view.FindControl<LeftPanelRail>("LeftRail")!.FindControl<Button>("ExpandButton")!);
+        }
+
+        grid.ColumnDefinitions[column].Width = expectedWidth;
+        HeadlessUiPump.Drain(owner);
         var panel = Assert.IsType<Border>(view.FindControl<Border>($"{side}Panel"));
         var overlay = Assert.IsType<CanvasOverlayControls>(view.FindControl<CanvasOverlayControls>("CanvasOverlayControls"));
         var hide = Assert.Single(panel.GetVisualDescendants().OfType<Button>(),
             static button => button.Classes.Contains("panelChromeToggle"));
-        var show = Assert.IsType<Button>(overlay.FindControl<Button>($"Show{side}PanelButton"));
+        var show = Assert.IsType<Button>(side == "Left"
+            ? view.FindControl<LeftPanelRail>("LeftRail")!.FindControl<Button>("ExpandButton")
+            : overlay.FindControl<Button>($"Show{side}PanelButton"));
+        var showHost = side == "Left" ? (Control)view.FindControl<LeftPanelRail>("LeftRail")! : show;
         var renderedWidth = panel.Bounds.Width;
         Assert.True(renderedWidth > 0);
-        Assert.False(show.IsVisible);
+        Assert.False(showHost.IsVisible);
 
         Click(hide);
         Click(hide);
         HeadlessUiPump.Drain(owner);
 
         Assert.False(panel.IsVisible);
-        Assert.Equal(new GridLength(0), grid.ColumnDefinitions[column].Width);
-        Assert.True(show.IsVisible);
+        Assert.Equal(side == "Left" ? GridLength.Auto : new GridLength(0), grid.ColumnDefinitions[column].Width);
+        Assert.True(showHost.IsVisible);
+        Assert.True(show.IsEffectivelyVisible);
 
         Click(show);
         HeadlessUiPump.Drain(owner);
@@ -54,7 +64,7 @@ public sealed class FreeformHelperViewPartialMergeCharacterizationTests
         Assert.True(panel.IsVisible);
         Assert.Equal(expectedWidth, grid.ColumnDefinitions[column].Width);
         Assert.Equal(renderedWidth, panel.Bounds.Width, precision: 6);
-        Assert.False(show.IsVisible);
+        Assert.False(showHost.IsVisible);
 
         var resizedWidth = new GridLength(380);
         grid.ColumnDefinitions[column].Width = resizedWidth;
@@ -64,7 +74,7 @@ public sealed class FreeformHelperViewPartialMergeCharacterizationTests
 
         Assert.Equal(resizedWidth, grid.ColumnDefinitions[column].Width);
         Assert.True(panel.IsVisible);
-        Assert.False(show.IsVisible);
+        Assert.False(showHost.IsVisible);
     }
 
     [AvaloniaFact]
