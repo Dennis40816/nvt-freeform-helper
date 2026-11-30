@@ -21,7 +21,7 @@ public sealed partial class PadCanvas
             ResetSelectionSets();
         }
 
-        mutate(_selectedCadIds, _selectedRegIdx);
+        mutate(_selectionState.SelectedCadIds, _selectionState.SelectedRegularIndices);
         afterMutation?.Invoke();
 
         if (invalidateVisual)
@@ -37,8 +37,8 @@ public sealed partial class PadCanvas
 
     private void ResetSelectionSets()
     {
-        _selectedCadIds.Clear();
-        _selectedRegIdx.Clear();
+        _selectionState.SelectedCadIds.Clear();
+        _selectionState.SelectedRegularIndices.Clear();
     }
 
     private void ApplyRectangleSelectionResult(
@@ -72,8 +72,8 @@ public sealed partial class PadCanvas
                 elapsedMs: elapsedMs,
                 cadCandidates: cadCandidates,
                 regularCandidates: regularCandidates,
-                selectedCadCount: _selectedCadIds.Count,
-                selectedRegularCount: _selectedRegIdx.Count,
+                selectedCadCount: _selectionState.SelectedCadIds.Count,
+                selectedRegularCount: _selectionState.SelectedRegularIndices.Count,
                 usedCadIndex: usedCadIndex,
                 usedRegularIndex: usedRegularIndex,
                 regularOnly: regularOnly,
@@ -120,7 +120,7 @@ public sealed partial class PadCanvas
         }
 
         CancelPendingSingleSelection();
-        _lastSingleSelectedPad = null;
+        _selectionState.LastSingleSelectedPad = null;
         ApplyAxisLabelSelection(hit.Value, additive);
         return true;
     }
@@ -322,7 +322,7 @@ public sealed partial class PadCanvas
 
         CancelPendingSingleSelection(); // Cancel any pending single selections.
         var alreadySelected = IsHitSelected(hit);
-        var totalSelected = _selectedCadIds.Count + _selectedRegIdx.Count;
+        var totalSelected = _selectionState.SelectedCadIds.Count + _selectionState.SelectedRegularIndices.Count;
         // If the item is not selected, or it's the only selected item, select it.
         if (!alreadySelected || totalSelected <= 1)
         {
@@ -362,16 +362,16 @@ public sealed partial class PadCanvas
     {
         CancelPendingSingleSelection(); // Ensure no other pending selection is active.
 
-        _pendingSingleHit = hit;
-        _pendingSelectionVersion = _selectionVersion; // Capture current selection version.
-        _pendingSingleTimer = new DispatcherTimer { Interval = _pendingSingleSelectionDelay };
-        _pendingSingleTimer.Tick += (_, _) =>
+        _selectionState.PendingSingleHit = hit;
+        _selectionState.PendingSelectionVersion = _selectionState.SelectionVersion; // Capture current selection version.
+        _selectionState.PendingSingleTimer = new DispatcherTimer { Interval = _pendingSingleSelectionDelay };
+        _selectionState.PendingSingleTimer.Tick += (_, _) =>
         {
-            _pendingSingleTimer?.Stop();
-            _pendingSingleTimer = null;
+            _selectionState.PendingSingleTimer?.Stop();
+            _selectionState.PendingSingleTimer = null;
             ApplyPendingSingleSelection(); // Execute the pending selection after delay.
         };
-        _pendingSingleTimer.Start();
+        _selectionState.PendingSingleTimer.Start();
     }
 
     /// <summary>
@@ -379,9 +379,9 @@ public sealed partial class PadCanvas
     /// </summary>
     private void CancelPendingSingleSelection()
     {
-        _pendingSingleTimer?.Stop();
-        _pendingSingleTimer = null;
-        _pendingSingleHit = null;
+        _selectionState.PendingSingleTimer?.Stop();
+        _selectionState.PendingSingleTimer = null;
+        _selectionState.PendingSingleHit = null;
     }
 
     /// <summary>
@@ -389,17 +389,17 @@ public sealed partial class PadCanvas
     /// </summary>
     private void ApplyPendingSingleSelection()
     {
-        if (_pendingSingleHit is null) return;
+        if (_selectionState.PendingSingleHit is null) return;
 
         // If the selection changed since this pending selection was scheduled, invalidate it.
-        if (_selectionVersion != _pendingSelectionVersion)
+        if (_selectionState.SelectionVersion != _selectionState.PendingSelectionVersion)
         {
-            _pendingSingleHit = null;
+            _selectionState.PendingSingleHit = null;
             return;
         }
 
-        var hit = _pendingSingleHit.Value;
-        _pendingSingleHit = null;
+        var hit = _selectionState.PendingSingleHit.Value;
+        _selectionState.PendingSingleHit = null;
         ApplyHitSelection(hit, toggle: false, additive: false); // Apply the single selection.
     }
 
@@ -412,12 +412,12 @@ public sealed partial class PadCanvas
     {
         if (hit.kind == HitKind.Cad)
         {
-            return _selectedCadIds.Contains(hit.idOrIndex);
+            return _selectionState.SelectedCadIds.Contains(hit.idOrIndex);
         }
 
         if (hit.kind == HitKind.Regular)
         {
-            return _selectedRegIdx.Contains(hit.idOrIndex);
+            return _selectionState.SelectedRegularIndices.Contains(hit.idOrIndex);
         }
 
         return false;
@@ -514,10 +514,10 @@ public sealed partial class PadCanvas
             notifySelectionChanged: true,
             afterMutation: () => RecordSelectionPerf(
                 elapsedMs: 0,
-                cadCandidates: _selectedCadIds.Count,
-                regularCandidates: _selectedRegIdx.Count,
-                selectedCadCount: _selectedCadIds.Count,
-                selectedRegularCount: _selectedRegIdx.Count,
+                cadCandidates: _selectionState.SelectedCadIds.Count,
+                regularCandidates: _selectionState.SelectedRegularIndices.Count,
+                selectedCadCount: _selectionState.SelectedCadIds.Count,
+                selectedRegularCount: _selectionState.SelectedRegularIndices.Count,
                 usedCadIndex: false,
                 usedRegularIndex: false,
                 regularOnly: false,
@@ -536,10 +536,10 @@ public sealed partial class PadCanvas
             notifySelectionChanged: true,
             afterMutation: () => RecordSelectionPerf(
                 elapsedMs: 0,
-                cadCandidates: _selectedCadIds.Count,
-                regularCandidates: _selectedRegIdx.Count,
-                selectedCadCount: _selectedCadIds.Count,
-                selectedRegularCount: _selectedRegIdx.Count,
+                cadCandidates: _selectionState.SelectedCadIds.Count,
+                regularCandidates: _selectionState.SelectedRegularIndices.Count,
+                selectedCadCount: _selectionState.SelectedCadIds.Count,
+                selectedRegularCount: _selectionState.SelectedRegularIndices.Count,
                 usedCadIndex: false,
                 usedRegularIndex: false,
                 regularOnly: false,
@@ -551,9 +551,9 @@ public sealed partial class PadCanvas
     /// </summary>
     private void RaiseSelectionChanged()
     {
-        _selectionVersion++; // Increment version to invalidate old pending selections.
+        _selectionState.SelectionVersion++; // Increment version to invalidate old pending selections.
         OnVisibleDrawSelectionChanged();
-        SelectionChanged?.Invoke(this, new PadCanvasSelectionChangedEventArgs(_selectedCadIds, _selectedRegIdx));
+        SelectionChanged?.Invoke(this, new PadCanvasSelectionChangedEventArgs(_selectionState.SelectedCadIds, _selectionState.SelectedRegularIndices));
     }
 
     /// <summary>

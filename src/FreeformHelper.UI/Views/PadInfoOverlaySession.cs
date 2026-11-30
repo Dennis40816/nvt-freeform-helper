@@ -16,8 +16,7 @@ internal sealed class PadInfoOverlaySession
     private readonly Func<Canvas?> _getOverlay;
     private readonly Func<PadInfoPopover?> _getPopover;
     private readonly Func<Control?> _getCanvas;
-    private readonly Action<Rect2?> _setBoundsWorld;
-    private readonly Action<IReadOnlyList<Rect2>> _setSelectedBounds;
+    private PadInfoContext? _displayedContext; // UI thread only; retained when close has no overlay.
     private readonly Action _showOverlay;
     private INotifyPropertyChanged? _padInfoChangeNotifier; // UI thread only.
     private bool _hasPadInfoPendingChanges; // Last observed notification, UI thread only.
@@ -27,21 +26,20 @@ internal sealed class PadInfoOverlaySession
         Func<Canvas?> getOverlay,
         Func<PadInfoPopover?> getPopover,
         Func<Control?> getCanvas,
-        Action<Rect2?> setBoundsWorld,
-        Action<IReadOnlyList<Rect2>> setSelectedBounds,
         Action showOverlay)
     {
         _getViewModel = getViewModel;
         _getOverlay = getOverlay;
         _getPopover = getPopover;
         _getCanvas = getCanvas;
-        _setBoundsWorld = setBoundsWorld;
-        _setSelectedBounds = setSelectedBounds;
         _showOverlay = showOverlay;
     }
 
     /// <summary>Gets or sets the waiting replacement, on the UI thread only.</summary>
     public PadInfoContext? PendingContext { get; set; }
+
+    public Rect2? BoundsWorld => _displayedContext?.BoundsWorld;
+    public IReadOnlyList<Rect2> SelectedBounds => _displayedContext?.SelectedBounds ?? Array.Empty<Rect2>();
 
     private Canvas? Overlay => _getOverlay();
     private PadInfoPopover? Popover => _getPopover();
@@ -89,8 +87,7 @@ internal sealed class PadInfoOverlaySession
             return;
         }
 
-        _setBoundsWorld(e.Context.BoundsWorld);
-        _setSelectedBounds(e.Context.SelectedBounds);
+        _displayedContext = e.Context;
         if (Popover is not null)
         {
             Popover.DataContext = e.Context.ViewModel;
@@ -116,8 +113,7 @@ internal sealed class PadInfoOverlaySession
         }
         ObservePadInfoChanges(null);
         SetPadAreaHitTest(true);
-        _setBoundsWorld(null);
-        _setSelectedBounds(Array.Empty<Rect2>());
+        _displayedContext = null;
     }
 
     public bool RequestClosePadInfo(PadInfoContext? replacement = null)

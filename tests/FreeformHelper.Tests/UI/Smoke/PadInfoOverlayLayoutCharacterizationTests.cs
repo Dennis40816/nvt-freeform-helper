@@ -19,6 +19,37 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class PadInfoOverlayLayoutCharacterizationTests
 {
+    [AvaloniaFact]
+    public async Task ReattachKeepsDisplayedBoundsUntilANewPadInfoNotificationAsync()
+    {
+        await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();
+        // The shell template builds a new view on reattach, so host one view that can be reattached itself.
+        var view = new FreeformHelperView { DataContext = workspace.Helper };
+        workspace.Window.Content = view;
+        await HeadlessUiPump.FlushQueueAsync();
+        var layout = new OverlayLayout(workspace);
+        await layout.OpenAsync();
+        workspace.Window.Content = null;
+        var replacement = workspace.Helper.CadPads[1];
+        var context = new PadInfoContext(new object(), replacement.Bounds, [replacement.Bounds]);
+
+        workspace.Helper.InteractionState.OpenPadInfo(context);
+        workspace.Window.Content = view;
+        await HeadlessUiPump.FlushQueueAsync();
+        layout.Canvas.ResetView();
+        layout.Canvas.FocusSelectionWithMinZoomAt(1, new Point(150, 130));
+        await HeadlessUiPump.FlushQueueAsync();
+
+        Assert.Same(context, workspace.Helper.InteractionState.ActivePadInfo);
+        layout.AssertPositions(new Point(175, 70), new Point(150, 130), new Point(175, 130));
+
+        workspace.Helper.InteractionState.OpenPadInfo(context);
+        await HeadlessUiPump.FlushQueueAsync();
+
+        layout.AssertPositions(new Point(185, 70), new Point(160, 130), new Point(185, 130));
+        layout.AssertSelectionUnchanged();
+    }
+
     [AvaloniaTheory]
     [InlineData(1)]
     [InlineData(2)]

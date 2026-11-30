@@ -178,7 +178,7 @@ public sealed partial class PadCanvas
         var viewport = new Rect(Bounds.Size);
         var orderedPads = CadPads
             .Where(pad => _notchPreviewByCadId.ContainsKey(pad.Id))
-            .OrderByDescending(pad => _selectedCadIds.Contains(pad.Id))
+            .OrderByDescending(pad => _selectionState.SelectedCadIds.Contains(pad.Id))
             .ThenByDescending(static pad => pad.Area)
             .ThenBy(static pad => pad.Id);
 

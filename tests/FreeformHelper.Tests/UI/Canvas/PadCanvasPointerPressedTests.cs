@@ -108,13 +108,29 @@ public sealed class PadCanvasPointerPressedTests
     {
         var canvas = CreateCanvas();
         var activated = new List<int>();
-        canvas.RegularPadActivated += (_, e) => activated.Add(e.Pad.Index);
+        var changes = new List<PadCanvasSelectionChangedEventArgs>();
+        var order = new List<string>();
+        canvas.SelectionChanged += (_, e) =>
+        {
+            changes.Add(e);
+            order.Add("selection");
+        };
+        canvas.RegularPadActivated += (_, e) =>
+        {
+            activated.Add(e.Pad.Index);
+            order.Add("activation");
+        };
+        canvas.RegularPadContextRequested += (_, _) => order.Add("context");
 
         var handled = Press(canvas, _firstRegular, MouseButton.Left, clickCount: 2);
 
         Assert.True(handled);
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0);
         AssertSame(activated, 0);
+        var change = Assert.Single(changes);
+        Assert.Empty(change.SelectedCadPadIds);
+        Assert.Equal([0], change.SelectedRegularPadIndices);
+        Assert.Equal(["selection", "activation", "context"], order);
         Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
     }
 

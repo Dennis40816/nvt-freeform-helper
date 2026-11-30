@@ -251,7 +251,7 @@ public sealed partial class PadCanvas
             return true;
         }
 
-        return _selectedCadIds.Count > 0 ||
+        return _selectionState.SelectedCadIds.Count > 0 ||
                _highlightedCadIds.Count > 0 ||
                _notchPreviewByCadId.Count > 0 ||
                _diffIndexOverrideCadIds.Count > 0 ||
