@@ -59,14 +59,40 @@ try {
         $entries = @($archive.Entries | Where-Object { $_.Name } | ForEach-Object { $_.FullName.Replace('\', '/') } | Sort-Object)
     }
     finally { $archive.Dispose() }
-    $expected = @("FreeformHelper.UI.exe", "LICENSE", "NLog.config") + $licenseFiles |
+    $expected = @("END-USER-TERMS.txt", "FreeformHelper.UI.exe", "LICENSE", "NLog.config") + $licenseFiles |
         ForEach-Object { "$name/$_" } | Sort-Object
     if (($entries -join "|") -cne ($expected -join "|")) { throw "Unexpected zip entries: $($entries -join ', ')" }
 
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     $recorded = [System.IO.File]::ReadAllText("$zip.sha256")
     if ($recorded -cne "$hash  $name.zip`r`n") { throw "The checksum file does not match the zip." }
-    Write-Host "[check-package-release] PASS ships the app and licenses only, with a matching checksum"
+    Write-Host "[check-package-release] PASS ships the app, licenses and terms only, with a matching checksum"
+
+    # The repo texts are checked in a copy of the script, so the real files are not touched.
+    $fake = Join-Path $testRoot "fake-repo"
+    $fakeScript = Join-Path $fake "scripts/build/package-release.ps1"
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $fakeScript) -Force
+    Copy-Item -LiteralPath $packageScript -Destination $fakeScript
+    Copy-Item -LiteralPath (Join-Path $repoRoot "VERSION") -Destination $fake
+    $fakeOut = Join-Path $testRoot "fake-out"
+    foreach ($text in @("LICENSE", "END-USER-TERMS.txt")) {
+        foreach ($state in @("missing", "empty")) {
+            Add-SampleFile (Join-Path $fake "LICENSE")
+            Add-SampleFile (Join-Path $fake "END-USER-TERMS.txt")
+            & $fakeScript -PublishDir $good -OutputRoot $fakeOut
+            if ($state -eq "missing") { Remove-Item -LiteralPath (Join-Path $fake $text) }
+            else { [System.IO.File]::WriteAllText((Join-Path $fake $text), "") }
+            try {
+                & $fakeScript -PublishDir $good -OutputRoot $fakeOut
+                throw "The package was built although $text was $state."
+            }
+            catch {
+                if ($_.Exception.Message -notlike "*$text is missing or empty*") { throw }
+            }
+            if (Test-Path -LiteralPath (Join-Path $fakeOut "$name.zip")) { throw "A $state $text left a zip behind." }
+        }
+    }
+    Write-Host "[check-package-release] PASS a missing or empty license or terms file stops the package"
 
     $unknown = New-PublishFolder "unknown"
     Add-SampleFile (Join-Path $unknown "extra.dll")
