@@ -22,20 +22,11 @@ internal static class PadCanvasPrivateAccess
     public static extern ref Vector Pan(PadCanvas canvas);
 
     // Gesture state.
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_isMiddlePanning")]
-    public static extern ref bool IsMiddlePanning(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_isSpacePanning")]
-    public static extern ref bool IsSpacePanning(PadCanvas canvas);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_gestures")]
+    public static extern ref PadCanvasGestures Gestures(PadCanvas canvas);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_isSpacePressed")]
     public static extern ref bool IsSpacePressed(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_isLeftPointerDown")]
-    public static extern ref bool IsLeftPointerDown(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_isBoxSelecting")]
-    public static extern ref bool IsBoxSelecting(PadCanvas canvas);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_lastPanRedrawTicks")]
     public static extern ref long LastPanRedrawTicks(PadCanvas canvas);

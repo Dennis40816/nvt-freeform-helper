@@ -51,9 +51,9 @@ public sealed partial class PadCanvas
     private bool ShouldDeferSecondaryVisuals()
     {
         return ShouldDeferSecondaryVisuals(
-            _isMiddlePanning,
-            _isSpacePanning,
-            _isBoxSelecting,
+            _gestures.HasFlag(PadCanvasGestures.MiddlePan),
+            _gestures.HasFlag(PadCanvasGestures.SpacePan),
+            _gestures.HasFlag(PadCanvasGestures.BoxSelect),
             _transientLowDetailUntilTicks,
             TimeProvider.System.GetUtcNow().UtcTicks);
     }

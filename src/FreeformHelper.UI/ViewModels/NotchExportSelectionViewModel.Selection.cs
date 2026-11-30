@@ -202,11 +202,12 @@ public sealed partial class NotchExportSelectionViewModel
         NotchExportRowItemViewModel? selectedBefore,
         NotchExportSelectionProjectionSnapshot snapshot)
     {
-        _suppressPreviewCallback = true;
-        SelectedRow = NotchExportSelectionSelectedRowService.ResolveProjectedSelectedRow(
-            selectedBefore,
-            snapshot.VisibleRows,
-            snapshot.WorkspaceLinkedRows);
-        _suppressPreviewCallback = false;
+        using (_suppressPreviewCallback.Enter())
+        {
+            SelectedRow = NotchExportSelectionSelectedRowService.ResolveProjectedSelectedRow(
+                selectedBefore,
+                snapshot.VisibleRows,
+                snapshot.WorkspaceLinkedRows);
+        }
     }
 }

@@ -61,7 +61,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private readonly Action<NotchTableRow>? _previewRowChanged;
     private IReadOnlyList<int> _workspaceCadIds = Array.Empty<int>();
     private IReadOnlyList<int> _workspaceRegularIndices = Array.Empty<int>();
-    private bool _suppressPreviewCallback;
+    private readonly UndoSuppression _suppressPreviewCallback = new(); // UI thread only.
     private Action? _hidePanelForInspectRequested;
     private readonly RelayCommand _hidePanelForInspectCommand;
     private SimulationSafetyAuditResult? _simulationSafetyAudit;

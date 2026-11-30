@@ -13,7 +13,7 @@ public sealed partial class PadCanvas
 
     private void UpdateHoverDebugHit(Point screenPoint, KeyModifiers modifiers)
     {
-        if (_isMiddlePanning || _isSpacePanning || _isBoxSelecting || _isLeftPointerDown)
+        if (_gestures != PadCanvasGestures.None)
         {
             ClearHoverDebugHit();
             return;
@@ -86,7 +86,7 @@ public sealed partial class PadCanvas
     private void ApplyPendingHoverDebugHit()
     {
         _hoverDebugRevealTimer?.Stop();
-        if (!IsPointerOver || _isMiddlePanning || _isSpacePanning || _isBoxSelecting || _isLeftPointerDown)
+        if (!IsPointerOver || _gestures != PadCanvasGestures.None)
         {
             return;
         }

@@ -37,7 +37,7 @@ public sealed partial class NotchExportSelectionViewModel
 
     private void NotifyPreviewRowChanged(NotchExportRowItemViewModel row)
     {
-        if (_suppressPreviewCallback || !Editing.IsProjectEditingEnabled)
+        if (_suppressPreviewCallback.IsActive || !Editing.IsProjectEditingEnabled)
         {
             return;
         }
@@ -68,8 +68,9 @@ public sealed partial class NotchExportSelectionViewModel
 
         // Workspace selection sync should only update row highlight/context.
         // Do not trigger preview callback (which performs locate+zoom).
-        _suppressPreviewCallback = true;
-        SelectedRow = preferredSelectedRow;
-        _suppressPreviewCallback = false;
+        using (_suppressPreviewCallback.Enter())
+        {
+            SelectedRow = preferredSelectedRow;
+        }
     }
 }
