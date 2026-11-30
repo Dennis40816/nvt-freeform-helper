@@ -11,7 +11,7 @@ Saving writes mode `1`; a fresh reload has no conversion notice. Obsolete `lenSc
 The current CadAllocation V2.1/V2.2 C output, Release/Debug profiles, header comments, firmware fields and Runtime CLI keys are unchanged. V2.1 firmware export, Q7 encoding and simulation remain supported. The removed computation mode and the V2.1 firmware version are separate concepts.
 
 
-- Scope: the handoff groups `g1` to `g8` before `1.0.0`. This document has no slice spec or exit criteria for `g8` (ST1 to ST5) yet. The groups `g1` to `g7` were named `1.3.0` to `1.3.5` before 2026-10-07; older commits and reviews use the old names.
+- Scope: the handoff groups `g1` to `g8` before `1.0.0`. For `g8` (ST1 to ST5) this document holds the exit criteria (section 10a); the batch descriptions are in `ROADMAP.md`. The groups `g1` to `g7` were named `1.3.0` to `1.3.5` before 2026-10-07; older commits and reviews use the old names.
 - This document keeps the rules that every 1.0.x refactor slice must follow: the zero-difference policy, the Firmware C and Q7 contract, the gates G0 to G6, the golden update rules, the targeted suites, and the specs of the open slices.
 - Status, target versions and order live in `ROADMAP.md`. This document does not track progress.
 - It was split out of `docs/guides/refactor-roadmap-1.3.x.md` on 2026-10-07. The finished g1 slice specs, the 2026-07-20 gate-gap history (old 1.2), the release-train table (old 4) and the reviewer traceability tables (old 11.1 to 11.3) were removed; git history keeps them.
@@ -488,6 +488,23 @@ Exit criteria: the root VM is noticeably thinner. UI, IPC, keyboard shortcuts, a
 Completion criteria: under the same tolerance, area-bucket selection and coloring read the same membership. The hatch ownership decision has test or document evidence, and no speculative move is made for layer purity.
 
 Exit criteria: no-visual-change evidence is complete. DevView, UiLayoutGuard, headless smoke, rendered snapshot dry-run, and lint are all green.
+
+---
+
+## 10a. g8 — State refactor (ST1 to ST5)
+
+`ROADMAP.md` describes the five batches. g8 keeps the zero-difference policy and adds no targeted suite to section 4.
+
+Exit criteria, agreed on 2026-11-29. All must hold:
+
+1. `./scripts/verify.ps1 -CiLane build` passes, and the lint rules are not relaxed.
+2. The repo health Verify passes with the English locale. Each newly extracted type has at most 30 state members. The state-member ceilings of `FreeformHelperViewModel` and `PadCanvas` are lower than 38 and 65, their values when these criteria were agreed. No debt ledger gains an entry.
+3. Each of ST1 to ST5 has tests that pin the current behavior, and they all pass. For each product change that is not merged yet, these tests are committed first.
+4. ST4: the five child view models keep lifetime, commands, callback cleanup and side-effect order.
+5. ST5: coordinates, tables and exports agree with each other and do not change. Selection events and their count do not change. An unsaved pad-info draft still blocks a selection switch.
+6. Project save and load keys and the public RuntimeQuery results do not change.
+7. `./scripts/tests/update-ui-baseline.ps1 -Mode DryRun` shows no difference, and `./scripts/tests/run-refactor-gate.ps1 -UseNoAppHost -LintAllFiles` passes.
+8. Release exit: `./scripts/perf/run-3635-regression-baseline.ps1 -LaunchIsolatedUi` passes, without `-SkipGoldenCheck` and without `-SkipNotchValidation`. A run that cannot read the private data does not count as a pass.
 
 ---
 
