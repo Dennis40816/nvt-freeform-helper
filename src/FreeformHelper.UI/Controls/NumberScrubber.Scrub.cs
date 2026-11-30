@@ -86,7 +86,7 @@ public sealed partial class NumberScrubber
             return;
         }
 
-        if (SnapToStep)
+        if (SnapToStep || WholeDragSteps)
         {
             steps = Math.Round(steps, 0, MidpointRounding.AwayFromZero);
         }
