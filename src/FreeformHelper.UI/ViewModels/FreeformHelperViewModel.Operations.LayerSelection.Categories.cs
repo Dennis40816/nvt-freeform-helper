@@ -5,8 +5,8 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed partial class FreeformHelperViewModel
 {
     internal IReadOnlyList<DxfLayerCategoryState> GetDxfLayerCategoryStates() =>
-        DxfWorkspace.GetDxfLayerCategoryStates(_layerCatalogStateService.Catalog);
+        DxfWorkspace.GetDxfLayerCategoryStates(DxfWorkspace.CatalogSource.Catalog);
 
     internal void ApplyLayerCategorySelection(DxfLayerCategory category, bool isSelected) =>
-        DxfWorkspace.ApplyLayerCategorySelection(category, isSelected, () => _layerCatalogStateService.Catalog, CreateDxfLayerOperations());
+        DxfWorkspace.ApplyLayerCategorySelection(category, isSelected, () => DxfWorkspace.CatalogSource.Catalog, CreateDxfLayerOperations());
 }

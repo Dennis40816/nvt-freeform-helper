@@ -86,6 +86,14 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
 
         trace.Events.Clear();
         vm.Undo();
+        Assert.Equal(entry switch
+        {
+            "all" => "Undo: Deselect all DXF layers",
+            "select" => "Undo: Select all DXF layers",
+            "quick" or "solo" => "Undo: DXF layer quick select",
+            "category" => "Undo: DXF layer category Polyline Off",
+            _ => "Undo: DXF layer selection",
+        }, vm.StatusText);
         await vm.WaitForGridRebuildIdleAsync();
         Assert.Equal(originalIds, vm.CadPads.Select(static pad => pad.Id).Order());
         Assert.Equal(originalSelection, vm.LayerToggles.Select(static toggle => toggle.IsSelected));
