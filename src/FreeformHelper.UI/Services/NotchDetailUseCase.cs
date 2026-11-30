@@ -73,7 +73,7 @@ public sealed class NotchDetailUseCase
         v22Settings.Notch.EnabledVersions.Add(NotchAlgorithmVersion.V22);
         var eligibility = service.EvaluateCadRowEligibility(selectedCad, grid, v22Settings);
         return "No V2.2 output row. " + (eligibility.EligibleVersions.Contains(NotchAlgorithmVersion.V22)
-            ? "No freeform anchor or effective To Full influence on an active regular."
+            ? "No freeform anchor or effective Expand to empty influence on an active regular."
             : eligibility.Reason);
     }
 

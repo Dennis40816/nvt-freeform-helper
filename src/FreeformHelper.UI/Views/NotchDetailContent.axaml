@@ -31,7 +31,7 @@
                                      ClipToBounds="True" Height="{DynamicResource NotchExplanationPreviewHeight}"/>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource Space8}">
           <StackPanel Classes="explainLegendRow"><Border Classes="explainLegendSwatch cad"/><TextBlock Text="CAD covers"/></StackPanel>
-          <StackPanel Classes="explainLegendRow"><Rectangle Classes="explainLegendSwatch toFull"/><TextBlock Text="To Full can reach"/></StackPanel>
+          <StackPanel Classes="explainLegendRow"><Rectangle Classes="explainLegendSwatch toFull"/><TextBlock Text="Can expand to"/></StackPanel>
           <StackPanel Classes="explainLegendRow"><Border Classes="explainLegendSwatch neighbor"/><TextBlock Text="neighbor CAD"/></StackPanel>
           <StackPanel Classes="explainLegendRow"><Border Classes="explainLegendSwatch regular"/><TextBlock Text="regular cell"/></StackPanel>
           <StackPanel Classes="explainLegendRow" IsVisible="{Binding HasSources}">

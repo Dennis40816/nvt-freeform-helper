@@ -205,18 +205,18 @@ flowchart LR
   - `V22` uses `PassesV22Threshold`.
   - Other versions use `PassesV21ThresholdQ7`.
 - `Build V22 candidate`
-  - First run `NotchV22CompensationService.Compute(...)` to obtain ToRegular/ToFull.
-  - Retain `ToRegular%` / `ToFull%` as diagnostics/comments.
+  - First run `NotchV22CompensationService.Compute(...)` to obtain Area restore/Expand to empty.
+  - Retain `Area restore%` / `Expand to empty%` as diagnostics/comments.
   - Since beta0.9, `CombinePercent` for `Current (Gain)` / `Conservative (No Gain)` has been determined by the sum of per-target regular coverage, capped at 255:
-    - `Current (Gain)`: `Σ(stage3EffectiveAreaOnTarget / targetRegularArea)`.
-    - `Conservative (No Gain)`: `Σ(overlapAreaOnTarget / targetRegularArea)`.
+    - `Expanded area`: `Σ(stage3EffectiveAreaOnTarget / targetRegularArea)`.
+    - `Overlap area`: `Σ(overlapAreaOnTarget / targetRegularArea)`.
   - This avoids multiplying each target share by the whole CAD's `R` as a source-wide gain.
-  - `Boundary virtual-area cap` is part of the middle Step3 compensation stage: it limits the effective virtual area that ToFull adds, without changing Step1/Step4 mapping.
+  - `Expand limit` is part of the middle Step3 compensation stage: it limits the effective virtual area that Expand to empty adds, without changing Step1/Step4 mapping.
   - Source diff prioritizes `CAD Output FW Diff Idx`; target legs are built only from geometric aggregation of regular `(IC,Diff)`.
   - Build target legs; coverage above `100%` is split into multiple <=100% chunks to fit the v2.2 `INT8` ratio payload.
 - `BuildV22DiffCentricRows`
   - Select only one primary candidate for the same `(IC,Diff)`.
-  - `Target coverage guard` is part of the middle Step3 compensation stage: after primary candidates are selected and before row payload generation, it limits total coverage on the same target diff to prevent Current(Gain) from accumulating EMS risk at boundaries.
+  - `Target cap` is part of the middle Step3 compensation stage: after primary candidates are selected and before row payload generation, it limits total coverage on the same target diff to prevent Current(Gain) from accumulating EMS risk at boundaries.
   - Group leg data into rows of 2.
   - The first row uses the actual `CombinePercent`; continuation rows force `CombinePercent=100` and set the continuation flag.
 
@@ -265,14 +265,14 @@ flowchart LR
    - `ToFull` temporarily retains only the support / inclusion signal and no longer directly controls the ratio.
    - This can improve cases where tiny overlaps are amplified, but the full cap / allowance is not yet complete.
 5. beta0.9 gain-mode correction
-  - `Current (Gain)` uses per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
-  - `Conservative (No Gain)` uses per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`.
+  - `Expanded area` uses per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
+  - `Overlap area` uses per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`.
   - `ToRegularRatio = Σ(overlapArea / targetRegularArea)` remains a diagnostic value but is no longer multiplied into all target shares as a source-wide gain.
   - Split a leg above `100%` into continuation/chunk legs to preserve the v2.2 `INT8` ratio payload.
 6. beta0.9 boundary / coverage guards
-  - `Boundary virtual-area cap`: caps the virtual outward expansion area produced by ToFull; by default, expansion may not exceed 100% of the original overlap area.
-  - `Target coverage guard`: caps the retained + incoming coverage that the same `(IC, FW Diff)` will finally receive; the default is 120%, equivalent to keeping After below approximately 480 for uniform 400.
-  - Both are Step3 compensation switches, placed after ToRegular/ToFull geometry computation and before v2.1/v2.2 row payload assembly.
+  - `Expand limit`: caps the virtual outward expansion area produced by Expand to empty; by default, expansion may not exceed 100% of the original overlap area.
+  - `Target cap`: caps the retained + incoming coverage that the same `(IC, FW Diff)` will finally receive; the default is 120%, equivalent to keeping After below approximately 480 for uniform 400.
+  - Both are Step3 compensation switches, placed after Area restore/Expand to empty geometry computation and before v2.1/v2.2 row payload assembly.
   - After the beta0.9 target-regular coverage correction, the 3635 Current(Gain) uniform 400 diagnostic converged to `max=424 / violations=0`; the guard remains as an EMS safety net.
 7. Simulation physical audit gate
    - `SimulationSafetyAuditService.Analyze(NotchApplySimulationResult)` is the formal audit entry point, taking the same simulation `Cells + Actions` as input.
@@ -290,7 +290,7 @@ flowchart LR
    - Target allocation still needs an `area-preserving + EMS-guarded` audit: preserve area ratios, check net-flow residuals, and treat `After > 480` as a safety risk.
 10. Version and mode recommendations
    - canonical truth: `v2.2 + without gain`
-   - `without gain`: `C = ToRegular`; ToFull retains only support / cap / allowance and does not amplify the source combine
+   - `without gain`: `C = Area restore`; Expand to empty retains only support / cap / allowance and does not amplify the source combine
    - `v2.1`: compatibility projection only
    - `with gain`: changed to Stage3 effective allocation, but retained for calibration/research and unsuitable as the default main path
 

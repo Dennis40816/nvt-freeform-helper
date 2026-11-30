@@ -162,7 +162,7 @@ public sealed partial class NotchExportRowItemViewModel : ObservableObject
             return "Legacy payload: use Values row for detail.";
         }
 
-        return $"Anchor diff {node.AnchorDiffIndex}, combine {node.CombinePercent}%, " +
+        return $"Anchor diff {node.AnchorDiffIndex}, total {node.CombinePercent}%, " +
                $"target1 diff {node.TargetDiffIndex1} ({node.TargetRatioPercent1}%), " +
                $"target2 diff {node.TargetDiffIndex2} ({node.TargetRatioPercent2}%).";
     }
@@ -354,7 +354,7 @@ public sealed partial class NotchExportRowItemViewModel : ObservableObject
 
     private static string BuildPayloadSummaryText(NotchV22Node node)
     {
-        return $"Anchor {node.AnchorDiffIndex}, combine {node.CombinePercent}%, " +
+        return $"Anchor {node.AnchorDiffIndex}, total {node.CombinePercent}%, " +
                $"target1 {FormatDiff(node.TargetDiffIndex1)} ({node.TargetRatioPercent1}%), " +
                $"target2 {FormatDiff(node.TargetDiffIndex2)} ({node.TargetRatioPercent2}%).";
     }

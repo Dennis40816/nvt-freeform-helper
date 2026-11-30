@@ -299,7 +299,7 @@ public sealed partial class FreeformHelperViewModelTests
         AssertInspectorProjectsResolved(vm, cad.Id, resolved);
         var combinedLine = Assert.Single(
             vm.PadInspectorCompensationLines,
-            static line => line.Label == "Combined");
+            static line => line.Label == "Total coverage");
         Assert.Equal(expectedDisplay, combinedLine.Value);
         Assert.Equal(expectedOverflow, combinedLine.IsEmphasized);
         Assert.Equal(expectedOverflow ? PadInspectorLineTone.Warning : PadInspectorLineTone.Normal, combinedLine.Tone);

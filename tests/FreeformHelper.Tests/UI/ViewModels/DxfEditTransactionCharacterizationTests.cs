@@ -724,8 +724,8 @@ public sealed class DxfEditTransactionCharacterizationTests
         EditAction.Hide => "DXF edit: hid ",
         EditAction.RestoreLast or EditAction.RestoreAll or EditAction.RestoreHiddenRow or
             EditAction.RestoreMovedRow or EditAction.RestoreRotatedRow => "DXF edit: restored ",
-        EditAction.Combine => "DXF combine: merged ",
-        EditAction.ClearCombined or EditAction.ClearCombinedRow or EditAction.ClearCombinedSourceRow => "DXF combine: cleared ",
+        EditAction.Combine => "DXF merge: merged ",
+        EditAction.ClearCombined or EditAction.ClearCombinedRow or EditAction.ClearCombinedSourceRow => "DXF merge: cleared ",
         EditAction.Reset => "DXF edit: reset hidden ",
         EditAction.Move or EditAction.CreateLayer => "DXF edit: moved ",
         EditAction.Rotate => "DXF rotate: rotated ",

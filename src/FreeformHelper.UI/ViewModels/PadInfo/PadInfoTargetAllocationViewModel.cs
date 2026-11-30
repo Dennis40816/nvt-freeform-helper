@@ -54,7 +54,7 @@ public sealed class PadInfoTargetAllocationViewModel
         Action<IReadOnlyCollection<int>>? highlightRegularPads)
     {
         return new PadInfoTargetAllocationViewModel(
-            item.RoleText,
+            item.RoleText == "Self before To Full" ? "Self before Expand to empty" : item.RoleText,
             item.TargetText,
             item.DiffText,
             item.AreaText,

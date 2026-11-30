@@ -47,17 +47,17 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.Step2FreeformTagging, "XY WAY EN", "EnableAutoDetectXy"),
         (SettingsWindowSection.Step2FreeformTagging, "Edge spill EN", "EnableFreeformEdgeSpecialization"),
         (SettingsWindowSection.Step2FreeformTagging, "Load auto-run Step 2", "AutoReplayStep2AfterProjectLoad"),
-        (SettingsWindowSection.Step3NotchCompensation, "Compensation model", "SelectedNotchCompensationModelOption"),
-        (SettingsWindowSection.Step3NotchCompensation, "To Regular EN (derived)", "EnableToRegular"),
-        (SettingsWindowSection.Step3NotchCompensation, "To Full EN (derived)", "EnableToFull"),
-        (SettingsWindowSection.Step3NotchCompensation, "Multi-owner strict overlap (%)", "ToFullStrictOverlapPercent"),
+        (SettingsWindowSection.Step3NotchCompensation, "Allocation area", "SelectedNotchCompensationModelOption"),
+        (SettingsWindowSection.Step3NotchCompensation, "Area restore (derived)", "EnableToRegular"),
+        (SettingsWindowSection.Step3NotchCompensation, "Expand to empty (derived)", "EnableToFull"),
+        (SettingsWindowSection.Step3NotchCompensation, "Min overlap (%)", "ToFullStrictOverlapPercent"),
         (SettingsWindowSection.Step3NotchCompensation, "Use To Full rule engine", "EnableToFullRuleEngine"),
-        (SettingsWindowSection.Step3NotchCompensation, "Keep To Full trace", "EnableToFullRuleTrace"),
+        (SettingsWindowSection.Step3NotchCompensation, "Expand reasons", "EnableToFullRuleTrace"),
         (SettingsWindowSection.Step3NotchCompensation, "Stage auto play", "NotchPreviewAutoPlayEnabled"),
         (SettingsWindowSection.Step3NotchCompensation, "Interval (ms)", "NotchPreviewAutoPlayIntervalMs"),
-        (SettingsWindowSection.Step3NotchCompensation, "Show To Regular labels", "ShowNotchToRegularLabels"),
-        (SettingsWindowSection.Step3NotchCompensation, "Show To Full overlay", "ShowNotchCanvasPreview"),
-        (SettingsWindowSection.Step3NotchCompensation, "To Full layer stage", "NotchPreviewVisualizationStep"),
+        (SettingsWindowSection.Step3NotchCompensation, "Show Area restore labels", "ShowNotchToRegularLabels"),
+        (SettingsWindowSection.Step3NotchCompensation, "Show Expand overlay", "ShowNotchCanvasPreview"),
+        (SettingsWindowSection.Step3NotchCompensation, "Expand layer stage", "NotchPreviewVisualizationStep"),
         (SettingsWindowSection.Step4IndexDiagnostics, "Weight IoU", "MappingWeightIou"),
         (SettingsWindowSection.Step4IndexDiagnostics, "Weight distance", "MappingWeightCentroidDistance"),
         (SettingsWindowSection.Step4IndexDiagnostics, "Weight area", "MappingWeightAreaRatio"),
@@ -67,13 +67,13 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.Step4IndexDiagnostics, "CAD Output FW Diff strategy", "SelectedCadOutputFwDiffAutoModeOption"),
         (SettingsWindowSection.Step4IndexDiagnostics, "CAD Output FW Diff start", "CadOutputFwDiffIndexStart"),
         (SettingsWindowSection.Step4IndexDiagnostics, "Show CAD Output FW Diff markers", "ShowDiffIndexOverlay"),
-        (SettingsWindowSection.Step5NotchExport, "v2.1", "EnableV21"),
-        (SettingsWindowSection.Step5NotchExport, "v2.2", "EnableV22"),
+        (SettingsWindowSection.Step5NotchExport, "V2.1 (per target)", "EnableV21"),
+        (SettingsWindowSection.Step5NotchExport, "V2.2 (per source)", "EnableV22"),
         (SettingsWindowSection.Step5NotchExport, "Export type", "SelectedNotchExportFileTypeOption"),
         (SettingsWindowSection.Step5NotchExport, "C export profile", "SelectedNotchExportProfileOption"),
         (SettingsWindowSection.Step5NotchExport, "Null value", "NullValue"),
-        (SettingsWindowSection.Step5NotchExport, "Notch gate TH v2.1 (Q7/128)", "NotchThresholdQ7"),
-        (SettingsWindowSection.Step5NotchExport, "Notch gate TH v2.2 (%)", "NotchThresholdPercent"),
+        (SettingsWindowSection.Step5NotchExport, "Min share v2.1 (Q7/128)", "NotchThresholdQ7"),
+        (SettingsWindowSection.Step5NotchExport, "Min share v2.2 (%)", "NotchThresholdPercent"),
         (SettingsWindowSection.Step5NotchExport, "Link TH (v2.1 Q7 <-> v2.2 %)", "LinkNotchThresholds"),
     ];
 
@@ -84,7 +84,7 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.General, "DXF import scope and project-load behavior."),
         (SettingsWindowSection.General, "Workspace display scale and generated grid alignment."),
         (SettingsWindowSection.Step3NotchCompensation, "Single source of truth for Step 3 behavior."),
-        (SettingsWindowSection.Step3NotchCompensation, "To Full expands pads into reachable free area."),
+        (SettingsWindowSection.Step3NotchCompensation, "Expand to empty expands pads into reachable free area."),
         (SettingsWindowSection.Step3NotchCompensation, "Restore area signal before redistribution."),
         (SettingsWindowSection.Step3NotchCompensation, "Expand into free area; cap impossible expansion."),
         (SettingsWindowSection.Step3NotchCompensation, "Compute gates and diagnostic trace controls."),
@@ -152,12 +152,12 @@ public sealed class SettingsFlatLayoutTests
             Rect Area(Control control) => new(control.TranslatePoint(default, view)!.Value, control.Bounds.Size);
             var pairs = new[]
             {
-                ("To Regular EN (derived)", "To Full EN (derived)"),
-                ("Use To Full rule engine", "Keep To Full trace"),
+                ("Area restore (derived)", "Expand to empty (derived)"),
+                ("Use To Full rule engine", "Expand reasons"),
                 ("Stage auto play", "Interval (ms)"),
-                ("Show To Regular labels", "Show To Full overlay"),
+                ("Show Area restore labels", "Show Expand overlay"),
             };
-            string[] singles = ["Multi-owner strict overlap (%)", "To Full layer stage"];
+            string[] singles = ["Min overlap (%)", "Expand layer stage"];
             // A switch starts where its track is drawn, not where its click area begins.
             double Start(Control input) => Area(input is ToggleSwitch
                 ? input.GetVisualDescendants().OfType<Border>().Single(static part => part.Name == "ToggleBody")
@@ -189,7 +189,7 @@ public sealed class SettingsFlatLayoutTests
             Assert.True(widths[0] < columnWidth, $"A number input of {widths[0]} spans more than one column.");
 
             // The full-width model list ends where the right column ends.
-            var model = Area(FindInput(view, "Compensation model"));
+            var model = Area(FindInput(view, "Allocation area"));
             Assert.Equal(left, model.X, .5);
             Assert.Equal(Area(FindInput(view, "Interval (ms)")).Right, model.Right, .5);
         });
@@ -257,7 +257,7 @@ public sealed class SettingsFlatLayoutTests
             [SettingsWindowSection.Step1GeometryMatch] = ["Step 1 · Geometry", "Step 1 - Geometry match", "Geometry match"],
             [SettingsWindowSection.Step2FreeformTagging] = ["Step 2 · Freeform", "Step 2 - Freeform tagging", "Freeform tagging"],
             [SettingsWindowSection.Step3NotchCompensation] =
-                ["Step 3 · Notch", "Step 3 - Notch compensation", "Notch compensation", "Current compensation model"],
+                ["Step 3 · Notch", "Step 3 - Notch compensation", "Notch compensation", "Current allocation area"],
             [SettingsWindowSection.Step4IndexDiagnostics] = ["Step 4 · Index", "Step 4 - Index diagnostics", "Index diagnostics"],
             [SettingsWindowSection.Step5NotchExport] = ["Step 5 · Export", "Step 5 - Notch export", "Notch export"],
         };
@@ -455,14 +455,14 @@ public sealed class SettingsFlatLayoutTests
             },
             SettingsStep3SectionView => new[]
             {
-                ("To Regular EN (derived)", false),
-                ("To Full EN (derived)", false),
-                ("Keep To Full trace", draft.EnableToFullRuleEngine),
+                ("Area restore (derived)", false),
+                ("Expand to empty (derived)", false),
+                ("Expand reasons", draft.EnableToFullRuleEngine),
             },
             _ when view is SettingsStep5SectionView => new[]
             {
-                ("Notch gate TH v2.1 (Q7/128)", draft.EnableV21),
-                ("Notch gate TH v2.2 (%)", draft.EnableV22),
+                ("Min share v2.1 (Q7/128)", draft.EnableV21),
+                ("Min share v2.2 (%)", draft.EnableV22),
             },
             _ => [],
         };

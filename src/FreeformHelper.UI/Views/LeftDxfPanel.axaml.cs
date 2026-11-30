@@ -66,7 +66,7 @@ public partial class LeftDxfPanel : UserControl
             "Cancel",
             confirmTip: "Reset all DXF edits in this project.",
             cancelTip: "Keep the current DXF edits.",
-            consequenceText: "Hidden pads, duplicated pads, combined pads, layer moves, and rotations will be reset in this project.");
+            consequenceText: "Hidden pads, duplicated pads, merged pads, layer moves, and rotations will be reset in this project.");
         var confirmed = await dialog.ShowDialog<bool>(owner);
         if (!confirmed)
         {

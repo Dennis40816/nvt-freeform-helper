@@ -83,21 +83,21 @@ Tuning recommendations: first enter the actual number of cascaded ICs in `Cascad
 
 | Parameter | Function | Tuning recommendations |
 | --- | --- | --- |
-| `Compensation model` | Step 3 compensation model; controls To Regular / To Full semantics through a single source. | Follow the current product line specification; recheck Step 3 summary and Simulation after switching. |
-| `To Regular EN (derived)` | Derived from the compensation model; indicates whether to restore the area-proportional signal first. | Read-only state; change `Compensation model` to change behavior. |
-| `To Full EN (derived)` | Derived from the compensation model; indicates whether To Full expansion is enabled. | Read-only state; change `Compensation model` to change behavior. |
-| `Multi-owner strict overlap (%)` | To Full ignores overlaps and free areas below this ratio. A smaller target share is ignored unless To Full applies to it. Blocking does not use this value. | Increase to ignore smaller overlaps; decrease to retain more candidates, but check with Simulation. |
-| `Use boundary area cap` | Limits To Full virtual expansion area to prevent uncontrolled boundary EMS. | Keep enabled as recommended; disable only for diagnostic comparisons. |
-| `Virtual cap (%)` | Maximum ratio of virtual To Full area to original overlap area. | 100% means the outer virtual area does not exceed the inner overlap. Check EMS margin before relaxing the limit. |
-| `Use target coverage guard` | Limits total coverage for each target FW diff after CurrentGain rows are selected. | Keep enabled as recommended; this is the main guard against uniform-field EMS overflow. |
+| `Allocation area` | Step 3 allocation area; controls Area restore / Expand to empty semantics through a single source. | Follow the current product line specification; recheck Step 3 summary and Simulation after switching. |
+| `Area restore (derived)` | Derived from the allocation area; indicates whether to restore the area-proportional signal first. | Read-only state; change `Allocation area` to change behavior. |
+| `Expand to empty (derived)` | Derived from the allocation area; indicates whether Expand to empty expansion is enabled. | Read-only state; change `Allocation area` to change behavior. |
+| `Min overlap (%)` | Expand to empty ignores overlaps and free areas below this ratio. A smaller target share is ignored unless Expand to empty applies to it. Blocking does not use this value. | Increase to ignore smaller overlaps; decrease to retain more candidates, but check with Simulation. |
+| `Use boundary area cap` | Limits Expand to empty virtual expansion area to prevent uncontrolled boundary EMS. | Keep enabled as recommended; disable only for diagnostic comparisons. |
+| `Virtual cap (%)` | Maximum ratio of virtual Expand to empty area to original overlap area. | 100% means the outer virtual area does not exceed the inner overlap. Check EMS margin before relaxing the limit. |
+| `Target cap` | Limits total coverage for each target FW diff after CurrentGain rows are selected. | Keep enabled as recommended; this is the main guard against uniform-field EMS overflow. |
 | `Target cap (%)` | Target-side coverage limit; 120% corresponds to uniform 400 reaching the EMS 480 cap. | Usually keep at 120; increasing it raises EMS risk, while decreasing it may cause undercompensation. |
 | `Use To Full rule engine` | Uses the centralized To Full gate engine; when disabled, uses the legacy inline gate path. | Keep enabled as recommended unless comparing with the legacy path. |
-| `Keep To Full trace` | Stores the To Full rule decision for each regular pad for diagnostics / runtime query. | Enable when inspecting rule decisions; normally disable to reduce diagnostic data volume. |
+| `Expand reasons` | Stores the Expand to empty rule decision for each regular pad for diagnostics / runtime query. | Enable when inspecting rule decisions; normally disable to reduce diagnostic data volume. |
 | `Stage auto play` | Automatically cycles Step 3 preview layers on the AA canvas. | Display only; does not affect notch rows. |
 | `Interval (ms)` | Interval between auto play layers. | Adjusts only viewing speed; does not affect calculations. |
-| `Show To Regular labels` | Displays To Regular ratio labels on the Step 3 preview canvas. | Display only; enable when checking individual ratios. |
-| `Show To Full overlay` | Displays To Full support stages on the Step 3 preview canvas. | Display only; enable when checking To Full support. |
-| `To Full layer stage` | Selects the To Full preview layer: 1 seed, 2 candidate, 3 final. | Locates the layer where a rule gate excludes a candidate; does not change calculation results. |
+| `Show Area restore labels` | Displays Area restore ratio labels on the Step 3 preview canvas. | Display only; enable when checking individual ratios. |
+| `Show Expand overlay` | Displays Expand to empty support stages on the Step 3 preview canvas. | Display only; enable when checking Expand to empty support. |
+| `Expand layer stage` | Selects the Expand preview layer: 1 seed, 2 candidate, 3 final. | Locates the layer where a rule gate excludes a candidate; does not change calculation results. |
 
 ## Step 4
 
@@ -123,8 +123,8 @@ Tuning recommendations: first enter the actual number of cascaded ICs in `Cascad
 | `Export type` | Selects the output format, such as C source or CSV diagnostics. | Use a C profile for FW handoff; use CSV diagnostics for analysis and diff review. |
 | `C export profile` | Selects the C output profile expected by downstream FW integration. | Match the target codebase version; mismatched profiles cause integration friction. |
 | `Null value` | Placeholder for empty entries in the notch payload. | Usually use the FW-agreed value, such as 65535; confirm the FW parser before changing it. |
-| `Notch gate TH v2.1 (Q7/128)` | v2.1 gate threshold in Q7 units, where 128 means 100%. | Adjust when v2.1 compatibility is needed; `Link TH` synchronizes it when linked to v2.2. |
-| `Notch gate TH v2.2 (%)` | v2.2 gate threshold, expressed directly as a percentage. | Percentages are more intuitive; keep linkage enabled as recommended if FW consumes both v2.1/v2.2. |
+| `Min share v2.1 (Q7/128)` | v2.1 gate threshold in Q7 units, where 128 means 100%. | Adjust when v2.1 compatibility is needed; `Link TH` synchronizes it when linked to v2.2. |
+| `Min share v2.2 (%)` | v2.2 gate threshold, expressed directly as a percentage. | Percentages are more intuitive; keep linkage enabled as recommended if FW consumes both v2.1/v2.2. |
 | `Link TH (v2.1 Q7 <-> v2.2 %)` | Synchronizes v2.1 Q7 and v2.2 percent thresholds during editing. | Keep enabled as recommended unless deliberately comparing thresholds between versions. |
 
 ## Related code entry points

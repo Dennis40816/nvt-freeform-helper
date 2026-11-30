@@ -28,7 +28,7 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.StartsWith("Warning: The DXF file was not found:", vm.StatusText, StringComparison.Ordinal);
         Assert.Contains(project.LastDxfPath!, vm.StatusText, StringComparison.Ordinal);
         Assert.Contains("The saved DXF edits are kept", vm.StatusText, StringComparison.Ordinal);
-        Assert.Contains("Combined DXF groups could not be restored: 101", vm.StatusText, StringComparison.Ordinal);
+        Assert.Contains("Merged DXF groups could not be restored: 101", vm.StatusText, StringComparison.Ordinal);
         vm.ApplySizingToCells([0], [0], 6m, 7m);
         await WaitForGridRebuildAsync(vm);
         vm.FilterCadPadsByLayer();

@@ -10,7 +10,7 @@ public sealed class DxfEditChangeListBoundaryTests
 {
     [Theory]
     [InlineData(DxfEditChangeKind.Hidden, "Hidden", "Restore selected")]
-    [InlineData(DxfEditChangeKind.Combined, "Combined", "Clear selected groups")]
+    [InlineData(DxfEditChangeKind.Combined, "Merged", "Clear selected groups")]
     [InlineData(DxfEditChangeKind.Moved, "Moved", "Restore selected layers")]
     [InlineData(DxfEditChangeKind.Duplicate, "Duplicate", "Apply selected")]
     public void CategoryActions_WithUnnamedCad_DescribeTheVisibleScope(

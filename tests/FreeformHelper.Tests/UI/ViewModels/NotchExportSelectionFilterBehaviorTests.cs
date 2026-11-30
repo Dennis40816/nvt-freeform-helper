@@ -65,7 +65,7 @@ public sealed class NotchExportSelectionFilterBehaviorTests
         Assert.Equal("#2 · v2.2 · IC 1 · Diff 11", viewModel.SelectedRowContextText);
         Assert.Equal("Linked mapping", viewModel.SelectedRowMappingStatusText);
         Assert.Equal(
-            "Anchor diff 11, combine 95%, target1 diff 12 (5%), target2 diff 65535 (0%).",
+            "Anchor diff 11, total 95%, target1 diff 12 (5%), target2 diff 65535 (0%).",
             viewModel.SelectedRowPayloadText);
         Assert.Equal(
             "anchor_diff=11, combine=95, target1_diff=12, target1_ratio=5, target2_diff=none, target2_ratio=0, flags=0",

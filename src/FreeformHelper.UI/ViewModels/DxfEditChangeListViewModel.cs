@@ -148,7 +148,7 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
     public bool CanRehideSelectedDuplicateEntries => GetSelectedVisibleRows().Any(IsRehidableDuplicate);
     public string VisibleRowsSummaryText => $"Showing {Rows.Count} rows";
     public string SelectedVisibleRowsSummaryText => $"{SelectedVisibleCount} checked";
-    public string SummaryText => $"Hidden {HiddenCount} · Duplicate {DuplicateCount} · Combined {CombinedCount} · Moved {MovedCount} · Rotated {RotatedCount}";
+    public string SummaryText => $"Hidden {HiddenCount} · Duplicate {DuplicateCount} · Merged {CombinedCount} · Moved {MovedCount} · Rotated {RotatedCount}";
     public string SelectedRowHeaderText => SelectedEntry?.RowTitleText ?? "No DXF edit selected.";
     public string SelectedRowStatusText => SelectedEntry?.RowStatusText ?? "-";
     public string SelectedRowDetailText => SelectedEntry?.DetailText ?? "-";
@@ -180,7 +180,7 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
         {
             DxfEditChangeKind.Hidden => "Hidden",
             DxfEditChangeKind.Duplicate => "Duplicate",
-            DxfEditChangeKind.Combined => "Combined",
+            DxfEditChangeKind.Combined => "Merged",
             DxfEditChangeKind.Moved => "Moved",
             DxfEditChangeKind.Rotated => "Rotated",
             _ => "Changed",

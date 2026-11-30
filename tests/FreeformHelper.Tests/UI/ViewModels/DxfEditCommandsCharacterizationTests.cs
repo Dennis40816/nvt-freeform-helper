@@ -128,7 +128,7 @@ public sealed class DxfEditCommandsCharacterizationTests
 
         Assert.Equal(ProjectSessionMode.Ready, vm.SessionMode);
         vm.ClearCombinedCadPadsCommand.Execute(null);
-        Assert.Equal("DXF combine: no combined pad.", vm.StatusText);
+        Assert.Equal("DXF merge: no merged pad.", vm.StatusText);
     }
 
     private static PropertyInfo GetPublicCommandProperty(string name)

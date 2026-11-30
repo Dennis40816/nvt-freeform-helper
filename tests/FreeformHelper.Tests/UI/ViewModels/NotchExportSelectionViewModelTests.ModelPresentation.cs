@@ -76,7 +76,7 @@ public sealed partial class NotchExportSelectionViewModelTests
             vm.SelectPreviewRowCommand.Execute(Assert.Single(vm.Rows));
 
             Assert.Equal("95%", vm.SelectedRow!.MatchSummaryText);
-            Assert.Equal("Anchor 20, combine 95%, target1 21 (-5%), target2 none (0%).", vm.SelectedRowOutcomeText);
+            Assert.Equal("Anchor 20, total 95%, target1 21 (-5%), target2 none (0%).", vm.SelectedRowOutcomeText);
             Assert.Equal("20", vm.SelectedRowPayloadAnchorText);
             Assert.Equal("95%", vm.SelectedRowPayloadCombineText);
             Assert.Equal("21 (-5%)", vm.SelectedRowPayloadTarget1Text);

@@ -42,9 +42,9 @@
           </StackPanel>
         </Button>
         <Button Grid.Column="4" Classes="productFilterChip columnFilter" Classes.active="{Binding IsMatchColumnFilterActive}"
-                Tag="match" Click="OpenHeaderFilterButton_Click" ToolTip.Tip="Filter Combine values (Excel-style).">
+                Tag="match" Click="OpenHeaderFilterButton_Click" ToolTip.Tip="Filter Total % values (Excel-style).">
           <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
-            <TextBlock Text="Combine"/><controls:FontIcon Classes="symbols iconSm" Glyph="{DynamicResource Nvt.Icon.FilterAlt}"/>
+            <TextBlock Text="Total %"/><controls:FontIcon Classes="symbols iconSm" Glyph="{DynamicResource Nvt.Icon.FilterAlt}"/>
           </StackPanel>
         </Button>
         <Button Grid.Column="5" Classes="productFilterChip columnFilter" Classes.active="{Binding IsMappingColumnFilterActive}"

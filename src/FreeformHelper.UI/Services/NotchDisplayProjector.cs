@@ -273,6 +273,21 @@ internal static partial class NotchDisplayProjector
             selected.IsBoundary);
     }
 
+    internal static string BuildToFullReasonText(string reasonText)
+    {
+        // These prefixes are produced by NotchToFullRuleText; retain the raw rule-code suffix.
+        const string switchOff = "Global To Full switch is OFF.";
+        const string gated = "To Full disabled by gate.";
+        if (reasonText == switchOff || reasonText.StartsWith(switchOff + " (", StringComparison.Ordinal))
+        {
+            return "Global Expand to empty switch is OFF." + reasonText[switchOff.Length..];
+        }
+
+        return reasonText == gated || reasonText.StartsWith(gated + " (", StringComparison.Ordinal)
+            ? "Expand to empty disabled by gate." + reasonText[gated.Length..]
+            : reasonText;
+    }
+
     private static string BuildShortReasonText(string fullReasonText)
     {
         if (string.IsNullOrWhiteSpace(fullReasonText))
@@ -385,10 +400,10 @@ internal static partial class NotchDisplayProjector
             .Append(parsed.BlockerCount)
             .AppendLine()
             .Append("Rule   ")
-            .Append(NotchToFullRuleText.BuildReasonWithCode(
+            .Append(BuildToFullReasonText(NotchToFullRuleText.BuildReasonWithCode(
                 parsed.RuleCode,
                 parsed.IsToFull,
-                parsed.IsBoundary));
+                parsed.IsBoundary)));
     }
 
     private static bool TryParseDiagnosticLine(string line, out NotchToFullDiagnosticEntry parsed)

@@ -29,7 +29,7 @@
     <controls:WorkspaceHeader Grid.Row="0"
                               Grid.ColumnSpan="5"
                               Items="{Binding WorkspaceHeaderItems}"
-                              StatusText="{Binding StatusText}"
+                              StatusText="{Binding StatusText, Converter={StaticResource AlgorithmNames}}"
                               ClearSelectionCommand="{Binding ClearSelectionCommand}"/>
 
     <!-- Left: DXF controls -->

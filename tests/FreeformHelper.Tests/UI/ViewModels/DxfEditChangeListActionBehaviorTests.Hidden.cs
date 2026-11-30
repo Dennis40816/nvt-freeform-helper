@@ -75,7 +75,7 @@ public sealed partial class DxfEditChangeListActionBehaviorTests
             var remainingOutputId = Assert.Single(vm.CadPads, static pad => pad.Bounds.MinX > 30).Id;
             var changes = await OpenChangesAsync(vm, DxfEditChangeKind.Hidden);
             var source = Assert.Single(changes.Rows, row => row.CadPadId == ids[0]);
-            Assert.Equal("Hidden by combine", source.StatusText);
+            Assert.Equal("Hidden by merge", source.StatusText);
             Assert.Equal("Clear group", source.ActionLabel);
             Assert.False(source.CanFocus);
             changes.SelectEntryCommand.Execute(source);

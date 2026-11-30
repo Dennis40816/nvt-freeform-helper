@@ -50,7 +50,7 @@ public sealed partial class FreeformHelperViewModelTests
 
         vm.CombineSelectedCadPadsCommand.Execute(null);
 
-        Assert.Equal("DXF combine: import DXF first.", vm.StatusText);
+        Assert.Equal("DXF merge: import DXF first.", vm.StatusText);
     }
 
 

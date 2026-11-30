@@ -11,16 +11,16 @@ public sealed class NotchPreviewSummaryBehaviorTests
 {
     [Theory]
     [InlineData(
-        NotchCompensationModel.CurrentGain, "Current (Gain)", true,
-        "Allocation model: Stage3 effective-area gain; ToFull-expanded area splits the combined source signal.",
-        "Stage3 gain allocation")]
+        NotchCompensationModel.CurrentGain, "Expanded area", true,
+        "Allocation area: Expanded area; expanded target coverage determines each share.",
+        "Expanded area")]
     [InlineData(
-        NotchCompensationModel.ConservativeNoGain, "Conservative (No Gain)", true,
-        "Allocation model: SourceArea-dominant; ToFull is support/cap, not direct full-area weight.",
-        "Source-area dominant")]
+        NotchCompensationModel.ConservativeNoGain, "Overlap area", true,
+        "Allocation area: Overlap area; expansion provides support without increasing each share.",
+        "Overlap area")]
     [InlineData(
-        NotchCompensationModel.Disabled, "Disabled", false,
-        "Allocation model: disabled baseline.", "Disabled baseline")]
+        NotchCompensationModel.Disabled, "Off (baseline)", false,
+        "Allocation area: Off (baseline).", "Off (baseline)")]
     public void CompensationModelSelection_DescribesAllocationAndEffectiveSwitches(
         NotchCompensationModel model, string display, bool enabled, string allocationSummary, string allocationShortText)
     {
@@ -34,20 +34,20 @@ public sealed class NotchPreviewSummaryBehaviorTests
         Assert.Equal(allocationSummary, vm.NotchAllocationModelSummary);
         Assert.Equal(allocationShortText, vm.NotchAllocationModelShortText);
         var state = enabled ? "ON" : "OFF";
-        Assert.Equal($"{display} · ToRegular {state} · ToFull {state}", vm.NotchEffectiveModelSummary);
-        Assert.Equal($"ToRegular {state}", vm.NotchToRegularStateText);
-        Assert.Equal($"ToFull {state}", vm.NotchToFullStateText);
+        Assert.Equal($"{display} · Area restore {state} · Expand to empty {state}", vm.NotchEffectiveModelSummary);
+        Assert.Equal($"Area restore {state}", vm.NotchToRegularStateText);
+        Assert.Equal($"Expand to empty {state}", vm.NotchToFullStateText);
         Assert.Equal(enabled ? "ON - restore area signal" : "OFF - baseline", vm.NotchToRegularShortText);
         Assert.Equal(enabled ? "ON - expand free area" : "OFF - no expansion", vm.NotchToFullShortText);
         Assert.Equal(
             enabled
-                ? "ToRegular: undo NF area flattening and restore area-proportional signal before redistribution."
-                : "ToRegular: disabled for baseline comparison.",
+                ? "Area restore: undo NF area flattening and restore area-proportional signal before redistribution."
+                : "Area restore: disabled for baseline comparison.",
             vm.NotchToRegularSemanticSummary);
         Assert.Equal(
             enabled
-                ? "ToFull: expands pads into reachable free area."
-                : "ToFull: disabled for baseline comparison.",
+                ? "Expand to empty: expands pads into reachable free area."
+                : "Expand to empty: disabled for baseline comparison.",
             vm.NotchToFullSemanticSummary);
     }
 
@@ -65,19 +65,19 @@ public sealed class NotchPreviewSummaryBehaviorTests
             IsStep3ToFullDetailsExpanded = false,
         };
 
-        Assert.Equal("Boundary cap: OFF; Stage3 uses raw ToFull reachable area.", vm.NotchBoundaryVirtualAreaCapSummary);
-        Assert.Equal("Boundary cap OFF", vm.NotchBoundaryVirtualAreaCapShortText);
-        Assert.Equal("Target guard OFF", vm.NotchTargetCoverageGuardShortText);
-        Assert.Equal("Show ToFull details", vm.Step3ToFullDetailsToggleText);
+        Assert.Equal("Expand limit: OFF; Stage3 uses raw Expand to empty reachable area.", vm.NotchBoundaryVirtualAreaCapSummary);
+        Assert.Equal("Expand limit OFF", vm.NotchBoundaryVirtualAreaCapShortText);
+        Assert.Equal("Target cap OFF", vm.NotchTargetCoverageGuardShortText);
+        Assert.Equal("Show Expand to empty details", vm.Step3ToFullDetailsToggleText);
 
         vm.EnableBoundaryVirtualAreaCap = true;
         vm.EnableTargetCoverageGuard = true;
         vm.IsStep3ToFullDetailsExpanded = true;
 
-        Assert.Equal("Boundary cap: virtual ToFull area <= inside overlap x 137.5%.", vm.NotchBoundaryVirtualAreaCapSummary);
-        Assert.Equal("Boundary cap 137.5%", vm.NotchBoundaryVirtualAreaCapShortText);
-        Assert.Equal("Target guard 122.5%", vm.NotchTargetCoverageGuardShortText);
-        Assert.Equal("Hide ToFull details", vm.Step3ToFullDetailsToggleText);
+        Assert.Equal("Expand limit: virtual Expand to empty area <= inside overlap x 137.5%.", vm.NotchBoundaryVirtualAreaCapSummary);
+        Assert.Equal("Expand limit 137.5%", vm.NotchBoundaryVirtualAreaCapShortText);
+        Assert.Equal("Target cap 122.5%", vm.NotchTargetCoverageGuardShortText);
+        Assert.Equal("Hide Expand to empty details", vm.Step3ToFullDetailsToggleText);
     }
 
     [Theory]

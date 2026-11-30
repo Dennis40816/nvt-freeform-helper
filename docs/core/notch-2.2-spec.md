@@ -9,28 +9,28 @@ This document collects the Notch 2.2 goals, mathematical definitions, UI/output 
 
 ## 1. Goals
 - Use `CadAllocation` as the main structure for Notch 2.2 (executed during Post Algo).
-- Fix the semantic inconsistency of `To Regular / To Full` in 2.1.
+- Fix the semantic inconsistency of `Area restore / Expand to empty` in 2.1.
 - Change freeform compensation from "length approximation" to direct use of "area ratios".
 - Preserve the 2.1 compatibility path; `NotchSettings` currently enables both V2.1 and V2.2 by default, while the V2.2-oriented canonical row remains the design source of truth.
 
 ## 2. Differences from Notch 2.1 (Key Points)
 - In 2.1, `[1]` is `cad area / single anchor regular area`, and `[2]` is `cad bbox area / single anchor regular area`.
 - 2.2 splits compensation into three stages:
-1. `Undo NF (To Regular)`
-2. `To Full`
+1. `Area restore`
+2. `Expand to empty`
 3. `X/Y Freeform splitting and lateral parameter generation`
-- The 2.2 To Full implementation has been updated to "polygon-overlap seed + reachable-area expansion":
+- The 2.2 Expand to empty implementation has been updated to "polygon-overlap seed + reachable-area expansion":
   - The seed starts from the actual overlap of `CAD polygon ∩ regular` (not a bbox-only seed).
   - Expansion is still subject to the regular outer boundary and collision constraints; this does not mean that final compensation directly uses the bbox area.
 
 ## 3. Notch 2.2 Flow (Post Algo)
 1. `CAD -> Regular` allocation (retains CadAllocation)
-2. `Undo NF (To Regular)`: first undo the compression/amplification effect of NF on the sensing quantity
-3. `To Full`: maximize extension toward the regular outer boundary without colliding with completed pads
+2. `Area restore`: first undo the compression/amplification effect of NF on the sensing quantity
+3. `Expand to empty`: maximize extension toward the regular outer boundary without colliding with completed pads
 4. `X Freeform / Y Freeform` splits by area ratio, producing behavior corresponding to the original fields 4~9
 5. Assemble the 7-field `NotchV22Node` from per-target coverage; CAD-level ToRegular/ToFull/Combined remain diagnostic only and are not used directly as the final payload.
 
-## 4. Undo NF (To Regular) Definition
+## 4. Area restore Definition
 ### 4.1 Physical Meaning
 - NF may normalize sensors of different sizes to similar magnitudes, distorting the effect of actual geometric area on diff.
 - Undo NF first reverses this distortion so that diff is more nearly proportional to geometric area.
@@ -45,11 +45,11 @@ This document collects the Notch 2.2 goals, mathematical definitions, UI/output 
 - This "partition then sum" approach is valid because `C ∩ R_i` forms an additive partition when the regulars do not overlap.
 - Do not use `Σ_i (Area(C)/Area(R_i))`; this formula counts the same CAD area repeatedly and is mathematically incorrect.
 
-### 4.3 Differences from 2.1 To Regular
+### 4.3 Differences from 2.1 Area restore
 - 2.1 considers only a single anchor regular.
 - 2.2 uses intersection allocation from CAD to multiple regulars, which is more stable for cases spanning cells/regulars of unequal sizes.
 
-## 5. To Full Definition
+## 5. Expand to empty Definition
 ### 5.1 Physical Meaning
 - The goal is to extend boundary freeform pads as far as possible to the outermost regular boundary, simulating compensation for missing boundary pads.
 - Closely packed interior pads should theoretically not expand significantly.
@@ -57,36 +57,36 @@ This document collects the Notch 2.2 goals, mathematical definitions, UI/output 
 
 ### 5.2 Geometry/Flow Constraints
 - The extension target can only be the regular pad outer boundary (outer boundary).
-- Extension must not collide with "pads that have completed To Full".
+- Extension must not collide with "pads that have completed Expand to empty".
 - If a neighboring pad blocks extension, partial or no extension is allowed (preserving physical feasibility).
 - Interior CAD pads expand too, wherever they have reachable free area. The earlier rule "interior pads do not undergo To Full" was removed on purpose in 2026-03.
-- Enable To Full for every overlapped regular that passes the Step3 gates; non-overlapping regulars do not participate.
+- Enable Expand to empty for every overlapped regular that passes the Step3 gates; non-overlapping regulars do not participate.
 
 ### 5.3 UI and Visualization Requirements
-- Provide a To Full toggle in the right Panel.
+- Provide a Expand to empty toggle in the right Panel.
 - Keep the original CAD display blue.
-- Overlay To Full results with an orange outline (outline only, without competing with the blue fill).
+- Overlay Expand to empty results with an orange outline (outline only, without competing with the blue fill).
 - It is recommended to show the blocking source in Notch Inspector (which pad stopped extension).
 - Split Step3 display toggles into:
-  - `Show To Regular labels` (controls only To Regular label visibility)
-  - `Show To Full overlay` (controls only To Full seed/candidate/final visibility)
+  - `Show Area restore labels` (controls only Area restore label visibility)
+  - `Show Expand overlay` (controls only Expand to empty seed/candidate/final visibility)
 - A single policy computes Step3 visibility rules (`ToRegularLabel / ToFullSeed / ToFullCandidate / ToFullFinal`).
 - The Step3 computation gate path can be switched:
-  - `To Full rule engine EN`: uses `NotchToFullRuleEngine`.
+  - `Use To Full rule engine`: uses `NotchToFullRuleEngine`.
   - When disabled, use the legacy inline gate instead (rule codes remain compatible).
-- When `To Full rule trace EN` is enabled, retain per-regular rule traces, with runtime query (`query notch` / `query multi-owner`) returning `ruleTrace` details.
+- When `Expand reasons` is enabled, retain per-regular rule traces, with runtime query (`query notch` / `query multi-owner`) returning `ruleTrace` details.
 - AA area staged preview (Step3):
   1. `Seed`（CAD polygon overlap source）
   2. `Boundary candidates` (expandable regulars; they need not be at the panel boundary)
-  3. `Final To Full` (expanded result)
+  3. `Final Expand to empty` (expanded result)
 - Stage preview display contract:
   - `Stage 1` shows only `Seed`
   - `Stage 2` shows only `Boundary candidates`
-  - `Stage 3` shows only `Final To Full`
+  - `Stage 3` shows only `Final Expand to empty`
   - Do not use cumulative overlays, to avoid mistaking a previous layer for final geometry
 - Seed/Candidate/Final colors and line widths are controlled by their respective tokens to avoid mixing through cross-fallback.
 
-### 5.4 Why the Ratio Still Shows 100% When There Is "To Full"
+### 5.4 Why the Ratio Still Shows 100% When There Is "Expand to empty"
 - `ToFullRatio` is defined as:
   - `ToFullRatio = max(1.0, Stage3Area / CadArea)`。
   - Where `Stage3Area = Area(Union(CAD polygon, Stage2 applied-regular area, ToFull reachable area))`.
@@ -95,18 +95,18 @@ This document collects the Notch 2.2 goals, mathematical definitions, UI/output 
 1. Although the CAD is on the boundary, neighboring CADs block the effective expansion directions (`BLOCKED_BY_NEIGHBOR`).
 2. The expansion is smaller than the display precision (for example, it appears as 100% when the UI shows only 1 or 2 decimal places).
 3. The geometry is already close to a full regular (the reachable area and source area differ very little).
-4. `To Full enabled` should be determined by "at least one cell actually applied (`IsToFullApplied=true`)"; a boundary candidate alone does not count as applied.
+4. `Expand to empty enabled` should be determined by "at least one cell actually applied (`IsToFullApplied=true`)"; a boundary candidate alone does not count as applied.
 
 ### 5.5 Boundary Blocking Rules (Using CAD 4767 / 4775 as Examples)
 - Rule goals (strict):
-1. To Full can target only the regular outer boundary.
+1. Expand to empty can target only the regular outer boundary.
 2. If another CAD exists in a direction, expansion in that direction is prohibited; it must not cross/cover neighboring pads.
 3. Stage2 should show only regulars "with remaining expandable directions"; a regular blocked in all four directions should not appear in Stage2.
 4. Stage3 must at least contain the entire original CAD geometry plus the permitted expansion area; it must not clip away the original CAD area.
 - Corresponding case requirements:
 1. `CAD 4775` has `CAD 4767` on its left, so `REG 4793` should not be considered an expandable candidate.
-2. The portion where `CAD 4767` occupies `REG 4793` likewise must not be considered eligible for To Full (blocked by `CAD 4775`).
-3. Stage1 marks only the CAD overlap areas on "regulars that will ultimately be used by To Full"; it should not also outline boundary overlaps that will not ultimately be applied.
+2. The portion where `CAD 4767` occupies `REG 4793` likewise must not be considered eligible for Expand to empty (blocked by `CAD 4775`).
+3. Stage1 marks only the CAD overlap areas on "regulars that will ultimately be used by Expand to empty"; it should not also outline boundary overlaps that will not ultimately be applied.
 4. Stage3 must use `original CAD outline ∪ Stage2 expandable area` as the final outline, and the result must be a closed outer outline.
 
 ## 6. Splitting (X/Y Freeform)
@@ -185,13 +185,13 @@ File: `src/FreeformHelper.Application/Services/DxfOverlapAnalyzer.cs`
 
 ## 11. Performance Optimization Opportunities (Development Notes)
 - Intersection area cache: shared by match/UndoNF/splitting to avoid recomputing the same data.
-- Introduce a spatial index (grid bucket / spatial hash) for To Full collision checks.
+- Introduce a spatial index (grid bucket / spatial hash) for Expand to empty collision checks.
 - Incremental recomputation: recompute only the CAD set affected by setting changes.
 - Avoid rerunning the entire flow when TH changes (prefer filtering at the output layer).
 - Switch Inspector/visualization to local AOI rendering to reduce redraw costs in large scenes.
 
 ## 12. To Confirm
-- The final rule for To Full pad processing order (diff idx / boundary distance / area priority).
+- The final rule for Expand to empty pad processing order (diff idx / boundary distance / area priority).
 - Any future addition of fields or ABI changes in 2.2 requires a separate product behavior change; the current leg contract is fixed at `INT8 -100..100` signed percent.
 - The schedule for `XY Freeform` to enter an official release and its output field definitions.
 

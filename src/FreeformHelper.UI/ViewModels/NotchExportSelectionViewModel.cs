@@ -373,31 +373,31 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     {
         if (!audit.HasExpectations)
         {
-            return "ToFull coverage n/a";
+            return "Expand to empty coverage n/a";
         }
 
         return audit.HasMissingCoverage
-            ? $"ToFull coverage missing {audit.MissingTargetDiffCount}/{audit.ExpectedTargetDiffCount}"
-            : $"ToFull coverage ok {audit.CoveredTargetDiffCount}/{audit.ExpectedTargetDiffCount}";
+            ? $"Expand to empty coverage missing {audit.MissingTargetDiffCount}/{audit.ExpectedTargetDiffCount}"
+            : $"Expand to empty coverage ok {audit.CoveredTargetDiffCount}/{audit.ExpectedTargetDiffCount}";
     }
 
     private static string BuildToFullCoverageSummaryText(NotchToFullCoverageAudit audit)
     {
         if (!audit.HasExpectations)
         {
-            return "No ToFull-driven target diff was emitted in this table.";
+            return "No Expand to empty-driven target diff was emitted in this table.";
         }
 
         return audit.HasMissingCoverage
-            ? $"Detected {audit.MissingTargetDiffCount} missing ToFull target diff(s) across {audit.BucketCount} source bucket(s)."
-            : $"All {audit.ExpectedTargetDiffCount} ToFull target diff(s) are covered across {audit.BucketCount} source bucket(s).";
+            ? $"Detected {audit.MissingTargetDiffCount} missing Expand to empty target diff(s) across {audit.BucketCount} source bucket(s)."
+            : $"All {audit.ExpectedTargetDiffCount} Expand to empty target diff(s) are covered across {audit.BucketCount} source bucket(s).";
     }
 
     private static string BuildToFullCoverageDetailText(NotchToFullCoverageAudit audit)
     {
         if (!audit.HasExpectations)
         {
-            return "Audit skipped because no canonical source bucket carried a ToFull-only target leg.";
+            return "Audit skipped because no canonical source bucket carried a Expand to empty-only target leg.";
         }
 
         return $"Expected target diffs={audit.ExpectedTargetDiffCount} | covered={audit.CoveredTargetDiffCount} | missing={audit.MissingTargetDiffCount}.";
@@ -407,7 +407,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     {
         if (!audit.HasMissingCoverage)
         {
-            return "No missing ToFull target diff.";
+            return "No missing Expand to empty target diff.";
         }
 
         return string.Join(

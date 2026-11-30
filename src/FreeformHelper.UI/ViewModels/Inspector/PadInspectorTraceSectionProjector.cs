@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -25,7 +26,12 @@ internal static class PadInspectorTraceSectionProjector
             }
 
             section.Lines.Add(new PadInspectorDisplayLine(
-                entry.Rule,
+                entry.Rule switch
+                {
+                    "To Regular" => "Area restore",
+                    "To Full" => "Expand to empty",
+                    _ => entry.Rule,
+                },
                 entry.Outcome,
                 IsEmphasized: IsRuleTraceOutcomeEmphasized(entry.Rule),
                 Tone: ResolveRuleTraceOutcomeTone(entry)));
@@ -91,7 +97,10 @@ internal static class PadInspectorTraceSectionProjector
                                     TryExtractNotchFreeformDirection(value, out var extracted)
                 ? ToFreeformDirection(extracted)
                 : PadInspectorFreeformDirection.None;
-            return new PadInspectorDisplayLine(label, value, Tone: tone, FreeformDirection: freeformDirection);
+            return new PadInspectorDisplayLine(
+                label == "To Full ratio" ? "Expand to empty ratio" : label,
+                label == "Rule" ? NotchDisplayProjector.BuildToFullReasonText(value) : value,
+                Tone: tone, FreeformDirection: freeformDirection);
         }
 
         return new PadInspectorDisplayLine(string.Empty, detailLine);

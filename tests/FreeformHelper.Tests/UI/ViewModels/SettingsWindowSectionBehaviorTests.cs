@@ -16,7 +16,7 @@ public sealed class SettingsWindowSectionBehaviorTests
     [InlineData(SettingsWindowSection.Step2FreeformTagging, "Step 2 - Freeform tagging",
         "Freeform classification and project-load replay behavior.")]
     [InlineData(SettingsWindowSection.Step3NotchCompensation, "Step 3 - Notch compensation",
-        "Compensation model, allocation semantics, and preview diagnostics.")]
+        "Allocation area, allocation semantics, and preview diagnostics.")]
     [InlineData(SettingsWindowSection.Step4IndexDiagnostics, "Step 4 - Index diagnostics",
         "FW output diff visibility and mapping confidence thresholds.")]
     [InlineData(SettingsWindowSection.Step5NotchExport, "Step 5 - Notch export",

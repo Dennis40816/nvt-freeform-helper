@@ -37,11 +37,11 @@ public sealed class PadInspectorSummaryRuleTraceBehaviorTests
         var compute = vm.PadInspectorRuleTraceSections[0];
         string[] expectedCompute =
         [
-            "To Full: Disabled",
+            "Expand to empty: Disabled",
             "Rule: Regular pad is not boundary. (GATE_NOT_BOUNDARY)",
-            "Rule: Global To Full switch is OFF.",
+            "Rule: Global Expand to empty switch is OFF.",
             "Raw diagnostics retained without a label",
-            "To Regular: 80.0 %",
+            "Area restore: 80.0 %",
             "Switch To Full: OFF",
         ];
         Assert.Equal(expectedCompute, compute.Lines.Select(line => line.DisplayText));

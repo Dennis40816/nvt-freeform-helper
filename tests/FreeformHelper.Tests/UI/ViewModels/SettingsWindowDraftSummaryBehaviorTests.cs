@@ -11,17 +11,17 @@ namespace FreeformHelper.Tests;
 public sealed class SettingsWindowDraftSummaryBehaviorTests
 {
     [Theory]
-    [InlineData(NotchCompensationModel.CurrentGain, true, "Current (Gain)",
-        "To Regular x To Full (current model).",
-        "Allocation model: Stage3 effective-area gain; ToFull-expanded area splits the combined source signal.",
-        "Stage3 gain allocation")]
-    [InlineData(NotchCompensationModel.ConservativeNoGain, true, "Conservative (No Gain)",
-        "Apply ToRegular source combine; ToFull adds no gain.",
-        "Allocation model: SourceArea-dominant; ToFull is support/cap, not direct full-area weight.",
-        "Source-area dominant")]
-    [InlineData(NotchCompensationModel.Disabled, false, "Disabled",
-        "Turn off To Full and To Regular for baseline comparison.",
-        "Allocation model: disabled baseline.", "Disabled baseline")]
+    [InlineData(NotchCompensationModel.CurrentGain, true, "Expanded area",
+        "Area restore x Expand to empty (current model).",
+        "Allocation area: Expanded area; expanded target coverage determines each share.",
+        "Expanded area")]
+    [InlineData(NotchCompensationModel.ConservativeNoGain, true, "Overlap area",
+        "Apply Area restore source combine; Expand to empty adds no gain.",
+        "Allocation area: Overlap area; expansion provides support without increasing each share.",
+        "Overlap area")]
+    [InlineData(NotchCompensationModel.Disabled, false, "Off (baseline)",
+        "Turn off Expand to empty and Area restore for baseline comparison.",
+        "Allocation area: Off (baseline).", "Off (baseline)")]
     public void CompensationPreset_UpdatesDraftSwitchesAndTheirExplanations(
         NotchCompensationModel model, bool enabled, string display, string description,
         string allocationSummary, string allocationShortText)
@@ -41,15 +41,15 @@ public sealed class SettingsWindowDraftSummaryBehaviorTests
         Assert.Equal(allocationSummary, draft.NotchAllocationModelSummary);
         Assert.Equal(allocationShortText, draft.NotchAllocationModelShortText);
         var state = enabled ? "ON" : "OFF";
-        Assert.Equal($"{display} · ToRegular {state} · ToFull {state}", draft.NotchEffectiveModelSummary);
+        Assert.Equal($"{display} · Area restore {state} · Expand to empty {state}", draft.NotchEffectiveModelSummary);
         Assert.Equal(enabled ? "ON - restore area signal" : "OFF - baseline", draft.NotchToRegularShortText);
         Assert.Equal(enabled ? "ON - expand free area" : "OFF - no expansion", draft.NotchToFullShortText);
         Assert.Equal(enabled
-            ? "ToRegular: undo NF area flattening and restore area-proportional signal before redistribution."
-            : "ToRegular: disabled for baseline comparison.", draft.NotchToRegularSemanticSummary);
+            ? "Area restore: undo NF area flattening and restore area-proportional signal before redistribution."
+            : "Area restore: disabled for baseline comparison.", draft.NotchToRegularSemanticSummary);
         Assert.Equal(enabled
-            ? "ToFull: expands pads into reachable free area."
-            : "ToFull: disabled for baseline comparison.", draft.NotchToFullSemanticSummary);
+            ? "Expand to empty: expands pads into reachable free area."
+            : "Expand to empty: disabled for baseline comparison.", draft.NotchToFullSemanticSummary);
         Assert.Contains(nameof(draft.NotchCompensationModelSummary), changes);
         Assert.Contains(nameof(draft.NotchAllocationModelSummary), changes);
         Assert.Contains(nameof(draft.NotchEffectiveModelSummary), changes);
@@ -70,18 +70,18 @@ public sealed class SettingsWindowDraftSummaryBehaviorTests
         draft.BoundaryVirtualAreaCapPercent = 137.5m;
         draft.TargetCoverageCapPercent = 122.5m;
 
-        Assert.Equal("Boundary cap: OFF; Stage3 uses raw ToFull reachable area.", draft.NotchBoundaryVirtualAreaCapSummary);
-        Assert.Equal("Boundary cap OFF", draft.NotchBoundaryVirtualAreaCapShortText);
-        Assert.Equal("Target guard OFF", draft.NotchTargetCoverageGuardShortText);
+        Assert.Equal("Expand limit: OFF; Stage3 uses raw Expand to empty reachable area.", draft.NotchBoundaryVirtualAreaCapSummary);
+        Assert.Equal("Expand limit OFF", draft.NotchBoundaryVirtualAreaCapShortText);
+        Assert.Equal("Target cap OFF", draft.NotchTargetCoverageGuardShortText);
         Assert.Equal("To Full rule engine: OFF (legacy gate path)", draft.ToFullRuleEngineSummary);
 
         draft.EnableBoundaryVirtualAreaCap = true;
         draft.EnableTargetCoverageGuard = true;
         draft.EnableToFullRuleEngine = true;
 
-        Assert.Equal("Boundary cap: virtual ToFull area <= inside overlap x 137.5%.", draft.NotchBoundaryVirtualAreaCapSummary);
-        Assert.Equal("Boundary cap 137.5%", draft.NotchBoundaryVirtualAreaCapShortText);
-        Assert.Equal("Target guard 122.5%", draft.NotchTargetCoverageGuardShortText);
+        Assert.Equal("Expand limit: virtual Expand to empty area <= inside overlap x 137.5%.", draft.NotchBoundaryVirtualAreaCapSummary);
+        Assert.Equal("Expand limit 137.5%", draft.NotchBoundaryVirtualAreaCapShortText);
+        Assert.Equal("Target cap 122.5%", draft.NotchTargetCoverageGuardShortText);
         Assert.Equal("To Full rule engine: ON (trace ON)", draft.ToFullRuleEngineSummary);
 
         draft.EnableToFullRuleTrace = false;

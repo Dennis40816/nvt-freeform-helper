@@ -22,7 +22,7 @@ public static class NotchV22CandidateSelection
     {
         if (left.HasToFullInfluence != right.HasToFullInfluence)
         {
-            return (right.HasToFullInfluence.CompareTo(left.HasToFullInfluence), "To Full influence");
+            return (right.HasToFullInfluence.CompareTo(left.HasToFullInfluence), "Expand to empty influence");
         }
         if (left.HasLegs != right.HasLegs)
         {
@@ -39,7 +39,7 @@ public static class NotchV22CandidateSelection
         }
         if (left.CombinePercent != right.CombinePercent)
         {
-            return (right.CombinePercent.CompareTo(left.CombinePercent), "higher combine");
+            return (right.CombinePercent.CompareTo(left.CombinePercent), "higher Total %");
         }
         return left.CadPadId != right.CadPadId
             ? (left.CadPadId.CompareTo(right.CadPadId), "lower CAD id")

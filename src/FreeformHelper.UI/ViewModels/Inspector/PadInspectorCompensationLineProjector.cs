@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Collections.ObjectModel;
+using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -24,13 +25,14 @@ internal static class PadInspectorCompensationLineProjector
         var reasonTone = values.IsToFullEnabled ? PadInspectorLineTone.Key : PadInspectorLineTone.Warning;
 
         lines.Add(new(
-            "To Full",
+            "Expand to empty",
             values.ToFullValueText,
             IsEmphasized: true,
             Tone: toFullTone));
         if (!string.IsNullOrWhiteSpace(values.ToFullReasonFullText))
         {
-            lines.Add(new("Reason", values.ToFullReasonFullText, IsEmphasized: true, Tone: reasonTone));
+            lines.Add(new("Reason", NotchDisplayProjector.BuildToFullReasonText(values.ToFullReasonFullText),
+                IsEmphasized: true, Tone: reasonTone));
         }
 
         if (PadInspectorTraceSectionProjector.TryExtractNotchFreeformDirection(notchRowSummary, out var freeformDirection))
@@ -44,10 +46,10 @@ internal static class PadInspectorCompensationLineProjector
         }
 
         lines.Add(new(
-            "To Regular",
+            "Area restore",
             values.ToRegularValueText));
         lines.Add(new(
-            "Combined",
+            "Total coverage",
             values.CombinedValueText,
             IsEmphasized: values.HasCombinedOverflowRisk,
             Tone: values.HasCombinedOverflowRisk ? PadInspectorLineTone.Warning : PadInspectorLineTone.Normal));
