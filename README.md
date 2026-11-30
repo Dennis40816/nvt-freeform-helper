@@ -133,7 +133,7 @@ git submodule update --init example
 ## 7. Main paths
 
 - Project files: `*.json` (default: `freeform_helper_project.json`)
-- Logs: `logs/app.log`
+- Logs: `%LOCALAPPDATA%\FreeformHelper\logs\app.log`; a build run from the repository writes `build/logs/app.log`
 - Build files and outputs: `build/`
 
 ## 8. Project structure

@@ -1,5 +1,7 @@
 using System.Xml.Linq;
 using FreeformHelper.Tests.TestInfrastructure;
+using NLog;
+using NLog.Layouts;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -36,6 +38,33 @@ public sealed class LoggingConfigurationTests
         Assert.NotNull(rule);
         Assert.Equal("Info", (string?)rule!.Attribute("minlevel"));
         Assert.Equal("logfile,appconsole", (string?)rule.Attribute("writeTo"));
+    }
+
+    [Fact]
+    public void NLogConfig_LogDirectory_FollowsTheBootstrapperItem()
+    {
+        var doc = LoadNLogConfig();
+        var ns = doc.Root!.Name.Namespace;
+        var layout = (string?)doc
+            .Descendants(ns + "variable")
+            .Single(e => string.Equals((string?)e.Attribute("name"), "logDir", StringComparison.Ordinal))
+            .Attribute("value");
+        var expected = TestFiles.NewTempFilePath("chosen-logs-", string.Empty);
+        var entry = LogEventInfo.CreateNullEvent();
+
+        // A global item is process-wide, so only this test's own key is replaced and restored.
+        var renderer = new SimpleLayout(layout!.Replace("item=logDir", "item=logDirUnderTest", StringComparison.Ordinal));
+        GlobalDiagnosticsContext.Set("logDirUnderTest", expected);
+        try
+        {
+            Assert.Equal(expected, renderer.Render(entry));
+        }
+        finally
+        {
+            GlobalDiagnosticsContext.Remove("logDirUnderTest");
+        }
+
+        Assert.EndsWith("logs", renderer.Render(LogEventInfo.CreateNullEvent()), StringComparison.Ordinal);
     }
 
     [Fact]
