@@ -11,6 +11,7 @@ Scripts are grouped by purpose to keep any single directory from becoming crowde
   - `publish-exe.ps1`: Core publish script (`single-file` / `folder`).
   - `publish-exe-single-file.ps1`: Entry point for single-file EXE packaging.
   - `publish-exe-folder.ps1`: Entry point for folder EXE packaging.
+  - `package-release.ps1`: Builds the customer package: `FreeformHelper-<VERSION>-win-x64.zip` plus a `.sha256` file in `build/release/`. The zip holds the single-file exe, `NLog.config`, `licenses/` and `LICENSE`; debug and XML files are left out, and any other file stops the script. A license text that is missing or empty, including every file that `licenses/THIRD-PARTY-NOTICES.md` lists, or a file under `licenses/` that is not a license text, also stops it. A stopped run leaves no zip of that version. Refuses uncommitted changes unless `-AllowDirty`. `-PublishDir` packages an existing folder and is for the structure check only. Creates no tag and no GitHub Release.
 - `scripts/perf/`
   - `collect-perf-baseline.ps1`
   - `measure-startup-load.ps1`
@@ -32,6 +33,7 @@ Scripts are grouped by purpose to keep any single directory from becoming crowde
 - `scripts/tests/`
   - `check-build-output-selection.ps1`: Uses a temporary directory to verify the build cleanup scope, size reporting, and the worktree and `.git` refusal rules. It also verifies process blocking with three name-list cases. Run by `verify.ps1 -StructureOnly`.
   - `check-ui-process-workspace.ps1`: Verifies how UI processes are attributed to a worktree. Run by `verify.ps1 -StructureOnly`.
+  - `check-package-release.ps1`: Packages a temporary sample publish folder and verifies the zip entries, the checksum file and the refusals (unknown file, stray file under `licenses/`, missing license, no leftover package). Run by `verify.ps1 -StructureOnly`.
   - `normalize-crlf.ps1`: Normalizes line endings of text files in the specified scope to `CRLF`. By default it only handles changed files. `-AllFiles` processes all files.
   - `run-tests.ps1`: Entry point for test groups, including `notch-core` and `notch-golden`. `ui-core` is the union of `ui-stable` (UI classes other than `FreeformHelperViewModelTests`) and `ui-viewmodel` (only that class). The `uncategorized` group runs every test class not listed in any group, so "each listed group plus `uncategorized`" always covers `all`. If a group list names a class that no longer exists, the script raises an error. The script throws when tests fail.
   - `assert-example-data.ps1`: Checks that `example/` is fetched, is at exactly the commit pinned by this repo, and has no uncommitted changes. Both gates, `run-tests.ps1`, and `verify.ps1` call it before running tests.
@@ -122,4 +124,5 @@ do not upload `TestResults/`, TRX, sequence files, or the containing `build/` di
 ./scripts/perf/extract-padmatch-telemetry.ps1
 ./scripts/perf/evaluate-padmatch-telemetry.ps1
 ./scripts/build/publish-exe-single-file.ps1
+./scripts/build/package-release.ps1
 ```
