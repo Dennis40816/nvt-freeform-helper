@@ -29,7 +29,7 @@ public sealed class CoordinatePlannerWorkspaceViewCharacterizationTests
     };
 
     [AvaloniaFact]
-    public async Task CornerInputEditsReachTableOverlayAndExportWithoutLosingSortAsync()
+    public async Task CornerInputEditsReachTableOverlayAndExportAndKeepTheSelectedRowAsync()
     {
         var vm = CreateViewModel();
         vm.CopperPillarDiameter = 0m;
@@ -46,14 +46,46 @@ public sealed class CoordinatePlannerWorkspaceViewCharacterizationTests
 
             Assert.True(vm.BeginCustomArrayCornerEdit("array-tl"));
             Assert.Equal("array-tl", Assert.IsType<CoordinateArtifactRow>(vm.SelectedArtifactRow).Key);
-            vm.CustomArrayTopLeftMachineX = 40m;
-            vm.CustomArrayTopLeftMachineY = 30m;
+            // The X and Y inputs of the selected handle bind to these two properties.
+            vm.SelectedCustomArrayCornerMachineX = 40m;
+            vm.SelectedCustomArrayCornerMachineY = 30m;
             await HeadlessUiPump.FlushQueueAsync();
 
+            var published = await AssertCornerPublicationAsync(view, vm, order);
+            Assert.Same(published, vm.SelectedArtifactRow);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task AnotherSettingThatChangesTheSelectedRowClearsTheSelectionAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var viewModel = CreateViewModel();
+        viewModel.CopperPillarDiameter = 0m;
+        var view = new CoordinatePlannerWorkspaceView { DataContext = viewModel };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var table = Assert.Single(view.GetVisualDescendants().OfType<ListBox>(),
+                static control => control.Name == "CoordinateArtifactList");
+            var before = Assert.Single(viewModel.ArtifactRows, static row => row.Key == "aa-tl");
+            table.SelectedItem = before;
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.Same(before, viewModel.SelectedArtifactRow);
+
+            viewModel.CopperPillarDiameter = 2m;
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.NotEqual(before, Assert.Single(viewModel.ArtifactRows, static row => row.Key == "aa-tl"));
             // Current behavior: selection is restored before the table receives the new rows,
-            // so the table writes null back after an input edit.
-            Assert.Null(vm.SelectedArtifactRow);
-            await AssertCornerPublicationAsync(view, vm, order);
+            // so the table writes null back when the selected row's content changed.
+            Assert.Null(viewModel.SelectedArtifactRow);
         }
         finally
         {
