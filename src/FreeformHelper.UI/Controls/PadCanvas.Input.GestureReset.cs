@@ -38,12 +38,9 @@ public sealed partial class PadCanvas
 
     private void ResetGestureState()
     {
-        var hadBoxSelection = _isBoxSelecting;
-        _isMiddlePanning = false;
-        _isSpacePanning = false;
+        var hadBoxSelection = _gestures.HasFlag(PadCanvasGestures.BoxSelect);
+        _gestures = PadCanvasGestures.None;
         _isSpacePressed = false;
-        _isLeftPointerDown = false;
-        _isBoxSelecting = false;
         _lastPanRedrawTicks = 0;
         _lastBoxSelectionRedrawTicks = 0;
         if (hadBoxSelection)

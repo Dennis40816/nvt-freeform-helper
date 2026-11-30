@@ -31,15 +31,15 @@ public sealed class PadCanvasGestureResetTests
             for (var gesture = 1; gesture <= 2; gesture++)
             {
                 window.MouseDown(new Point(40, 40), MouseButton.Left);
-                Assert.True(PadCanvasPrivateAccess.IsSpacePanning(canvas));
-                Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+                Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.SpacePan));
+                Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
                 window.MouseMove(new Point(60, 60));
                 Assert.Equal(new Vector(20 * gesture, 20 * gesture), canvas.GetViewFrameSnapshot().Pan);
-                Assert.False(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
+                Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
                 window.MouseUp(new Point(60, 60), MouseButton.Left);
-                Assert.False(PadCanvasPrivateAccess.IsSpacePanning(canvas));
-                Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
-                Assert.False(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
+                Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.SpacePan));
+                Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
+                Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
             }
 
             Assert.Equal(2, captureLosses);
@@ -66,7 +66,7 @@ public sealed class PadCanvasGestureResetTests
         {
             window.Show();
             window.MouseDown(new Point(40, 40), MouseButton.Middle);
-            Assert.True(PadCanvasPrivateAccess.IsMiddlePanning(canvas));
+            Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.MiddlePan));
             window.MouseMove(new Point(60, 60));
             var pan = canvas.GetViewFrameSnapshot().Pan;
             Assert.NotEqual(default, pan);
@@ -76,7 +76,7 @@ public sealed class PadCanvasGestureResetTests
             AssertGestureIsReset(canvas);
             window.MouseMove(new Point(100, 100));
             Assert.Equal(pan, canvas.GetViewFrameSnapshot().Pan);
-            Assert.False(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
+            Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
             window.MouseUp(new Point(100, 100), MouseButton.Middle);
         }
         finally
@@ -99,7 +99,12 @@ public sealed class PadCanvasGestureResetTests
             window.Show();
             window.MouseDown(new Point(40, 40), MouseButton.Left);
             window.MouseMove(new Point(80, 80));
-            Assert.True(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
+            Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            window.MouseDown(new Point(80, 80), MouseButton.Middle);
+            Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.MiddlePan));
+            Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
+            Assert.True(PadCanvasPrivateAccess.IsSpacePressed(canvas));
             await DrainUiQueueAsync();
             Assert.False(PadCanvasPrivateAccess.IsViewRefreshQueued(canvas));
 
@@ -111,8 +116,10 @@ public sealed class PadCanvasGestureResetTests
             var pan = canvas.GetViewFrameSnapshot().Pan;
             window.MouseMove(new Point(120, 120));
             window.MouseUp(new Point(120, 120), MouseButton.Left);
+            window.MouseUp(new Point(120, 120), MouseButton.Middle);
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
             Assert.Equal(pan, canvas.GetViewFrameSnapshot().Pan);
-            Assert.False(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
+            Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
             Assert.Single(selected);
             Assert.Contains(17, selected);
         }
@@ -140,20 +147,23 @@ public sealed class PadCanvasGestureResetTests
             Assert.True(canvas.Focus());
             window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
             window.MouseDown(new Point(40, 40), MouseButton.Left);
-            Assert.True(PadCanvasPrivateAccess.IsSpacePanning(canvas));
+            Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.SpacePan));
+            window.MouseDown(new Point(40, 40), MouseButton.Middle);
+            Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.MiddlePan));
             Assert.True(other.Focus());
             AssertGestureIsReset(canvas);
 
             var pan = canvas.GetViewFrameSnapshot().Pan;
             window.MouseMove(new Point(100, 100));
             window.MouseUp(new Point(100, 100), MouseButton.Left);
+            window.MouseUp(new Point(100, 100), MouseButton.Middle);
             Assert.Equal(pan, canvas.GetViewFrameSnapshot().Pan);
             Assert.NotNull(pointer);
             Assert.Null(pointer.Captured);
             Assert.True(canvas.Focus());
             window.MouseDown(new Point(140, 40), MouseButton.Left);
-            Assert.False(PadCanvasPrivateAccess.IsSpacePanning(canvas));
-            Assert.True(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
+            Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.SpacePan));
+            Assert.True(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
             window.MouseUp(new Point(140, 40), MouseButton.Left);
         }
         finally
@@ -166,11 +176,11 @@ public sealed class PadCanvasGestureResetTests
 
     private static void AssertGestureIsReset(PadCanvas canvas)
     {
-        Assert.False(PadCanvasPrivateAccess.IsMiddlePanning(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsSpacePanning(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.MiddlePan));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.SpacePan));
         Assert.False(PadCanvasPrivateAccess.IsSpacePressed(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsLeftPointerDown(canvas));
-        Assert.False(PadCanvasPrivateAccess.IsBoxSelecting(canvas));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.LeftPress));
+        Assert.False(PadCanvasPrivateAccess.Gestures(canvas).HasFlag(PadCanvasGestures.BoxSelect));
 
         Assert.Equal(0, PadCanvasPrivateAccess.LastPanRedrawTicks(canvas));
         Assert.Equal(0, PadCanvasPrivateAccess.LastBoxSelectionRedrawTicks(canvas));

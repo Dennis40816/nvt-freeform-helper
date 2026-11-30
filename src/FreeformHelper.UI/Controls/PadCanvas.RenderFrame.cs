@@ -9,9 +9,9 @@ public sealed partial class PadCanvas
         var showCad = ShowCad && CadPads is { Count: > 0 };
         var lowDetailZoomThreshold = GetResourceDouble("CanvasLowDetailZoomThreshold", 0.3);
         var lowDetailMode = ComputeLowDetailMode(
-            _isMiddlePanning,
-            _isSpacePanning,
-            _isBoxSelecting,
+            _gestures.HasFlag(PadCanvasGestures.MiddlePan),
+            _gestures.HasFlag(PadCanvasGestures.SpacePan),
+            _gestures.HasFlag(PadCanvasGestures.BoxSelect),
             _zoom,
             lowDetailZoomThreshold,
             _transientLowDetailUntilTicks,

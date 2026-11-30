@@ -18,10 +18,8 @@ public sealed partial class PadCanvas
 
     // --- Interaction State ---
 
-    private bool _isMiddlePanning; // Flag indicating if middle mouse button panning is active.
-    private bool _isSpacePanning; // Flag indicating if spacebar panning is active.
+    private PadCanvasGestures _gestures; // UI thread only; gestures can overlap.
     private bool _isSpacePressed; // Flag indicating if the spacebar is currently pressed.
-    private bool _isLeftPointerDown; // Flag indicating if the left mouse button is currently down.
     private Point _lastPointer; // Stores the last pointer position for drag calculations.
     private Point _pointerDown; // Stores the pointer position when a button was pressed down.
     private const double DragThreshold = 4.0; // Minimum drag distance before a drag operation is initiated.
@@ -30,7 +28,6 @@ public sealed partial class PadCanvas
     private long _lastPanRedrawTicks;
     private long _lastBoxSelectionRedrawTicks;
 
-    private bool _isBoxSelecting; // Flag indicating if box selection is active.
     private Point _boxStart; // Starting point of the box selection.
     private Point _boxEnd; // Current/ending point of the box selection.
 
