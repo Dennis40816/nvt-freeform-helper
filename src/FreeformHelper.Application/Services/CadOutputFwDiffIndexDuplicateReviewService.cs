@@ -15,17 +15,14 @@ public static class CadOutputFwDiffIndexDuplicateReviewService
         ArgumentNullException.ThrowIfNull(currentDiffByCadId);
         ArgumentNullException.ThrowIfNull(cadIcIndexByCadId);
 
-        return visibleCadPads
-            .Where(pad => currentDiffByCadId.ContainsKey(pad.Id) && cadIcIndexByCadId.ContainsKey(pad.Id))
-            .GroupBy(pad => (IcIndex: cadIcIndexByCadId[pad.Id], DiffIndex: currentDiffByCadId[pad.Id]))
-            .Where(group => group.Count() > 1)
+        return FindDuplicateGroups(visibleCadPads, currentDiffByCadId, cadIcIndexByCadId)
             .OrderBy(group => group.Key.IcIndex)
             .ThenBy(group => group.Key.DiffIndex)
             .Select(group => new CadOutputFwDiffIndexDuplicateReviewGroup(
-                group.Key.IcIndex,
-                group.Key.DiffIndex,
+                group.Key.IcIndex.Value,
+                group.Key.DiffIndex.Value,
                 group
-                    .OrderBy(pad => pad.Id)
+                    .OrderBy(pad => new CadPadId(pad.Id))
                     .Select(pad => BuildEntry(
                         pad,
                         group.Key.IcIndex,
@@ -36,10 +33,21 @@ public static class CadOutputFwDiffIndexDuplicateReviewService
             .ToArray();
     }
 
+    internal static IEnumerable<IGrouping<(IcIndex IcIndex, DiffIndex DiffIndex), CadPad>> FindDuplicateGroups(
+        IReadOnlyList<CadPad> visibleCadPads,
+        IReadOnlyDictionary<int, int> currentDiffByCadId,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId) =>
+        visibleCadPads
+            .Where(pad => currentDiffByCadId.ContainsKey(pad.Id) && cadIcIndexByCadId.ContainsKey(pad.Id))
+            .GroupBy(pad => (
+                IcIndex: new IcIndex(cadIcIndexByCadId[pad.Id]),
+                DiffIndex: new DiffIndex(currentDiffByCadId[pad.Id])))
+            .Where(group => group.Count() > 1);
+
     private static CadOutputFwDiffIndexDuplicateReviewEntry BuildEntry(
         CadPad pad,
-        int icIndex,
-        int currentDiffIndex,
+        IcIndex icIndex,
+        DiffIndex currentDiffIndex,
         IReadOnlyDictionary<int, CadBestMatchSeed>? rawBestSeedByCadId,
         IReadOnlyDictionary<int, CadBestMatchSeed>? maskedBestSeedByCadId)
     {
@@ -58,8 +66,8 @@ public static class CadOutputFwDiffIndexDuplicateReviewService
         return new CadOutputFwDiffIndexDuplicateReviewEntry(
             CadPadId: pad.Id,
             LayerName: pad.Layer,
-            IcIndex: icIndex,
-            CurrentDiffIndex: currentDiffIndex,
+            IcIndex: icIndex.Value,
+            CurrentDiffIndex: currentDiffIndex.Value,
             RawBestDiffIndex: rawBestSeed?.BestMatchFwDiffIndex,
             RawBestRegularPadIndex: rawBestSeed?.RegularPadIndex,
             RawBestRegularCoverage: rawBestSeed?.RegularCoverage,

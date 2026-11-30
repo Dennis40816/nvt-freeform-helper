@@ -108,6 +108,44 @@ public sealed class AllocationAnchorClassificationCharacterizationTests
         AssertProjections(cad, grid, expectedAnchorId, expectedClassification: FreeformType.None);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnchorIdentity_PreservesZeroCadAndPerIcAllocationWhileClassificationFollowsScore(bool reverseGridOrder)
+    {
+        var (original, grid, left, right) = CreateScenario(reverseGridOrder, cadMaxX: 15);
+        var cad = new CadPad(0, original.Name, original.Layer, original.Polygon);
+        left.ReplaceMatch(0, 0.1);
+        right.ReplaceMatch(0, 0.95);
+        right.AssignMapping(1, 1);
+        AssertProjections(cad, grid, 90, FreeformType.YWay);
+        var settings = new ProjectSettings
+        {
+            Notch = new NotchSettings
+            {
+                EnabledVersions = [NotchAlgorithmVersion.V22],
+                EnableToFull = false,
+                LinkVersionThresholds = false,
+                ThresholdPercentV22 = 0,
+            },
+        };
+        var table = new NotchTableGenerator().Generate(new CadPadSet(new[] { cad }), grid, settings);
+        Assert.Collection(table.Rows.OrderBy(row => row.IcIndex),
+            row =>
+            {
+                Assert.Equal((0, 9, 90), (row.IcIndex, row.DiffIndex, row.RegularPadIndex));
+                Assert.Equal(0, row.CadPadId);
+            },
+            row =>
+            {
+                Assert.Equal((1, 1, 10), (row.IcIndex, row.DiffIndex, row.RegularPadIndex));
+                Assert.Equal(0, row.CadPadId);
+            });
+        left.ClearMatch();
+        right.ClearMatch();
+        AssertProjections(cad, grid, 90, FreeformType.None);
+    }
+
     private static void AssertProjections(
         CadPad cad, RegularGrid grid, int expectedAnchorId, FreeformType expectedClassification)
     {
@@ -128,6 +166,7 @@ public sealed class AllocationAnchorClassificationCharacterizationTests
 
         Assert.Equal(expectedAnchorId, eligibility.AnchorRegularPadId);
         Assert.Equal(expectedClassification, classification);
+        Assert.Equal(classification, NotchAllocationService.GetFreeformType(new CadPadId(cad.Id), grid));
     }
 
     private static (CadPad Cad, RegularGrid Grid, RegularPad Left, RegularPad Right) CreateScenario(

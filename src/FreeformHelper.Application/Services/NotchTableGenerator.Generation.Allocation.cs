@@ -98,9 +98,9 @@ public sealed partial class NotchTableGenerator
     }
 
     private static RegularPad? SelectCadAllocationAnchor(
-        int cadPadId,
+        CadPadId cadPadId,
         IReadOnlyList<NotchAllocation> allocations,
-        int? icIndex = null)
+        IcIndex? icIndex = null)
     {
         if (allocations.Count == 0)
         {
@@ -109,7 +109,7 @@ public sealed partial class NotchTableGenerator
 
         var scopedAllocations = icIndex.HasValue
             ? allocations
-                .Where(allocation => allocation.Pad.IcIndex == icIndex.Value)
+                .Where(allocation => new IcIndex(allocation.Pad.IcIndex) == icIndex.Value)
                 .ToList()
             : allocations.ToList();
         if (scopedAllocations.Count == 0)
@@ -118,14 +118,14 @@ public sealed partial class NotchTableGenerator
         }
 
         var candidates = scopedAllocations
-            .Where(allocation => allocation.Pad.Freeform != FreeformType.None && allocation.Pad.MatchedCadPadId == cadPadId)
+            .Where(allocation => allocation.Pad.Freeform != FreeformType.None && NotchAllocationService.IsMatchedTo(allocation.Pad, cadPadId))
             .ToList();
 
         if (candidates.Count == 0)
         {
             // Fall back to same CAD match even when the candidate is not freeform.
             candidates = scopedAllocations
-                .Where(allocation => allocation.Pad.MatchedCadPadId == cadPadId)
+                .Where(allocation => NotchAllocationService.IsMatchedTo(allocation.Pad, cadPadId))
                 .ToList();
         }
 
@@ -144,8 +144,8 @@ public sealed partial class NotchTableGenerator
         return candidates
             .OrderByDescending(allocation => allocation.Ratio)
             .ThenByDescending(allocation => allocation.Q7)
-            .ThenBy(allocation => allocation.Pad.IcIndex)
-            .ThenBy(allocation => allocation.Pad.DiffIndex)
+            .ThenBy(allocation => new IcIndex(allocation.Pad.IcIndex))
+            .ThenBy(allocation => new DiffIndex(allocation.Pad.DiffIndex))
             .Select(allocation => allocation.Pad)
             .First();
     }
@@ -162,7 +162,7 @@ public sealed partial class NotchTableGenerator
         CadPad cadPad,
         IReadOnlyList<NotchAllocation> allocations)
     {
-        var anchor = SelectCadAllocationAnchor(cadPad.Id, allocations);
+        var anchor = SelectCadAllocationAnchor(new CadPadId(cadPad.Id), allocations);
         var icIndices = allocations
             .Select(allocation => allocation.Pad.IcIndex)
             .Distinct()

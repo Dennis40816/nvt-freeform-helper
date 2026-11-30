@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -212,6 +213,50 @@ public sealed class NotchCadOutputFwDiffProjectionServiceTests
 
         Assert.Same(timings, projection.Table.GenerationPhaseTimings);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ProjectionAndSnapshot_CopyEveryPadFieldAndLeaveTheSourceGridUnchanged(bool snapshot)
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(2, 2,
+            diffIndexSelector: static (row, col) => 20 + row * 2 + col);
+        foreach (var pad in grid.Pads)
+        {
+            pad.IcIndex = 3;
+            pad.MatchedCadPadId = 200 + pad.Index;
+            pad.MatchScore = 0.375 + pad.Index;
+            pad.Freeform = pad.Index == 0 ? FreeformType.XWay : FreeformType.XYWay;
+        }
+        var before = grid.Pads.Select(CopiedState).ToArray();
+        var table = new NotchTable([new NotchTableRow(NotchAlgorithmVersion.V21, 3, 20, 0, 200, [20, 90], "copy")]);
+
+        var copy = snapshot ? NotchDetailUseCase.SnapshotGrid(grid) :
+            NotchCadOutputFwDiffProjectionService.Project(grid, table, new Dictionary<int, int> { [200] = 24 }).Grid;
+
+        Assert.NotSame(grid, copy);
+        Assert.Equal((grid.Rows, grid.Cols, grid.Bounds), (copy.Rows, copy.Cols, copy.Bounds));
+        Assert.Equal(grid.XEdges, copy.XEdges);
+        Assert.Equal(grid.YEdges, copy.YEdges);
+        Assert.NotSame(grid.XEdges, copy.XEdges);
+        Assert.NotSame(grid.YEdges, copy.YEdges);
+        Assert.Equal(before, grid.Pads.Select(CopiedState).ToArray());
+        Assert.Equal(grid.Pads.Count, copy.Pads.Count);
+        for (var index = 0; index < grid.Pads.Count; index++)
+        {
+            var source = grid.Pads[index];
+            var projected = copy.Pads[index];
+            Assert.NotSame(source, projected);
+            Assert.Equal(CopiedState(source), CopiedState(projected));
+            Assert.Equal(index == 0 && !snapshot ? 24 : source.DiffIndex, projected.DiffIndex);
+            Assert.Equal(projected.DiffIndex, projected.RegularFwDiffIndex);
+        }
+        Assert.Equal([20, 21, 22, 23], grid.Pads.Select(static pad => pad.DiffIndex));
+    }
+
+    private static object CopiedState(RegularPad pad) =>
+        (pad.Row, pad.Col, pad.Index, pad.RegularPadId, pad.Polygon, pad.Bounds, pad.Area, pad.Centroid,
+            pad.IcIndex, pad.MatchedCadPadId, pad.MatchScore, pad.Freeform);
 
     private static RegularGrid BuildLinearGrid(int[] diffIndices)
     {

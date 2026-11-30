@@ -126,4 +126,23 @@ public sealed class RegularPad
         Index = index;
         Polygon = polygon;
     }
+
+    /// <summary>
+    /// Replaces the matched CAD identity and score without changing mapping or freeform tags.
+    /// </summary>
+    public void ReplaceMatch(int? cadPadId, double score)
+    {
+        MatchedCadPadId = cadPadId;
+        MatchScore = score;
+    }
+
+    /// <summary>
+    /// Clears the matched CAD identity and score without changing mapping or freeform tags.
+    /// </summary>
+    public void ClearMatch() => ReplaceMatch(null, 0.0);
+
+    /// <summary>
+    /// Applies a freeform type without changing mapping or match state.
+    /// </summary>
+    public void ApplyFreeform(FreeformType type) => Freeform = type;
 }

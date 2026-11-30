@@ -76,6 +76,15 @@ public sealed class PadMatcherTests
     public void Match_Overlap_KeepsPartialCoverageAndLeavesNonOverlappingPadUnmatched()
     {
         var (cad, grid) = BuildPartialCoverageCase();
+        foreach (var pad in grid.Pads)
+        {
+            pad.MatchedCadPadId = -123;
+            pad.MatchScore = -0.5;
+            pad.AssignMapping(3, 17 + pad.Index);
+            pad.Freeform = FreeformType.XYWay;
+        }
+        var unchanged = grid.Pads.Select(static pad =>
+            (pad.Polygon, pad.IcIndex, pad.DiffIndex, pad.Freeform)).ToArray();
         var result = PadMatcher.Match(cad, grid);
 
         Assert.All(result.Links, static link => Assert.InRange(link.RegularCoverage, 0.500001, 0.749999));
@@ -87,6 +96,19 @@ public sealed class PadMatcherTests
         Assert.Equal(202, grid.Pads[1].MatchedCadPadId);
         Assert.Null(grid.Pads[2].MatchedCadPadId);
         Assert.Equal(0, grid.Pads[2].MatchScore);
+        Assert.Equal(unchanged, grid.Pads.Select(static pad =>
+            (pad.Polygon, pad.IcIndex, pad.DiffIndex, pad.Freeform)).ToArray());
+
+        var repeated = PadMatcher.Match(cad, grid);
+        Assert.Equal(result.Links, repeated.Links);
+        PadMatcher.Match(new CadPadSet([]), grid);
+        Assert.All(grid.Pads, static pad =>
+        {
+            Assert.Null(pad.MatchedCadPadId);
+            Assert.Equal(0, pad.MatchScore);
+        });
+        Assert.Equal(unchanged, grid.Pads.Select(static pad =>
+            (pad.Polygon, pad.IcIndex, pad.DiffIndex, pad.Freeform)).ToArray());
     }
 
     private static (CadPadSet cad, RegularGrid grid) BuildPartialCoverageCase()

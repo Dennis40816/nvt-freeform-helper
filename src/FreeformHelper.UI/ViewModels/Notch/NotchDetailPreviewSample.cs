@@ -54,8 +54,12 @@ public static class NotchDetailPreviewSample
         new(diff, 0, diff, 25, cad / 4, cad / 4, exact / 4,
             limit == NotchV22ToFullLimit.ReachableFreeArea ? exact / 4 : 25, true, "synthetic", true, limit);
 
-    private static RegularPad Pad(int diff, double x, double y) =>
-        new(diff / 12, diff % 12, diff, Rect(x, y, x + 5, y + 5)) { DiffIndex = diff };
+    private static RegularPad Pad(int diff, double x, double y)
+    {
+        var pad = new RegularPad(diff / 12, diff % 12, diff, Rect(x, y, x + 5, y + 5));
+        pad.AssignMapping(pad.IcIndex, diff);
+        return pad;
+    }
 
     private static Polygon2 Rect(double minX, double minY, double maxX, double maxY) =>
         new([new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY)]);

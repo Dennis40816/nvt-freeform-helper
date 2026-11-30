@@ -147,72 +147,64 @@ internal sealed class SelectionLocator
         };
     }
 
-    public IReadOnlyList<int> GetMatchedRegularPadIds(int cadPadId)
+    public IReadOnlyList<int> GetMatchedRegularPadIds(int cadPadId) =>
+        GetMatchedRegularIdentities(new CadPadId(cadPadId)).Select(id => id.Value).ToList();
+
+    private List<RegularPadId> GetMatchedRegularIdentities(CadPadId cadId)
     {
-        if (_ports.ReadMatch().CadToRegular.TryGetValue(cadPadId, out var links) && links.Count > 0)
+        var links = ReadRegularLinks(cadId);
+        if (links.Count > 0)
         {
-            return links
-                .Select(link => link.RegularPadId)
-                .Distinct()
-                .ToList();
+            return links.Select(link => link.RegularIdentity).Distinct().ToList();
         }
 
         return _ports.ReadRegularPads()
-            .Where(regularPad => regularPad.MatchedCadPadId == cadPadId)
-            .Select(regularPad => regularPad.RegularPadId)
+            .Where(pad => pad.MatchedCadPadId is { } storedId && new CadPadId(storedId) == cadId)
+            .Select(pad => new RegularPadId(pad.RegularPadId))
             .Distinct()
             .ToList();
     }
 
-    public IReadOnlyList<PadMatchLink> GetMatchedRegularLinks(int cadPadId)
-    {
-        if (_ports.ReadMatch().CadToRegular.TryGetValue(cadPadId, out var links) && links.Count > 0)
-        {
-            return links;
-        }
+    public IReadOnlyList<PadMatchLink> GetMatchedRegularLinks(int cadPadId) => ReadRegularLinks(new CadPadId(cadPadId));
 
-        return Array.Empty<PadMatchLink>();
-    }
+    private IReadOnlyList<PadMatchLink> ReadRegularLinks(CadPadId cadId) =>
+        _ports.ReadMatch().CadToRegular.TryGetValue(cadId.Value, out var links) && links.Count > 0
+            ? links
+            : Array.Empty<PadMatchLink>();
 
     public (int IcIndex, int DiffIndex)? GetRegularPadIcDiff(int regularPadId)
     {
-        var regularPad = _ports.ReadRegularPads().FirstOrDefault(pad => pad.RegularPadId == regularPadId);
-        if (regularPad is null)
-        {
-            return null;
-        }
-
-        return (regularPad.IcIndex, regularPad.DiffIndex);
+        var mapping = GetRegularMapping(new RegularPadId(regularPadId));
+        return mapping is { } identity ? (identity.IcIndex.Value, identity.DiffIndex.Value) : null;
     }
 
-    public IReadOnlyList<int> GetMatchedCadPadIds(int regularPadId)
+    private (IcIndex IcIndex, DiffIndex DiffIndex)? GetRegularMapping(RegularPadId regularId)
     {
-        if (_ports.ReadMatch().RegularToCad.TryGetValue(regularPadId, out var links) && links.Count > 0)
-        {
-            return links
-                .Select(link => link.CadPadId)
-                .Distinct()
-                .ToList();
-        }
-
-        var regularPad = _ports.ReadRegularPads().FirstOrDefault(pad => pad.RegularPadId == regularPadId);
-        if (regularPad?.MatchedCadPadId is int cadId)
-        {
-            return [cadId];
-        }
-
-        return Array.Empty<int>();
+        var pad = _ports.ReadRegularPads().FirstOrDefault(pad => new RegularPadId(pad.RegularPadId) == regularId);
+        return pad is null ? null : (new IcIndex(pad.IcIndex), new DiffIndex(pad.DiffIndex));
     }
 
-    public IReadOnlyList<PadMatchLink> GetMatchedCadLinks(int regularPadId)
+    public IReadOnlyList<int> GetMatchedCadPadIds(int regularPadId) =>
+        GetMatchedCadIdentities(new RegularPadId(regularPadId)).Select(id => id.Value).ToList();
+
+    private IReadOnlyList<CadPadId> GetMatchedCadIdentities(RegularPadId regularId)
     {
-        if (_ports.ReadMatch().RegularToCad.TryGetValue(regularPadId, out var links) && links.Count > 0)
+        var links = ReadCadLinks(regularId);
+        if (links.Count > 0)
         {
-            return links;
+            return links.Select(link => link.CadIdentity).Distinct().ToList();
         }
 
-        return Array.Empty<PadMatchLink>();
+        var pad = _ports.ReadRegularPads().FirstOrDefault(pad => new RegularPadId(pad.RegularPadId) == regularId);
+        return pad?.MatchedCadPadId is { } cadId ? [new CadPadId(cadId)] : Array.Empty<CadPadId>();
     }
+
+    public IReadOnlyList<PadMatchLink> GetMatchedCadLinks(int regularPadId) => ReadCadLinks(new RegularPadId(regularPadId));
+
+    private IReadOnlyList<PadMatchLink> ReadCadLinks(RegularPadId regularId) =>
+        _ports.ReadMatch().RegularToCad.TryGetValue(regularId.Value, out var links) && links.Count > 0
+            ? links
+            : Array.Empty<PadMatchLink>();
 
     public void FocusCadMatches(int cadPadId)
     {

@@ -71,10 +71,15 @@ public sealed class NotchAllocationService
     public static FreeformType GetFreeformType(CadPad cad, RegularGrid grid)
     {
         ArgumentNullException.ThrowIfNull(cad);
+        return GetFreeformType(new CadPadId(cad.Id), grid);
+    }
+
+    internal static FreeformType GetFreeformType(CadPadId cadId, RegularGrid grid)
+    {
         ArgumentNullException.ThrowIfNull(grid);
 
         var matches = grid.Pads
-            .Where(p => p.MatchedCadPadId == cad.Id)
+            .Where(p => IsMatchedTo(p, cadId))
             .ToList();
 
         if (matches.Count == 0)
@@ -85,6 +90,9 @@ public sealed class NotchAllocationService
         var anchor = matches.OrderByDescending(p => p.MatchScore).First();
         return anchor.Freeform;
     }
+
+    internal static bool IsMatchedTo(RegularPad pad, CadPadId cadId) =>
+        pad.MatchedCadPadId is { } storedId && new CadPadId(storedId) == cadId;
 }
 
 /// <summary>

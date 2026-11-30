@@ -8,6 +8,38 @@ namespace FreeformHelper.Tests;
 public sealed class CadBestMatchSeedServiceTests
 {
     [Fact]
+    public void BestMatchIdentity_PreservesEligibleLinkAndNullableIdentity()
+    {
+        var cad = new CadPad(900, "CAD", "L1", BuildRect(0, 0, 1, 1));
+        var regulars = new Dictionary<int, RegularPad>
+        {
+            [42] = BuildRegular(42, 7, 2),
+            [0] = BuildRegular(0, 0, 0),
+        };
+        var links = new Dictionary<int, IReadOnlyList<PadMatchLink>>
+        {
+            [900] = new[]
+            {
+                new PadMatchLink(900, 999, 1, 1, 1),
+                new PadMatchLink(900, 42, 1, 1, 1),
+                new PadMatchLink(900, 0, 1, 1, 1),
+            },
+        };
+        var ic = new Dictionary<int, int> { [900] = 0 };
+        var raw = CadBestMatchSeedService.BuildSeedDetailsByCadId(new[] { cad }, links, regulars, ic)[900];
+        Assert.Equal(new CadBestMatchSeed(0, 0, 0, 1, 1), raw);
+        Assert.True(raw.HasMatch);
+        Assert.Equal(42, CadBestMatchSeedService.BuildSeedDetailsByCadId(
+            new[] { cad }, links, regulars, new Dictionary<int, int>())[900].RegularPadIndex);
+        var audit = Assert.Single(DxfRegularMaskAuditService.BuildAuditRows(
+            new[] { cad }, links, regulars, ic, new HashSet<int> { 42 }));
+        Assert.Equal(raw, audit.RawSeed);
+        Assert.Equal(CadBestMatchSeed.Empty, audit.MaskedSeed);
+        Assert.Null(CadBestMatchSeedService.BuildSeedByCadId(
+            new[] { cad }, links, regulars, ic, new HashSet<int>())[900]);
+    }
+
+    [Fact]
     public void BuildSeedByCadId_SkipsInactiveRegularAndFallsBackToNextBestActiveRegular()
     {
         var cad = new CadPad(101, "CAD101", "L1", BuildRect(0, 0, 1, 1));
