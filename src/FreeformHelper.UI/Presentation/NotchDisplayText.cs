@@ -4,6 +4,11 @@ namespace FreeformHelper.UI.Presentation;
 
 internal static class NotchDisplayText
 {
+    internal static string BuildToRegularDetailText(string detailText) =>
+        detailText == "Undo NF ratio from overlap-area / regular-area sum."
+            ? "Area restore ratio from overlap-area / regular-area sum."
+            : detailText;
+
     internal static string BuildToFullReasonText(string reasonText)
     {
         // These prefixes are produced by NotchToFullRuleText; retain the raw rule-code suffix.

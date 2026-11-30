@@ -103,7 +103,7 @@ internal static class PadInspectorTraceSectionProjector
                 Tone: tone, FreeformDirection: freeformDirection);
         }
 
-        return new PadInspectorDisplayLine(string.Empty, detailLine);
+        return new PadInspectorDisplayLine(string.Empty, NotchDisplayText.BuildToRegularDetailText(detailLine));
     }
 
     internal static bool TrySplitLabelValue(string raw, out string label, out string value)

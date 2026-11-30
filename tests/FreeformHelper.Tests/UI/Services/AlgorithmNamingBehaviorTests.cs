@@ -42,4 +42,25 @@ public sealed class AlgorithmNamingBehaviorTests
         Assert.Equal("To Full", entry.Rule);
     }
 
+    [Fact]
+    public void PadInfoRuleTrace_ShowsTheScreenNames()
+    {
+        var restore = new PadInspectorRuleTraceEntry(
+            "To Regular", "94.1 %", "Undo NF ratio from overlap-area / regular-area sum.");
+        var expand = new PadInspectorRuleTraceEntry(
+            "To Full",
+            "Disabled",
+            $"To Full ratio: 120%{Environment.NewLine}Rule: To Full disabled by gate. (GATED)");
+
+        Assert.Equal(
+            $"Area restore  94.1 %{Environment.NewLine}Area restore ratio from overlap-area / regular-area sum.",
+            PadInspectorRuleTraceFormatter.Format(restore));
+        Assert.Equal(
+            string.Join(
+                Environment.NewLine,
+                "Expand to empty  Disabled",
+                "Expand to empty ratio: 120%",
+                "Rule: Expand to empty disabled by gate. (GATED)"),
+            PadInspectorRuleTraceFormatter.Format(expand));
+    }
 }
