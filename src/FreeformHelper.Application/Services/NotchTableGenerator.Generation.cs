@@ -579,7 +579,7 @@ public sealed partial class NotchTableGenerator
                 continue;
             }
 
-            var anchorForIc = SelectCadAllocationAnchor(cadPad.Id, allocations, icIndex);
+            var anchorForIc = SelectCadAllocationAnchor(new CadPadId(cadPad.Id), allocations, new IcIndex(icIndex));
             if (anchorForIc is null)
             {
                 continue;

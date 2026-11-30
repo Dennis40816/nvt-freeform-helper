@@ -1,3 +1,4 @@
+using System.Text;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -54,25 +55,28 @@ public static class CadBestMatchSeedService
         IReadOnlyDictionary<int, int> cadIcIndexByCadId,
         IReadOnlySet<int>? activeRegularPadIds)
     {
-        if (!cadToRegular.TryGetValue(cadPad.Id, out var links) || links.Count == 0)
+        var cadId = new CadPadId(cadPad.Id);
+        if (!cadToRegular.TryGetValue(cadId.Value, out var links) || links.Count == 0)
         {
             return CadBestMatchSeed.Empty;
         }
 
-        cadIcIndexByCadId.TryGetValue(cadPad.Id, out var cadIcIndex);
+        var hasCadIc = cadIcIndexByCadId.TryGetValue(cadId.Value, out var legacyIcIndex);
+        var cadIcIndex = new IcIndex(legacyIcIndex);
         foreach (var link in links)
         {
-            if (activeRegularPadIds is not null && !activeRegularPadIds.Contains(link.RegularPadId))
+            var regularId = link.RegularIdentity;
+            if (activeRegularPadIds is not null && !activeRegularPadIds.Contains(regularId.Value))
             {
                 continue;
             }
 
-            if (!regularPadById.TryGetValue(link.RegularPadId, out var regularPad))
+            if (!regularPadById.TryGetValue(regularId.Value, out var regularPad))
             {
                 continue;
             }
 
-            if (cadIcIndexByCadId.ContainsKey(cadPad.Id) && regularPad.IcIndex != cadIcIndex)
+            if (hasCadIc && new IcIndex(regularPad.IcIndex) != cadIcIndex)
             {
                 continue;
             }
@@ -96,6 +100,42 @@ public sealed record CadBestMatchSeed(
     double? RegularCoverage,
     double? CadCoverage)
 {
+    private RegularPadId? _regularId = RegularPadIndex is { } regularId ? new RegularPadId(regularId) : null;
+    private IcIndex? _ic = IcIndex is { } ic ? new IcIndex(ic) : null;
+    private DiffIndex? _diff = BestMatchFwDiffIndex is { } diff ? new DiffIndex(diff) : null;
+
+    // All positional properties are declared here, in parameter order, so the JSON order stays unchanged.
+    public int? RegularPadIndex
+    {
+        get => _regularId?.Value;
+        init => _regularId = value is { } id ? new RegularPadId(id) : null;
+    }
+
+    public int? IcIndex
+    {
+        get => _ic?.Value;
+        init => _ic = value is { } ic ? new IcIndex(ic) : null;
+    }
+
+    public int? BestMatchFwDiffIndex
+    {
+        get => _diff?.Value;
+        init => _diff = value is { } diff ? new DiffIndex(diff) : null;
+    }
+
+    public double? RegularCoverage { get; init; } = RegularCoverage;
+
+    public double? CadCoverage { get; init; } = CadCoverage;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public RegularPadId? RegularIdentity => _regularId;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IcIndex? IcIdentity => _ic;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DiffIndex? DiffIdentity => _diff;
+
     public static readonly CadBestMatchSeed Empty = new(
         RegularPadIndex: null,
         IcIndex: null,
@@ -103,5 +143,24 @@ public sealed record CadBestMatchSeed(
         RegularCoverage: null,
         CadCoverage: null);
 
-    public bool HasMatch => RegularPadIndex.HasValue && BestMatchFwDiffIndex.HasValue;
+    public bool HasMatch => RegularIdentity.HasValue && DiffIdentity.HasValue;
+
+    // Typed projections must not add fields to the legacy record diagnostic text.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("RegularPadIndex = ").Append(RegularPadIndex);
+        builder.Append(", IcIndex = ").Append(IcIndex);
+        builder.Append(", BestMatchFwDiffIndex = ").Append(BestMatchFwDiffIndex);
+        builder.Append(", RegularCoverage = ").Append(RegularCoverage);
+        builder.Append(", CadCoverage = ").Append(CadCoverage);
+        builder.Append(", HasMatch = ").Append(HasMatch);
+        return true;
+    }
+
+    public override string ToString()
+    {
+        var builder = new StringBuilder("CadBestMatchSeed { ");
+        PrintMembers(builder);
+        return builder.Append(" }").ToString();
+    }
 }

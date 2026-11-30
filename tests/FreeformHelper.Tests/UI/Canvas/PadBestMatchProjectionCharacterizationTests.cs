@@ -172,6 +172,23 @@ public sealed class PadBestMatchProjectionCharacterizationTests
         Assert.Null(PadCanvasPrivateAccess.ResolveBestCadIdByRegular(canvas, 11));
     }
 
+    [AvaloniaFact]
+    public void RegularHover_PrefersStoredZeroIdentityThenUsesLinksAfterClear()
+    {
+        var regular = CreateRegular(37);
+        regular.ReplaceMatch(0, 0.3);
+        var canvas = new PadCanvas
+        {
+            RegularPads = new[] { regular },
+            PadMatchLinks = new[] { new PadMatchLink(900, 37, 1, 1, 1) },
+        };
+        PadCanvasPrivateAccess.HoverDebugVisible(canvas) = true;
+        PadCanvasPrivateAccess.HoverDebugHit(canvas) = new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 37);
+        Assert.Equal("REG 37 | CAD 0 | Diff 1037", PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas)?.Text);
+        regular.ClearMatch();
+        Assert.Equal("REG 37 | CAD 900 | Diff 1037", PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas)?.Text);
+    }
+
     private static CadBestMatchSeed BuildSeed(
         IReadOnlyList<RegularPad> regularPads,
         IReadOnlyList<PadMatchLink> links,

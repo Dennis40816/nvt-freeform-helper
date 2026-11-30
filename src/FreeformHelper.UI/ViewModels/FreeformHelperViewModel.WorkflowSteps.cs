@@ -57,7 +57,7 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         {
             foreach (RegularPad regularPad in _grid.Pads)
             {
-                regularPad.Freeform = FreeformType.None;
+                regularPad.ApplyFreeform(FreeformType.None);
             }
 
             BumpNotchExportGridFingerprint();

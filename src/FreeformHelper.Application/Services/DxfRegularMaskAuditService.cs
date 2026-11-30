@@ -189,21 +189,19 @@ public static partial class DxfRegularMaskAuditService
             ? Array.Empty<DxfRegularMaskAuditCandidate>()
             : candidates;
 
-    private static HashSet<(int IcIndex, int DiffIndex)> BuildDuplicateDiffKeySet(
+    private static HashSet<(IcIndex IcIndex, DiffIndex DiffIndex)> BuildDuplicateDiffKeySet(
         IReadOnlyList<CadPad> orderedCadPads,
         IReadOnlyDictionary<int, int>? currentAssignedDiffByCadId,
         IReadOnlyDictionary<int, int> cadIcIndexByCadId)
     {
-        var duplicateKeys = new HashSet<(int IcIndex, int DiffIndex)>();
+        var duplicateKeys = new HashSet<(IcIndex IcIndex, DiffIndex DiffIndex)>();
         if (currentAssignedDiffByCadId is null || currentAssignedDiffByCadId.Count == 0)
         {
             return duplicateKeys;
         }
 
-        var grouped = orderedCadPads
-            .Where(pad => currentAssignedDiffByCadId.ContainsKey(pad.Id) && cadIcIndexByCadId.ContainsKey(pad.Id))
-            .GroupBy(pad => (IcIndex: cadIcIndexByCadId[pad.Id], DiffIndex: currentAssignedDiffByCadId[pad.Id]))
-            .Where(group => group.Count() > 1);
+        var grouped = CadOutputFwDiffIndexDuplicateReviewService.FindDuplicateGroups(
+            orderedCadPads, currentAssignedDiffByCadId, cadIcIndexByCadId);
         foreach (var group in grouped)
         {
             duplicateKeys.Add(group.Key);
@@ -248,7 +246,7 @@ public static partial class DxfRegularMaskAuditService
 
             if (rawSeed.HasMatch &&
                 maskedSeed.HasMatch &&
-                rawSeed.BestMatchFwDiffIndex != maskedSeed.BestMatchFwDiffIndex)
+                rawSeed.DiffIdentity != maskedSeed.DiffIdentity)
             {
                 return CadOutputFwDiffAssignmentReasonCode.GapCompensationCandidate;
             }
@@ -306,7 +304,7 @@ public static partial class DxfRegularMaskAuditService
             return DxfRegularMaskAuditStatus.MaskRemovedMatch;
         }
 
-        if (rawSeed!.RegularPadIndex != maskedSeed!.RegularPadIndex || rawSeed.BestMatchFwDiffIndex != maskedSeed.BestMatchFwDiffIndex)
+        if (rawSeed!.RegularIdentity != maskedSeed!.RegularIdentity || rawSeed.DiffIdentity != maskedSeed.DiffIdentity)
         {
             return DxfRegularMaskAuditStatus.ChangedByMask;
         }

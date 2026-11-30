@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.ObjectModel;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
@@ -109,6 +110,41 @@ public sealed class SelectionLocateBoundaryBehaviorTests
         Assert.Null(vm.GetRegularPadIcDiff(999));
         Assert.Equal(10, Assert.Single(vm.SelectedCadPadIds));
         Assert.Equal(100, Assert.Single(vm.SelectedRegularPadIndices));
+    }
+
+    [Fact]
+    public void MatchedIdentity_PrefersLinksThenStoredFallback()
+    {
+        var vm = CreateWorkspace();
+        foreach (var pad in vm.RegularPads)
+        {
+            pad.ReplaceMatch(0, 0.9);
+        }
+
+        IReadOnlyList<PadMatchLink> forward = [new(0, 200, 1, 1, 1), new(0, 100, 1, 1, 1), new(0, 200, 1, 1, 1)];
+        IReadOnlyList<PadMatchLink> reverse = [new(77, 100, 1, 1, 1), new(0, 100, 1, 1, 1), new(77, 100, 1, 1, 1)];
+        var cadMap = new Dictionary<int, IReadOnlyList<PadMatchLink>> { [0] = forward };
+        var regularMap = new Dictionary<int, IReadOnlyList<PadMatchLink>> { [100] = reverse };
+        vm.WorkflowDataForTests.LatestPadMatch = new PadMatchResult(cadMap, regularMap);
+        Assert.Equal([200, 100], vm.GetMatchedRegularPadIds(0));
+        Assert.Equal([77, 0], vm.GetMatchedCadPadIds(100));
+        Assert.Same(forward, vm.GetMatchedRegularLinks(0));
+        Assert.Same(reverse, vm.GetMatchedCadLinks(100));
+        Assert.Equal((1, 73), vm.GetRegularPadIcDiff(200));
+        cadMap[0] = [];
+        regularMap[100] = [];
+        Assert.Equal([100, 200], vm.GetMatchedRegularPadIds(0));
+        Assert.Equal(0, Assert.Single(vm.GetMatchedCadPadIds(100)));
+        Assert.Empty(vm.GetMatchedRegularLinks(0));
+        Assert.Empty(vm.GetMatchedCadLinks(100));
+        vm.RegularPads[0].ClearMatch();
+        Assert.Equal(200, Assert.Single(vm.GetMatchedRegularPadIds(0)));
+        vm.RegularPads[1].ClearMatch();
+        Assert.Empty(vm.GetMatchedRegularPadIds(0));
+        Assert.Empty(vm.GetMatchedCadPadIds(100));
+        Assert.Empty(vm.GetMatchedRegularPadIds(999));
+        Assert.Empty(vm.GetMatchedCadPadIds(999));
+        Assert.Null(vm.GetRegularPadIcDiff(999));
     }
 
     private static FreeformHelperViewModel CreateWorkspace() => new()

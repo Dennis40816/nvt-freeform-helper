@@ -31,7 +31,7 @@ public static partial class DxfRegularMaskAuditService
                 : CadOutputFwDiffAssignmentDecisionSource.Seed;
             var hasDuplicateConflict = currentPrimaryDiff.HasValue &&
                                        context.CadIcIndexByCadId.TryGetValue(cadPad.Id, out var cadIcIndex) &&
-                                       duplicateDiffKeys.Contains((cadIcIndex, currentPrimaryDiff.Value));
+                                       duplicateDiffKeys.Contains((new IcIndex(cadIcIndex), new DiffIndex(currentPrimaryDiff.Value)));
             var reasonCode = ResolveReasonCode(
                 mode,
                 candidateSet.RawSeed,

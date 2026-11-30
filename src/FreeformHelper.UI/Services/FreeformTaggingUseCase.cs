@@ -25,7 +25,7 @@ public sealed class FreeformTaggingUseCase
                 continue;
             }
 
-            pad.Freeform = type;
+            pad.ApplyFreeform(type);
             touched++;
         }
 
