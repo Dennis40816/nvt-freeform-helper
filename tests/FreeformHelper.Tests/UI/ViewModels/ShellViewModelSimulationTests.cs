@@ -152,9 +152,9 @@ public sealed class ShellViewModelSimulationTests
         Assert.Equal("EMS safety: no simulation cells.", workspaceViewModel.SimulationSafetySummaryText);
         Assert.Equal(
             ("Simulation not run", "Simulation not run"),
-            (workspaceViewModel.SimulationSafetyStatusText, shell.FreeformHelper.SimulationSafetyOverviewStatusText));
-        Assert.False(shell.FreeformHelper.HasSimulationSafetyOverviewAudit);
-        Assert.False(shell.FreeformHelper.HasSimulationSafetyOverviewRisk);
+            (workspaceViewModel.SimulationSafetyStatusText, shell.FreeformHelper.SimulationSafetyOverview.Current.StatusText));
+        Assert.False(shell.FreeformHelper.SimulationSafetyOverview.Current.HasAudit);
+        Assert.False(shell.FreeformHelper.SimulationSafetyOverview.Current.HasRisk);
     }
 
     [Fact]

@@ -11,14 +11,6 @@ public sealed partial class FreeformHelperViewModel
     private PadInspectorDisplay? BuildPadInspectorDisplay(PadInspectorSnapshot snapshot) =>
         PadInspectorDisplayProjector.BuildPadInspectorDisplay(snapshot, TryGetCadDisplayIndex, BuildCadCompensationLines);
 
-    private void RaiseWhenChanged<T>(T oldValue, T newValue, string propertyName)
-    {
-        if (!EqualityComparer<T>.Default.Equals(oldValue, newValue))
-        {
-            OnPropertyChanged(propertyName);
-        }
-    }
-
     private static ObservableCollection<PadInspectorDisplayLine> BuildCadCompensationLines(CadPadInspectorSnapshot cad)
     {
         PadInspectorCompensationValues? values = null;
