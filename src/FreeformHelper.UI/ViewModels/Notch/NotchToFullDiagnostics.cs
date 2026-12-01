@@ -3,8 +3,6 @@
 using System.Globalization;
 using System.Text;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
-using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -93,32 +91,6 @@ internal static class NotchToFullDiagnostics
         }
 
         return text;
-    }
-
-    internal static IReadOnlyList<(int CadId, double RatioPercent)> ComputeOwnerInfosForRegular(
-        RegularPad regular,
-        List<CadPad> visibleCadPads,
-        double strictOverlapRatio)
-    {
-        if (visibleCadPads.Count == 0)
-        {
-            return Array.Empty<(int CadId, double RatioPercent)>();
-        }
-
-        var threshold = Math.Max(1e-12, regular.Area * strictOverlapRatio);
-        var ratios = visibleCadPads
-            .Where(cad => cad.Bounds.Intersects(regular.Bounds))
-            .Select(cad => new
-            {
-                CadId = cad.Id,
-                Area = Polygon2.IntersectionAreaWithRect(cad.Polygon, regular.Bounds),
-            })
-            .Where(x => x.Area > threshold)
-            .Select(x => (x.CadId, RatioPercent: (x.Area / Math.Max(regular.Area, 1e-12)) * 100.0))
-            .OrderByDescending(x => x.RatioPercent)
-            .ThenBy(x => x.CadId)
-            .ToList();
-        return ratios;
     }
 
     private static string ResolveToFullRuleCode(NotchV22RegularDebugInfo info)
