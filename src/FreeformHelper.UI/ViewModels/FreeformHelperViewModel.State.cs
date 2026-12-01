@@ -163,11 +163,19 @@ public sealed partial class FreeformHelperViewModel
     /// Gets or sets a value indicating whether the AA canvas should show the shared CAD-load overlay.
     /// This is used by both Open DXF and Load Project while DXF import/reload and grid rebuild are in progress.
     /// </summary>
-    [ObservableProperty] private bool _isCadLoadCanvasOverlayVisible;
+    public bool IsCadLoadCanvasOverlayVisible
+    {
+        get => BackgroundOperations.IsCadLoadCanvasOverlayVisible;
+        set => BackgroundOperations.IsCadLoadCanvasOverlayVisible = value;
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the global modal loading spinner host should be visible.
     /// Long-running operations use this as a single entry/exit lifecycle rather than re-deriving ad hoc busy UI.
     /// </summary>
-    [ObservableProperty] private bool _isModalLoadingSpinnerVisible;
+    public bool IsModalLoadingSpinnerVisible
+    {
+        get => BackgroundOperations.IsModalLoadingSpinnerVisible;
+        set => BackgroundOperations.IsModalLoadingSpinnerVisible = value;
+    }
 }

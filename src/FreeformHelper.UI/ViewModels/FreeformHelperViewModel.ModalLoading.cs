@@ -5,6 +5,12 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
+    internal Task RunWithModalLoadingSpinnerAsync(Func<Task> action) =>
+        BackgroundOperations.RunWithModalLoadingSpinnerAsync(action);
+}
+
+internal sealed partial class BackgroundOperationsViewModel
+{
     private static readonly TimeSpan _modalLoadingSpinnerMinVisibleDuration = TimeSpan.FromMilliseconds(120);
     private readonly LoadingScopeCoordinator _modalLoadingSpinnerScope =
         new(YieldCadLoadCanvasOverlayFrameAsync, _modalLoadingSpinnerMinVisibleDuration);
@@ -14,18 +20,6 @@ public sealed partial class FreeformHelperViewModel
         ArgumentNullException.ThrowIfNull(action);
 
         await _modalLoadingSpinnerScope.RunAsync(action, SetModalLoadingSpinnerVisibleAsyncContract);
-    }
-
-    internal async Task<TResult> RunWithModalLoadingSpinnerAsync<TResult>(Func<Task<TResult>> action)
-    {
-        ArgumentNullException.ThrowIfNull(action);
-
-        TResult? result = default;
-        await _modalLoadingSpinnerScope.RunAsync(async () =>
-        {
-            result = await action();
-        }, SetModalLoadingSpinnerVisibleAsyncContract);
-        return result!;
     }
 
     private void SetModalLoadingSpinnerVisibleAsyncContract(bool isVisible)

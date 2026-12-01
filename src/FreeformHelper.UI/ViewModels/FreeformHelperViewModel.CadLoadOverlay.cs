@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.UI.Services;
 using Nvt.Core.Avalonia.Threading;
 using Nvt.Core.Progress;
@@ -7,6 +8,20 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
+    internal Task RunWithCadLoadCanvasOverlayAsync(Func<Task> action) =>
+        BackgroundOperations.RunWithCadLoadCanvasOverlayAsync(action);
+
+    internal static Task YieldCadLoadCanvasOverlayFrameAsync() =>
+        BackgroundOperationsViewModel.YieldCadLoadCanvasOverlayFrameAsync();
+}
+
+internal sealed partial class BackgroundOperationsViewModel : ObservableObject
+{
+    internal BackgroundWorkRunnerSlot BackgroundWork { get; } = new();
+
+    [ObservableProperty] private bool _isCadLoadCanvasOverlayVisible;
+    [ObservableProperty] private bool _isModalLoadingSpinnerVisible;
+
     private static readonly TimeSpan _cadLoadOverlayMinVisibleDuration = TimeSpan.FromMilliseconds(120);
     private readonly LoadingScopeCoordinator _cadLoadOverlayScope =
         new(YieldCadLoadCanvasOverlayFrameAsync, _cadLoadOverlayMinVisibleDuration);
@@ -16,20 +31,6 @@ public sealed partial class FreeformHelperViewModel
         ArgumentNullException.ThrowIfNull(action);
 
         await _cadLoadOverlayScope.RunAsync(action, SetCadLoadOverlayVisibleAsyncContract);
-    }
-
-    internal async Task<TResult> RunWithCadLoadCanvasOverlayAsync<TResult>(Func<Task<TResult>> action)
-    {
-        ArgumentNullException.ThrowIfNull(action);
-
-        TResult? result = default;
-
-        await _cadLoadOverlayScope.RunAsync(async () =>
-        {
-            result = await action();
-        }, SetCadLoadOverlayVisibleAsyncContract);
-
-        return result!;
     }
 
     private void SetCadLoadOverlayVisibleAsyncContract(bool isVisible)
