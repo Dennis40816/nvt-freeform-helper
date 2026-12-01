@@ -1,4 +1,5 @@
 using System.Globalization;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels.Sizing;
@@ -27,7 +28,7 @@ public sealed partial class FreeformHelperViewModel
         new ManualRangePorts(
             TryParseRowRange,
             TryParseColRange,
-            FormatIndexRanges,
+            IndexRangeText.Format,
             actualRow => ManualSizingService.ToDisplayRow(actualRow, _grid?.Rows ?? 0),
             EvaluateManualRange,
             () => _selectionCoordinator.ClearSelection(CanvasHost),
