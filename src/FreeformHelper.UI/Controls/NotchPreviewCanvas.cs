@@ -149,29 +149,18 @@ public sealed class NotchPreviewCanvas : Control
             {
                 foreach (var polygon in EffectiveToFullPolygons)
                 {
-                    if (BuildGeometry(polygon) is { } geometry)
-                    {
-                        context.DrawGeometry(toFullFill, null, geometry);
-                    }
+                    context.DrawGeometry(toFullFill, null, PolygonGeometry.Build(polygon));
                 }
             }
             var neighborPen = new Pen(GetResourceBrush("BrushNotchExplanationNeighbor", Brushes.Transparent),
                 cadPen.Thickness);
             foreach (var neighbor in NeighborCadPads)
             {
-                var geometry = BuildGeometry(neighbor.Polygon);
-                if (geometry is not null)
-                {
-                    context.DrawGeometry(null, neighborPen, geometry);
-                }
+                context.DrawGeometry(null, neighborPen, PolygonGeometry.Build(neighbor.Polygon));
             }
             if (CadPad is not null)
             {
-                var cadGeometry = BuildGeometry(CadPad.Polygon);
-                if (cadGeometry is not null)
-                {
-                    context.DrawGeometry(cadFill, cadPen, cadGeometry);
-                }
+                context.DrawGeometry(cadFill, cadPen, PolygonGeometry.Build(CadPad.Polygon));
             }
 
             if (RegularPads.Count > 0)
@@ -188,18 +177,9 @@ public sealed class NotchPreviewCanvas : Control
                 }
             }
 
-            if (EffectiveToFullPolygons.Count > 0)
+            foreach (var polygon in EffectiveToFullPolygons)
             {
-                foreach (var polygon in EffectiveToFullPolygons)
-                {
-                    var geometry = BuildGeometry(polygon);
-                    if (geometry is null)
-                    {
-                        continue;
-                    }
-
-                    context.DrawGeometry(null, toFullPen, geometry);
-                }
+                context.DrawGeometry(null, toFullPen, PolygonGeometry.Build(polygon));
             }
         }
     }
@@ -234,27 +214,6 @@ public sealed class NotchPreviewCanvas : Control
             FreeformType.XYWay => GetResourceColor("ColorNotchXY", Colors.White),
             _ => GetResourceColor("ColorNotchX", Colors.White),
         };
-    }
-
-    private static StreamGeometry? BuildGeometry(Polygon2 polygon)
-    {
-        if (polygon is null || polygon.Vertices.Length == 0)
-        {
-            return null;
-        }
-
-        var geometry = new StreamGeometry();
-        using (var ctx = geometry.Open())
-        {
-            ctx.BeginFigure(new Point(polygon.Vertices[0].X, polygon.Vertices[0].Y), isFilled: true);
-            for (var i = 1; i < polygon.Vertices.Length; i++)
-            {
-                var p = polygon.Vertices[i];
-                ctx.LineTo(new Point(p.X, p.Y));
-            }
-            ctx.EndFigure(isClosed: true);
-        }
-        return geometry;
     }
 
     private static void DrawHatch(DrawingContext context, Rect rect, Pen pen, double spacing)

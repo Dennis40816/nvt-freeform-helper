@@ -1,7 +1,5 @@
-using Avalonia;
 using Avalonia.Media;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using Nvt.Core.Avalonia.Theme;
 
@@ -39,7 +37,7 @@ public sealed partial class PadCanvas
         var map = new Dictionary<int, Geometry>(CadPads.Count);
         foreach (var pad in CadPads)
         {
-            map[pad.Id] = BuildWorldGeometry(pad.Polygon);
+            map[pad.Id] = PolygonGeometry.Build(pad.Polygon);
         }
         _cadGeometryCache = map;
     }
@@ -246,36 +244,5 @@ public sealed partial class PadCanvas
         var g = (byte)Math.Clamp((g1 + m) * 255.0, 0, 255);
         var b = (byte)Math.Clamp((b1 + m) * 255.0, 0, 255);
         return Color.FromRgb(r, g, b);
-    }
-
-    /// <summary>
-    /// Converts a <see cref="Polygon2"/> from domain geometry to an Avalonia <see cref="Geometry"/> object.
-    /// This is used for rendering purposes.
-    /// </summary>
-    /// <param name="poly">The <see cref="Polygon2"/> to convert.</param>
-    /// <returns>An Avalonia <see cref="Geometry"/> representing the polygon.</returns>
-    private static StreamGeometry BuildWorldGeometry(Polygon2 poly)
-    {
-        var g = new StreamGeometry();
-        using var ctx = g.Open(); // Open a context to define the geometry.
-
-        var vs = poly.Vertices;
-        if (vs.Length == 0)
-        {
-            return g; // Return empty geometry if no vertices.
-        }
-
-        // Begin a new figure (path) starting at the first vertex.
-        ctx.BeginFigure(new Point(vs[0].X, vs[0].Y), true); // 'true' means the figure is filled (closed).
-
-        // Add lines to connect all subsequent vertices.
-        for (var i = 1; i < vs.Length; i++)
-        {
-            ctx.LineTo(new Point(vs[i].X, vs[i].Y));
-        }
-
-        // Close the figure (connects the last vertex back to the first).
-        ctx.EndFigure(true);
-        return g;
     }
 }

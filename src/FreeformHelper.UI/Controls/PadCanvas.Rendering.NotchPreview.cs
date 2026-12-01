@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.UI.Controls;
 
@@ -64,16 +65,7 @@ public sealed partial class PadCanvas
             var finalPolygons = item.ToFullFinalOutlinePolygons.Count > 0
                 ? item.ToFullFinalOutlinePolygons
                 : item.ToFullPolygons;
-            foreach (var polygon in finalPolygons)
-            {
-                if (polygon.Vertices.Length < 3 || polygon.Area() <= 1e-12)
-                {
-                    continue;
-                }
-
-                var geometry = BuildWorldGeometry(polygon);
-                context.DrawGeometry(fill, pen, geometry);
-            }
+            DrawNotchPolygons(context, finalPolygons, fill, pen);
         }
     }
 
@@ -109,16 +101,7 @@ public sealed partial class PadCanvas
                 continue;
             }
 
-            foreach (var seedPolygon in item.ToFullSeedPolygons)
-            {
-                if (seedPolygon.Vertices.Length < 3 || seedPolygon.Area() <= 1e-12)
-                {
-                    continue;
-                }
-
-                var geometry = BuildWorldGeometry(seedPolygon);
-                context.DrawGeometry(fill, pen, geometry);
-            }
+            DrawNotchPolygons(context, item.ToFullSeedPolygons, fill, pen);
         }
     }
 
@@ -142,15 +125,20 @@ public sealed partial class PadCanvas
             ? Brushes.Transparent
             : GetBrush(Color.FromArgb(fillAlpha, fillColor.R, fillColor.G, fillColor.B));
 
-        foreach (var polygon in _notchToFullCandidatePolygons)
+        DrawNotchPolygons(context, _notchToFullCandidatePolygons, fill, stroke);
+    }
+
+    private static void DrawNotchPolygons(DrawingContext context, IEnumerable<Polygon2> polygons, IBrush fill, Pen pen)
+    {
+        foreach (var polygon in polygons)
         {
-            if (polygon.Vertices.Length < 3 || polygon.Area() <= 1e-12)
+            if (polygon.Area() <= 1e-12)
             {
                 continue;
             }
 
-            var geometry = BuildWorldGeometry(polygon);
-            context.DrawGeometry(fill, stroke, geometry);
+            var geometry = PolygonGeometry.Build(polygon);
+            context.DrawGeometry(fill, pen, geometry);
         }
     }
 
