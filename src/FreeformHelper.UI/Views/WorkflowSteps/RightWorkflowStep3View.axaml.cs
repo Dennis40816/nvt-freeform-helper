@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Views.WorkflowSteps;
 
@@ -25,23 +24,6 @@ public partial class RightWorkflowStep3View : UserControl
         }
     }
 
-    private void OpenSettingsButton_Click(object? sender, RoutedEventArgs e)
-    {
-        var section = sender is Control control
-            ? ParseSection(control.Tag)
-            : null;
-        OpenSettingsRequested?.Invoke(this, new OpenSettingsRequestedEventArgs(section));
-    }
-
-    private static SettingsWindowSection? ParseSection(object? tag)
-    {
-        if (tag is not string raw || string.IsNullOrWhiteSpace(raw))
-        {
-            return null;
-        }
-
-        return Enum.TryParse<SettingsWindowSection>(raw, ignoreCase: true, out var section)
-            ? section
-            : null;
-    }
+    private void OpenSettingsButton_Click(object? sender, RoutedEventArgs e) =>
+        SettingsSectionLink.Raise(this, sender, OpenSettingsRequested);
 }
