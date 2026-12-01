@@ -1,5 +1,4 @@
 using CommunityToolkit.Mvvm.Input;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
@@ -20,7 +19,7 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the command to perform pad matching.
     /// </summary>
-    public IAsyncRelayCommand MatchCommand => _generalCommands.MatchCommand;
+    public IAsyncRelayCommand MatchCommand => Matching.MatchCommand;
     /// <summary>
     /// Gets the command to import a Step 1 regular visibility mask CSV.
     /// </summary>
@@ -32,15 +31,15 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the command to automatically detect freeform pads.
     /// </summary>
-    public IAsyncRelayCommand AutoDetectFreeformsCommand => _generalCommands.AutoDetectFreeformsCommand;
+    public IAsyncRelayCommand AutoDetectFreeformsCommand => Matching.AutoDetectFreeformsCommand;
     /// <summary>
     /// Gets the command to clear Step 1 result.
     /// </summary>
-    public IRelayCommand ClearStep1ResultCommand => _generalCommands.ClearStep1ResultCommand;
+    public IRelayCommand ClearStep1ResultCommand => Matching.ClearStep1ResultCommand;
     /// <summary>
     /// Gets the command to clear Step 2 result.
     /// </summary>
-    public IRelayCommand ClearStep2ResultCommand => _generalCommands.ClearStep2ResultCommand;
+    public IRelayCommand ClearStep2ResultCommand => Matching.ClearStep2ResultCommand;
     /// <summary>
     /// Gets the command to clear Step 3 result.
     /// </summary>
@@ -64,19 +63,19 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the command to set the freeform type of selected pads to None.
     /// </summary>
-    public IRelayCommand SetFreeformNoneCommand => _generalCommands.SetFreeformNoneCommand;
+    public IRelayCommand SetFreeformNoneCommand => Matching.SetFreeformNoneCommand;
     /// <summary>
     /// Gets the command to set the freeform type of selected pads to X-Way.
     /// </summary>
-    public IRelayCommand SetFreeformXCommand => _generalCommands.SetFreeformXCommand;
+    public IRelayCommand SetFreeformXCommand => Matching.SetFreeformXCommand;
     /// <summary>
     /// Gets the command to set the freeform type of selected pads to Y-Way.
     /// </summary>
-    public IRelayCommand SetFreeformYCommand => _generalCommands.SetFreeformYCommand;
+    public IRelayCommand SetFreeformYCommand => Matching.SetFreeformYCommand;
     /// <summary>
     /// Gets the command to set the freeform type of selected pads to XY-Way.
     /// </summary>
-    public IRelayCommand SetFreeformXYCommand => _generalCommands.SetFreeformXYCommand;
+    public IRelayCommand SetFreeformXYCommand => Matching.SetFreeformXYCommand;
 
     private readonly GeneralCommands _generalCommands;
     private MatchingWorkspaceViewModel Matching => _generalCommands.Matching;
@@ -85,23 +84,24 @@ public sealed partial class FreeformHelperViewModel
     private GeneralCommands CreateGeneralCommands()
     {
         var openDxf = CreateEditingAsyncCommand(OpenDxfAsync);
-        var match = CreateEditingAsyncCommand(MatchAsync);
-        RegularMask.InitializeCommands(CreateEditingAsyncCommand, execute => CreateEditingCommand(execute));
-        return new GeneralCommands(
+        Func<Action, IRelayCommand> createCommand = execute => CreateEditingCommand(execute);
+        var matching = new MatchingWorkspaceViewModel(
+            new MatchingWorkspaceNotifications(OnPropertyChanging, OnPropertyChanged),
+            new MatchingCommandOperations(MatchAsync, AutoDetectFreeformsAsync,
+                () => ClearWorkflowStep(WorkflowStepId.Step1Match),
+                () => ClearWorkflowStep(WorkflowStepId.Step2Freeform), SetFreeformForSelection));
+        matching.InitializeMatchCommand(CreateEditingAsyncCommand);
+        RegularMask.InitializeCommands(CreateEditingAsyncCommand, createCommand);
+        matching.InitializeWorkflowCommands(CreateEditingAsyncCommand, createCommand);
+        var commands = new GeneralCommands(
             OpenDxfCommand: openDxf,
-            MatchCommand: match,
-            AutoDetectFreeformsCommand: CreateEditingAsyncCommand(AutoDetectFreeformsAsync),
-            ClearStep1ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step1Match)),
-            ClearStep2ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step2Freeform)),
             ClearStep3ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step3NotchPreview)),
             ClearStep4ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step4IndexDiagnostics)),
             ClearStep5ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step5Export)),
             FitCommand: CreateEditingCommand(() => CanvasHost?.FitToContent()),
             UndoCommand: CreateEditingCommand(Undo, () => CanUndo), // Undo command with a CanExecute condition.
-            SetFreeformNoneCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.None)),
-            SetFreeformXCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.XWay)),
-            SetFreeformYCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.YWay)),
-            SetFreeformXYCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.XYWay)),
-            Matching: new MatchingWorkspaceViewModel(new MatchingWorkspaceNotifications(OnPropertyChanging, OnPropertyChanged)));
+            Matching: matching);
+        matching.InitializeTagCommands(createCommand);
+        return commands;
     }
 }
