@@ -301,8 +301,8 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
                 DiffIndexText = diffIndexText,
                 IcText = icIndexText,
                 RegularPadIdText = regularPadIdText,
-                RowRangeText = FormatIndexRanges(rows),
-                ColRangeText = FormatIndexRanges(cols),
+                RowRangeText = IndexRangeText.Format(rows),
+                ColRangeText = IndexRangeText.Format(cols),
             },
             Match = display.Match with
             {

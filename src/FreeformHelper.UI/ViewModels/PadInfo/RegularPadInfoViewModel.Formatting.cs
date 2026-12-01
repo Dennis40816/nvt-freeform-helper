@@ -24,36 +24,6 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
                 : "No related CAD pads are available";
 
     /// <summary>
-    /// Helper method to format a collection of integers into formatted index ranges (e.g., "1, 3-5, 7").
-    /// </summary>
-    private static string FormatIndexRanges(IEnumerable<int> indices)
-    {
-        var list = indices.Distinct().OrderBy(i => i).ToList();
-        if (list.Count == 0) return "-";
-
-        var parts = new List<string>();
-        var start = list[0];
-        var prev = list[0];
-
-        for (var i = 1; i < list.Count; i++)
-        {
-            var current = list[i];
-            if (current == prev + 1)
-            {
-                prev = current;
-                continue;
-            }
-
-            parts.Add(start == prev ? $"{start}" : $"{start}-{prev}");
-            start = current;
-            prev = current;
-        }
-
-        parts.Add(start == prev ? $"{start}" : $"{start}-{prev}");
-        return string.Join(", ", parts);
-    }
-
-    /// <summary>
     /// Helper method to union the bounding boxes of a collection of rectangles.
     /// </summary>
     private static Rect2 UnionBounds(IEnumerable<Rect2> rects)
