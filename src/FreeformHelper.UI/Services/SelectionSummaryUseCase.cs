@@ -1,3 +1,4 @@
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.Services;
@@ -41,8 +42,8 @@ public sealed class SelectionSummaryUseCase
         var colIndices = pads.Select(p => p.Col).Distinct().ToList();
         var isRectangular = pads.Count == rowIndices.Count * colIndices.Count;
 
-        var rowLabel = FormatIndexRanges(pads.Select(p => ToDisplayRow(p.Row, grid.Rows)));
-        var colLabel = FormatIndexRanges(pads.Select(p => p.Col));
+        var rowLabel = IndexRangeText.Format(pads.Select(p => ToDisplayRow(p.Row, grid.Rows)));
+        var colLabel = IndexRangeText.Format(pads.Select(p => p.Col));
 
         var (widthValue, widthMixed) = MeasurePendingSize(pads.Select(p => p.Bounds.Width));
         var (heightValue, heightMixed) = MeasurePendingSize(pads.Select(p => p.Bounds.Height));
@@ -146,40 +147,6 @@ public sealed class SelectionSummaryUseCase
         }
 
         return parts.Count == 0 ? string.Empty : string.Join(" · ", parts);
-    }
-
-    private static string FormatIndexRanges(IEnumerable<int> indices)
-    {
-        var list = indices
-            .Distinct()
-            .OrderBy(i => i)
-            .ToList();
-
-        if (list.Count == 0)
-        {
-            return "-";
-        }
-
-        var parts = new List<string>();
-        var start = list[0];
-        var prev = list[0];
-
-        for (var i = 1; i < list.Count; i++)
-        {
-            var current = list[i];
-            if (current == prev + 1)
-            {
-                prev = current;
-                continue;
-            }
-
-            parts.Add(start == prev ? $"{start}" : $"{start}-{prev}");
-            start = current;
-            prev = current;
-        }
-
-        parts.Add(start == prev ? $"{start}" : $"{start}-{prev}");
-        return string.Join(", ", parts);
     }
 
     private static int ToDisplayRow(int actualRow, int totalRows)
