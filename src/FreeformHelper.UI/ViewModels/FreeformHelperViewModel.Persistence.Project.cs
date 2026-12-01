@@ -215,12 +215,7 @@ public sealed partial class FreeformHelperViewModel
 
     private void DetachAndClearLayerToggles()
     {
-        foreach (var toggle in LayerToggles)
-        {
-            toggle.PropertyChanging -= OnLayerToggleChanging;
-            toggle.PropertyChanged -= OnLayerToggleChanged;
-        }
-
+        DxfWorkspace.DetachLayerToggles(OnLayerToggleChanging, OnLayerToggleChanged);
         LayerToggles.Clear();
     }
 }

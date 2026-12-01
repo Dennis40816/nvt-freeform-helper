@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.UI.Controls;
@@ -9,7 +8,14 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    [ObservableProperty] private ObservableCollection<NotchCanvasPreviewItem> _notchCanvasPreviewItems = new();
+    /// <summary>Gets or sets the Notch canvas preview items owned by the workspace.</summary>
+    public ObservableCollection<NotchCanvasPreviewItem> NotchCanvasPreviewItems
+    {
+        get => NotchWorkspace.NotchCanvasPreviewItems.Items;
+        set => NotchWorkspace.NotchCanvasPreviewItems = new(value);
+    }
+
+    partial void OnNotchCanvasPreviewItemsChanged(ObservableCollection<NotchCanvasPreviewItem> value);
 
     // The notch preview settings are stored once. The properties below forward to the record and raise
     // the same notifications and callbacks as the stored properties they replaced.

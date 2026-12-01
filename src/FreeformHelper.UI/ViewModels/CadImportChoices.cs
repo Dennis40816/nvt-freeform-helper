@@ -2,7 +2,7 @@
 
 namespace FreeformHelper.UI.ViewModels;
 
-/// <summary>Owns import choices on the UI thread; the two root properties remain the CAD import and snapshot port.</summary>
+/// <summary>Owns import choices on the UI thread for the DXF workspace; root properties forward for binding and snapshots.</summary>
 internal sealed class CadImportChoices(
     Action<bool, bool, Action<bool>, string> trackUndo,
     Action<string> propertyChanging,

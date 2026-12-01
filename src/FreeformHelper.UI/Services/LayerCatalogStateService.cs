@@ -1,6 +1,7 @@
 using System.Globalization;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Infrastructure.Dxf;
+using FreeformHelper.UI.Interaction;
 using NLog;
 
 namespace FreeformHelper.UI.Services;
@@ -8,7 +9,7 @@ namespace FreeformHelper.UI.Services;
 /// <summary>
 /// Owns DXF layer catalog loading and cache state for the workspace.
 /// </summary>
-public sealed class LayerCatalogStateService
+public sealed class LayerCatalogStateService : IDxfLayerCatalog
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private readonly Func<string, DxfLayerCatalog> _readFromPath;
@@ -92,6 +93,8 @@ public sealed class LayerCatalogStateService
         _catalog = catalog;
         CachePathCatalog(path, fileInfo.Length, fileInfo.LastWriteTimeUtc);
     }
+
+    void IDxfLayerCatalog.SetFromPath(string path, DxfLayerCatalog catalog) => SetFromPath(path, catalog);
 
     private void CachePathCatalog(string path, long length, DateTime writeUtc)
     {

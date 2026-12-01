@@ -14,6 +14,7 @@ internal sealed class SelectionLayerCanvasProbe : ICanvasHost
     public int FocusSelectionCount { get; private set; }
     public int FocusWithMinZoomCount { get; private set; }
     public double LastMinZoom { get; private set; }
+    public Action? Invalidated { get; init; }
 
     public void FitToContent() => FitToContentCount++;
 
@@ -21,6 +22,7 @@ internal sealed class SelectionLayerCanvasProbe : ICanvasHost
 
     public void Invalidate()
     {
+        Invalidated?.Invoke();
     }
 
     public void ClearSelection()
