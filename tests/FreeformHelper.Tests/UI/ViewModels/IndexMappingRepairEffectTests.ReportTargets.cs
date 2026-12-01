@@ -56,11 +56,14 @@ public sealed partial class IndexMappingRepairEffectTests
         var selected = SelectRepair(report);
         Assert.True(selected.CanApplyOverride);
         await RemoveRegularSourceAsync(vm);
+        var statusBeforeRepair = vm.StatusText;
 
         report.ApplyOverrideCommand.Execute(null);
 
-        Assert.Equal("Failed to apply mapping override.", report.ActionStatus);
-        Assert.Equal("Mapping override: target regular pad not in current grid.", vm.StatusText);
+        Assert.False(report.CanApplySelectedIssueOverride);
+        Assert.Equal("Diagnostics: stale.", report.ActionStatus);
+        Assert.Equal(statusBeforeRepair, vm.StatusText);
+        Assert.False(FreeformHelperViewModelPrivateAccess.ProjectFile(vm).DxfRegularMappingOverrides.ContainsKey(selected.CadPadId!.Value));
         Assert.Null(selected.OverrideRegularPadIndex);
     }
 
@@ -87,10 +90,12 @@ public sealed partial class IndexMappingRepairEffectTests
         Assert.Empty(vm.SelectedCadPadIds);
         Assert.Empty(vm.SelectedRegularPadIndices);
 
+        var statusBeforeRepair = vm.StatusText;
         report.ApplyDiffOverrideCommand.Execute(null);
 
-        Assert.Equal("Failed to apply diff repair override.", report.ActionStatus);
-        Assert.Equal($"Diff repair override ignored: CAD {cadId} is not visible.", vm.StatusText);
+        Assert.False(report.CanApplySelectedDiffOverride);
+        Assert.Equal("Diagnostics: stale.", report.ActionStatus);
+        Assert.Equal(statusBeforeRepair, vm.StatusText);
         Assert.Equal(previousDiff, vm.GetCadOutputFwDiffIndexOverride(cadId));
     }
 

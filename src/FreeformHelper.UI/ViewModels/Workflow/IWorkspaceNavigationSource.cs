@@ -6,7 +6,7 @@ namespace FreeformHelper.UI.ViewModels;
 internal interface IWorkspaceNavigationSource
 {
     bool HasCad { get; }
-    bool HasStep1Result { get; }
+    bool HasMatchLinks { get; }
     WorkspaceWorkStep WorkStep { get; set; }
     int SelectedRegularCount { get; }
     bool CanShowToFullPreviewToggle { get; }

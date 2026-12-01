@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -43,7 +44,7 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
         // Analyzes again and passes the new result to the given callback; runs after a saved or cleared repair.
         Func<Action<string, DxfRegularMappingReport>, Task>? reanalyze = null)
     {
-        Summary = summary;
+        _presentation = new MappingReportPresentation(summary);
         _locateTarget = locateTarget;
         _applyOverride = applyOverride;
         _applyDiffOverride = applyDiffOverride;
@@ -72,7 +73,7 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
     internal void Reload(string summary, DxfRegularMappingReport report)
     {
         var previous = SelectedDecision;
-        Summary = summary;
+        _presentation.Publish(summary);
         LoadRows(report);
         _traceCache.Clear();
         Interlocked.Increment(ref _traceRequestVersion);
@@ -96,7 +97,8 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
             .ToList();
     }
 
-    public string Summary { get; private set; }
+    private readonly MappingReportPresentation _presentation;
+    public string Summary => _presentation.Summary;
     public int MaskChangedCount => _workspaceSnapshot.Metrics.ChangedByMaskDecisionCount;
     public int MaskRemovedCount => _workspaceSnapshot.Metrics.RemovedByMaskDecisionCount;
     public int CountMismatchDecisionCount => _workspaceSnapshot.Metrics.CountMismatchDecisionCount;
@@ -124,7 +126,7 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
                                  DuplicateDiffDecisionCount +
                                  ChangedByMaskDecisionCount +
                                  RemovedByMaskDecisionCount;
-    public string OverallStatusText => OpenIssueCount == 0 ? "pass" : "warning";
+    public string OverallStatusText => !_presentation.IsCurrent ? _presentation.StatusText : OpenIssueCount == 0 ? "pass" : "warning";
     public string DecisionSummaryText => HasDecisionRows
         ? $"Showing {VisibleDecisionCount} entity rows under {SelectedFilterLabel}."
         : HasAggregateDecisionRows
@@ -247,12 +249,12 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
     [ObservableProperty] private bool _syncFilterWithStepRail;
     [ObservableProperty] private int _tableRevision = 1;
 
-    public bool CanApplySelectedIssueOverride => SelectedDecision?.CanApplyOverride ?? false;
-    public bool CanApplySelectedDiffOverride => SelectedDecision?.CanApplyDiffOverride ?? false;
-    public bool CanApplySelectedSegmentDiffOverrides => GetSelectedSegmentRepairRows().Count > 0;
-    public bool CanApplyCadOutputFwDiffOverrides => GetVisibleRepairRows().Count > 0;
+    public bool CanApplySelectedIssueOverride => _presentation.IsCurrent && (SelectedDecision?.CanApplyOverride ?? false);
+    public bool CanApplySelectedDiffOverride => _presentation.IsCurrent && (SelectedDecision?.CanApplyDiffOverride ?? false);
+    public bool CanApplySelectedSegmentDiffOverrides => _presentation.IsCurrent && GetSelectedSegmentRepairRows().Count > 0;
+    public bool CanApplyCadOutputFwDiffOverrides => _presentation.IsCurrent && GetVisibleRepairRows().Count > 0;
     public string SelectedSegmentPreviewText => BuildSelectedSegmentPreviewText();
-    public bool CanClearSelectedIssueOverride => SelectedDecision?.CanClearOverride ?? false;
+    public bool CanClearSelectedIssueOverride => _presentation.IsCurrent && (SelectedDecision?.CanClearOverride ?? false);
 
     public IRelayCommand LocateSelectedIssueCommand { get; }
     public IRelayCommand ApplyOverrideCommand { get; }

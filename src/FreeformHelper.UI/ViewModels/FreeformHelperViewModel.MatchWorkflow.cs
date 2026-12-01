@@ -61,7 +61,8 @@ public sealed partial class FreeformHelperViewModel
                 result => FreeformAutoDetectResult = result,
                 () => FreeformAutoDetectSummary,
                 ex => _logger.Error(ex, "Match failed."))),
-        CreateGridRebuildOwner());
+        CreateGridRebuildOwner(), _workflowDispatch.Execution(WorkflowStepId.Step1Match),
+        _workflowDispatch.Execution(WorkflowStepId.Step2Freeform));
 
     private Task MatchAsync() => GridMatching.MatchAsync();
 

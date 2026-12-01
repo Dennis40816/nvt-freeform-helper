@@ -88,18 +88,19 @@ public sealed partial class FreeformHelperViewModel
     {
         var hasCad = _cad is not null && _cad.Pads.Count > 0;
         var hasGrid = _grid is not null && _grid.Pads.Count > 0;
-        var hasStep1 = _workflowData.LatestPadMatch.CadToRegular.Count > 0;
-        var hasStep2 = _grid is not null && _grid.Pads.Any(pad => pad.Freeform != FreeformType.None);
-        var hasStep3 = NotchCanvasPreviewItems.Count > 0;
-        var hasStep4 = !string.Equals(DxfRegularMappingSummary, DiagnosticsNotRunSummary, StringComparison.Ordinal);
-
-        return new WorkflowStateSnapshot(
-            HasCad: hasCad,
-            HasGrid: hasGrid,
-            HasStep1Result: hasStep1,
-            HasStep2Result: hasStep2,
-            HasStep3Result: hasStep3,
-            HasStep4Result: hasStep4);
+        var step1 = _workflowDispatch.Execution(WorkflowStepId.Step1Match).Current;
+        var step2 = _workflowDispatch.Execution(WorkflowStepId.Step2Freeform).Current;
+        var step3 = _workflowDispatch.Execution(WorkflowStepId.Step3NotchPreview).Current;
+        var step4 = _workflowDispatch.Execution(WorkflowStepId.Step4IndexDiagnostics).Current;
+        return new WorkflowStateSnapshot(hasCad, hasGrid, step1.IsCurrent, step2.IsCurrent, step3.IsCurrent, step4.IsCurrent)
+        {
+            Step1 = step1,
+            Step2 = step2,
+            Step3 = step3,
+            Step4 = step4,
+            Step5 = _workflowDispatch.Execution(WorkflowStepId.Step5Export).Current,
+            CanExportMatch = step1.CanExport,
+        };
     }
 
     public WorkflowStateSnapshot GetWorkflowStateSnapshot()

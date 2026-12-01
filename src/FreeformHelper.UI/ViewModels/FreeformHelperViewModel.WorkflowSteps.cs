@@ -10,7 +10,6 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWorkspaceNavigationSource,
     IDxfWorkspace, IMatchingWorkspace, INotchWorkspace
 {
-    private const string DiagnosticsNotRunSummary = MappingDiagnosticsResult.NotRunSummary;
     private const string NotchExportNotRunSummary = "Notch export: not run.";
     private readonly AsyncGeneration _notchFinalProjection = new();
     private readonly WorkflowDispatchCoordinator _workflowDispatch;
@@ -37,13 +36,13 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         => _workflowDispatch.ResetWorkflowFromStep(changedStep, showStatus);
 
     private void InvalidateDownstreamFromStep2(bool showStatus)
-        => OnWorkflowStepChanged(WorkflowStepId.Step2Freeform, showStatus);
+        => _workflowDispatch.InvalidateResultFromStep(WorkflowStepId.Step2Freeform, showStatus);
 
     private void InvalidateDownstreamFromStep3(bool showStatus)
-        => OnWorkflowStepChanged(WorkflowStepId.Step3NotchPreview, showStatus);
+        => _workflowDispatch.InvalidateResultFromStep(WorkflowStepId.Step3NotchPreview, showStatus);
 
     private void InvalidateDownstreamFromStep4(bool showStatus)
-        => OnWorkflowStepChanged(WorkflowStepId.Step4IndexDiagnostics, showStatus);
+        => _workflowDispatch.InvalidateResultFromStep(WorkflowStepId.Step4IndexDiagnostics, showStatus);
 
     internal Task<WorkflowStepExecutionResult> RunWorkflowStepAsync(WorkflowStepId step)
         => _workflowDispatch.RunWorkflowStepAsync(step);
@@ -90,15 +89,30 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         _notchExportGenerationCacheService.Clear();
     }
 
-    private void ClearStep5ProjectedResultCore()
+    private void ClearStep5ProjectedResultCore(bool clearPresentation = true)
     {
         _notchFinalProjection.Next();
         _notchExportGenerationCacheService.InvalidateCadAllocationProjectedRowCount();
+        if (!clearPresentation) return;
         NotchExportSummary = NotchExportNotRunSummary;
         _notchCache.LastGeneratedTable = null;
         ClearNotchValidation();
     }
 
+    private string FreeformExecutionSummary => _workflowDispatch.Execution(WorkflowStepId.Step2Freeform)
+        .Present(FreeformAutoDetectResult.Summary, "Freeform stats");
+
+    object IWorkflowDispatchPort.ProjectIdentity => _projectFile;
+    void IWorkflowDispatchPort.NotifyWorkflowResultsChanged(WorkflowStepId step)
+    {
+        // Step 1 has no case: the Match summary follows the canvas links and is announced with them.
+        switch (step)
+        {
+            case WorkflowStepId.Step2Freeform: OnPropertyChanged(nameof(FreeformAutoDetectSummary)); break;
+            case WorkflowStepId.Step4IndexDiagnostics: OnPropertyChanged(nameof(DxfRegularMappingSummary)); break;
+        }
+    }
+    void IWorkflowDispatchPort.InvalidateWorkflowDependents(WorkflowStepId step) => _workflowDispatch.MarkDownstreamStale(step);
     WorkflowStateSnapshot IWorkflowDispatchPort.BuildWorkflowStateSnapshot() => BuildWorkflowStateSnapshot();
     bool IWorkflowDispatchPort.CanAdvanceTo(WorkflowStepId step) => TryEnsureWorkflowStep(step, suppressStatus: true);
     void IWorkflowDispatchPort.SetStatus(string message) => SetStatus(message);
@@ -106,7 +120,7 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     void IMatchingWorkspace.ClearStep1Result()
     {
         ClearNotchCanvasPreview();
-        ClearPadMatchResult(clearRegularAssignments: true);
+        GridMatching.Rebuild.ClearPadMatchResult(clearRegularAssignments: true);
     }
     void IMatchingWorkspace.ClearStep2Result() => ClearStep2ResultCore();
     void INotchWorkspace.ClearStep3Result() => ClearStep3ResultCore();
@@ -142,7 +156,7 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     private void SelectWorkspaceWorkStep(WorkspaceWorkStep step) => _workspaceNavigation.SelectWorkspaceWorkStep(step);
 
     bool IWorkspaceNavigationSource.HasCad => GetWorkflowStateSnapshot().HasCad;
-    bool IWorkspaceNavigationSource.HasStep1Result => GetWorkflowStateSnapshot().HasStep1Result;
+    bool IWorkspaceNavigationSource.HasMatchLinks => MatchLinksForCanvas.Count > 0;
     WorkspaceWorkStep IWorkspaceNavigationSource.WorkStep
     {
         get => _inspectorPanel.WorkStep;

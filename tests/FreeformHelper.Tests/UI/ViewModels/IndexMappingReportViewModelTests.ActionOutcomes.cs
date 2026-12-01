@@ -2,6 +2,7 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -112,5 +113,40 @@ public sealed partial class IndexMappingReportViewModelTests
             IssuesTruncated: false,
             Issues: new[] { issue },
             SampleIssues: new[] { issue });
+    }
+
+    [Fact]
+    public void StaleReportDisablesRepairsUntilItsRowsAreReloaded()
+    {
+        var report = CreateRepairOutcomeReport(CreateRepairOutcomeRow(9011, 22));
+        var repairs = 0;
+        var viewModel = new IndexMappingReportViewModel("Accepted diagnostics.", report,
+            applyDiffOverride: (_, _) =>
+            {
+                repairs++;
+                return true;
+            });
+        var execution = new WorkflowExecutionState(static () => typeof(IndexMappingReportViewModelTests), static () => { }, static () => { });
+        execution.Complete();
+        using var subscription = viewModel.TrackExecution(execution);
+        Assert.True(viewModel.CanApplySelectedDiffOverride);
+        Assert.True(viewModel.CanApplySelectedSegmentDiffOverrides);
+        Assert.True(viewModel.CanApplyCadOutputFwDiffOverrides);
+        viewModel.ApplyDiffOverrideCommand.Execute(null);
+        Assert.Equal(1, repairs);
+
+        execution.Invalidate();
+
+        Assert.False(viewModel.CanApplySelectedDiffOverride);
+        Assert.False(viewModel.CanApplySelectedSegmentDiffOverrides);
+        Assert.False(viewModel.CanApplyCadOutputFwDiffOverrides);
+        viewModel.ApplyDiffOverrideCommand.Execute(null);
+        Assert.Equal(1, repairs);
+        Assert.Equal("Diagnostics: stale.", viewModel.ActionStatus);
+        execution.Complete();
+        Assert.False(viewModel.CanApplySelectedDiffOverride);
+        viewModel.Reload("New diagnostics.", report);
+        Assert.True(viewModel.CanApplySelectedDiffOverride);
+        Assert.Equal("New diagnostics.", viewModel.Summary);
     }
 }

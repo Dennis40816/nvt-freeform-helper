@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- Generated: 2026-11-07 17:53:37 UTC
+- Generated: 2026-11-29 15:50:07 UTC
 - Source solution: `FreeformHelper.sln`
 
 ```mermaid

@@ -41,7 +41,6 @@ public sealed partial class FreeformHelperViewModelTests
     [InlineData("grid")]
     [InlineData("selection")]
     [InlineData("workflow")]
-    [InlineData("effective")]
     public void Step3Preview_GuardsClearPopulatedPreviewWithoutCompleting(string guard)
     {
         var vm = CreateViewModelWithStep3PreviewReady();
@@ -51,8 +50,8 @@ public sealed partial class FreeformHelperViewModelTests
             case "hidden": vm.ShowNotchCanvasPreview = false; break;
             case "grid": FreeformHelperViewModelPrivateAccess.Grid(vm) = null; break;
             case "selection": vm.ApplyCanvasSelection([], []); break;
-            case "workflow": SetPadMatchResults(vm); break;
-            case "effective": vm.EnableToFull = false; break;
+            // An empty Match run counts as completed, so the guard needs Step 1 not run at all.
+            case "workflow": vm.ClearWorkflowStep(WorkflowStepId.Step1Match); break;
         }
         vm.NotchCanvasPreviewItems = previous;
         vm.IsStep5Expanded = false;
@@ -73,11 +72,35 @@ public sealed partial class FreeformHelperViewModelTests
             "hidden" => "Previous preview status",
             "grid" => "Notch 2.2 preview: build grid first.",
             "selection" => "Notch 2.2 preview: select at least one CAD pad.",
-            "effective" => "Notch 2.2 preview: selected CAD has no effective To Full result.",
             _ => "Step 3: run Step 1 (Match) first.",
         };
         Assert.Equal(expectedStatus, vm.StatusText);
         if (guard == "workflow") Assert.NotEqual("Previous preview status", vm.StatusText);
+        AssertPreviewHasNoEdits(vm);
+    }
+
+    [AvaloniaFact]
+    public void Step3Preview_EmptyEffectiveResultClearsPreviewAndCompletes()
+    {
+        var vm = CreateViewModelWithStep3PreviewReady();
+        var previous = vm.NotchCanvasPreviewItems;
+        vm.EnableToFull = false;
+        vm.NotchCanvasPreviewItems = previous;
+        vm.IsStep5Expanded = false;
+        vm.StatusText = "Previous preview status";
+        ResetPreviewEditState(vm);
+        var events = ObservePreview(vm, previous);
+
+        ((INotchWorkspace)vm).RefreshStep3Preview();
+
+        Assert.Empty(vm.NotchCanvasPreviewItems);
+        Assert.NotSame(previous, vm.NotchCanvasPreviewItems);
+        // An empty result is a successful run, so the step completes and the next step opens.
+        string[] expected = ["changing", "canvas", "changed", "canvas", "completion"];
+        Assert.Equal(expected,
+            events.Where(name => name is not "visibility" and not "status"));
+        Assert.True(vm.IsStep5Expanded);
+        Assert.Equal("Notch 2.2 preview: selected CAD has no effective To Full result.", vm.StatusText);
         AssertPreviewHasNoEdits(vm);
     }
 

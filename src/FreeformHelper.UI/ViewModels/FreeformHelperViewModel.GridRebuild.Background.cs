@@ -7,13 +7,19 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private async Task TriggerGridRebuildAsync(bool requestFit = false) =>
+    private async Task TriggerGridRebuildAsync(bool requestFit = false)
+    {
+        _workflowDispatch.MarkResultStaleFromStep(WorkflowStepId.Step1Match);
         await _gridRebuildUseCase.RequestAsync(requestFit);
+    }
 
     private Task RebuildGridAsync() => GridMatching.Rebuild.RebuildGridAsync();
 
-    private void ClearPadMatchResult(bool clearRegularAssignments) =>
+    private void ClearPadMatchResult(bool clearRegularAssignments)
+    {
+        _workflowDispatch.MarkResultStaleFromStep(WorkflowStepId.Step1Match);
         GridMatching.Rebuild.ClearPadMatchResult(clearRegularAssignments);
+    }
 
     private GridStatePorts CreateGridStatePorts() => new(
         () => _grid,

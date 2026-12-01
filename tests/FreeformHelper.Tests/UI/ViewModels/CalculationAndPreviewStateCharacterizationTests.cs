@@ -55,6 +55,7 @@ public sealed class CalculationAndPreviewStateCharacterizationTests
         Assert.Equal<Observation>([
             new("changing:MappingCandidateNumber", 9m, 32m, false),
             new("changed:MappingCandidateNumber", 16m, 32m, false),
+            new("changed:DxfRegularMappingSummary", 16m, 32m, false),
             new("changing:HasUnsavedChanges", 16m, 32m, false),
             new("changed:HasUnsavedChanges", 16m, 32m, true),
         ], observations);

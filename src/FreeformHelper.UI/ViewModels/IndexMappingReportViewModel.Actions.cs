@@ -7,6 +7,12 @@ public sealed partial class IndexMappingReportViewModel
     // The analysis reads the saved overrides off the UI thread, so nothing may change them until it ends.
     private Action WhenNotRefreshing(Action repair) => () =>
     {
+        if (!_presentation.IsCurrent)
+        {
+            ActionStatus = Summary;
+            return;
+        }
+
         if (_isRefreshing)
         {
             ActionStatus = "Report is updating. Try again.";

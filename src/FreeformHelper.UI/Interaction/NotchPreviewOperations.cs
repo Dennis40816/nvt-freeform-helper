@@ -9,6 +9,7 @@ internal sealed record NotchPreviewOperations(
     Func<bool> ReadHasGrid,
     Func<NotchPreviewSelectionInput> ReadSelection,
     Func<bool, bool> EnsureWorkflowStep,
+    Func<WorkflowExecutionState> ReadExecution,
     Func<IReadOnlyList<int>, IEnumerable<NotchPreviewResolvedInput>> ResolveSelectedCad,
     Action<NotchPreviewCollection> ItemsChanged,
     Action InvalidateCanvas,

@@ -5,6 +5,9 @@ namespace FreeformHelper.UI.Services;
 /// <summary>Shell presentation and readiness used by ordered workflow dispatch.</summary>
 internal interface IWorkflowDispatchPort
 {
+    object ProjectIdentity { get; }
+    void NotifyWorkflowResultsChanged(WorkflowStepId step);
+    void InvalidateWorkflowDependents(WorkflowStepId step);
     WorkflowStateSnapshot BuildWorkflowStateSnapshot();
     string? StatusText { get; }
     bool CanAdvanceTo(WorkflowStepId step);

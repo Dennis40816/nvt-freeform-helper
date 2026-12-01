@@ -2,21 +2,25 @@
 
 using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
 // UI thread only. Publication forwards notifications through the root, never this owner.
 internal sealed class IndexMappingOwner
 {
+    private readonly WorkflowExecutionState _execution;
     private readonly IndexAssignmentInputs _inputs;
     private readonly IndexMappingPorts _ports;
     private readonly IndexMappingEffects _effects;
     private readonly IndexMappingNotifications _notifications;
     private MappingDiagnosticsResult _mappingDiagnosticsResult = MappingDiagnosticsResult.CreateNotRun();
+    private IDisposable? _reportExecutionSubscription;
 
     public IndexMappingOwner(IndexAssignmentInputs inputs, IndexMappingPorts ports,
-        IndexMappingEffects effects, IndexMappingNotifications notifications, IndexAssignmentOwner assignment)
+        IndexMappingEffects effects, IndexMappingNotifications notifications, IndexAssignmentOwner assignment, WorkflowExecutionState execution)
     {
+        _execution = execution;
         _inputs = inputs;
         _ports = ports;
         _effects = effects;
@@ -25,6 +29,13 @@ internal sealed class IndexMappingOwner
     }
 
     public IndexAssignmentOwner Assignment { get; }
+
+    // The view reuses one non-modal report window, so only its current report stays subscribed.
+    public void TrackReportExecution(IndexMappingReportViewModel report)
+    {
+        _reportExecutionSubscription?.Dispose();
+        _reportExecutionSubscription = report.TrackExecution(_execution);
+    }
 
     public MappingDiagnosticsResult MappingDiagnosticsResult
     {
@@ -68,7 +79,7 @@ internal sealed class IndexMappingOwner
             () =>
             {
                 _ports.ApplyUiSettings();
-                _effects.InvalidateDownstream();
+                _ports.InvalidateDependents();
                 MappingDiagnosticsResult = MappingDiagnosticsResult.CreateNotRun() with
                 {
                     Summary = "Diagnostics: running...",
@@ -80,13 +91,17 @@ internal sealed class IndexMappingOwner
 
         async Task AnalyzeMappingAsync(Action<double> reportProgress)
         {
-            var result = await _ports.AnalyzeAsync(context.Cad, context.Grid, reportProgress);
-            var report = result.Report;
+            var execution = await _execution.RunAsync(() => _ports.AnalyzeAsync(context.Cad, context.Grid, reportProgress));
+            if (!_execution.CanPublish(execution)) return;
+            var report = execution.Value.Report;
             ApplyMappingDiagnosticsReport(report);
+            if (!_execution.TryComplete(execution)) return;
+            var published = _execution.Current;
             if (_ports.CanOpenReport() && (report.TotalIssueCount > 0 || (report.MaskAuditRows?.Count ?? 0) > 0))
             {
                 await _ports.OpenReportAsync(report);
             }
+            if (_execution.Current != published) return;
             LogMappingDiagnosticsReport(report);
             _ports.CompleteWorkflow();
         }
@@ -102,8 +117,11 @@ internal sealed class IndexMappingOwner
 
         async Task RefreshAsync(Action<double> reportProgress)
         {
-            var report = (await _ports.AnalyzeAsync(context.Cad, context.Grid, reportProgress)).Report;
+            var execution = await _execution.RunAsync(() => _ports.AnalyzeAsync(context.Cad, context.Grid, reportProgress));
+            if (!_execution.CanPublish(execution)) return;
+            var report = execution.Value.Report;
             SetMappingDiagnosticsResult(report);
+            if (!_execution.TryComplete(execution)) return;
             publish(DxfRegularMappingSummary, report);
         }
     }

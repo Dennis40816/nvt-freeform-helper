@@ -33,12 +33,14 @@ public sealed partial class FreeformHelperViewModel
             () => CadOutputFwDiffIndexAnchorCadId, value => CadOutputFwDiffIndexAnchorCadId = value,
             () => _settingsSuppression.EnterDxfIndexAnchorChange(), () => _undoSuppression.Enter());
         var ports = new IndexMappingPorts(PrepareIndexMappingInputs, RunIndexMappingOperationAsync,
-            () => ApplyUiToSettings(_projectFile.Settings), AnalyzeIndexMappingReportAsync,
+            () => ApplyUiToSettings(_projectFile.Settings),
+            () => OnWorkflowStepChanged(WorkflowStepId.Step4IndexDiagnostics), AnalyzeIndexMappingReportAsync,
             () => OpenIndexMappingReportAsync is not null, OpenMappingReportAsync,
             () => OnWorkflowStepCompleted(WorkflowStepId.Step4IndexDiagnostics,
                 invalidateDownstream: false, moveToNextStep: true));
         return new IndexMappingOwner(inputs, ports, effects, notifications,
-            new IndexAssignmentOwner(inputs, assignmentPorts, effects, notifications));
+            new IndexAssignmentOwner(inputs, assignmentPorts, effects, notifications),
+            _workflowDispatch.Execution(WorkflowStepId.Step4IndexDiagnostics));
     }
 
     private IndexMappingAnalysisInput? PrepareIndexMappingInputs(Action onCadUnavailable)
@@ -68,6 +70,7 @@ public sealed partial class FreeformHelperViewModel
     private Task OpenMappingReportAsync(DxfRegularMappingReport report)
     {
         var reportViewModel = CreateIndexMappingReportViewModel(report);
+        IndexMapping.TrackReportExecution(reportViewModel);
         return OpenIndexMappingReportAsync!(reportViewModel);
     }
 
@@ -111,7 +114,8 @@ public sealed partial class FreeformHelperViewModel
     }
 
     /// <summary>Gets the summary message for DXF/Regular mapping analysis.</summary>
-    public string DxfRegularMappingSummary => IndexMapping.DxfRegularMappingSummary;
+    public string DxfRegularMappingSummary => _workflowDispatch.Execution(WorkflowStepId.Step4IndexDiagnostics)
+        .Present(IndexMapping.DxfRegularMappingSummary, "Diagnostics");
 
     /// <summary>Gets the observable collection of detailed DXF/Regular mapping issues.</summary>
     public ObservableCollection<string> DxfRegularMappingIssues => IndexMapping.DxfRegularMappingIssues;

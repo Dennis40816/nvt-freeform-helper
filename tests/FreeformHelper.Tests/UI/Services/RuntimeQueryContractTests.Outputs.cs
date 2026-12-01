@@ -141,6 +141,7 @@ public sealed partial class RuntimeQueryContractTests
         Assert.True(exported.GetProperty("elapsedMs").GetInt64() >= 0);
         Assert.Equal(new FileInfo(path).Length, exported.GetProperty("fileSize").GetInt64());
         var generated = Assert.IsType<NotchTable>(shell.FreeformHelper.NotchCacheForTests.LastGeneratedTable);
+        Assert.True(shell.FreeformHelper.GetWorkflowStateSnapshot().Step5.IsCurrent);
         AssertExportedRows(await TestFiles.ReadContentAsync(path, TestContext.Current.CancellationToken), format, generated);
         Assert.True(shell.FreeformHelper.EnableV21);
         Assert.True(shell.FreeformHelper.EnableV22);
@@ -319,12 +320,12 @@ public sealed partial class RuntimeQueryContractTests
 
             if (step == 3)
             {
-                // This fixture has no To Full result for the selected CAD, so Step 3 is not ready.
-                var notReady = await useCase.ExecuteAsync(new("1", "run-step", ParseArguments("step=3")));
-                Assert.False(notReady.Ok);
-                Assert.Equal("STEP_NOT_READY", notReady.Error?.Code);
-                Assert.Equal("Notch 2.2 preview: selected CAD has no effective To Full result.", notReady.Error?.Message);
-                Assert.False(helper.GetWorkflowStateSnapshot().HasStep3Result);
+                // An empty To Full preview is a completed operation.
+                var completed = await useCase.ExecuteAsync(new("1", "run-step", ParseArguments("step=3")));
+                Assert.True(completed.Ok, completed.Error?.Message);
+                Assert.Null(completed.Error);
+                Assert.Equal("Notch 2.2 preview: selected CAD has no effective To Full result.", helper.StatusText);
+                Assert.True(helper.GetWorkflowStateSnapshot().HasStep3Result);
                 Assert.Empty(helper.NotchCanvasPreviewItems);
                 continue;
             }

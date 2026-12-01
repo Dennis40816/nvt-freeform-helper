@@ -191,11 +191,6 @@ public sealed partial class FreeformHelperViewModel
                 SelectedScanOrder = value.Value;
             }
 
-            if (!_isLoadingSettings)
-            {
-                ApplySettingsOrchestration(nameof(SelectedScanOrder));
-            }
-
             OnPropertyChanged(nameof(SelectedScanOrderOption));
         }
     }
@@ -217,11 +212,6 @@ public sealed partial class FreeformHelperViewModel
                 GridAlignmentMode = value.Value;
             }
 
-            if (!_isLoadingSettings)
-            {
-                ApplySettingsOrchestration(nameof(GridAlignmentMode));
-            }
-
             OnPropertyChanged(nameof(SelectedGridAlignmentOption));
         }
     }
@@ -241,11 +231,6 @@ public sealed partial class FreeformHelperViewModel
             using (_settingsSuppression.EnterRegularSourceModeSelectionSync())
             {
                 RegularSourceMode = value.Value;
-            }
-
-            if (!_isLoadingSettings)
-            {
-                ApplySettingsOrchestration(nameof(RegularSourceMode));
             }
 
             OnPropertyChanged(nameof(SelectedRegularSourceModeOption));
@@ -502,7 +487,7 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the summary text for the latest freeform auto-detect statistics.
     /// </summary>
-    public string FreeformAutoDetectSummary => FreeformAutoDetectResult.Summary;
+    public string FreeformAutoDetectSummary => FreeformExecutionSummary;
     /// <summary>
     /// Gets the rows shown in the freeform auto-detect statistics table.
     /// </summary>
@@ -614,7 +599,6 @@ public sealed partial class FreeformHelperViewModel
             IsWidthRowLocal = value;
             IsHeightColumnLocal = value;
         }
-        _ = TriggerGridRebuildAsync(requestFit: false);
     }
 
     /// <summary>
@@ -629,7 +613,6 @@ public sealed partial class FreeformHelperViewModel
         {
             UseLocalSizing = value && IsHeightColumnLocal;
         }
-        _ = TriggerGridRebuildAsync(requestFit: false);
     }
 
     /// <summary>
@@ -644,7 +627,6 @@ public sealed partial class FreeformHelperViewModel
         {
             UseLocalSizing = IsWidthRowLocal && value;
         }
-        _ = TriggerGridRebuildAsync(requestFit: false);
     }
 
     partial void OnGlobalFontSizePercentChanged(decimal value)
@@ -652,6 +634,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = Math.Clamp(value, GlobalFontSizePercentMin, GlobalFontSizePercentMax);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 GlobalFontSizePercent = clamped;

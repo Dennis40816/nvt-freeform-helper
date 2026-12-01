@@ -36,6 +36,7 @@ public sealed partial class FreeformHelperViewModel
         ReadHasGrid: () => _grid is not null,
         ReadSelection: () => new NotchPreviewSelectionInput(_selectedCadIds, CadPads.Select(static pad => pad.Id)),
         EnsureWorkflowStep: showStatus => TryEnsureWorkflowStep(WorkflowStepId.Step3NotchPreview, suppressStatus: !showStatus),
+        ReadExecution: () => _workflowDispatch.Execution(WorkflowStepId.Step3NotchPreview),
         ResolveSelectedCad: ResolveSelectedCadNotchPreviewInputs,
         ItemsChanged: preview => OnNotchCanvasPreviewItemsChanged(preview.Items),
         InvalidateCanvas: () => CanvasHost?.Invalidate(),

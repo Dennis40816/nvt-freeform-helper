@@ -2,7 +2,6 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -13,7 +12,6 @@ public sealed partial class FreeformHelperViewModel
         if (_isLoadingSettings) return;
         OnPropertyChanged(nameof(PitchSizeX)); // Update dependent property.
         OnPropertyChanged(nameof(PitchSizeXSummary)); // Update dependent property.
-        ApplySettingsOrchestration(nameof(ActiveAreaWidth));
     }
 
     partial void OnActiveAreaHeightChanged(decimal value)
@@ -21,19 +19,6 @@ public sealed partial class FreeformHelperViewModel
         if (_isLoadingSettings) return;
         OnPropertyChanged(nameof(PitchSizeY)); // Update dependent property.
         OnPropertyChanged(nameof(PitchSizeYSummary)); // Update dependent property.
-        ApplySettingsOrchestration(nameof(ActiveAreaHeight));
-    }
-
-    partial void OnPanelBiasXChanged(decimal value)
-    {
-        if (_isLoadingSettings) return;
-        ApplySettingsOrchestration(nameof(PanelBiasX));
-    }
-
-    partial void OnPanelBiasYChanged(decimal value)
-    {
-        if (_isLoadingSettings) return;
-        ApplySettingsOrchestration(nameof(PanelBiasY));
     }
 
     partial void OnSelectedScanOrderChanged(ScanOrder value)
@@ -45,8 +30,6 @@ public sealed partial class FreeformHelperViewModel
             OnPropertyChanged(nameof(SelectedScanOrderOption));
         }
 
-        if (_isLoadingSettings) return;
-        ApplySettingsOrchestration(nameof(SelectedScanOrder));
     }
 
     partial void OnRegularSourceModeChanged(RegularSourceMode value)
@@ -58,8 +41,6 @@ public sealed partial class FreeformHelperViewModel
             OnPropertyChanged(nameof(SelectedRegularSourceModeOption));
         }
 
-        if (_isLoadingSettings) return;
-        ApplySettingsOrchestration(nameof(RegularSourceMode));
     }
 
     partial void OnGridAlignmentModeChanged(GridAlignmentMode value)
@@ -71,68 +52,18 @@ public sealed partial class FreeformHelperViewModel
             OnPropertyChanged(nameof(SelectedGridAlignmentOption));
         }
 
-        if (_isLoadingSettings) return;
-        ApplySettingsOrchestration(nameof(GridAlignmentMode));
-    }
-
-    partial void OnSelectedBoundLayerOptionChanged(BoundLayerOption value)
-    {
-        if (_settingsSuppression.IsBoundLayerSelectionChangeActive)
-        {
-            return;
-        }
-
-        if (GridAlignmentMode == GridAlignmentMode.FromCadBounds)
-        {
-            _ = TriggerGridRebuildAsync(requestFit: true);
-        }
-    }
-
-    partial void OnSelectedRegularSourceLayerOptionChanged(RegularSourceLayerOption value)
-    {
-        if (_settingsSuppression.IsRegularSourceLayerSelectionChangeActive)
-        {
-            return;
-        }
-
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(SelectedRegularSourceLayerOption));
     }
 
     partial void OnXChannelsChanged(decimal value)
     {
-        OnPropertyChanged(nameof(PitchSizeX)); // Update dependent property.
-        OnPropertyChanged(nameof(PitchSizeXSummary)); // Update dependent property.
-        if (_isLoadingSettings) return;
-        if (_settingsSuppression.IsCascadeRebuildActive)
-        {
-            ApplySettingsChangeEffects(
-                SettingsChangeEffects.RefreshDxfRegularSourceHint |
-                SettingsChangeEffects.TriggerGridRebuildWithFit);
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(XChannels));
+        OnPropertyChanged(nameof(PitchSizeX));
+        OnPropertyChanged(nameof(PitchSizeXSummary));
     }
 
     partial void OnYChannelsChanged(decimal value)
     {
-        OnPropertyChanged(nameof(PitchSizeY)); // Update dependent property.
-        OnPropertyChanged(nameof(PitchSizeYSummary)); // Update dependent property.
-        if (_isLoadingSettings) return;
-        if (_settingsSuppression.IsCascadeRebuildActive)
-        {
-            ApplySettingsChangeEffects(
-                SettingsChangeEffects.RefreshDxfRegularSourceHint |
-                SettingsChangeEffects.TriggerGridRebuildWithFit);
-            return;
-        }
-
-        ApplySettingsOrchestration(nameof(YChannels));
+        OnPropertyChanged(nameof(PitchSizeY));
+        OnPropertyChanged(nameof(PitchSizeYSummary));
     }
 
     partial void OnCoordinatePixelWidthChanged(decimal value)
@@ -145,6 +76,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = CoordinatePixelSizePolicy.Normalize(value);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 CoordinatePixelWidth = clamped;
@@ -162,6 +94,7 @@ public sealed partial class FreeformHelperViewModel
         var clamped = CoordinatePixelSizePolicy.Normalize(value);
         if (clamped != value)
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 CoordinatePixelHeight = clamped;
@@ -179,26 +112,12 @@ public sealed partial class FreeformHelperViewModel
         var normalized = value?.Trim() ?? string.Empty;
         if (!string.Equals(value, normalized, StringComparison.Ordinal))
         {
+            using (_settingsSuppression.EnterSettingsApply())
             using (_undoSuppression.Enter())
             {
                 CoordinatePreferredAaOutlineLayerName = normalized;
             }
         }
-    }
-
-    partial void OnCascadeNumChanged(decimal value)
-    {
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-        ApplySettingsOrchestration(nameof(CascadeNum));
-    }
-
-    partial void OnGridPaddingPercentChanged(decimal value)
-    {
-        if (_isLoadingSettings) return;
-        ApplySettingsOrchestration(nameof(GridPaddingPercent));
     }
 
     /// <summary>
@@ -403,21 +322,7 @@ public sealed partial class FreeformHelperViewModel
 
     private void RestoreActiveAreaPixelsY(decimal value) => ActiveAreaPixelsY = value;
 
-    internal void ApplyActiveAreaPixelsDraft(ActiveAreaPixelsDraft draft)
-    {
-        ArgumentNullException.ThrowIfNull(draft);
-        if (!IsProjectEditingEnabled) return;
-
-        // The settings window outlives a project load. A draft that belongs to a replaced project is dropped.
-        if (!ReferenceEquals(draft.ProjectIdentity, _projectFile)) return;
-
-        // Write only what the user edited. The settings window outlives a project load, so an untouched
-        // field must not overwrite the counts of the project that replaced the one the window was opened on.
-        if (draft.IsPixelsXEdited) ActiveAreaPixelsX = draft.PixelsX;
-        if (draft.IsPixelsYEdited) ActiveAreaPixelsY = draft.PixelsY;
-    }
-
-    private static int? NormalizeActiveAreaPixels(decimal value)
+    internal static int? NormalizeActiveAreaPixels(decimal value)
     {
         return value < 1m
             ? null

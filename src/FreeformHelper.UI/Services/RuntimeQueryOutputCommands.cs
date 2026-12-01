@@ -110,7 +110,7 @@ internal sealed class RuntimeQueryOutputCommands
         var exportStopwatch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            helper.SelectedNotchExportFileTypeOption = option;
+            helper.SetRuntimeNotchExportFileType(option);
             helper.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(target.ResolvedPath);
             helper.OpenNotchExportSelectionAsync = viewModel =>
             {
@@ -129,7 +129,7 @@ internal sealed class RuntimeQueryOutputCommands
             exportStopwatch.Stop();
             helper.OpenNotchExportSelectionAsync = previousSelectionDialog;
             helper.PickSaveNotchPathAsync = previousSavePathPicker;
-            helper.SelectedNotchExportFileTypeOption = previousOption;
+            helper.SetRuntimeNotchExportFileType(previousOption);
         }
 
         return BuildNotchExportResult(

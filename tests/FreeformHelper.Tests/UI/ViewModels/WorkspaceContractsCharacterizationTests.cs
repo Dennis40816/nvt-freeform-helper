@@ -59,16 +59,22 @@ public sealed class WorkspaceContractsCharacterizationTests
         var ipc = await PrepareResultsAsync(project);
         using var uiChanges = new ResultObservation(ui);
         using var ipcChanges = new ResultObservation(ipc);
+        using var uiShell = new ShellViewModel(ui) { IsDevPageAvailable = true };
         using var shell = new ShellViewModel(ipc) { IsDevPageAvailable = true };
+        var uiWork = new RecordingBackgroundWorkRunner();
         var work = new RecordingBackgroundWorkRunner();
+        uiShell.BackgroundWork.Runner = uiWork;
         shell.BackgroundWork.Runner = work;
 
         await RunUiEntryAsync(ui, step);
         var response = await QueryAsync(shell, "run-step", step);
 
-        Assert.Equal(step != 2, response.Ok);
-        if (step == 2) Assert.Equal("STEP_NOT_READY", response.Error?.Code);
-        if (step < 3) await work.LastStartedAsync(ShellViewModel.WorkspaceSourceChangeDrainWorkName);
+        Assert.True(response.Ok, response.Error?.Message);
+        if (step < 3)
+        {
+            await uiWork.LastStartedAsync(ShellViewModel.WorkspaceSourceChangeDrainWorkName);
+            await work.LastStartedAsync(ShellViewModel.WorkspaceSourceChangeDrainWorkName);
+        }
         AssertEquivalent(ui, ipc);
         Assert.Equal(uiChanges.Entries, ipcChanges.Entries);
         string[] cleared = step switch
@@ -80,7 +86,7 @@ public sealed class WorkspaceContractsCharacterizationTests
         };
         Assert.Equal(cleared, uiChanges.Entries.Distinct());
         Assert.True(ui.GetWorkflowStateSnapshot().HasStep1Result);
-        Assert.Equal(step > 2, ui.GetWorkflowStateSnapshot().HasStep2Result);
+        Assert.Equal(step > 1, ui.GetWorkflowStateSnapshot().HasStep2Result);
     }
 
     // Step 3 command/IPC clearing and its upstream preservation already have dedicated coverage.
@@ -247,7 +253,27 @@ public sealed class WorkspaceContractsCharacterizationTests
 
     private static void AssertEquivalent(FreeformHelperViewModel expected, FreeformHelperViewModel actual)
     {
-        Assert.Equal(expected.GetWorkflowStateSnapshot(), actual.GetWorkflowStateSnapshot());
+        var expectedState = expected.GetWorkflowStateSnapshot();
+        var actualState = actual.GetWorkflowStateSnapshot();
+        Assert.Equal(expectedState with
+        {
+            Step1 = actualState.Step1,
+            Step2 = actualState.Step2,
+            Step3 = actualState.Step3,
+            Step4 = actualState.Step4,
+            Step5 = actualState.Step5,
+        }, actualState);
+        // Revision counters belong to each project session; compare every projected result field.
+        var expectedResults = new[] { expectedState.Step1, expectedState.Step2, expectedState.Step3, expectedState.Step4, expectedState.Step5 };
+        var actualResults = new[] { actualState.Step1, actualState.Step2, actualState.Step3, actualState.Step4, actualState.Step5 };
+        foreach (var (expectedResult, actualResult) in expectedResults.Zip(actualResults))
+        {
+            Assert.Equal(expectedResult with
+            {
+                InputRevision = actualResult.InputRevision,
+                ExecutionRevision = actualResult.ExecutionRevision,
+            }, actualResult);
+        }
         Assert.Equal(expected.StatusText, actual.StatusText);
         Assert.Equal(expected.MatchLinksForCanvas, actual.MatchLinksForCanvas);
         Assert.Equal(expected.RegularPads.Select(static pad => (pad.RegularPadId, pad.MatchedCadPadId, pad.Freeform)),
@@ -278,10 +304,10 @@ public sealed class WorkspaceContractsCharacterizationTests
         {
             var cleared = args.PropertyName switch
             {
-                nameof(_vm.MatchLinksForCanvas) when !_vm.GetWorkflowStateSnapshot().HasStep1Result => "Step1",
+                nameof(_vm.MatchLinksForCanvas) when _vm.MatchLinksForCanvas.Count == 0 => "Step1",
                 nameof(_vm.FreeformAutoDetectSummary) when !_vm.HasFreeformAutoDetectRows => "Step2",
                 nameof(_vm.NotchCanvasPreviewItems) when _vm.NotchCanvasPreviewItems.Count == 0 => "Step3",
-                nameof(_vm.DxfRegularMappingSummary) when !_vm.GetWorkflowStateSnapshot().HasStep4Result => "Step4",
+                nameof(_vm.MappingDiagnosticsResult) when _vm.MappingDiagnosticsResult.Summary == MappingDiagnosticsResult.NotRunSummary => "Step4",
                 nameof(_vm.NotchExportSummary) when _vm.NotchExportSummary == "Notch export: not run." => "Step5",
                 _ => null,
             };
