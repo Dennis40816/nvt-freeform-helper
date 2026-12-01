@@ -17,6 +17,13 @@ internal static class FreeformHelperViewModelPrivateAccess
 {
     private const string NotchTableGenerationTaskType = "System.Threading.Tasks.Task`1[[FreeformHelper.UI.ViewModels.FreeformHelperViewModel+NotchTableGenerationResult, FreeformHelper.UI]]";
 
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "OnWorkflowStepCompleted")]
+    public static extern void CompleteWorkflowStep(FreeformHelperViewModel viewModel, WorkflowStepId step,
+        bool invalidateDownstream = false, bool moveToNextStep = false);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_workflowDispatch")]
+    public static extern ref WorkflowDispatchCoordinator WorkflowDispatch(FreeformHelperViewModel viewModel);
+
     public static ref CadPadSet? Cad(FreeformHelperViewModel viewModel) => ref viewModel.CadDocument.Cad;
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_undoSuppression")]

@@ -1,103 +1,60 @@
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private void ApplySettingsChangeEffects(
-        SettingsChangeEffects effects,
-        bool showStatus = false,
-        bool invalidateNotchFinalProjection = false)
+    // These adapters execute individual effects. Ordering and coalescing belong to SettingsApplyCoordinator.
+    private void ExecuteSettingsAction(SettingsOrchestrationActions action)
     {
-        if (effects == SettingsChangeEffects.None && !invalidateNotchFinalProjection)
+        switch (action)
         {
-            return;
-        }
-
-        ApplySettingsSourceRefreshEffects(effects, invalidateNotchFinalProjection);
-
-        ApplySettingsDownstreamEffects(effects, showStatus);
-
-        if (effects.HasFlag(SettingsChangeEffects.TriggerGridRebuildWithFit))
-        {
-            _ = TriggerGridRebuildAsync(requestFit: true);
-            return;
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.TriggerGridRebuild))
-        {
-            _ = TriggerGridRebuildAsync(requestFit: false);
+            case SettingsOrchestrationActions.NotifyIsPanelAlignment: OnPropertyChanged(nameof(IsPanelAlignment)); break;
+            case SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource: OnPropertyChanged(nameof(IsDxfLayerRegularSource)); break;
+            case SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy: ApplyRegularSourceLayerAutoHidePolicy(); break;
+            case SettingsOrchestrationActions.InvalidateNotchValidationCache: InvalidateNotchValidationCache(); break;
+            case SettingsOrchestrationActions.ShowSettingsResetStatus: SetStatus("Settings reset to defaults."); break;
         }
     }
 
-    private void ApplySettingsSourceRefreshEffects(SettingsChangeEffects effects, bool invalidateNotchFinalProjection)
+    private void InvalidateSettingsFinalProjection(bool notifySourceChanged)
     {
-        if (effects.HasFlag(SettingsChangeEffects.RebuildCascadeSettings))
-        {
-            RebuildCascadeSettings();
-        }
+        var execution = _workflowDispatch.Execution(WorkflowStepId.Step5Export);
+        var result = execution.Current;
+        var hasPresentation = result.HasPublishedResult || result.Status is
+            WorkflowResultStatus.Running or WorkflowResultStatus.Failed or WorkflowResultStatus.Cancelled;
+        execution.Invalidate();
+        ClearStep5ProjectedResultCore(clearPresentation: hasPresentation);
+        if (hasPresentation) NotchExportSummary = execution.Present(NotchExportNotRunSummary, "Notch export");
+        if (notifySourceChanged) NotifySimulationWorkspaceSourceChanged();
+    }
 
-        if (effects.HasFlag(SettingsChangeEffects.RefreshDxfRegularSourceHint))
+    private void ExecuteSettingsEffect(SettingsChangeEffects effect)
+    {
+        switch (effect)
         {
-            RefreshDxfRegularSourceHint();
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.UpdateCadOutputFwDiffIndexing))
-        {
-            UpdateCadOutputFwDiffIndexing(CadPads.ToList());
-            NotifySimulationWorkspaceSourceChanged();
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.InvalidateNotchCompensationCache))
-        {
-            InvalidateNotchCompensationCache();
-        }
-
-        if (invalidateNotchFinalProjection)
-        {
-            ClearStep5ProjectedResultCore();
-            if (!effects.HasFlag(SettingsChangeEffects.InvalidateNotchCompensationCache))
-            {
+            case SettingsChangeEffects.RebuildCascadeSettings:
+                using (_settingsSuppression.EnterSettingsApply()) RebuildCascadeSettings();
+                break;
+            case SettingsChangeEffects.RefreshDxfRegularSourceHint: RefreshDxfRegularSourceHint(); break;
+            case SettingsChangeEffects.UpdateCadOutputFwDiffIndexing:
+                UpdateCadOutputFwDiffIndexing(CadPads.ToList());
                 NotifySimulationWorkspaceSourceChanged();
-            }
-        }
-    }
-
-    private void ApplySettingsDownstreamEffects(SettingsChangeEffects effects, bool showStatus)
-    {
-        if (effects.HasFlag(SettingsChangeEffects.InvalidateStep2))
-        {
-            InvalidateDownstreamFromStep2(showStatus: showStatus);
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.InvalidateStep3))
-        {
-            InvalidateDownstreamFromStep3(showStatus: showStatus);
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.InvalidateStep4))
-        {
-            InvalidateDownstreamFromStep4(showStatus: showStatus);
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.NotifyNotchOverlayVisibility))
-        {
-            NotifyNotchOverlayVisibilityChanged();
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.RefreshNotchCanvasPreview))
-        {
-            RefreshNotchCanvasPreviewAfterStep3SettingsChanged();
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.MarkUnsaved))
-        {
-            MarkUnsaved();
-        }
-
-        if (effects.HasFlag(SettingsChangeEffects.PersistAppGeneralNow))
-        {
-            PersistAppGeneralSettingsNow();
+                break;
+            case SettingsChangeEffects.InvalidateNotchCompensationCache: InvalidateNotchCompensationCache(); break;
+            case SettingsChangeEffects.InvalidateStep2: InvalidateDownstreamFromStep2(showStatus: false); break;
+            case SettingsChangeEffects.InvalidateStep3: InvalidateDownstreamFromStep3(showStatus: false); break;
+            case SettingsChangeEffects.InvalidateStep4: InvalidateDownstreamFromStep4(showStatus: false); break;
+            case SettingsChangeEffects.InvalidateMappingDiagnostics:
+                _workflowDispatch.Execution(WorkflowStepId.Step4IndexDiagnostics).Invalidate();
+                break;
+            case SettingsChangeEffects.NotifyNotchOverlayVisibility: NotifyNotchOverlayVisibilityChanged(); break;
+            case SettingsChangeEffects.RefreshNotchCanvasPreview: RefreshNotchCanvasPreviewAfterStep3SettingsChanged(); break;
+            case SettingsChangeEffects.MarkUnsaved: MarkUnsaved(); break;
+            case SettingsChangeEffects.PersistAppGeneralNow: PersistAppGeneralSettingsNow(); break;
+            case SettingsChangeEffects.TriggerGridRebuildWithFit: _ = TriggerGridRebuildAsync(requestFit: true); break;
+            case SettingsChangeEffects.TriggerGridRebuild: _ = TriggerGridRebuildAsync(requestFit: false); break;
         }
     }
 }

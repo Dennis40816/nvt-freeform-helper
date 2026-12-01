@@ -62,6 +62,7 @@ internal readonly record struct IndexMappingPorts(
     Func<Action, IndexMappingAnalysisInput?> PrepareInputs,
     Func<Action, Func<Action<double>, Task>, Task> RunAsync,
     Action ApplyUiSettings,
+    Action InvalidateDependents,
     Func<CadPadSet, RegularGrid, Action<double>, Task<DxfRegularMappingResult>> AnalyzeAsync,
     Func<bool> CanOpenReport,
     Func<DxfRegularMappingReport, Task> OpenReportAsync,

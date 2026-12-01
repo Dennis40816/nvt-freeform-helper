@@ -42,7 +42,7 @@ internal sealed class WorkspaceNavigationPresentation(
         _ => string.Empty,
     };
 
-    public string WorkspaceMatchSummary => source.HasStep1Result
+    public string WorkspaceMatchSummary => source.HasMatchLinks
         ? "Overlap links are ready."
         : "Build CAD↔Regular overlap links with Match overlaps.";
 

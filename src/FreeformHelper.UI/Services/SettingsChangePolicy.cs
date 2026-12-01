@@ -17,6 +17,7 @@ public enum SettingsChangeEffects
     RebuildCascadeSettings = 1 << 10,
     RefreshDxfRegularSourceHint = 1 << 11,
     PersistAppGeneralNow = 1 << 12,
+    InvalidateMappingDiagnostics = 1 << 13,
 }
 
 public enum SettingsChangeKind
@@ -31,6 +32,7 @@ public enum SettingsChangeKind
     LayoutRefresh,
     SettingsWindowProjectApply,
     SettingsWindowAppGeneralApply,
+    MappingScoring,
 }
 
 /// <summary>
@@ -58,6 +60,9 @@ public sealed class SettingsChangePolicy
             SettingsChangeKind.Step4Indexing =>
                 SettingsChangeEffects.UpdateCadOutputFwDiffIndexing |
                 SettingsChangeEffects.InvalidateStep4,
+
+            SettingsChangeKind.MappingScoring =>
+                SettingsChangeEffects.InvalidateMappingDiagnostics,
 
             SettingsChangeKind.GridRebuild =>
                 SettingsChangeEffects.TriggerGridRebuild,

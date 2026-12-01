@@ -54,18 +54,26 @@ public sealed partial class NotchWorkspaceViewModel
             return;
         }
 
-        var preview = BuildSelectedCadNotchPreviewItems(selectedCadIds);
+        var execution = _previewOperations.ReadExecution();
+        var preview = execution.Run(() => BuildSelectedCadNotchPreviewItems(selectedCadIds));
+        if (!execution.CanPublish(preview)) return;
         // Status reads the projected snapshot, independently of collection publication callbacks.
-        var items = preview.Items.ToList();
+        var items = preview.Value.Items.ToList();
         if (items.Count == 0)
         {
             ClearNotchCanvasPreview();
-            if (showStatus) _previewOperations.SetStatus("Notch 2.2 preview: selected CAD has no effective To Full result.");
+            if (!execution.TryComplete(preview)) return;
+            if (showStatus)
+            {
+                _previewOperations.SetStatus("Notch 2.2 preview: selected CAD has no effective To Full result.");
+                _previewOperations.CompleteWorkflowStep();
+            }
             return;
         }
 
-        NotchCanvasPreviewItems = preview;
+        NotchCanvasPreviewItems = preview.Value;
         _previewOperations.InvalidateCanvas();
+        if (!execution.TryComplete(preview)) return;
 
         if (showStatus)
         {

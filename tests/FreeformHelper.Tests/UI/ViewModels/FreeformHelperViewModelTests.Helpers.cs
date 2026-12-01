@@ -7,6 +7,7 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI;
 using FreeformHelper.UI.Controls;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -154,6 +155,10 @@ public sealed partial class FreeformHelperViewModelTests
         }
 
         vm.WorkflowDataForTests.LatestPadMatch = new PadMatchResult(cadToRegular, regularToCad);
+        FreeformHelperViewModelPrivateAccess.CompleteWorkflowStep(vm, WorkflowStepId.Step1Match);
+        // As the product does after a Match run: only a result with links can be exported.
+        FreeformHelperViewModelPrivateAccess.WorkflowDispatch(vm)
+            .Execution(WorkflowStepId.Step1Match).SetExportEligibility(matches.Length > 0);
     }
 
     private static void SetCadOutputFwDiff(FreeformHelperViewModel vm, int cadPadId, int diffIndex, int icIndex)

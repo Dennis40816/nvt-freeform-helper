@@ -2,6 +2,7 @@
 using System.Globalization;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -29,7 +30,10 @@ public sealed class NotchFwDiffEditExportBehaviorTests
 
         Assert.Equal<int?>(3, vm.GetCadOutputFwDiffIndexOverride(cadId));
         Assert.Equal("3", info.DxfIndexText);
-        Assert.Equal(beforeState, vm.GetWorkflowStateSnapshot());
+        var afterState = vm.GetWorkflowStateSnapshot();
+        Assert.Equal(beforeState with { HasStep4Result = false, Step4 = afterState.Step4, Step5 = afterState.Step5 }, afterState);
+        Assert.Equal(WorkflowResultStatus.Stale, afterState.Step4.Status);
+        Assert.Equal(WorkflowResultStatus.Stale, afterState.Step5.Status);
         Assert.Equal("Notch export: not run.", vm.NotchExportSummary);
         Assert.Equal("Idle.", vm.NotchExportProgressText);
         Assert.Equal(0.0, vm.NotchExportProgress);

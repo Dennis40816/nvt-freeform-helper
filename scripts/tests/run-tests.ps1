@@ -291,7 +291,16 @@ $uiStableClasses = @(
     "NotchDetailUseCaseTests",
     "NotchExportSelectionViewModelTests",
     "PadInfoViewModelTests",
-    "WorkspaceInteractionStateTests"
+    "WorkspaceInteractionStateTests",
+    "MappingReportRevisionTests",
+    "NotchPreviewExecutionBehaviorTests",
+    "NotchSourceReadTests",
+    "NotchTagSourceGateTests",
+    "SettingsDraftFieldMatrixTests",
+    "SettingsDraftMergeContractTests",
+    "SettingsDraftOutputParityTests",
+    "WorkflowExecutionStateTests",
+    "WorkflowRevisionBehaviorTests"
 )
 
 $uiCoreClasses = @(

@@ -11,7 +11,8 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 {
     private readonly FreeformHelperViewModel _owner;
     internal UiEventRunner UiEvents => _owner.UiEvents;
-    private readonly HashSet<string> _editedProperties = new(StringComparer.Ordinal);
+    private SettingsDraftSnapshot? _openingSnapshot;
+    internal SettingsDraftSnapshot OpeningSnapshot => _openingSnapshot ??= new(this);
     private readonly SettingsNotchDraftOwner _notch;
     private readonly SettingsMappingExportDraftOwner _mappingExport;
     private readonly SettingsWindowOptionSet _options;
@@ -30,6 +31,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         _general.RefreshLayerCategoryRows();
         SaveCommand = new RelayCommand(OnSave, () => _owner.IsProjectEditingEnabled);
         CancelCommand = new RelayCommand(OnCancel);
+        MarkOpened();
     }
 
     private SettingsGeneralDraftOwner CreateGeneralDraftOwner()
@@ -80,7 +82,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             activeAreaPixels,
             _owner.CascadeIcSettings.Select(static row => Math.Max(1, (int)Math.Round(row.XChannels))),
             _owner.CascadeIcSettings.Select(static row => Math.Max(1, (int)Math.Round(row.YChannels))),
-            BuildCascadeDraftLayout, propertyName => _editedProperties.Add(propertyName),
+            BuildCascadeDraftLayout,
             _options.ScanOrder, _options.GridAlignment, _options.RegularSourceMode, _options.RegularSourceLayer,
             OnPropertyChanging, OnPropertyChanged);
     }
@@ -369,40 +371,11 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(SettingsSelectedSectionDescription));
     }
 
-    /// <summary>
-    /// Records every property this window changed, so Save can write back only those and leave
-    /// the values that the workflow panels changed while the window stayed open.
-    /// </summary>
-    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        base.OnPropertyChanged(e);
-        if (e.PropertyName is { } propertyName)
-        {
-            _editedProperties.Add(propertyName);
-        }
-    }
+    /// <summary>Captures the completed draft as the baseline for net edits.</summary>
+    internal void MarkOpened() => _openingSnapshot = new(this);
 
-    /// <summary>
-    /// Forgets the changes made while the draft was built. The window calls this once the draft is ready,
-    /// so only the edits of the user remain.
-    /// </summary>
-    internal void MarkOpened() => _editedProperties.Clear();
-
-    /// <summary>
-    /// Tells whether the user changed a setting in this window since it opened.
-    /// </summary>
-    /// <param name="ownerProperty">The name of the setting on <see cref="FreeformHelperViewModel"/>.</param>
-    internal bool IsEdited(string ownerProperty) => ownerProperty switch
-    {
-        nameof(FreeformHelperViewModel.SelectedScanOrder) => _editedProperties.Contains(nameof(SelectedScanOrderOption)),
-        nameof(FreeformHelperViewModel.GridAlignmentMode) => _editedProperties.Contains(nameof(SelectedGridAlignmentOption)),
-        nameof(FreeformHelperViewModel.RegularSourceMode) => _editedProperties.Contains(nameof(SelectedRegularSourceModeOption)),
-        nameof(FreeformHelperViewModel.CadOutputFwDiffAutoMode) =>
-            _editedProperties.Contains(nameof(SelectedCadOutputFwDiffAutoModeOption)),
-        nameof(FreeformHelperViewModel.CascadeIcSettings) =>
-            _editedProperties.Overlaps([nameof(CascadeIcSettings), nameof(XChannels), nameof(YChannels), nameof(CascadeNum)]),
-        _ => _editedProperties.Contains(ownerProperty),
-    };
+    /// <summary>Checks normalized draft values against their opening values.</summary>
+    internal bool IsEdited(string ownerProperty) => OpeningSnapshot.IsDirty(ownerProperty);
 
     private void OnSave()
     {
@@ -414,7 +387,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         }
 
         _owner.ApplySettingsWindowDraft(this);
-        _owner.ApplyActiveAreaPixelsDraft(ActiveAreaPixels);
         RequestClose?.Invoke();
     }
 

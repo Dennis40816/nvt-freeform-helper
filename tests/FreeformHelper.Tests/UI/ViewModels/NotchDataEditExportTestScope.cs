@@ -102,7 +102,7 @@ internal sealed class NotchDataEditExportTestScope : IDisposable
         Assert.False(state.HasStep3Result);
         Assert.False(state.HasStep4Result);
         Assert.Empty(vm.NotchCanvasPreviewItems);
-        Assert.Equal(MappingDiagnosticsResult.NotRunSummary, vm.DxfRegularMappingSummary);
+        Assert.Equal("Diagnostics: stale.", vm.DxfRegularMappingSummary);
         Assert.Equal("Notch export: not run.", vm.NotchExportSummary);
         Assert.Equal("Idle.", vm.NotchExportProgressText);
         Assert.Equal(0.0, vm.NotchExportProgress);

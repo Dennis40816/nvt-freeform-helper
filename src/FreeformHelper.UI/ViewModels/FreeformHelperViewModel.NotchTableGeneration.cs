@@ -35,6 +35,13 @@ public sealed partial class FreeformHelperViewModel
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(operationLabel);
 
+        var sourceGate = WorkflowStepGateService.ValidateNotchTagSource(_workflowDispatch.Execution(WorkflowStepId.Step2Freeform).Current);
+        if (!sourceGate.IsAllowed)
+        {
+            SetStatus(sourceGate.Message!);
+            return null;
+        }
+
         var generationEpoch = _notchExportGenerationCacheService.CaptureGenerationEpoch();
         var finalProjectionRevision = _notchFinalProjection.Read();
         var sourceRevision = SimulationWorkspaceSourceRevision;
@@ -348,6 +355,7 @@ public sealed partial class FreeformHelperViewModel
     private void CompleteNotchGeneration(string operationLabel, NotchTable effectiveTable, bool reportStep5Progress)
     {
         _notchCache.LastGeneratedTable = effectiveTable;
+        _workflowDispatch.Execution(WorkflowStepId.Step5Export).Complete();
         _logger.Info(
             CultureInfo.InvariantCulture,
             "{0} generated {1} row(s).",

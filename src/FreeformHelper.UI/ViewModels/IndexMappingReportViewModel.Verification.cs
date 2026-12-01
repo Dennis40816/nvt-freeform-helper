@@ -116,6 +116,8 @@ public sealed partial class IndexMappingReportViewModel
 
     private string BuildStepStatus(IndexMappingVerificationStep step)
     {
+        if (!_presentation.IsCurrent) return _presentation.StatusText;
+
         if (SelectedDecision is null || SelectedDecision.IsAggregateRow)
         {
             return step switch

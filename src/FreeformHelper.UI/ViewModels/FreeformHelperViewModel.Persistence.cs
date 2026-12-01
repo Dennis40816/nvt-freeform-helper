@@ -90,6 +90,7 @@ public sealed partial class FreeformHelperViewModel
             return null;
         }
 
+        if (!_notchExportWorkflow.TryReadNotchExportSource(exportKind, status)) return null;
         if (allowExportTypeSelection)
         {
             ApplyNotchExportTypeSelection(selectionViewModel.SelectedExportTypeOption, exportKind);
@@ -139,6 +140,10 @@ public sealed partial class FreeformHelperViewModel
             validateWorkflowGate: () =>
             {
                 var gate = WorkflowStepGateService.Validate(WorkflowStepId.Step5Export, BuildWorkflowStateSnapshot());
+                if (gate.IsAllowed)
+                {
+                    gate = WorkflowStepGateService.ValidateNotchTagSource(_workflowDispatch.Execution(WorkflowStepId.Step2Freeform).Current);
+                }
                 return (gate.IsAllowed, gate.Message);
             },
             captureGenerationCurrency: CaptureNotchExportGenerationCurrency,

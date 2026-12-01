@@ -646,10 +646,10 @@ The seven UseCases listed in the original draft are not currently "all complete"
 | Behavior | Current convergence | Explicit side effects / debt |
 | --- | --- | --- |
 | Selection | `SelectionCoordinator`: canvas, manual range, programmatic locate, clear | Synchronizes selection state/Canvas; more converged than the draft, but not one of the seven UseCases above |
-| Workflow policy | `WorkflowPipelineService`: next step, invalidation, expansion, project replay plan | VM `WorkflowSteps` applies clear/invalidation; completion is still inferred from result content/summary, and valid zero results may be misclassified (R13.302a) |
+| Workflow policy | `WorkflowPipelineService`: next step, invalidation, expansion, project replay plan | VM `WorkflowSteps` applies clear/invalidation; Step1-4 completion is projected from project/input/run revisions; empty success is Completed, changed inputs are Stale, and superseded runs cannot publish |
 | Workflow execution | UI commands call Step handlers directly; Runtime CLI goes through the `RunWorkflowStepAsync` switch | Both share underlying handlers/pipeline policy but do not yet share the same execution entry; clear actions already share `ClearWorkflowStep` |
 | Status / Undo | `UiOperationStatusReporter` / `UndoService` already exist | Calls and text assembly remain scattered across multiple VM paths; subsequent workspace slices will converge them gradually, without creating a speculative facade |
-| Settings apply | `SettingsWindowViewModel` draft -> `ApplySettingsWindowDraft` -> orchestration plan | Still needs a dirty-field change set, revisioned stale state, and Step2/4/5 typed invalidation (R13.301/302) |
+| Settings apply | `SettingsWindowViewModel` draft -> `ApplySettingsWindowDraft` -> orchestration plan | Save merges normalized net changes against the opening snapshot into current live settings; untouched and reverted fields preserve live edits. Per-IC leaves merge by IC/axis. Project identity refusal and deferred app writes remain. Revisioned execution state covers Step1-4; mapping-input invalidation and Step5 presentation remain R13.302 item 4 |
 
 ## Current workflow and target
 

@@ -36,7 +36,7 @@ This describes current g1 production behavior, not the final operator-flow contr
   - Consistent behavior (consistent state updates, step expansion, and clearing side effects)
   - Lower debugging costs caused by CLI/UI behavior differences
 
-Readiness is still inferred from row/preview count, freeform value, or summary text; a valid zero result may be mistaken for a step that has not run. R13.302a will replace this content-derived gate with revisioned `Completed/Stale` state; this document must not describe it as resolved before completion.
+Step1-4 readiness is projected from `WorkflowExecutionState`, owned by the workflow coordinator. Each accepted run captures project identity, input revision and execution revision. Successful empty results are Completed. Input changes mark the affected result and its dependents Stale; failed, cancelled and superseded runs do not publish current results. Publication rechecks the accepted revision after awaiting the calculation; only the publisher records Completed after committing its payload. Direct commands and project replay publish through the same owners. The existing nonempty-match export prerequisite is retained separately from execution completion. Step4 scoring invalidation, open-report currency and Step5 presentation remain R13.302 item 4.
 
 ## Rule Four: Load Project Auto Replay
 - Entry: `BuildProjectLoadReplayPlan(autoReplayStep2AfterLoad)`

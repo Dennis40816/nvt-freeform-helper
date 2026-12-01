@@ -60,23 +60,10 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
                         return;
                     }
 
-                    var (effectiveExportKind, effectiveExtension, effectiveSerialize) = allowSelectionExportTypeOverride
+                    var target = allowSelectionExportTypeOverride
                         ? ResolveDynamicNotchExportTarget()
                         : (exportKind, extension, serialize);
-
-                    ReportExportStage(effectiveExportKind, 4, "Waiting save path dialog...");
-                    var suggestedBaseName = NotchExportText.ResolveSuggestedNotchExportBaseName(baseName, effectiveExtension, table);
-                    var path = await _ports.GetSavePicker()!(suggestedBaseName, effectiveExtension);
-                    if (string.IsNullOrWhiteSpace(path))
-                    {
-                        ReportNotchExportCanceled(status, $"{effectiveExportKind} export canceled at stage 4 (save path not selected).");
-                        return;
-                    }
-
-                    ReportExportStage(effectiveExportKind, 5, $"Writing file to '{path}'");
-                    var payload = await Task.Run(() => effectiveSerialize(table, cad, grid));
-                    await _ports.WriteAsync(path, payload);
-                    ReportNotchExportSucceeded(status, effectiveExportKind, path, table);
+                    await SaveNotchTableAsync(table, cad, grid, status, baseName, target);
                 },
                 onError: ex => ReportNotchExportFailed(status, exportKind, ex),
                 onStart: () => ReportNotchExportStarting(exportKind));
@@ -85,6 +72,27 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         {
             _operations.EndBusy();
         }
+    }
+
+    private async Task SaveNotchTableAsync(
+        NotchTable table, CadPadSet cad, RegularGrid grid, NotchExportStatus status, string baseName,
+        (string ExportKind, string Extension, Func<NotchTable, CadPadSet, RegularGrid, string> Serialize) target)
+    {
+        ReportExportStage(target.ExportKind, 4, "Waiting save path dialog...");
+        var suggestedBaseName = NotchExportText.ResolveSuggestedNotchExportBaseName(baseName, target.Extension, table);
+        var path = await _ports.GetSavePicker()!(suggestedBaseName, target.Extension);
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            ReportNotchExportCanceled(status, $"{target.ExportKind} export canceled at stage 4 (save path not selected).");
+            return;
+        }
+
+        if (!TryReadNotchExportSource(target.ExportKind, status)) return;
+        ReportExportStage(target.ExportKind, 5, $"Writing file to '{path}'");
+        var payload = await Task.Run(() => target.Serialize(table, cad, grid));
+        if (!TryReadNotchExportSource(target.ExportKind, status)) return;
+        await _ports.WriteAsync(path, payload);
+        ReportNotchExportSucceeded(status, target.ExportKind, path, table);
     }
 
     private void ReportNotchExportSavePickerMissing(string exportKind, NotchExportStatus status)
@@ -136,6 +144,11 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
     public bool TryPassNotchExportWorkflowGate(string exportKind, NotchExportStatus status)
     {
         ReportExportStage(exportKind, 1, "Checking workflow prerequisites");
+        return TryReadNotchExportSource(exportKind, status);
+    }
+
+    public bool TryReadNotchExportSource(string exportKind, NotchExportStatus status)
+    {
         var gate = _ports.ValidateWorkflowGate();
         if (!gate.IsAllowed)
         {

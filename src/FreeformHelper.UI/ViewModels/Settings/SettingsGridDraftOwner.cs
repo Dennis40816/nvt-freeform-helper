@@ -13,7 +13,6 @@ internal sealed class SettingsGridDraftOwner
     private readonly Action<string> _propertyChanging;
     private readonly Action<string> _propertyChanged;
     private readonly Func<int, int, int, IEnumerable<int>, IEnumerable<int>, CascadeDraftLayout> _buildCascadeLayout;
-    private readonly Action<string> _markEdited;
 
     private decimal _xChannels;
     private decimal _yChannels;
@@ -57,7 +56,6 @@ internal sealed class SettingsGridDraftOwner
         IEnumerable<int> perIcXChannels,
         IEnumerable<int> perIcYChannels,
         Func<int, int, int, IEnumerable<int>, IEnumerable<int>, CascadeDraftLayout> buildCascadeLayout,
-        Action<string> markEdited,
         IReadOnlyList<ScanOrderOption> scanOrderOptions,
         IReadOnlyList<GridAlignmentOption> gridAlignmentOptions,
         IReadOnlyList<RegularSourceModeOption> regularSourceModeOptions,
@@ -70,7 +68,6 @@ internal sealed class SettingsGridDraftOwner
         _propertyChanged = propertyChanged;
         ActiveAreaPixels = activeAreaPixels;
         _buildCascadeLayout = buildCascadeLayout;
-        _markEdited = markEdited;
         ScanOrderOptions = scanOrderOptions;
         GridAlignmentOptions = gridAlignmentOptions;
         RegularSourceModeOptions = regularSourceModeOptions;
@@ -293,7 +290,6 @@ internal sealed class SettingsGridDraftOwner
             return;
         }
 
-        _markEdited(nameof(CascadeIcSettings));
         RefreshCascadeTotalsFromRows();
     }
 

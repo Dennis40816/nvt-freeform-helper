@@ -4,9 +4,9 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private void ApplySettingsOrchestration(string changedPropertyName)
+    private void ApplySettingsOrchestration(string changedPropertyName, bool isIndexAnchorAccepted = true)
     {
-        ApplySettingsOrchestration([changedPropertyName], includeSettingsWindowPersistence: false);
+        ApplySettingsOrchestration([changedPropertyName], includeSettingsWindowPersistence: false, isIndexAnchorAccepted);
     }
 
     private void ApplySettingsWindowOrchestration(IReadOnlyCollection<string> changedPropertyNames)
@@ -16,7 +16,8 @@ public sealed partial class FreeformHelperViewModel
 
     private void ApplySettingsOrchestration(
         IReadOnlyCollection<string> changedPropertyNames,
-        bool includeSettingsWindowPersistence)
+        bool includeSettingsWindowPersistence,
+        bool isIndexAnchorAccepted = true)
     {
         ArgumentNullException.ThrowIfNull(changedPropertyNames);
         if (changedPropertyNames.Count == 0)
@@ -26,52 +27,33 @@ public sealed partial class FreeformHelperViewModel
 
         var plan = SettingsApplyPlanBuilder.Resolve(
             changedPropertyNames,
-            new SettingsChangeContext(
-                IsPanelAlignment,
-                IsDxfLayerRegularSource));
-
-        ExecuteSettingsOrchestrationActions(plan.Actions);
-
-        var effects = plan.Effects;
-        if (includeSettingsWindowPersistence)
-        {
-            effects |= ResolveSettingsWindowPersistenceEffects(changedPropertyNames);
-        }
-
-        ApplySettingsChangeEffects(effects, invalidateNotchFinalProjection: plan.InvalidateNotchFinalProjection);
+            SettingsStateViewModel.IsDirtySetting,
+            new SettingsChangeContext(IsPanelAlignment, IsDxfLayerRegularSource, includeSettingsWindowPersistence, isIndexAnchorAccepted));
+        SettingsApplyCoordinator.Apply(
+            new SettingsEffectSink(
+                ExecuteSettingsAction, ExecuteSettingsEffect, InvalidateSettingsFinalProjection, SchedulePersistAppGeneralSettings),
+            plan);
     }
 
-    private void ExecuteSettingsOrchestrationActions(SettingsOrchestrationActions actions)
+    private bool ShouldApplyDirectSettingsChange(string propertyName)
     {
-        if (actions.HasFlag(SettingsOrchestrationActions.NotifyIsPanelAlignment))
+        // A normalized value or a companion setter is part of its outer setting change.
+        if (_settingsSuppression.IsSettingsApplyActive) return false;
+        return propertyName switch
         {
-            OnPropertyChanged(nameof(IsPanelAlignment));
-        }
-
-        if (actions.HasFlag(SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource))
-        {
-            OnPropertyChanged(nameof(IsDxfLayerRegularSource));
-        }
-
-        if (actions.HasFlag(SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy))
-        {
-            ApplyRegularSourceLayerAutoHidePolicy();
-        }
-
-    }
-
-    private static SettingsChangeEffects ResolveSettingsWindowPersistenceEffects(
-        IReadOnlyCollection<string> changedPropertyNames)
-    {
-        var hasProjectOrSnapshotChange = changedPropertyNames.Any(static propertyName =>
-            !string.Equals(
-                propertyName,
-                nameof(ApplyAppVisualPreferencesOnProjectLoad),
-                StringComparison.Ordinal));
-
-        return hasProjectOrSnapshotChange
-            ? SettingsChangePolicy.Resolve(SettingsChangeKind.SettingsWindowProjectApply)
-            : SettingsChangePolicy.Resolve(SettingsChangeKind.SettingsWindowAppGeneralApply);
+            nameof(SelectedScanOrderOption) or nameof(SelectedGridAlignmentOption) or
+            nameof(SelectedRegularSourceModeOption) or nameof(SelectedCadOutputFwDiffAutoModeOption) => false,
+            nameof(XChannels) or nameof(YChannels) => !_settingsSuppression.IsCascadeRebuildActive,
+            nameof(CascadeIcSettings) => false,
+            nameof(UseLocalSizing) or nameof(IsWidthRowLocal) or nameof(IsHeightColumnLocal) =>
+                !_settingsSuppression.IsScopeSyncActive,
+            nameof(NotchThresholdQ7) or nameof(NotchThresholdPercent) => !_settingsSuppression.IsNotchThresholdSyncActive,
+            nameof(SelectedBoundLayerOption) => !_settingsSuppression.IsBoundLayerSelectionChangeActive,
+            nameof(SelectedRegularSourceLayerOption) => !_settingsSuppression.IsRegularSourceLayerSelectionChangeActive,
+            // Validation/clamping callbacks dispatch these only after accepting the input.
+            nameof(CadOutputFwDiffIndexStart) or nameof(CadOutputFwDiffIndexAnchorCadId) => false,
+            _ => true,
+        };
     }
 
     private bool TryCommitCadOutputFwDiffIndexAnchorCadIdFromCurrentValue()

@@ -1,3 +1,5 @@
+using FreeformHelper.UI.Interaction;
+
 namespace FreeformHelper.UI.Services;
 
 /// <summary>
@@ -6,6 +8,12 @@ namespace FreeformHelper.UI.Services;
 /// </summary>
 public sealed class WorkflowStepGateService
 {
+    // An unexecuted optional Step 2 is still allowed. A previously published tag set must be current.
+    internal static WorkflowStepGateResult ValidateNotchTagSource(WorkflowExecutionResult step2)
+        => !step2.HasPublishedResult || step2.IsCurrent
+            ? WorkflowStepGateResult.Allowed()
+            : WorkflowStepGateResult.Blocked("Step 5: run Step 2 (Auto-detect freeforms) again before using stale tags.");
+
     public static WorkflowStepGateResult Validate(WorkflowStepId step, in WorkflowStateSnapshot snapshot)
     {
         return step switch
@@ -85,7 +93,7 @@ public sealed class WorkflowStepGateService
             return WorkflowStepGateResult.Blocked("Step 5: import DXF and run Step 1 first. Step 4 is optional diagnostics.");
         }
 
-        if (!s.HasStep1Result)
+        if (!s.HasMatchLinks)
         {
             return WorkflowStepGateResult.Blocked("Step 5: run Step 1 (Match) first. Step 4 diagnostics is optional.");
         }
@@ -109,7 +117,17 @@ public readonly record struct WorkflowStateSnapshot(
     bool HasStep1Result,
     bool HasStep2Result,
     bool HasStep3Result,
-    bool HasStep4Result);
+    bool HasStep4Result)
+{
+    internal bool CanExportMatch { get; init; } = true;
+    /// <summary>A current Match run that also found links. A completed run can be empty.</summary>
+    internal bool HasMatchLinks => HasStep1Result && CanExportMatch;
+    internal WorkflowExecutionResult Step1 { get; init; }
+    internal WorkflowExecutionResult Step2 { get; init; }
+    internal WorkflowExecutionResult Step3 { get; init; }
+    internal WorkflowExecutionResult Step4 { get; init; }
+    internal WorkflowExecutionResult Step5 { get; init; }
+}
 
 public readonly record struct WorkflowStepGateResult(bool IsAllowed, string? Message)
 {

@@ -68,7 +68,8 @@ public sealed partial class FreeformHelperViewModel : ISettingsHost, IFwAssignme
 
     bool IFwAssignmentSettingsHost.TryCommitAnchorFromCurrentValue() => TryCommitCadOutputFwDiffIndexAnchorCadIdFromCurrentValue();
 
-    void IFwAssignmentSettingsHost.ApplySettingsOrchestration(string changedPropertyName) => ApplySettingsOrchestration(changedPropertyName);
+    void IFwAssignmentSettingsHost.ApplySettingsOrchestration(string changedPropertyName, bool isIndexAnchorAccepted) =>
+        ApplySettingsOrchestration(changedPropertyName, isIndexAnchorAccepted);
 
     /// <summary>
     /// Gets or sets a value indicating whether to display CAD Output FW Diff overlay hints on canvas.

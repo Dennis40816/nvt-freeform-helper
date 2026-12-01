@@ -21,6 +21,7 @@ public sealed class SettingsChangePolicyContractTests
                 (nameof(SettingsChangeKind.LayoutRefresh), 7),
                 (nameof(SettingsChangeKind.SettingsWindowProjectApply), 8),
                 (nameof(SettingsChangeKind.SettingsWindowAppGeneralApply), 9),
+                (nameof(SettingsChangeKind.MappingScoring), 10),
             },
             Enum.GetValues<SettingsChangeKind>().Select(static value => (value.ToString(), (int)value)));
 
@@ -41,6 +42,7 @@ public sealed class SettingsChangePolicyContractTests
                 (nameof(SettingsChangeEffects.RebuildCascadeSettings), 1 << 10),
                 (nameof(SettingsChangeEffects.RefreshDxfRegularSourceHint), 1 << 11),
                 (nameof(SettingsChangeEffects.PersistAppGeneralNow), 1 << 12),
+                (nameof(SettingsChangeEffects.InvalidateMappingDiagnostics), 1 << 13),
             },
             Enum.GetValues<SettingsChangeEffects>().Select(static value => (value.ToString(), (int)value)));
     }

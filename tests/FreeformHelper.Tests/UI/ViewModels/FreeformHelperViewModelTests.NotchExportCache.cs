@@ -155,7 +155,7 @@ public sealed partial class FreeformHelperViewModelTests
             Assert.Equal(revision, vm.GetNotchStep3Revision());
             Assert.Equal(simulationRevision + 1, vm.SimulationWorkspaceSourceRevision);
             Assert.Same(resolved, vm.GetCadV22ResolvedResult(cad.Id));
-            Assert.Equal("Notch export: not run.", vm.NotchExportSummary);
+            Assert.Equal("Notch export: stale.", vm.NotchExportSummary);
             Assert.False(vm.TryGetNotchValidationReportForRegularPad(
                 regularPadId,
                 out _,

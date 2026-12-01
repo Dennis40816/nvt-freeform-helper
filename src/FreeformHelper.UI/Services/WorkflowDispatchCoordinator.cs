@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Workspaces;
 
 namespace FreeformHelper.UI.Services;
@@ -11,6 +12,32 @@ internal sealed class WorkflowDispatchCoordinator(
     IMatchingWorkspace matching,
     INotchWorkspace notch)
 {
+    private readonly Dictionary<WorkflowStepId, WorkflowExecutionState> _results = Enum.GetValues<WorkflowStepId>()
+        .ToDictionary(static step => step, step => new WorkflowExecutionState(() => port.ProjectIdentity,
+            () => port.NotifyWorkflowResultsChanged(step), () => port.InvalidateWorkflowDependents(step)));
+
+    internal WorkflowExecutionState Execution(WorkflowStepId step) => _results[step];
+
+    internal void MarkDownstreamStale(WorkflowStepId step)
+    {
+        foreach (var dependent in WorkflowPipelineService.GetDownstreamStepsToInvalidate(step))
+        {
+            Execution(dependent).Invalidate();
+        }
+    }
+
+    internal void MarkResultStaleFromStep(WorkflowStepId step)
+    {
+        Execution(step).Invalidate();
+        MarkDownstreamStale(step);
+    }
+
+    internal void InvalidateResultFromStep(WorkflowStepId step, bool showStatus = false)
+    {
+        Execution(step).Invalidate();
+        OnWorkflowStepChanged(step, showStatus);
+    }
+
     internal void MoveToWorkflowStep(WorkflowStepId step)
     {
         port.ApplyExpansion(WorkflowPipelineService.BuildExpansionState(step));
@@ -39,6 +66,7 @@ internal sealed class WorkflowDispatchCoordinator(
         bool invalidateDownstream,
         bool moveToNextStep)
     {
+        Execution(completedStep).Complete();
         if (invalidateDownstream)
         {
             OnWorkflowStepChanged(completedStep, showStatus: false);
@@ -52,6 +80,7 @@ internal sealed class WorkflowDispatchCoordinator(
 
     internal void ResetWorkflowFromStep(WorkflowStepId changedStep, bool showStatus = false)
     {
+        Execution(changedStep).Invalidate();
         OnWorkflowStepChanged(changedStep, showStatus);
         MoveToWorkflowStep(changedStep);
     }
@@ -61,6 +90,7 @@ internal sealed class WorkflowDispatchCoordinator(
         var steps = WorkflowPipelineService.GetDownstreamStepsToInvalidate(changedStep);
         foreach (var step in steps)
         {
+            Execution(step).Invalidate();
             ClearStepResultCore(step);
         }
 
@@ -82,6 +112,7 @@ internal sealed class WorkflowDispatchCoordinator(
         {
             case WorkflowStepId.Step2Freeform:
                 matching.ClearStep2Result();
+                Execution(step).DiscardPublishedResult();
                 break;
             case WorkflowStepId.Step3NotchPreview:
                 notch.ClearStep3Result();
@@ -97,33 +128,35 @@ internal sealed class WorkflowDispatchCoordinator(
 
     internal void ExecuteStep3PreviewWorkflow()
     {
+        Execution(WorkflowStepId.Step3NotchPreview).Invalidate();
         OnWorkflowStepChanged(WorkflowStepId.Step3NotchPreview, showStatus: false);
         notch.RefreshStep3Preview();
     }
 
     internal void ExecuteClearWorkflowStep(WorkflowStepId step)
     {
+        Execution(step).Clear();
         switch (step)
         {
             case WorkflowStepId.Step1Match:
                 matching.ClearStep1Result();
-                ResetWorkflowFromStep(WorkflowStepId.Step1Match, showStatus: false);
+                ResetClearedWorkflowStep(WorkflowStepId.Step1Match);
                 port.InvalidateCanvas();
                 port.SetStatus("Step 1 result cleared.");
                 break;
             case WorkflowStepId.Step2Freeform:
                 matching.ClearStep2Result();
-                ResetWorkflowFromStep(WorkflowStepId.Step2Freeform, showStatus: false);
+                ResetClearedWorkflowStep(WorkflowStepId.Step2Freeform);
                 port.SetStatus("Step 2 result cleared.");
                 break;
             case WorkflowStepId.Step3NotchPreview:
                 notch.ClearStep3Result();
-                ResetWorkflowFromStep(WorkflowStepId.Step3NotchPreview, showStatus: false);
+                ResetClearedWorkflowStep(WorkflowStepId.Step3NotchPreview);
                 port.SetStatus("Step 3 result cleared.");
                 break;
             case WorkflowStepId.Step4IndexDiagnostics:
                 dxf.ClearStep4Result();
-                ResetWorkflowFromStep(WorkflowStepId.Step4IndexDiagnostics, showStatus: false);
+                ResetClearedWorkflowStep(WorkflowStepId.Step4IndexDiagnostics);
                 port.SetStatus("Step 4 result cleared.");
                 break;
             case WorkflowStepId.Step5Export:
@@ -132,6 +165,17 @@ internal sealed class WorkflowDispatchCoordinator(
                 port.SetStatus("Step 5 result cleared.");
                 break;
         }
+        Execution(step).Clear();
+    }
+
+    private void ResetClearedWorkflowStep(WorkflowStepId step)
+    {
+        foreach (var dependent in WorkflowPipelineService.GetDownstreamStepsToInvalidate(step))
+        {
+            Execution(dependent).Clear();
+            ClearStepResultCore(dependent);
+        }
+        MoveToWorkflowStep(step);
     }
 
     internal async Task<WorkflowStepExecutionResult> RunWorkflowStepAsync(WorkflowStepId step)

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels.Grid;
 
@@ -11,9 +12,15 @@ internal sealed class GridMatchingOwner
 {
     private readonly GridMatchingPorts _ports;
 
-    public GridMatchingOwner(GridMatchingPorts ports, GridRebuildOwner rebuild)
+    private readonly WorkflowExecutionState _matchExecution;
+    private readonly WorkflowExecutionState _freeformExecution;
+
+    public GridMatchingOwner(GridMatchingPorts ports, GridRebuildOwner rebuild,
+        WorkflowExecutionState matchExecution, WorkflowExecutionState freeformExecution)
     {
         _ports = ports;
+        _matchExecution = matchExecution;
+        _freeformExecution = freeformExecution;
         Rebuild = rebuild;
     }
 
@@ -44,18 +51,18 @@ internal sealed class GridMatchingOwner
             });
         async Task MatchPadsAsync(Action<double> reportProgress)
         {
-            await ApplyStep1MatchResultAsync(
+            var completed = await ApplyStep1MatchResultAsync(
                 cad,
                 grid,
                 reportProgress,
                 invalidateDownstream: true,
                 moveToStep2: true,
                 completionStatus: "Matching complete.");
-            _ports.Effects.Info("Matching complete.");
+            if (completed) _ports.Effects.Info("Matching complete.");
         }
     }
 
-    private async Task ApplyStep1MatchResultAsync(
+    private async Task<bool> ApplyStep1MatchResultAsync(
         CadPadSet cad,
         RegularGrid grid,
         Action<double> reportProgress,
@@ -63,7 +70,9 @@ internal sealed class GridMatchingOwner
         bool moveToStep2,
         string? completionStatus)
     {
-        var result = await _ports.Match.MatchAsync(cad, grid, reportProgress);
+        var execution = await _matchExecution.RunAsync(() => _ports.Match.MatchAsync(cad, grid, reportProgress));
+        if (!_matchExecution.CanPublish(execution)) return false;
+        var result = execution.Value;
 
         _ports.State.SetMatch(result);
         _ports.Effects.BumpGridFingerprint();
@@ -78,6 +87,8 @@ internal sealed class GridMatchingOwner
             telemetry.CandidateCellsPerCadAverage,
             telemetry.CandidateCellsPerCadP95);
 
+        _matchExecution.SetExportEligibility(result.CadToRegular.Count > 0);
+        if (!_matchExecution.TryComplete(execution)) return false;
         _ports.Workflow.CompleteMatch(invalidateDownstream, moveToStep2);
 
         // H4: keep Step3 preview live when Step1 result changes and CAD selection already exists.
@@ -93,6 +104,7 @@ internal sealed class GridMatchingOwner
 
         _ports.Effects.SourceChanged();
         _ports.Effects.InvalidateCanvas();
+        return true;
     }
 
     public async Task<bool> RestoreStep1MatchAfterProjectLoadAsync()
@@ -109,7 +121,7 @@ internal sealed class GridMatchingOwner
         _ports.Effects.ApplyUiSettings();
         status.ReportProgress("Project loaded: replaying Step 1 match...");
 
-        await ApplyStep1MatchResultAsync(
+        var replayed = await ApplyStep1MatchResultAsync(
             cad,
             grid,
             _ => { },
@@ -117,6 +129,7 @@ internal sealed class GridMatchingOwner
             moveToStep2: false,
             completionStatus: null);
 
+        if (!replayed) return false;
         RefreshFreeformAutoDetectStats("project load");
         status.ReportSuccess("Project loaded: Step 1 match restored.");
         return true;
@@ -130,7 +143,7 @@ internal sealed class GridMatchingOwner
             return false;
         }
 
-        if (_ports.State.Match().CadToRegular.Count == 0)
+        if (!_matchExecution.Current.IsCurrent || !_matchExecution.Current.CanExport)
         {
             return false;
         }
@@ -145,18 +158,17 @@ internal sealed class GridMatchingOwner
 
         _ports.Effects.ApplyUiSettings();
         var matchingSettings = CloneMatchingSettings(_ports.Match.MatchingSettings());
-        var assignments = await _ports.Match.BuildAssignmentsAsync(
-            cad,
+        var execution = await _freeformExecution.RunAsync(() => _ports.Match.BuildAssignmentsAsync(cad, grid, matchingSettings));
+        if (!_freeformExecution.CanPublish(execution)) return false;
+        var committed = CommitStep2FreeformResult(
             grid,
-            matchingSettings);
-        CommitStep2FreeformResult(
-            grid,
-            assignments,
+            execution,
             source: "project load auto-detect",
             invalidateDownstream: true,
             moveToStep3: false,
             setStatusFromSummary: false,
             reapplyManualOverrides: true);
+        if (!committed) return false;
         status.ReportSuccess("Project loaded: Step 2 freeform restored.");
         return true;
     }
@@ -180,13 +192,11 @@ internal sealed class GridMatchingOwner
         {
             _ports.Effects.ApplyUiSettings(); // Apply current UI settings.
             var matchingSettings = CloneMatchingSettings(_ports.Match.MatchingSettings());
-            var assignments = await _ports.Match.BuildAssignmentsAsync(
-                cad,
-                grid,
-                matchingSettings);
+            var execution = await _freeformExecution.RunAsync(() => _ports.Match.BuildAssignmentsAsync(cad, grid, matchingSettings));
+            if (!_freeformExecution.CanPublish(execution)) return;
             CommitStep2FreeformResult(
                 grid,
-                assignments,
+                execution,
                 source: "auto-detect",
                 invalidateDownstream: true,
                 moveToStep3: true,
@@ -195,9 +205,9 @@ internal sealed class GridMatchingOwner
         });
     }
 
-    private void CommitStep2FreeformResult(
+    private bool CommitStep2FreeformResult(
         RegularGrid grid,
-        IReadOnlyDictionary<int, FreeformType> assignments,
+        WorkflowExecutionOutcome<IReadOnlyDictionary<int, FreeformType>> execution,
         string source,
         bool invalidateDownstream,
         bool moveToStep3,
@@ -209,7 +219,7 @@ internal sealed class GridMatchingOwner
             _ports.Workflow.ChangeFreeform();
         }
 
-        _ports.Match.ApplyAssignments(grid, assignments);
+        _ports.Match.ApplyAssignments(grid, execution.Value);
         if (reapplyManualOverrides)
         {
             _ports.Match.ApplyOverrides(grid);
@@ -223,6 +233,7 @@ internal sealed class GridMatchingOwner
             _ports.Effects.RefreshPreview();
         }
 
+        if (!_freeformExecution.TryComplete(execution)) return false;
         _ports.Workflow.CompleteFreeform(moveToStep3);
 
         if (setStatusFromSummary)
@@ -232,6 +243,7 @@ internal sealed class GridMatchingOwner
 
         _ports.Effects.SourceChanged();
         _ports.Effects.InvalidateCanvas();
+        return true;
     }
 
     private static MatchingSettings CloneMatchingSettings(MatchingSettings source)
