@@ -9,28 +9,8 @@ namespace FreeformHelper.UI.Services;
 /// </summary>
 public sealed class FreeformTaggingUseCase
 {
-    public static int ApplyManual(RegularGrid grid, IReadOnlyCollection<int> selectedIndices, FreeformType type)
-    {
-        var touched = 0;
-        if (selectedIndices.Count == 0)
-        {
-            return touched;
-        }
-
-        var selected = selectedIndices.ToHashSet();
-        foreach (var pad in grid.Pads)
-        {
-            if (!selected.Contains(pad.Index))
-            {
-                continue;
-            }
-
-            pad.ApplyFreeform(type);
-            touched++;
-        }
-
-        return touched;
-    }
+    public static int ApplyManual(RegularGrid grid, IReadOnlyCollection<int> selectedIndices, FreeformType type) =>
+        ManualFreeformTagging.Apply(grid, selectedIndices, type);
 
     public static IReadOnlyDictionary<int, FreeformType> BuildAutoDetectAssignments(
         CadPadSet cad,

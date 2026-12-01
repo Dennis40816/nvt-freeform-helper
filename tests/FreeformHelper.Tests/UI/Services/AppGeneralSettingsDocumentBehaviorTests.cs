@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Globalization;
+using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using Xunit;
@@ -127,6 +128,78 @@ public sealed class AppGeneralSettingsDocumentBehaviorTests : IDisposable
         Assert.NotNull(secondLoaded);
         Assert.False(firstLoaded.View.ShowCad);
         Assert.True(secondLoaded.View.ShowCad);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" \r\n\t")]
+    public void TryLoad_MissingOrBlankText_ReturnsNoDocumentWithoutWritingFiles(string? json)
+    {
+        var path = Path.Combine(_directory.FullName, "missing.json");
+        var store = new AppGeneralSettingsStore(path, _ => json, saveOverride: null);
+
+        Assert.Null(store.TryLoad());
+        Assert.Empty(_directory.EnumerateFiles());
+    }
+
+    [Theory]
+    [InlineData("View")]
+    [InlineData("Import")]
+    [InlineData("Behavior")]
+    public void TryLoad_CurrentSectionPresenceTakesPriorityOverLegacySnapshot(string section)
+    {
+        var json = "{\"SchemaVersion\":1,\"" + section + "\":null,\"UiSnapshot\":" +
+            "{\"View\":{\"ShowCad\":false},\"Import\":{\"IncludeBlockPolylines\":false}}}";
+
+        var document = Assert.IsType<AppGeneralSettingsDocument>(CreateStore(json).TryLoad());
+
+        Assert.Equal(1, document.SchemaVersion);
+        Assert.True(document.View.ShowCad);
+        Assert.True(document.Import.IncludeBlockPolylines);
+        Assert.True(document.Behavior.ApplyVisualPreferencesOnProjectLoad);
+    }
+
+    [Fact]
+    public void TryLoad_LowercaseSectionsUseLegacyShapeAndIgnoreSchemaVersion()
+    {
+        var store = CreateStore("""
+            {"SchemaVersion":99,"view":{"ShowCad":true},"import":{},"behavior":{},
+             "UiSnapshot":{"View":{"ShowCad":false},"Import":{"IncludeBlockPolylines":false}}}
+            """);
+
+        var document = Assert.IsType<AppGeneralSettingsDocument>(store.TryLoad());
+
+        Assert.Equal(AppGeneralSettingsDocument.CurrentSchemaVersion, document.SchemaVersion);
+        Assert.False(document.View.ShowCad);
+        Assert.False(document.Import.IncludeBlockPolylines);
+        Assert.True(document.Behavior.ApplyVisualPreferencesOnProjectLoad);
+    }
+
+    [Fact]
+    public void TryLoad_CurrentShapeKeepsSchemaVersionAndIgnoresUnknownProperties()
+    {
+        var store = CreateStore("""
+            {"SchemaVersion":99,"View":{"ShowCad":false},"Unknown":42}
+            """);
+
+        var document = Assert.IsType<AppGeneralSettingsDocument>(store.TryLoad());
+
+        Assert.Equal(99, document.SchemaVersion);
+        Assert.False(document.View.ShowCad);
+        Assert.True(document.Import.IncludeBlockPolylines);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("42")]
+    [InlineData("false")]
+    [InlineData("{\"View\":{},}")]
+    [InlineData("{/*comment*/\"View\":{}}")]
+    [InlineData("{\"View\":false}")]
+    public void TryLoad_NonObjectOrInvalidJson_IsRejected(string json)
+    {
+        Assert.Null(CreateStore(json).TryLoad());
     }
 
     public void Dispose() => _directory.Delete(recursive: true);

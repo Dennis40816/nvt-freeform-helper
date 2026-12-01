@@ -55,7 +55,7 @@ public sealed class AppGeneralSettingsStore
         try
         {
             var json = _readTextOverride is null ? AppGeneralSettingsFile.Read(_settingsPath) : _readTextOverride(_settingsPath);
-            return ParseDocument(json);
+            return AppGeneralSettingsCodec.ParseDocument(json, _jsonOptions);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -67,46 +67,6 @@ public sealed class AppGeneralSettingsStore
             _logger.Warn(ex, "Failed to load app general settings from '{0}'.", _settingsPath);
             return null;
         }
-    }
-
-    private static AppGeneralSettingsDocument? ParseDocument(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return null;
-        }
-
-        AppGeneralSettingsDocument? document;
-        if (LooksLikeWhitelistShape(json))
-        {
-            document = JsonSerializer.Deserialize<AppGeneralSettingsDocument>(json, _jsonOptions);
-        }
-        else
-        {
-            var legacy = JsonSerializer.Deserialize<LegacyAppGeneralSettingsDocument>(json, _jsonOptions);
-            if (legacy is null)
-            {
-                return null;
-            }
-
-            document = new AppGeneralSettingsDocument
-            {
-                SavedAtUtc = legacy.SavedAtUtc,
-                View = legacy.UiSnapshot?.View ?? new UiViewSnapshot(),
-                Import = legacy.UiSnapshot?.Import ?? new UiImportSnapshot(),
-                Behavior = new AppGeneralBehaviorSettings()
-            };
-        }
-
-        if (document is null)
-        {
-            return null;
-        }
-
-        document.View ??= new UiViewSnapshot();
-        document.Import ??= new UiImportSnapshot();
-        document.Behavior ??= new AppGeneralBehaviorSettings();
-        return document;
     }
 
     public void Save(AppGeneralSettingsDocument document)
@@ -131,7 +91,7 @@ public sealed class AppGeneralSettingsStore
     {
         try
         {
-            ParseDocument(AppGeneralSettingsFile.Read(_settingsPath));
+            AppGeneralSettingsCodec.ParseDocument(AppGeneralSettingsFile.Read(_settingsPath), _jsonOptions);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -167,50 +127,4 @@ public sealed class AppGeneralSettingsStore
             .Replace("{guid}", Guid.NewGuid().ToString("N"), StringComparison.OrdinalIgnoreCase);
         return resolved;
     }
-
-    private static bool LooksLikeWhitelistShape(string json)
-    {
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                return false;
-            }
-
-            return doc.RootElement.TryGetProperty("View", out _) ||
-                   doc.RootElement.TryGetProperty("Import", out _) ||
-                   doc.RootElement.TryGetProperty("Behavior", out _);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-    }
-}
-
-public sealed class AppGeneralSettingsDocument
-{
-    public const int CurrentSchemaVersion = 2;
-
-    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
-    public DateTimeOffset SavedAtUtc { get; set; } = TimeProvider.System.GetUtcNow();
-    public UiViewSnapshot View { get; set; } = new();
-    public UiImportSnapshot Import { get; set; } = new();
-    public AppGeneralBehaviorSettings Behavior { get; set; } = new();
-}
-
-public sealed class AppGeneralBehaviorSettings
-{
-    public bool ApplyVisualPreferencesOnProjectLoad { get; set; } = true;
-}
-
-internal sealed class LegacyAppGeneralSettingsDocument
-{
-    public DateTimeOffset SavedAtUtc { get; set; } = TimeProvider.System.GetUtcNow();
-    public ProjectUiSnapshot UiSnapshot { get; set; } = new();
 }

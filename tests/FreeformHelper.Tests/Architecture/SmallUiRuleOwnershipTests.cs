@@ -13,7 +13,7 @@ public sealed class SmallUiRuleOwnershipTests
         [
             "DxfExportWriter", "NotchValidationUseCase", "NotchValidationTraceService",
             "CoordinatePlannerArrayHandleMath", "NotchExportFilterQueryComposer", "LayerFilterUseCase", "LayerFilterResult",
-            "IndexRangeText",
+            "ManualFreeformTagging", "IndexRangeText",
         ];
         foreach (var type in types)
         {
@@ -22,6 +22,29 @@ public sealed class SmallUiRuleOwnershipTests
             var declaration = Assert.Single(declarations);
             Assert.StartsWith("src/FreeformHelper.Application/", declaration, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void AppSettingsDocumentsAndCodec_HaveOneOwnerInInfrastructure()
+    {
+        var sources = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs");
+        string[] types =
+        [
+            "AppGeneralSettingsCodec", "AppGeneralSettingsDocument",
+            "AppGeneralBehaviorSettings", "LegacyAppGeneralSettingsDocument",
+        ];
+        foreach (var type in types)
+        {
+            var declarations = sources.SelectMany(source => source
+                .Find(@"\bclass\s+@?" + type + @"\b")).ToArray();
+            var declaration = Assert.Single(declarations);
+            Assert.StartsWith("src/FreeformHelper.Infrastructure/", declaration, StringComparison.Ordinal);
+        }
+
+        var uiSources = sources.Where(static source =>
+            source.Path.StartsWith("src/FreeformHelper.UI/", StringComparison.Ordinal));
+        Assert.All(uiSources, static source => Assert.Empty(source.Find(
+            @"\bLooksLikeWhitelistShape\s*\(|\bDeserialize\s*<\s*(?:AppGeneralSettingsDocument|LegacyAppGeneralSettingsDocument)\s*>")));
     }
 
     [Fact]
@@ -37,5 +60,22 @@ public sealed class SmallUiRuleOwnershipTests
         // and keep the two old helper names banned.
         Assert.All(sources, static source => Assert.Empty(source.Find(
             @"\b(?:Append|NeedsQuote)\s*\(|\b(?:string|String)\s*\.\s*Join\s*\(|\b(?:char|Char)\s*\.\s*IsWhiteSpace\s*\(|\bStringBuilder\b")));
+    }
+
+    [Fact]
+    public void AppSettingsAndManualTaggingAdapters_DoNotOwnTheRules()
+    {
+        var sources = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs");
+        var store = Assert.Single(sources, static source =>
+            source.Path == "src/FreeformHelper.UI/Services/AppGeneralSettingsStore.cs");
+        Assert.NotEmpty(store.Find(@"\bAppGeneralSettingsCodec\s*\.\s*ParseDocument\s*\("));
+        Assert.Empty(store.Find(
+            @"\b(?:JsonDocument|JsonValueKind)\b|\b(?:Deserialize|LooksLikeWhitelistShape|TryGetProperty)\s*(?:<[^>]+>)?\s*\("));
+        Assert.Empty(store.Find(@"\b(?:document|legacy)\s*\.\s*(?:View|Import|Behavior|UiSnapshot)\b"));
+
+        var tagging = Assert.Single(sources, static source =>
+            source.Path == "src/FreeformHelper.UI/Services/FreeformTaggingUseCase.cs");
+        Assert.NotEmpty(tagging.Find(@"\bManualFreeformTagging\s*\.\s*Apply\s*\("));
+        Assert.Empty(tagging.Find(@"\b(?:ApplyFreeform|ToHashSet|if|switch|foreach|for|while)\s*\("));
     }
 }
