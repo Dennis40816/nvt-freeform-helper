@@ -182,13 +182,22 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     internal DxfCombinedGroupReplayResult? ApplyCapturedDxfEditProjectState(
         PersistedDxfEditProjectState state, string? cadFallbackWarning = null) => _cadEditReplay.Apply(state, cadFallbackWarning);
 
+    private BackgroundOperationsViewModel CreateBackgroundOperations()
+    {
+        var child = new BackgroundOperationsViewModel(_logger);
+        child.PropertyChanging += (_, args) => OnPropertyChanging(args);
+        child.PropertyChanged += (_, args) => OnPropertyChanged(args);
+        return child;
+    }
+
+    private (NotchExportFileTypeOption FileType, NotchExportProfileOption Profile, NotchCompensationModelOption Model) FirstNotchOptions() =>
+        (NotchExportFileTypeOptions[0], NotchExportProfileOptions[0], NotchCompensationModelOptions[0]);
+
     private readonly ProjectEditingSession _projectEditingSession;
 
     internal FreeformHelperViewModel(AppGeneralSettingsStore? appGeneralSettingsStore, UiEventRunner? uiEvents)
     {
-        BackgroundOperations = new BackgroundOperationsViewModel(_logger);
-        BackgroundOperations.PropertyChanging += (_, args) => OnPropertyChanging(args);
-        BackgroundOperations.PropertyChanged += (_, args) => OnPropertyChanged(args);
+        BackgroundOperations = CreateBackgroundOperations();
         NotchWorkspace = CreateNotchWorkspace();
         DxfWorkspace = CreateDxfWorkspace();
         var editEngine = CreateCadEditEngine();
@@ -226,9 +235,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         NotchExportFileTypeOptions = BuildNotchExportFileTypeOptions();
         NotchExportProfileOptions = BuildNotchExportProfileOptions();
         NotchCompensationModelOptions = BuildNotchCompensationModelOptions();
-        _selectedNotchExportFileTypeOption = NotchExportFileTypeOptions[0];
-        _selectedNotchExportProfileOption = NotchExportProfileOptions[0];
-        _selectedNotchCompensationModelOption = NotchCompensationModelOptions[0];
+        (_selectedNotchExportFileTypeOption, _selectedNotchExportProfileOption, _selectedNotchCompensationModelOption) = FirstNotchOptions();
         _selectedLogLevelOption = ResolveInitialLogLevelOption();
         InitializeLayerSelectionOptions();
         StartupPerfTracker.Mark("workspace.vm-options-initialized");
