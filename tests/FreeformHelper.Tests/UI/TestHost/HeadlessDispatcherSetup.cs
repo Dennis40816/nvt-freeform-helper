@@ -1,4 +1,3 @@
-using Avalonia.Threading;
 using Nvt.Core.Avalonia.Threading;
 
 namespace FreeformHelper.Tests;
@@ -20,10 +19,9 @@ internal static class HeadlessDispatcherSetup
     /// <summary>Runs right after the platform is registered, before the application is created.</summary>
     public static void EnsureRunLoopDispatcher()
     {
-        var dispatcher = Dispatcher.UIThread;
+        var dispatcher = UiThread.RegisterCurrentDispatcher();
         if (dispatcher.SupportsRunLoops)
         {
-            UiThread.RegisterRunningDispatcher(dispatcher);
             return;
         }
 
