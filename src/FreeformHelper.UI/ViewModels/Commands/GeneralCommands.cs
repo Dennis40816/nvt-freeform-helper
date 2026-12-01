@@ -19,4 +19,5 @@ internal sealed record GeneralCommands(
     IRelayCommand SetFreeformNoneCommand,
     IRelayCommand SetFreeformXCommand,
     IRelayCommand SetFreeformYCommand,
-    IRelayCommand SetFreeformXYCommand);
+    IRelayCommand SetFreeformXYCommand,
+    MatchingWorkspaceViewModel Matching);

@@ -153,7 +153,11 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets or sets the latest CAD-to-regular overlap links for canvas ratio labels.
     /// </summary>
-    [ObservableProperty] private IReadOnlyList<PadMatchLink> _matchLinksForCanvas = Array.Empty<PadMatchLink>();
+    public IReadOnlyList<PadMatchLink> MatchLinksForCanvas
+    {
+        get => Matching.MatchLinksForCanvas;
+        set => Matching.MatchLinksForCanvas = value;
+    }
 
     /// <summary>
     /// Gets or sets a value indicating whether the AA canvas should show the shared CAD-load overlay.
