@@ -5,7 +5,8 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
-using GuideGenerationMode = FreeformHelper.UI.ViewModels.CoordinatePlannerWorkspaceViewModel.CoordinatePlannerGuideGenerationMode;
+using GuideGenerationMode = FreeformHelper.Application.Services.CoordinateGuideGenerationMode;
+using UiGuideGenerationMode = FreeformHelper.UI.ViewModels.CoordinatePlannerWorkspaceViewModel.CoordinatePlannerGuideGenerationMode;
 
 namespace FreeformHelper.Tests;
 
@@ -92,13 +93,13 @@ public sealed class CoordinatePlannerRequestBuilderTests
     }
 
     [Theory]
-    [InlineData(GuideGenerationMode.Count, CoordinateGuideGenerationMode.Count)]
-    [InlineData(GuideGenerationMode.Pitch, CoordinateGuideGenerationMode.Pitch)]
-    [InlineData(GuideGenerationMode.ExplicitPositions, CoordinateGuideGenerationMode.ExplicitPositions)]
-    [InlineData((GuideGenerationMode)99, CoordinateGuideGenerationMode.Count)]
-    public void GuideModeConversionPreservesTheCountFallback(GuideGenerationMode mode, CoordinateGuideGenerationMode expected)
+    [InlineData(UiGuideGenerationMode.Count, CoordinateGuideGenerationMode.Count)]
+    [InlineData(UiGuideGenerationMode.Pitch, CoordinateGuideGenerationMode.Pitch)]
+    [InlineData(UiGuideGenerationMode.ExplicitPositions, CoordinateGuideGenerationMode.ExplicitPositions)]
+    [InlineData((UiGuideGenerationMode)99, CoordinateGuideGenerationMode.Count)]
+    public void GuideModeConversionPreservesTheCountFallback(UiGuideGenerationMode mode, CoordinateGuideGenerationMode expected)
     {
-        Assert.Equal(expected, CoordinatePlannerRequestBuilder.ToApplicationGuideMode(mode));
+        Assert.Equal(expected, CoordinatePlannerGuideModeMapper.ToApplicationGuideMode(mode));
     }
 
     [Theory]
@@ -166,6 +167,67 @@ public sealed class CoordinatePlannerRequestBuilderTests
 
         Assert.Throws<OverflowException>(() => CoordinatePlannerRequestBuilder.PositiveInt(value));
         Assert.Throws<OverflowException>(() => CoordinatePlannerRequestBuilder.NonNegativeInt(value));
+    }
+
+    [Fact]
+    public void BuildPreservesDecimalToDoubleRoundingAcrossAllCoordinates()
+    {
+        const decimal value = 9007199254740993m;
+        const double converted = 9007199254740992d;
+        var geometry = new CoordinatePlannerGeometryInput(value, -value, value, value, 1m, 1m, value, true);
+        var guide = new CoordinatePlannerGuideInput(0m, GuideGenerationMode.Pitch, value, value, string.Empty);
+        var array = new CoordinatePlannerArrayInput(true, 0m, 0m, value, -value, value, -value, value, -value, value, -value);
+
+        var request = CoordinatePlannerRequestBuilder.Build(geometry, guide, guide, array, [], []);
+
+        Assert.Equal(new CoordinatePlannerRequest(
+            converted, -converted, converted, converted, 1, 1, 0, 0, converted, true, true, 0, 0,
+            converted, -converted, converted, -converted, converted, -converted, converted, -converted,
+            CoordinateGuideGenerationMode.Pitch, CoordinateGuideGenerationMode.Pitch,
+            converted, converted, converted, converted), request with
+            {
+                HorizontalGuidePositions = null,
+                VerticalGuidePositions = null,
+                CustomPoints = null,
+                CustomPaths = null,
+            });
+    }
+
+    [Theory]
+    [InlineData(double.NaN, double.PositiveInfinity, double.NaN, double.PositiveInfinity)]
+    [InlineData(double.PositiveInfinity, double.NaN, double.PositiveInfinity, double.NaN)]
+    [InlineData(double.NegativeInfinity, double.NegativeInfinity, 0.001d, 0.001d)]
+    public void FromDefaultsPreservesNonFiniteDimensions(
+        double width, double height, double expectedWidth, double expectedHeight)
+    {
+        var request = CoordinatePlannerRequestBuilder.FromDefaults(width, height, 1, 1);
+
+        Assert.Equal(new CoordinatePlannerRequest(
+            0d, 0d, expectedWidth, expectedHeight, 1, 1, 5, 5, 0d, true, false, 5, 5,
+            0d, 0d, expectedWidth, 0d, expectedWidth, expectedHeight, 0d, expectedHeight), request);
+    }
+
+    [Fact]
+    public void ParsePositionsTreatsNullAsEmpty()
+    {
+        Assert.Empty(CoordinatePlannerRequestBuilder.ParsePositions(null!));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void BuildPreservesNullInputExceptions(int missingInput)
+    {
+        var geometry = new CoordinatePlannerGeometryInput(0m, 0m, 1m, 1m, 1m, 1m, 0m, true);
+        var guide = new CoordinatePlannerGuideInput(0m, GuideGenerationMode.Count, 0m, 0m, string.Empty);
+
+        Assert.Throws<NullReferenceException>(() => CoordinatePlannerRequestBuilder.Build(
+            missingInput == 0 ? null! : geometry,
+            missingInput == 1 ? null! : guide,
+            missingInput == 2 ? null! : guide,
+            missingInput == 3 ? null! : CreateArray(), [], []));
     }
 
     private static CoordinatePlannerArrayInput CreateArray() => new(false, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m);
