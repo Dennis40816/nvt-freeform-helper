@@ -18,6 +18,7 @@ public sealed class SmallUiRuleOwnershipTests
             "IndexRangeText", "DxfCombinedGroupReplay", "CoordinatePlannerRequestBuilder", "CoordinatePlannerGeometryInput",
             "CoordinatePlannerGuideInput", "CoordinatePlannerArrayInput", "CoordinatePlannerActiveAreaResolver",
             "CoordinatePlannerActiveAreaSourceKind", "CoordinatePlannerActiveAreaResolution",
+            "ProjectOverrideSavePolicy",
         ];
         foreach (var type in types)
         {
