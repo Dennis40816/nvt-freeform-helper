@@ -1,9 +1,9 @@
 using FreeformHelper.Domain.Geometry;
 
-namespace FreeformHelper.UI.ViewModels;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>Pure rules for the four corner handles of the custom array.</summary>
-internal static class CoordinatePlannerArrayHandleMath
+public static class CoordinatePlannerArrayHandleMath
 {
     public static bool IsCornerKey(string key) =>
         key is "array-tl" or "array-tr" or "array-br" or "array-bl";

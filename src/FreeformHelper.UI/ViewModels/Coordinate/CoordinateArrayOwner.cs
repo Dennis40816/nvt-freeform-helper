@@ -5,7 +5,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
-using static FreeformHelper.UI.ViewModels.CoordinatePlannerArrayHandleMath;
+using static FreeformHelper.Application.Services.CoordinatePlannerArrayHandleMath;
 using static FreeformHelper.UI.ViewModels.CoordinatePlannerWorkspaceViewModel;
 
 namespace FreeformHelper.UI.ViewModels.Coordinate;

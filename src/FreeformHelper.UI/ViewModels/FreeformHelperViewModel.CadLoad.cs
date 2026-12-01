@@ -223,7 +223,7 @@ public sealed partial class FreeformHelperViewModel
             return CadDocument.FilteredCad;
         }
 
-        var result = LayerFilterUseCase.Filter(_cad, LayerToggles);
+        var result = FilterByLayerToggles(_cad);
         var visible = result.VisiblePads
             .Where(p => !CadDocument.IsEffectivelyHidden(p.Id))
             .ToList();
