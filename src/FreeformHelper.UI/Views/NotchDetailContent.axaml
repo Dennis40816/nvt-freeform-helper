@@ -7,7 +7,7 @@
              x:Class="FreeformHelper.UI.Views.NotchDetailContent"
              x:DataType="vm:NotchDetailViewModel" x:CompileBindings="True">
   <UserControl.Styles><StyleInclude Source="avares://FreeformHelper.UI/Styles/NotchDetail.axaml"/></UserControl.Styles>
-  <StackPanel x:Name="DetailLayout" Spacing="{DynamicResource Space12}">
+  <StackPanel x:Name="DetailLayout" Spacing="{DynamicResource Space8}">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space8}">
       <SelectableTextBlock Text="{Binding CadTitle}" FontWeight="SemiBold"/>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Space8}">
@@ -21,7 +21,7 @@
     </ComboBox>
     <SelectableTextBlock Classes="explainNote" Text="{Binding SelectedSource.CompetitionText}"
                          IsVisible="{Binding HasCompetition}" TextWrapping="Wrap"/>
-    <SelectableTextBlock Text="Below TH (skip notch output)" Foreground="{DynamicResource NfcWarningTextBrush}"
+    <SelectableTextBlock Text="Below Min share (skip notch output)" Foreground="{DynamicResource NfcWarningTextBrush}"
                          IsVisible="{Binding IsBelowThreshold}"/>
     <Border Classes="explainCard">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space16}">
@@ -31,7 +31,7 @@
                                      ClipToBounds="True" Height="{DynamicResource NotchExplanationPreviewHeight}"/>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource Space8}">
           <StackPanel Classes="explainLegendRow"><Border Classes="explainLegendSwatch cad"/><TextBlock Text="CAD covers"/></StackPanel>
-          <StackPanel Classes="explainLegendRow"><Rectangle Classes="explainLegendSwatch toFull"/><TextBlock Text="To Full can reach"/></StackPanel>
+          <StackPanel Classes="explainLegendRow"><Rectangle Classes="explainLegendSwatch toFull"/><TextBlock Text="Can expand to"/></StackPanel>
           <StackPanel Classes="explainLegendRow"><Border Classes="explainLegendSwatch neighbor"/><TextBlock Text="neighbor CAD"/></StackPanel>
           <StackPanel Classes="explainLegendRow"><Border Classes="explainLegendSwatch regular"/><TextBlock Text="regular cell"/></StackPanel>
           <StackPanel Classes="explainLegendRow" IsVisible="{Binding HasSources}">

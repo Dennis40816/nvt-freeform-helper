@@ -1,5 +1,30 @@
 # Notch V22 Algorithm Details
 
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Use To Full rule engine | Use Expand to empty rules |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
 > Canonical reference：[`docs/reference/notch-system-reference.md`](../reference/notch-system-reference.md)
 > This file retains the v2.2 algorithm deep-dive; the canonical reference governs flow truth and export contracts.
 
@@ -16,30 +41,30 @@ V22 uses the shared CadAllocation compensation, target-allocation and canonical 
 
 ## 2. Three Core Ratios in the Main Path
 
-### 2.1 `ToRegular`
+### 2.1 Area restore (`ToRegular`)
 - Source: the area relationship between the CAD and all overlapped regulars
 - Ratio: `sum(overlapArea / regularArea)`
 - Note: this is a diagnostic CAD-level total area coverage and should no longer be treated as a source-wide gain multiplied into all target shares.
 - Actual v2.2 rows use per-target regular coverage:
-  - No Gain：`overlapAreaOnTarget / targetRegularArea`
-  - Gain：`stage3EffectiveAreaOnTarget / targetRegularArea`
+  - Overlap area:`overlapAreaOnTarget / targetRegularArea`
+  - Expanded area:`stage3EffectiveAreaOnTarget / targetRegularArea`
 
-### 2.2 `ToFull`
+### 2.2 Expand to empty (`ToFull`)
 - Source: final area after Stage3 compensation / original CAD area
 - Expansion occurs only after passing the rule gate
 
-### 2.3 `Combine`
+### 2.3 Total % (`Combine`)
 - Main path formula after beta0.9:
 
 ```text
 CombinePercent = retainedCoveragePercent + Σ(targetLegCoveragePercent)
 ```
 
-- `Current (Gain)`: coverage comes from `stage3EffectiveAreaOnTarget / targetRegularArea`
-- `Conservative (No Gain)`: coverage comes from `overlapAreaOnTarget / targetRegularArea`
+- `Expanded area`: coverage comes from `stage3EffectiveAreaOnTarget / targetRegularArea`
+- `Overlap area`: coverage comes from `overlapAreaOnTarget / targetRegularArea`
 - `R` / `F` remain in diagnostics/comment, but are no longer combined into a source-wide gain and then redistributed.
 
-Example: in 3635, `CAD4818` covers `REG384/FW1472` by approximately `98.6%` and `REG385/FW1473` by approximately `58.8%`, giving diagnostic `R≈157.4%`. The v2.2 row does not multiply `R` back into target shares; the No Gain row should output `diff1472 leg≈99%`, `diff1473 retained≈59%`, and `C≈158%`. The corresponding row in the current `example/BOE36.35/notch_export_v22_current.c` is `{ 1473, 158, 1472, 99, ... }`, with `NODE KEEP=59% MOVE=99%`.
+Example: in 3635, `CAD4818` covers `REG384/FW1472` by approximately `98.6%` and `REG385/FW1473` by approximately `58.8%`, giving diagnostic `R≈157.4%`. The v2.2 row does not multiply `R` back into target shares; the Overlap area row should output `diff1472 leg≈99%`, `diff1473 retained≈59%`, and `C≈158%`. The corresponding row in the current `example/BOE36.35/notch_export_v22_current.c` is `{ 1473, 158, 1472, 99, ... }`, with `NODE KEEP=59% MOVE=99%`.
 
 ## 3. `ToFull` Gates
 
@@ -88,8 +113,8 @@ Target allocation rules:
 - Exclude the anchor diff
 - Pass the strict threshold
 - Form `target diff + ratio`
-- `Current (Gain)`: target legs directly use Stage3 target coverage, no longer `CombinePercent * share`.
-- `Conservative (No Gain)`: target legs directly use source-overlap target coverage; ToFull serves only as support/cap/allowance.
+- `Expanded area`: target legs directly use Stage3 target coverage, no longer `CombinePercent * share`.
+- `Overlap area`: target legs directly use source-overlap target coverage; Expand to empty serves only as support/cap/allowance.
 - If a single target coverage exceeds `100%`, split it into multiple <=100% chunks when necessary.
 
 Main service:

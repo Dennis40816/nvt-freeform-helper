@@ -18,8 +18,8 @@ internal sealed partial class CadEditWorkflow
         var unionResult = Application.Services.CadPadUnionService.Union(sourcePads.Select(p => p.Polygon));
         if (unionResult.OuterPolygons.Count == 0)
         {
-            effects.SetStatus("DXF combine: failed to build combined shape.");
-            _editLogger.Warn(CultureInfo.InvariantCulture, "DXF combine failed: union output empty.");
+            effects.SetStatus("DXF merge: failed to build merged shape.");
+            _editLogger.Warn(CultureInfo.InvariantCulture, "DXF merge failed: union output empty.");
             return;
         }
 
@@ -31,22 +31,22 @@ internal sealed partial class CadEditWorkflow
         document.InvalidateFilteredCad();
         RefreshAfterVisibilityEdit();
 
-        effects.SetStatus($"DXF combine: merged {sourcePads.Count} pads into {combinedPads.Count}.");
-        _editLogger.Info(CultureInfo.InvariantCulture, "DXF combine applied. source={0}, outputPads={1}, hiddenTotal={2}, combinedTotal={3}, holes={4}.",
+        effects.SetStatus($"DXF merge: merged {sourcePads.Count} pads into {combinedPads.Count}.");
+        _editLogger.Info(CultureInfo.InvariantCulture, "DXF merge applied. source={0}, outputPads={1}, hiddenTotal={2}, combinedTotal={3}, holes={4}.",
             sourcePads.Count,
             combinedPads.Count,
             document.Edit.HiddenCadPadIds.Count,
             document.Combined.OutputCadIds.Count,
             unionResult.HolePathCount);
         effects.MarkUnsaved();
-        effects.PushUndo(() => RestoreUndo(undoSnapshot), "DXF combine CAD pads");
+        effects.PushUndo(() => RestoreUndo(undoSnapshot), "DXF merge CAD pads");
     }
 
     private List<CadPad>? ResolveCombineSources()
     {
-        if (!TryGetLoadedCad("DXF combine: import DXF first.", out var cad))
+        if (!TryGetLoadedCad("DXF merge: import DXF first.", out var cad))
         {
-            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF combine skipped: no DXF loaded.");
+            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF merge skipped: no DXF loaded.");
             return null;
         }
 
@@ -56,8 +56,8 @@ internal sealed partial class CadEditWorkflow
             .ToList();
         if (selected.Count < 2)
         {
-            effects.SetStatus("DXF combine: select at least 2 CAD pads.");
-            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF combine skipped: less than 2 pads selected.");
+            effects.SetStatus("DXF merge: select at least 2 CAD pads.");
+            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF merge skipped: less than 2 pads selected.");
             return null;
         }
 
@@ -67,8 +67,8 @@ internal sealed partial class CadEditWorkflow
             .ToList();
         if (sourcePads.Count < 2)
         {
-            effects.SetStatus("DXF combine: select at least 2 CAD output pads.");
-            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF combine skipped: less than 2 visible source pads.");
+            effects.SetStatus("DXF merge: select at least 2 CAD output pads.");
+            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF merge skipped: less than 2 visible source pads.");
             return null;
         }
 
@@ -79,8 +79,8 @@ internal sealed partial class CadEditWorkflow
     {
         if (document.Cad is null || document.Combined.OutputCadIds.Count == 0)
         {
-            effects.SetStatus("DXF combine: no combined pad.");
-            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF combine clear skipped: no combined pads.");
+            effects.SetStatus("DXF merge: no merged pad.");
+            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF merge clear skipped: no merged pads.");
             return;
         }
 
@@ -92,16 +92,16 @@ internal sealed partial class CadEditWorkflow
             .ToList();
         if (selectedGroupIds.Count == 0)
         {
-            effects.SetStatus("DXF combine: select combined CAD pads first.");
-            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF combine clear skipped: no combined CAD pad selected.");
+            effects.SetStatus("DXF merge: select merged CAD pads first.");
+            _editLogger.Debug(CultureInfo.InvariantCulture, "DXF merge clear skipped: no merged CAD pad selected.");
             return;
         }
 
         ClearCombinedCadGroups(
             selectedGroupIds,
-            undoLabel: "DXF clear selected combined CAD pads",
-            statusPrefix: "DXF combine: cleared selected groups",
-            logContext: "DXF combine cleared selected groups");
+            undoLabel: "DXF clear selected merged CAD pads",
+            statusPrefix: "DXF merge: cleared selected groups",
+            logContext: "DXF merge cleared selected groups");
     }
 
     internal void ClearCombinedCadGroups(
@@ -181,7 +181,7 @@ internal sealed partial class CadEditWorkflow
 
     private void PublishClearCombinedStatus(string statusPrefix, string logContext, int groups, int removed, int restoredSources)
     {
-        effects.SetStatus($"{statusPrefix}: groups={groups}, combined={removed}, restored={restoredSources}.");
+        effects.SetStatus($"{statusPrefix}: groups={groups}, merged={removed}, restored={restoredSources}.");
         _editLogger.Info(
             CultureInfo.InvariantCulture,
             "{0}. groups={1}, combinedRemoved={2}, restoredSources={3}, hiddenTotal={4}.",

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Presentation;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -398,8 +399,8 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                 TargetAllocationLines = targetAllocationLines,
                 TargetAllocationItems = targetAllocationItems,
                 ToFullDiagnosticsText = notchDisplay.ToFullDiagnosticsText,
-                ToFullReasonFullText = notchDisplay.ToFullReasonFullText,
-                ToFullReasonShortText = notchDisplay.ToFullReasonShortText,
+                ToFullReasonFullText = NotchDisplayText.BuildToFullReasonText(notchDisplay.ToFullReasonFullText),
+                ToFullReasonShortText = NotchDisplayText.BuildToFullReasonText(notchDisplay.ToFullReasonShortText),
                 NotchOwnerLinks = notchOwnerLinks,
                 AllNotchOwnerCadIds = allNotchOwnerCadIds,
                 OwnerSummaryText = notchDisplay.OwnerSummaryText,
@@ -456,8 +457,8 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         IReadOnlyList<int> AllNotchOwnerCadIds,
         IReadOnlyList<string> RuleTraceLines,
         string NotchRowSummaryText = "Notch rows: -",
-        string ToRegularRatioText = "Undo NF (To Regular): -",
-        string ToFullRatioText = "To Full: -",
+        string ToRegularRatioText = "Area restore: -",
+        string ToFullRatioText = "Expand to empty: -",
         string ToRegularValueText = "-",
         string ToFullValueText = "-",
         string CombinedValueText = "-",

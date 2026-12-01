@@ -299,7 +299,7 @@ public sealed partial class FreeformHelperViewModelTests
         AssertInspectorProjectsResolved(vm, cad.Id, resolved);
         var combinedLine = Assert.Single(
             vm.PadInspectorCompensationLines,
-            static line => line.Label == "Combined");
+            static line => line.Label == "Total coverage");
         Assert.Equal(expectedDisplay, combinedLine.Value);
         Assert.Equal(expectedOverflow, combinedLine.IsEmphasized);
         Assert.Equal(expectedOverflow ? PadInspectorLineTone.Warning : PadInspectorLineTone.Normal, combinedLine.Tone);
@@ -632,7 +632,7 @@ public sealed partial class FreeformHelperViewModelTests
         Assert.Equal(128, allocation.Q7);
         Assert.Equal((int)vm.NotchThresholdQ7, detail.ThresholdQ7);
         Assert.Equal(allocation.Q7, detail.MaxAllocationQ7);
-        Assert.Equal("TH=0 (disabled)", detail.ThresholdSummary);
+        Assert.Equal("Min share=0 (disabled)", detail.ThresholdSummary);
 
         Assert.Equal(resolved.Compensation.CombinedRatio, detail.CombinedRatio);
         var display = NotchDisplayProjector.Build(resolved.Compensation, resolved.TargetAllocation);

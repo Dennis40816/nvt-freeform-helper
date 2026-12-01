@@ -1,10 +1,36 @@
 # Settings Entry Matrix (M11 Phase 1~3)
+
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Use To Full rule engine | Use Expand to empty rules |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
 Last updated: 2026-10-28
 
 Current documentation baseline: FreeformHelper g1 current-state audit, production evidence commit `ef08945`. This document deliberately separates "editors that currently exist" from the "1.0.x normal-flow contract" to avoid mistaking the full persistence schema for a list of normal-flow UI fields.
 
 ## S11.18 stale-check (2026-03-10, spinner items 2 and 3 updated 2026-10-31)
-1. The `DXF edits > Hidden / Combined / Moved` summary badge on the left specifically opens `DxfEditChangeListWindow`, a modal view entry point for DXF edit project state, not a settings fork.
+1. The `DXF edits > Hidden / Merged / Moved` summary badge on the left specifically opens `DxfEditChangeListWindow`, a modal view entry point for DXF edit project state, not a settings fork.
 2. `Open DXF` / `Load Project` share the `RunWithCadLoadCanvasOverlayAsync(...) -> IsCadLoadCanvasOverlayVisible / IsModalLoadingSpinnerVisible -> FreeformHelperView.CadLoadSpinner.cs` path. It shows `CadLoadSpinnerWindow`, a borderless window in a separate process (`CadLoadSpinnerProcessHost`) placed over the main window; this is a fixed workflow contract, not a settings entry point.
 3. The CAD load spinner is the only loading window for CAD load. It must not fork into a second loading window or appear in Display popup / SettingsWindow / Right panel.
 
@@ -25,7 +51,7 @@ Current documentation baseline: FreeformHelper g1 current-state audit, productio
 
 ## S10.10 stale-check (2026-03-08)
 1. The `DXF Settings` panel on the left now provides frequent entry points for the DXF edit session, beyond layer visibility.
-2. The `DXF edits > Hidden / Combined / Moved` summary badge opens the `DXF edit details` modal, supporting per-item focus and restoration.
+2. The `DXF edits > Hidden / Merged / Moved` summary badge opens the `DXF edit details` modal, supporting per-item focus and restoration.
 3. `Layers > On / Off` is aggregate state + batch action:
    - `On` = all layers are enabled
    - `Off` = all layers are disabled
@@ -90,7 +116,7 @@ Firm decision: `CoordinatePixelWidth/Height`, `MappingWeight*`, and candidate/co
 | Step1 parameters | `MatchThreshold` | No | Yes | Summary + Open Settings | No direct editing in Right panel |
 | Step1 regular visibility mask workflow | `RegularVisibilityMaskUi.Summary` / `RegularVisibilityMaskUi.IsEnabled` (session state) | No | No | Yes | `Import Regular Visibility Mask (SeeRegular.csv)` / `Use Regular Visibility Mask` / `Clear mask`; no search for adjacent files, but restoration from project snapshot/embedded mask is supported |
 | Step2 parameters | `FreeformAxisThreshold`/`EnableAutoDetectXy`/`EnableFreeformEdgeSpecialization`/`AutoReplayStep2AfterProjectLoad` | No | Yes | Summary + Open Settings | Right panel retains execution and override actions |
-| Step3 parameters | `EnableToRegular`/`EnableToFull`/`EnableToFullRuleEngine`/`EnableToFullRuleTrace`/`ToFullStrictOverlapPercent`/`ShowNotchCanvasPreview`/`ShowNotchToRegularLabels`/`NotchPreviewVisualizationStep`/`NotchPreviewAutoPlayEnabled`/`NotchPreviewAutoPlayIntervalMs` | No | Yes | Partial (stage/autoplay shortcuts) | Settings retains the derived To Regular/To Full rows and strict-overlap input; shortcuts and Settings draft Save share the settings plan |
+| Step3 parameters | `EnableToRegular`/`EnableToFull`/`EnableToFullRuleEngine`/`EnableToFullRuleTrace`/`ToFullStrictOverlapPercent`/`ShowNotchCanvasPreview`/`ShowNotchToRegularLabels`/`NotchPreviewVisualizationStep`/`NotchPreviewAutoPlayEnabled`/`NotchPreviewAutoPlayIntervalMs` | No | Yes | Partial (stage/autoplay shortcuts) | Settings retains the derived Area restore/Expand to empty rows and Min overlap input; shortcuts and Settings draft Save share the settings plan |
 | Step3 export-critical guards | `EnableBoundaryVirtualAreaCap`/`BoundaryVirtualAreaCapPercent`/`EnableTargetCoverageGuard`/`TargetCoverageCapPercent` | No | No | Yes (TwoWay) | Guard editors and their summaries are kept only in the right Step3 panel; settings and persisted fields remain. Boundary cap is part of Step3 computation invalidation, while target guard/cap invalidates only the final Step5 projection and preserves Step3/export batch |
 | Step4 parameters | `MappingWeight*`/`MappingCandidateNumber`/`MappingLowConfidenceThreshold`/`MappingAmbiguousMargin`/`SelectedCadOutputFwDiffAutoModeOption`/`CadOutputFwDiffIndexStart`/`CadOutputFwDiffIndexAnchorCadId`/`ShowDiffIndexOverlay` | No | Yes (current legacy entry) | Summary + Open Settings | Normal-flow = No (scoring); R13.305 moves Analyze/report/necessary overrides to unnumbered Diagnostics. Draft Save currently only marks unsaved without immediately invalidating Step4; synchronization/invalidation happens only on actual Analyze (R13.302b debt) |
 | Step5 parameters | `EnableV21`/`EnableV22(v2.2)`/`SelectedNotchExportFileTypeOption`/`SelectedNotchExportProfileOption`/`NullValue`/`NotchThresholdQ7`/`NotchThresholdPercent`/`LinkNotchThresholds` | No | Yes | Summary + Open Settings | Right panel retains Export actions |

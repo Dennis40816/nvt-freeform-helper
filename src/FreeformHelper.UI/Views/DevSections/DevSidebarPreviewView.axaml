@@ -172,22 +172,22 @@
             <Border Classes="dxfEditActionGroup">
               <StackPanel Spacing="{DynamicResource Space6}">
                 <SelectableTextBlock Classes="dxfEditActionGroupLabel"
-                                     Text="Combine / split"/>
+                                     Text="Merge / Split"/>
                 <Button Classes="dxfEditMiniAction actionNeutral"
                         IsEnabled="False"
-                        ToolTip.Tip="Combine selected CAD pads using geometry union.">
+                        ToolTip.Tip="Merge selected CAD pads using geometry union.">
                   <StackPanel Classes="dxfEditMiniActionContent"
                               Orientation="Horizontal"
                               Spacing="{DynamicResource Space4}">
                     <controls:FontIcon Classes="symbols iconSm dxfEditMiniActionIcon"
                                        Glyph="{x:Static icons:NvtIcons.Merge}"/>
                     <SelectableTextBlock Classes="dxfEditMiniActionLabel"
-                                         Text="Combine"/>
+                                         Text="Merge"/>
                   </StackPanel>
                 </Button>
                 <Button Classes="dxfEditMiniAction actionNeutral"
                         IsEnabled="False"
-                        ToolTip.Tip="Split selected combined CAD groups back into their source pads.">
+                        ToolTip.Tip="Split selected merged CAD groups back into their source pads.">
                   <StackPanel Classes="dxfEditMiniActionContent"
                               Orientation="Horizontal"
                               Spacing="{DynamicResource Space4}">

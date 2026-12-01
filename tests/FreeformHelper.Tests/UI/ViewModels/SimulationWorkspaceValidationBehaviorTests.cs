@@ -26,7 +26,7 @@ public sealed class SimulationWorkspaceValidationBehaviorTests
         Assert.Equal("2 source/target leg(s) touch this selected FW diff.", vm.SelectedFlowLegSummaryText);
         Assert.Collection(vm.SelectedFlowLegs,
             leg => Assert.Equal(new SimulationSelectedFlowLegViewModel(
-                "Source retain", "FW Diff 10 keeps 50%", "Combine 100% · CAD 313", "-50", "Rows: #1"), leg),
+                "Source retain", "FW Diff 10 keeps 50%", "Total 100% · CAD 313", "-50", "Rows: #1"), leg),
             leg => Assert.Equal(new SimulationSelectedFlowLegViewModel(
                 "Target receive", "From FW Diff 11 at 10%", "Anchor REG 1 · CAD -", "+10", "Rows: #2"), leg));
 
@@ -38,7 +38,7 @@ public sealed class SimulationWorkspaceValidationBehaviorTests
             leg => Assert.Equal(new SimulationSelectedFlowLegViewModel(
                 "Target receive", "From FW Diff 10 at 30%", "Anchor REG 0 · CAD 313", "+30", "Rows: #1"), leg),
             leg => Assert.Equal(new SimulationSelectedFlowLegViewModel(
-                "Source retain", "FW Diff 11 keeps 90%", "Combine 100% · CAD -", "-10", "Rows: #2"), leg));
+                "Source retain", "FW Diff 11 keeps 90%", "Total 100% · CAD -", "-10", "Rows: #2"), leg));
 
         vm.SelectRegularPad(4);
 

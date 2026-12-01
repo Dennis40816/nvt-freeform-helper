@@ -1,21 +1,47 @@
 # Behavior inventory
+
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Use To Full rule engine | Use Expand to empty rules |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
 Last updated: 2026-11-30
 
 Current document baseline: FreeformHelper g1 current-state audit, production evidence commit `ef08945`. Historical stale-checks preserve decision context; the R13.005 calibration sections represent the current owner/result/reader state.
 
 ## S10.10 stale-check（2026-03-08）
 - DXF edit behavior has been extended to the full project state:
-  - `Save Project` saves the `Hidden / Combined / Layer move` state of DXF edits.
+  - `Save Project` saves the `Hidden / Merged / Layer move` state of DXF edits.
   - `Load Project` replays the same DXF edit state, rather than restoring only hidden.
 - Left-side `DXF edits` contract:
-  - The `Hidden / Combined / Moved` summary badges are clickable entries that open the `DXF edit details` modal.
+  - The `Hidden / Merged / Moved` summary badges are clickable entries that open the `DXF edit details` modal.
   - `Reset all DXF edits` resets all three types of changes: hidden, combined, and layer move, rather than restoring only hidden.
   - `Remove combined` clears only the currently selected combined group, not all groups.
 - `DXF edit details` modal contract:
-  - Displays currently modified CAD pads in tabs by `Hidden / Combined / Moved` type.
+  - Displays currently modified CAD pads in tabs by `Hidden / Merged / Moved` type.
   - Each row can `Focus` on AA/canvas and can also restore an individual change:
     - `Hidden` → restore hidden
-    - `Combined` → clear combine group
+    - `Merged` → clear combine group
     - `Moved` → restore original layer
 - `Layers On / Off` contract:
   - This is an aggregate state display + batch action, not a single layer toggle.
@@ -34,7 +60,7 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
 
 ## S11.18 stale-check（2026-03-10）
 - The concrete UI host for `DXF edit details` is fixed as `DxfEditChangeListWindow`:
-  - The only user entry is the left-side `DXF edits > Hidden / Combined / Moved` summary badges.
+  - The only user entry is the left-side `DXF edits > Hidden / Merged / Moved` summary badges.
   - The window only projects the existing DXF edit project state and handles restore/focus actions; it should not contain another set of DXF edit logic.
 - The `CAD load overlay` contract is fixed to a single path:
   - The only user-visible entries are `Open DXF` and `Load Project`.
@@ -98,8 +124,8 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
   - `CombinedRatio = ToRegularRatio * ToFullRatio` is a CAD-level diagnostic; the v2.2 row payload must not use it directly as a source-wide gain.
 - `Target allocation` contract:
   - `NotchV22TargetAllocationService` must read `compensation.Stage3Area` and must not recalculate it through a path other than `cadArea * ToFullRatio` on its own.
-  - `Current (Gain)` must use per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
-  - `Conservative (No Gain)` must use per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`; ToFull does not directly increase the target amount.
+  - `Expanded area` must use per-target Stage3 coverage: `stage3EffectiveAreaOnTarget / targetRegularArea`.
+  - `Overlap area` must use per-target source overlap coverage: `overlapAreaOnTarget / targetRegularArea`; Expand to empty does not directly increase the target amount.
   - `ToRegularRatio = Σ(overlapArea / targetRegularArea)` is retained only as a CAD-level diagnostic; the whole-CAD `R` must no longer be aggregated first and then multiplied into each target share.
 - `Per-IC CAD allocation pool` contract:
   - ordinary admission must use the Q7-positive predicate shared by `NotchAllocationService` and `BuildAllocations`; raw overlap quantized to Q7=0 does not constitute ordinary membership in that IC.
@@ -122,14 +148,14 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
   - `ToRegularValueText`
   - `ToFullValueText`
   - `CombinedValueText`
-  - `To Full reason`（short / full）
+  - `Expand to empty reason`（short / full）
   - `Stage3AreaText`
   - `TargetAllocationSummaryText`
   - `TargetAllocationLines`
   - `OwnerSummaryText`
   - `formatted diagnostics`
 - `PadInspector` contract:
-  - `Reason / To Regular / Combined` must read the shared display projection and must not independently parse `diagnostics` or reconstruct ratio text.
+  - `Reason / Area restore / Combined` must read the shared display projection and must not independently parse `diagnostics` or reconstruct ratio text.
 - `PadInfo` contract:
   - The notch section of `CadPadInfoViewModel` (ratio / reason / stage3 / target summary / owner summary) must read the shared display projection.
 - `Notch detail` contract:
@@ -215,15 +241,15 @@ Notes:
   - `Stage 2` displays only `ToFullCandidate`
   - `Stage 3` displays only `ToFullFinal`
   - Previous stage overlays are no longer displayed cumulatively.
-- Step3 display toggles are separated into `Show To Regular labels` and `Show To Full overlay` (affecting only AA display, not computation).
+- Step3 display toggles are separated into `Show Area restore labels` and `Show Expand overlay` (affecting only AA display, not computation).
 - If Step1 match results are updated and a CAD is already selected, Step3 preview refreshes immediately (without manually pressing Step3 again).
-- The Step3 layer legend shows `Active/Hidden` state, and stage/autoplay controls are enabled only when the To Full overlay is visible.
+- The Step3 layer legend shows `Active/Hidden` state, and stage/autoplay controls are enabled only when the Expand overlay is visible.
 - Step6 Validation quick trace is now a panel grouped by `DIRECT / IN / OUT`, using the same source data from `NotchValidationTraceService`.
-- The Step3 To Full gate has been split into a rule engine (with a legacy switch), `rule trace` can be toggled, and `query notch` / `query multi-owner` can return per-regular trace.
+- The Step3 Expand to empty gate has been split into a rule engine (with a legacy switch), `rule trace` can be toggled, and `query notch` / `query multi-owner` can return per-regular trace.
 
 ### Step3 Recompute / Compensation trigger timing (N0.4)
 - Definitions:
-  - `Compensation computation`: the `NotchV22CompensationService.Compute(...)` path (the source of To Regular / To Full ratios and stage overlays).
+  - `Compensation computation`: the `NotchV22CompensationService.Compute(...)` path (the source of Area restore / Expand to empty ratios and stage overlays).
   - `Recompute selected (Step 3)`: `ExecuteStep3PreviewWorkflow()`, which first clears Step3 downstream and then recalculates the preview for the currently selected CAD.
   - `Display toggle`: affects only canvas overlay visibility, without changing compensation algorithm results.
 - Automatic triggers (without pressing Recompute):
@@ -232,8 +258,8 @@ Notes:
   - Step3 computation toggle/parameter changes (`EnableToRegular`, `EnableToFull`, `EnableToFullRuleEngine`, `EnableToFullRuleTrace`, `ToFullStrictOverlapPercent`):
     - invalidation cache + downstream invalidate + refresh preview (if prerequisites are met).
 - Display-only effects (no recomputation):
-  - `Show To Regular labels`
-  - `Show To Full overlay`
+  - `Show Area restore labels`
+  - `Show Expand overlay`
   - `NotchPreviewVisualizationStep`（Stage 1/2/3）
   - `NotchPreviewAutoPlayEnabled` / interval
   - The above only trigger overlay visibility notifications and `CanvasHost.Invalidate()`.
@@ -262,7 +288,7 @@ Notes:
 - The g1 current settings area still presents numbered Step1~5 and Step6 validation; Step4/6 are diagnostics but have not yet been moved out of the normal-flow surface (R13.305a debt).
 - The right-side Panel is now split into `Settings / Inspector` tabs; Inspector and Step settings no longer share the same scrolling content.
 - `RightWorkflowPanel > General Settings` retains editable shortcut fields (Grid/AA/source/alignment) and shares a single source with `SettingsWindow`.
-- Step3 boundary virtual-area and target coverage guard editors and their summaries are available only in the right workflow panel. `SettingsWindow` retains the derived To Regular/To Full rows and the multi-owner strict-overlap input; guard settings and persisted fields remain unchanged.
+- Step3 boundary virtual-area and target coverage guard editors and their summaries are available only in the right workflow panel. `SettingsWindow` retains the derived Area restore/Expand to empty rows and the multi-owner Min overlap input; guard settings and persisted fields remain unchanged.
 - The `WorkspaceHeader` Display popup retains frequent real-time visual items; `SettingsWindow` should handle only necessary operator-facing settings, without aiming to make the entire persistence schema editable.
 - Important controls now use tokens (colors, spacing, borders, shadows), with layout guard tests added.
 - ScrollViewer/Scrollbar now use a unified style, reducing inconsistent interaction across pages.

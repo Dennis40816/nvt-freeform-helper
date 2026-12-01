@@ -38,7 +38,7 @@
               <Grid ColumnDefinitions="1*,Auto"
                     ColumnSpacing="{StaticResource Space10}">
                 <SelectableTextBlock Grid.Column="0"
-                                     Text="v2.1"/>
+                                     Text="V2.1 (per target)"/>
                 <ToggleSwitch Grid.Column="1"
                               IsChecked="{Binding EnableV21, Mode=TwoWay}"
                               OnContent=""
@@ -48,7 +48,7 @@
               <Grid ColumnDefinitions="1*,Auto"
                     ColumnSpacing="{StaticResource Space10}">
                 <SelectableTextBlock Grid.Column="0"
-                                     Text="v2.2"/>
+                                     Text="V2.2 (per source)"/>
                 <ToggleSwitch Grid.Column="1"
                               IsChecked="{Binding EnableV22, Mode=TwoWay}"
                               OnContent=""
@@ -66,7 +66,7 @@
                         SelectedItem="{Binding SelectedNotchExportFileTypeOption, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate>
-                    <SelectableTextBlock Text="{Binding Display}"/>
+                    <SelectableTextBlock Text="{Binding Display, Converter={StaticResource AlgorithmNames}, ConverterParameter=Format}"/>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
@@ -116,7 +116,7 @@
                   Grid.Column="0"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <corePrimitives:InfoLabel Text="Notch gate TH v2.1 (Q7/128)" Tip="v2.1 gate threshold stored in Q7 units where 128 means 100 percent."/>
+              <corePrimitives:InfoLabel Text="Min share v2.1 (Q7/128)" Tip="v2.1 gate threshold stored in Q7 units where 128 means 100 percent."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="128"
                                        SmallChange="1"
@@ -129,7 +129,7 @@
                   Grid.Column="1"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <corePrimitives:InfoLabel Text="Notch gate TH v2.2 (%)" Tip="v2.2 gate threshold expressed directly as percent."/>
+              <corePrimitives:InfoLabel Text="Min share v2.2 (%)" Tip="v2.2 gate threshold expressed directly as percent."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="100"
                                        SmallChange="0.1"
@@ -148,7 +148,7 @@
               <StackPanel Grid.Column="0"
                           Classes="panelFormField"
                           VerticalAlignment="Center">
-                <corePrimitives:InfoLabel Text="Link TH (v2.1 Q7 &lt;-&gt; v2.2 %)" Tip="Keep v2.1 Q7 and v2.2 percent thresholds synchronized while editing."/>
+                <corePrimitives:InfoLabel Text="Link Min share (v2.1 Q7 &lt;-&gt; v2.2 %)" Tip="Keep v2.1 Q7 and v2.2 percent thresholds synchronized while editing."/>
               </StackPanel>
               <ToggleSwitch Grid.Column="1"
                             IsChecked="{Binding LinkNotchThresholds, Mode=TwoWay}"

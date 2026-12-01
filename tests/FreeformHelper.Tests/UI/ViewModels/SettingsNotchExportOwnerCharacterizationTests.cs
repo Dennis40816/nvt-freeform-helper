@@ -206,12 +206,12 @@ public sealed class SettingsNotchExportOwnerCharacterizationTests
         draft.EnableToFullRuleEngine = false;
 
         trace.Expect(
-            ("changing:EnableToFullRuleTrace", "To Full rule engine: ON (trace OFF)"),
-            ("changed:ToFullRuleEngineSummary", "To Full rule engine: ON (trace ON)"),
-            ("changed:EnableToFullRuleTrace", "To Full rule engine: ON (trace ON)"),
-            ("changing:EnableToFullRuleEngine", "To Full rule engine: ON (trace ON)"),
-            ("changed:ToFullRuleEngineSummary", "To Full rule engine: OFF (legacy gate path)"),
-            ("changed:EnableToFullRuleEngine", "To Full rule engine: OFF (legacy gate path)"));
+            ("changing:EnableToFullRuleTrace", "Expand to empty rules: ON (reasons OFF)"),
+            ("changed:ToFullRuleEngineSummary", "Expand to empty rules: ON (reasons ON)"),
+            ("changed:EnableToFullRuleTrace", "Expand to empty rules: ON (reasons ON)"),
+            ("changing:EnableToFullRuleEngine", "Expand to empty rules: ON (reasons ON)"),
+            ("changed:ToFullRuleEngineSummary", "Expand to empty rules: OFF (older check)"),
+            ("changed:EnableToFullRuleEngine", "Expand to empty rules: OFF (older check)"));
     }
 
     private static SettingsWindowViewModel CreateThresholdDraft(FreeformHelperViewModel owner, bool linked)

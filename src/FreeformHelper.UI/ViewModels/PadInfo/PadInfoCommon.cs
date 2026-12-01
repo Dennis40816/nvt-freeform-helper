@@ -18,12 +18,11 @@ internal static class PadInspectorRuleTraceFormatter
 {
     internal static string Format(PadInspectorRuleTraceEntry entry)
     {
-        if (string.IsNullOrWhiteSpace(entry.Detail))
-        {
-            return $"{entry.Rule}  {entry.Outcome}";
-        }
-
-        return $"{entry.Rule}  {entry.Outcome}{Environment.NewLine}{entry.Detail}";
+        // Same screen names as the inspector: its section projector is the one place that maps them.
+        var lines = PadInspectorTraceSectionProjector.BuildRuleTraceSections([entry])[0].Lines;
+        return string.Join(
+            Environment.NewLine,
+            lines.Skip(1).Select(static line => line.DisplayText).Prepend($"{lines[0].Label}  {lines[0].Value}"));
     }
 }
 

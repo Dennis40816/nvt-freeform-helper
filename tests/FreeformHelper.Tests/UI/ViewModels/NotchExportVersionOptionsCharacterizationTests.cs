@@ -24,8 +24,8 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
         NotchExportVersionOption[] expected =
         [
             new(null, "All versions"),
-            new(NotchAlgorithmVersion.V21, "v2.1 (1)"),
-            new(NotchAlgorithmVersion.V22, "v2.2 (1)"),
+            new(NotchAlgorithmVersion.V21, "V2.1 (per target) (1)"),
+            new(NotchAlgorithmVersion.V22, "V2.2 (per source) (1)"),
         ];
         Assert.Equal(expected, viewModel.VersionOptions);
         Assert.Equal(expected[0], viewModel.SelectedVersionOption);
@@ -42,8 +42,8 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
         NotchExportVersionOption[] expected =
         [
             new(null, "All versions"),
-            new(NotchAlgorithmVersion.V21, "v2.1 (0)"),
-            new(NotchAlgorithmVersion.V22, "v2.2 (1)"),
+            new(NotchAlgorithmVersion.V21, "V2.1 (per target) (0)"),
+            new(NotchAlgorithmVersion.V22, "V2.2 (per source) (1)"),
         ];
         Assert.Equal(expected, viewModel.VersionOptions);
     }
@@ -71,8 +71,8 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
         NotchExportVersionOption[] expected =
         [
             new(null, "All versions"),
-            new(NotchAlgorithmVersion.V21, "v2.1 (0)"),
-            new(NotchAlgorithmVersion.V22, "v2.2 (0)"),
+            new(NotchAlgorithmVersion.V21, "V2.1 (per target) (0)"),
+            new(NotchAlgorithmVersion.V22, "V2.2 (per source) (0)"),
         ];
         Assert.Equal(expected, viewModel.VersionOptions);
         Assert.Equal(expected[0], viewModel.SelectedVersionOption);
@@ -93,7 +93,7 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
         NotchExportVersionOption[] expected =
         [
             new(null, "All versions"),
-            new(NotchAlgorithmVersion.V22, "v2.2 (2)"),
+            new(NotchAlgorithmVersion.V22, "V2.2 (per source) (2)"),
         ];
         Assert.Equal(expected, viewModel.VersionOptions);
     }
@@ -112,7 +112,7 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
         var viewModel = new NotchExportSelectionViewModel(
             table, exportTypeOptions: options, selectedExportTypeOption: options[1]);
 
-        Assert.Equal(new NotchExportVersionOption(NotchAlgorithmVersion.V21, "v2.1 (1)"), viewModel.SelectedVersionOption);
+        Assert.Equal(new NotchExportVersionOption(NotchAlgorithmVersion.V21, "V2.1 (per target) (1)"), viewModel.SelectedVersionOption);
         Assert.True(viewModel.IsVersionSelectionPinnedByExportType);
         Assert.False(viewModel.CanSelectVersion);
         Assert.Same(table.Rows[1], Assert.Single(viewModel.Rows).Row);
@@ -120,8 +120,8 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
     }
 
     [Theory]
-    [InlineData(1, NotchAlgorithmVersion.V21, "v2.1 (1)")]
-    [InlineData(2, NotchAlgorithmVersion.V22, "v2.2 (1)")]
+    [InlineData(1, NotchAlgorithmVersion.V21, "V2.1 (per target) (1)")]
+    [InlineData(2, NotchAlgorithmVersion.V22, "V2.2 (per source) (1)")]
     public void SelectingAPinnedFormatSetsItsVersionOption(int formatIndex, NotchAlgorithmVersion version, string display)
     {
         using var culture = TestCulture.UseEnUs();
@@ -156,7 +156,7 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
 
         viewModel.SelectedExportTypeOption = options[0];
 
-        Assert.Equal(new NotchExportVersionOption(NotchAlgorithmVersion.V22, "v2.2 (1)"), viewModel.SelectedVersionOption);
+        Assert.Equal(new NotchExportVersionOption(NotchAlgorithmVersion.V22, "V2.2 (per source) (1)"), viewModel.SelectedVersionOption);
         Assert.False(viewModel.IsVersionSelectionPinnedByExportType);
         Assert.True(viewModel.CanSelectVersion);
         Assert.Same(table.Rows[1], Assert.Single(viewModel.BuildSelectedTable().Rows));
@@ -176,7 +176,7 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
         viewModel.SelectedExportTypeOption = options[1];
         var selectedTable = viewModel.BuildSelectedTable();
 
-        Assert.Equal(new NotchExportVersionOption(NotchAlgorithmVersion.V21, "v2.1 (0)"), viewModel.SelectedVersionOption);
+        Assert.Equal(new NotchExportVersionOption(NotchAlgorithmVersion.V21, "V2.1 (per target) (0)"), viewModel.SelectedVersionOption);
         Assert.Equal(options[1], viewModel.SelectedExportTypeOption);
         Assert.True(viewModel.IsVersionSelectionPinnedByExportType);
         Assert.False(viewModel.CanSelectVersion);

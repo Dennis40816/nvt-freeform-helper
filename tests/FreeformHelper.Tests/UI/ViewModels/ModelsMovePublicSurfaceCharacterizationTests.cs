@@ -61,7 +61,7 @@ public sealed class ModelsMovePublicSurfaceCharacterizationTests
             new[] { ("Release", "Release (minimal FW)"), ("Debug", "Debug (trace + sim mask)") },
             vm.NotchExportProfileOptions.Select(static option => (option.Value.ToString(), option.Display)));
         Assert.Equal(
-            new[] { ("CurrentGain", "Current (Gain)"), ("ConservativeNoGain", "Conservative (No Gain)"), ("Disabled", "Disabled") },
+            new[] { ("CurrentGain", "Expanded area"), ("ConservativeNoGain", "Overlap area"), ("Disabled", "Off (baseline)") },
             vm.NotchCompensationModelOptions.Select(static option => (option.Value.ToString(), option.Display)));
     }
 

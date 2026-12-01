@@ -20,10 +20,10 @@
           <ToggleButton Classes="actionGhost flat marked" Content="Color by area"
                         IsChecked="{Binding ColorCadByArea, Mode=TwoWay}"
                         ToolTip.Tip="Color CAD pads by area buckets."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="To Regular Preview"
+          <ToggleButton Classes="actionGhost flat marked" Content="Area restore Preview"
                         IsChecked="{Binding ShowNotchToRegularLabels, Mode=TwoWay}"
-                        ToolTip.Tip="Display only; show or hide To Regular ratio labels."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="To Full Preview"
+                        ToolTip.Tip="Display only; show or hide Area restore ratio labels."/>
+          <ToggleButton Classes="actionGhost flat marked" Content="Expand Preview"
                         IsChecked="{Binding ShowNotchCanvasPreview, Mode=TwoWay}" IsEnabled="{Binding CanShowToFullPreviewToggle}"
                         ToolTip.Tip="{Binding ToFullPreviewToggleHint}"/>
           </primitives:BalancedWrapPanel>

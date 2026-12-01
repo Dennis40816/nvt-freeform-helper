@@ -11,7 +11,7 @@ public sealed partial class CadPadInfoViewModel
     public string AllocationTitleText { get; } = PadInfoRelationText.AllocationTitle;
     public string AllocationHintText { get; } = PadInfoRelationText.HighlightHint;
     public string GeometrySeedToolTip => $"{MatchDetailsText}{Environment.NewLine}Seed confidence: {MatchConfidenceText}";
-    public string ToFullReasonLineText => $"To Full: {ToFullReasonShortText}";
+    public string ToFullReasonLineText => $"Expand to empty: {ToFullReasonShortText}";
     public string ToFullReasonToolTip => $"{ToFullReasonFullText}{Environment.NewLine}Seed confidence: {MatchConfidenceText}";
     public bool HasNotchDetailAction => NotchDetailCommand is not null;
     public bool CanSelectAreaBucket => HasSelectAreaBucketCommand && HasCadOutputFwDiffOverrideEditor;

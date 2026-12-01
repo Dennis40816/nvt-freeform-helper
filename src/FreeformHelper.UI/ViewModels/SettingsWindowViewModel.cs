@@ -319,7 +319,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         SettingsWindowSection.General => "Project layout, DXF import, display, and generated regular grid settings.",
         SettingsWindowSection.Step1GeometryMatch => "Overlap diagnostics and unmatched highlighting.",
         SettingsWindowSection.Step2FreeformTagging => "Freeform classification and project-load replay behavior.",
-        SettingsWindowSection.Step3NotchCompensation => "Compensation model, allocation semantics, and preview diagnostics.",
+        SettingsWindowSection.Step3NotchCompensation => "Allocation area, allocation semantics, and preview diagnostics.",
         SettingsWindowSection.Step4IndexDiagnostics => "FW output diff visibility and mapping confidence thresholds.",
         SettingsWindowSection.Step5NotchExport => "Export versions, file type, gate thresholds, and handoff safety.",
         _ => "Edit project settings.",

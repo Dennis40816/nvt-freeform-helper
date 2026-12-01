@@ -152,9 +152,9 @@ internal sealed partial class DxfEditWorkflow(
 
         engine.ClearCombinedCadGroups(
             [groupId],
-            undoLabel: "DXF clear combined group",
-            statusPrefix: $"DXF combine: cleared group {groupId}",
-            logContext: "DXF combine cleared group");
+            undoLabel: "DXF clear merged group",
+            statusPrefix: $"DXF merge: cleared group {groupId}",
+            logContext: "DXF merge cleared group");
     }
 
 }

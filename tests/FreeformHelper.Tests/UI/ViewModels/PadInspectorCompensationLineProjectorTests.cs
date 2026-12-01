@@ -49,12 +49,12 @@ public sealed class PadInspectorCompensationLineProjectorTests
 
         PadInspectorDisplayLine[] expected =
         [
-            new("To Full", toFullValue, IsEmphasized: true, Tone: toFullTone),
+            new("Expand to empty", toFullValue, IsEmphasized: true, Tone: toFullTone),
             new("Reason", reason, IsEmphasized: true, Tone: toFullTone),
             new("Freeform", "XYWay", IsEmphasized: true, Tone: PadInspectorLineTone.Key,
                 FreeformDirection: PadInspectorFreeformDirection.XYWay),
-            new("To Regular", "80.0 %"),
-            new("Combined", combinedValue, IsEmphasized: hasOverflowRisk, Tone: combinedTone),
+            new("Area restore", "80.0 %"),
+            new("Total coverage", combinedValue, IsEmphasized: hasOverflowRisk, Tone: combinedTone),
             new("Notch rows", rowSummary),
         ];
         Assert.Equal(expected, lines);
@@ -78,11 +78,11 @@ public sealed class PadInspectorCompensationLineProjectorTests
 
         PadInspectorDisplayLine[] expected =
         [
-            new("To Full", "150.0 % (Enabled)", IsEmphasized: true, Tone: PadInspectorLineTone.Key),
+            new("Expand to empty", "150.0 % (Enabled)", IsEmphasized: true, Tone: PadInspectorLineTone.Key),
             new("Freeform", "XYWay", IsEmphasized: true, Tone: PadInspectorLineTone.Key,
                 FreeformDirection: PadInspectorFreeformDirection.XYWay),
-            new("To Regular", "80.0 %"),
-            new("Combined", "120.00 %"),
+            new("Area restore", "80.0 %"),
+            new("Total coverage", "120.00 %"),
             new("Notch rows", rowSummary),
         ];
         Assert.Equal(expected, lines);
@@ -105,10 +105,10 @@ public sealed class PadInspectorCompensationLineProjectorTests
 
         PadInspectorDisplayLine[] expected =
         [
-            new("To Full", "150.0 % (Enabled)", IsEmphasized: true, Tone: PadInspectorLineTone.Key),
+            new("Expand to empty", "150.0 % (Enabled)", IsEmphasized: true, Tone: PadInspectorLineTone.Key),
             new("Reason", reason, IsEmphasized: true, Tone: PadInspectorLineTone.Key),
-            new("To Regular", "80.0 %"),
-            new("Combined", "120.00 %"),
+            new("Area restore", "80.0 %"),
+            new("Total coverage", "120.00 %"),
             new("Notch rows", rowSummary),
         ];
         Assert.Equal(expected, lines);

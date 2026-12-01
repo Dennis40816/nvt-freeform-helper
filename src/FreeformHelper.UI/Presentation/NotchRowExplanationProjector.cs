@@ -40,8 +40,8 @@ public static class NotchRowExplanationProjector
         return new NotchSourcePresentation(explanation.IcIndex, sourceDiff, explanation.SelectedRegularPadId,
             competition, includesV21 ? "Output rows (V2.2)" : "Output rows",
             coverage ? "Why (% of each cell)" : "Why (share of source area)",
-            model == NotchCompensationModel.ConservativeNoGain ? "To Full (support only)" :
-                cells.Any(static cell => cell.AddedPercent > cell.CadPercent + 1e-9) ? "To Full added" : "To Full (≤ CAD)", coverage,
+            model == NotchCompensationModel.ConservativeNoGain ? "Expand to empty (support only)" :
+                cells.Any(static cell => cell.AddedPercent > cell.CadPercent + 1e-9) ? "Expand to empty added" : "Expand to empty (≤ CAD)", coverage,
             rows.Select(row => BuildRow(row, explanation.NullValue)).ToImmutableArray(), cells, exact, total, chip,
             BuildFormula(explanation, rows, sourceDiff), explanation.PreviewPolygons)
         {
@@ -55,7 +55,7 @@ public static class NotchRowExplanationProjector
         var values = row.Values.Select((value, index) => new NotchOutputValue(value,
             (continuation && index == 1) || ((index == 2 || index == 4) && value == nullValue) ||
             ((index == 3 || index == 5) && value == 0 && row.Values[index - 1] == nullValue))).ToImmutableArray();
-        return new NotchOutputRow(continuation ? "CONT" : "MAIN", values);
+        return new NotchOutputRow(continuation ? "More" : "Main", values);
     }
 
     private static NotchCellPresentation BuildCell(NotchV22RowExplanation explanation,
@@ -101,7 +101,7 @@ public static class NotchRowExplanationProjector
 
     private static string DescribeDisposition(NotchV22TargetDisposition disposition) => disposition switch
     {
-        NotchV22TargetDisposition.BelowStrictThreshold => "below TH",
+        NotchV22TargetDisposition.BelowStrictThreshold => "below Min overlap",
         NotchV22TargetDisposition.RoundedToZero => "rounds to 0",
         NotchV22TargetDisposition.GuardRoundedToZero => "guard rounded to 0",
         _ => "omitted by export profile",
@@ -124,10 +124,10 @@ public static class NotchRowExplanationProjector
         var continuation = rows.Where(static row => (row.Values[6] & 1) != 0).ToArray();
         if (continuation.Length > 0)
         {
-            lines.Add($"MAIN combine {main.Values[1]} = {explanation.Combine.AfterGuard} total − {explanation.Combine.ContinuationSubtraction} sent by CONT");
+            lines.Add($"Main total {main.Values[1]} = {explanation.Combine.AfterGuard} total − {explanation.Combine.ContinuationSubtraction} sent by More");
             lines.AddRange(continuation.SelectMany(static row => new[] { (row.Values[2], row.Values[3]), (row.Values[4], row.Values[5]) })
                 .Where(static leg => leg.Item2 != 0).Select(static leg =>
-                    $"CONT sends {leg.Item2} to diff {leg.Item1}: one row holds two targets"));
+                    $"More sends {leg.Item2} to diff {leg.Item1}: one row holds two targets"));
         }
 
         lines.AddRange(explanation.Guard.Where(static guard => guard.BeforePercent != guard.AfterPercent)

@@ -46,7 +46,7 @@ public sealed class PadInspectorSummaryCompensationBehaviorTests
             },
         };
 
-        string[] expectedLabels = ["To Full", "Reason", "Freeform", "To Regular", "Combined", "Notch rows"];
+        string[] expectedLabels = ["Expand to empty", "Reason", "Freeform", "Area restore", "Total coverage", "Notch rows"];
         Assert.Equal(expectedLabels, vm.PadInspectorCompensationLines.Select(line => line.Label));
         var toFull = vm.PadInspectorCompensationLines[0];
         Assert.Equal(toFullEnabled ? "150.0 % (Enabled)" : "100.0 % (Disabled)", toFull.Value);
@@ -99,7 +99,7 @@ public sealed class PadInspectorSummaryCompensationBehaviorTests
             },
         };
 
-        string[] expectedLabels = ["To Full", "To Regular", "Combined", "Notch rows"];
+        string[] expectedLabels = ["Expand to empty", "Area restore", "Total coverage", "Notch rows"];
         Assert.Equal(expectedLabels, vm.PadInspectorCompensationLines.Select(line => line.Label));
         Assert.DoesNotContain(vm.PadInspectorCompensationLines, line => line.HasFreeformDirectionMarker);
         Assert.Equal("200.0 %", vm.PadInspectorCompensationLines[1].Value);

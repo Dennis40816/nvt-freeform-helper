@@ -28,7 +28,7 @@ public sealed partial class DxfEditBoundaryBehaviorTests
 
         vm.CombineSelectedCadPadsCommand.Execute(null);
 
-        Assert.Equal("DXF combine: select at least 2 CAD pads.", vm.StatusText);
+        Assert.Equal("DXF merge: select at least 2 CAD pads.", vm.StatusText);
         Assert.False(vm.HasCombinedCadPads);
         Assert.Equal(1, vm.DeletedCadPadCount);
         Assert.Equal(ids[0], Assert.Single(vm.CadPads).Id);
@@ -64,7 +64,7 @@ public sealed partial class DxfEditBoundaryBehaviorTests
 
         vm.ClearCombinedCadPadsCommand.Execute(null);
 
-        Assert.Equal("DXF combine: select combined CAD pads first.", vm.StatusText);
+        Assert.Equal("DXF merge: select merged CAD pads first.", vm.StatusText);
         Assert.Equal(1, vm.CombinedCadPadCount);
         Assert.Equal(2, vm.DeletedCadPadCount);
         Assert.Equal(2, vm.CadPads.Count);

@@ -366,7 +366,7 @@ public sealed class PadInfoViewModelTests
             vm.TargetAllocationItems.Select(static item => item.AreaText));
         HighlightTargetAllocations(vm.TargetAllocationItems);
         Assert.Equal([4808, 4809, 4810], highlightedRegularPadIds);
-        Assert.Equal("Self before To Full", diff83.RoleText);
+        Assert.Equal("Self before Expand to empty", diff83.RoleText);
         Assert.Equal("54%", diff83.RatioText);
         Assert.Equal("Target", diff84.RoleText);
         Assert.Equal("Below gate", diff85.RoleText);

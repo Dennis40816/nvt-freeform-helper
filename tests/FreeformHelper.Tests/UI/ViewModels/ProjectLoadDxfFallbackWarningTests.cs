@@ -74,7 +74,7 @@ public sealed class ProjectLoadDxfFallbackWarningTests
         Assert.True(result.IsLoaded);
         Assert.StartsWith("Warning: The DXF file was not found:", vm.StatusText, StringComparison.Ordinal);
         Assert.Contains("Using the DXF copy stored in the project.", vm.StatusText, StringComparison.Ordinal);
-        Assert.Contains("Combined DXF groups could not be restored: 101", vm.StatusText, StringComparison.Ordinal);
+        Assert.Contains("Merged DXF groups could not be restored: 101", vm.StatusText, StringComparison.Ordinal);
         Assert.Contains("They stay in the project file.", vm.StatusText, StringComparison.Ordinal);
     }
 

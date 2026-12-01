@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.Presentation;
 using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Services;
@@ -385,10 +386,10 @@ internal static partial class NotchDisplayProjector
             .Append(parsed.BlockerCount)
             .AppendLine()
             .Append("Rule   ")
-            .Append(NotchToFullRuleText.BuildReasonWithCode(
+            .Append(NotchDisplayText.BuildToFullReasonText(NotchToFullRuleText.BuildReasonWithCode(
                 parsed.RuleCode,
                 parsed.IsToFull,
-                parsed.IsBoundary));
+                parsed.IsBoundary)));
     }
 
     private static bool TryParseDiagnosticLine(string line, out NotchToFullDiagnosticEntry parsed)

@@ -8,11 +8,11 @@ namespace FreeformHelper.Tests;
 public sealed class NotchCandidateSelectionTests
 {
     [Theory]
-    [InlineData(0, "To Full influence")]
+    [InlineData(0, "Expand to empty influence")]
     [InlineData(1, "has targets")]
     [InlineData(2, "anchor matched CAD")]
     [InlineData(3, "larger source area")]
-    [InlineData(4, "higher combine")]
+    [InlineData(4, "higher Total %")]
     [InlineData(5, "lower CAD id")]
     public void WinnerAndReasonUseTheSameOrderedKey(int key, string expected)
     {

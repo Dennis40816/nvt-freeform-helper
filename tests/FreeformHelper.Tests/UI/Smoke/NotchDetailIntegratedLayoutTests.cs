@@ -27,7 +27,7 @@ public sealed class NotchDetailIntegratedLayoutTests
         var model = NotchDetailPreviewSample.Build();
         model.SelectedSource = model.SelectedSource! with
         {
-            AddedTitle = "To Full (support only)",
+            AddedTitle = "Expand to empty (support only)",
             Cells = model.SelectedSource.Cells.SetItem(0, model.SelectedSource.Cells[0] with { DiffIndex = 120 })
                 .SetItem(1, model.SelectedSource.Cells[1] with { OmissionReason = "guard rounded to 0" }),
             DifferenceText = "rounding and drops: −1.50",
@@ -108,7 +108,7 @@ public sealed class NotchDetailIntegratedLayoutTests
         var allocations = Enumerable.Range(0, 40).Select(static index =>
             new NotchDetailAllocation(index, index / 3, index % 3, 0, 64, .5)).ToArray();
         var many = new NotchDetailViewModel(model.CadPad, 0, model.FreeformType, allocations,
-            model.PreviewRegularPads, 0, 64, "TH=0 (disabled)", 0, "", "", "", model.ToFullPolygons);
+            model.PreviewRegularPads, 0, 64, "Min share=0 (disabled)", 0, "", "", "", model.ToFullPolygons);
         many.ShowExplanation(new NotchDetailExplanation(model.Sources, "", [], model.NeighborCadPads));
         await WithWindowAsync(many, async (window, content) =>
         {
@@ -179,12 +179,12 @@ public sealed class NotchDetailIntegratedLayoutTests
     {
         var sample = NotchDetailPreviewSample.Build();
         var model = new NotchDetailViewModel(sample.CadPad, 0, sample.FreeformType, sample.Allocations,
-            sample.PreviewRegularPads, threshold, maximum, "TH=0 (disabled)", 0,
+            sample.PreviewRegularPads, threshold, maximum, "Min share=0 (disabled)", 0,
             "Undo NF ratio", "To Full ratio", "Combined ratio", sample.ToFullPolygons);
         await WithWindowAsync(model, (window, content) =>
         {
             var blocks = content.GetVisualDescendants().OfType<SelectableTextBlock>().ToArray();
-            var warning = Assert.Single(blocks, static block => block.Text == "Below TH (skip notch output)");
+            var warning = Assert.Single(blocks, static block => block.Text == "Below Min share (skip notch output)");
             Assert.Equal(below, model.IsBelowThreshold);
             Assert.Equal(below, warning.IsEffectivelyVisible);
             Assert.Contains(blocks, block => block.Text == model.CadTitle);

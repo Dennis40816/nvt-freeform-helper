@@ -1,9 +1,11 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:FreeformHelper.UI.Converters"
              x:Class="FreeformHelper.UI.App"
              RequestedThemeVariant="Dark">
   <Application.Resources>
     <ResourceDictionary>
+      <converters:AlgorithmNameConverter x:Key="AlgorithmNames"/>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Nvt.Core.Fonts/FontRoles.axaml"/>
         <ResourceInclude Source="avares://Nvt.Core.Avalonia/Theme/ThemeTokens.axaml"/>

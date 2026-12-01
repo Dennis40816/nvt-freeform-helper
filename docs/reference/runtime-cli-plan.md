@@ -1,4 +1,30 @@
 # Runtime CLI / IPC (Phase A++)
+
+## Screen naming (1.0.0)
+
+| Old screen text | Current screen text |
+| --- | --- |
+| Compensation model | Allocation area |
+| Current (Gain) | Expanded area |
+| Conservative (No Gain) | Overlap area |
+| To Full | Expand to empty |
+| To Regular(Undo NF) | Area restore |
+| Disabled (compensation) | Off (baseline) |
+| Combine (V2.2 row) | Total % |
+| Combined (Pad Info) | Total coverage |
+| Combine / split (DXF) | Merge / Split |
+| Target coverage guard / cap | Target cap |
+| Boundary virtual-area cap / ToFull area cap | Expand limit |
+| Multi-owner strict overlap (%) | Min overlap (%) |
+| Keep To Full trace | Expand reasons |
+| Use To Full rule engine | Use Expand to empty rules |
+| Notch gate TH | Min share |
+| v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
+| Release / Debug | Release / Debug (unchanged) |
+| MAIN / CONT (screen rows) | Main / More |
+
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+
 Last updated: 2026-10-31
 
 ## Goals
@@ -27,7 +53,7 @@ Last updated: 2026-10-31
   - Returns: geometry, diff/ic/freeform, and matched CAD for the specified Regular pad.
   - Added: `snapshot` (from the same source as Pad Inspector) and `ruleTrace`.
 - `freeformhelper.exe query notch --cad-id <id> [--limit N] [--target-limit T] [--polygon-limit M]`
-  - Returns: Notch 2.2 ratios, a To Full debug breakdown for each regular (overlap/source/blocker/reachable),
+  - Returns: Notch 2.2 ratios, a Expand to empty debug breakdown for each regular (overlap/source/blocker/reachable),
     and seed/final polygon bounds (with an optional limit).
   - Added: `stage3Allocation` (a comparison table of `cadArea/stage3Area` and `area/ratio` for each target diff).
   - Added: revision-based cache (key=`step3Revision + cadId`); repeated queries at the same revision do not recompute compensation.
@@ -57,7 +83,7 @@ Last updated: 2026-10-31
 - `freeformhelper.exe query clear-selection`
   - Clears the current selection.
 - `freeformhelper.exe query set-tofull --enable <true|false>`
-  - Toggles the Notch 2.2 To Full switch (shared with the UI setting).
+  - Toggles the Notch 2.2 Expand to empty switch (shared with the UI setting).
 - `freeformhelper.exe query export-notch --format <csv|c-v21|c-v22> --path <outputPath>`
   - `csv` means a CSV review artifact, not an FW direct-import contract; `.c` is the format for direct FW import.
   - Runs Step 5 export non-interactively (writes the file directly, without a save dialog / row selection window).

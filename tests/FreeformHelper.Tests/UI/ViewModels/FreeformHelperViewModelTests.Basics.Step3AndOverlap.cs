@@ -31,7 +31,7 @@ public sealed partial class FreeformHelperViewModelTests
         string[] expected = ["canvas", "changed", "canvas", "status", "completion"];
         Assert.Equal(expected,
             events.Where(name => name is not "changing" and not "visibility"));
-        Assert.Equal("Notch 2.2 preview updated: CAD 101, To Full effective ON.", vm.StatusText);
+        Assert.Equal("Notch 2.2 preview updated: CAD 101, Expand to empty effective ON.", vm.StatusText);
         Assert.True(vm.IsStep5Expanded);
         AssertPreviewHasNoEdits(vm);
     }
@@ -373,7 +373,7 @@ public sealed partial class FreeformHelperViewModelTests
         Assert.Equal(_selectedCad101And102, vm.NotchCanvasPreviewItems.Select(static item => item.CadPadId).ToArray());
         Assert.All(vm.NotchCanvasPreviewItems, static item => Assert.NotEmpty(item.ToFullFinalOutlinePolygons));
 
-        Assert.Equal("Notch 2.2 preview updated: 2 selected CAD pads, To Full effective ON.", vm.StatusText);
+        Assert.Equal("Notch 2.2 preview updated: 2 selected CAD pads, Expand to empty effective ON.", vm.StatusText);
     }
 
 

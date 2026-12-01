@@ -27,7 +27,7 @@ public sealed class DxfCombineRejectedInputBehaviorTests
 
         vm.CombineSelectedCadPadsCommand.Execute(null);
 
-        Assert.Equal("DXF combine: select at least 2 CAD output pads.", vm.StatusText);
+        Assert.Equal("DXF merge: select at least 2 CAD output pads.", vm.StatusText);
         Assert.Equal(replacement, Assert.Single(vm.CadPads));
         Assert.Equal(previousIds, vm.SelectedCadPadIds.Order().ToArray());
         Assert.Equal(0, vm.CombinedCadPadCount);
@@ -54,7 +54,7 @@ public sealed class DxfCombineRejectedInputBehaviorTests
 
         vm.CombineSelectedCadPadsCommand.Execute(null);
 
-        Assert.Equal("DXF combine: failed to build combined shape.", vm.StatusText);
+        Assert.Equal("DXF merge: failed to build merged shape.", vm.StatusText);
         Assert.Equal(originals, vm.CadPads.OrderBy(static pad => pad.Id).ToArray());
         Assert.Equal(ids, vm.SelectedCadPadIds.Order().ToArray());
         Assert.Equal(0, vm.CombinedCadPadCount);

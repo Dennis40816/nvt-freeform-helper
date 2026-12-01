@@ -68,7 +68,7 @@ public sealed partial class FreeformHelperViewModelTests
 
         Assert.True(vm.EnableToFullRuleEngine);
         Assert.False(vm.EnableToFullRuleTrace);
-        Assert.Equal("To Full rule engine: ON (trace OFF)", vm.NotchToFullRuleEngineSummary);
+        Assert.Equal("Expand to empty rules: ON (reasons OFF)", vm.NotchToFullRuleEngineSummary);
     }
 
 
@@ -284,8 +284,8 @@ public sealed partial class FreeformHelperViewModelTests
     }
 
     [Theory]
-    [InlineData(true, "Target guard: cap CurrentGain target coverage at 128%.")]
-    [InlineData(false, "Target guard: OFF; target coverage can exceed EMS diagnostic cap.")]
+    [InlineData(true, "Target cap: limit Expanded area target coverage at 128%.")]
+    [InlineData(false, "Target cap: OFF; target coverage can exceed EMS diagnostic cap.")]
     public void TargetCoverageGuardSummary_KeepsWorkflowAndSettingsWording(bool enabled, string expected)
     {
         var vm = new FreeformHelperViewModel { EnableTargetCoverageGuard = enabled, TargetCoverageCapPercent = 128m };
