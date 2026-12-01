@@ -1,3 +1,4 @@
+using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
@@ -31,24 +32,12 @@ public sealed class ProjectPersistenceUseCase
             return ProjectSaveResult.Cancelled();
         }
 
-        string? embedWarning = null;
-        if (request.HasCadLoaded && request.ConfirmEmbedDxfAsync is not null)
-        {
-            var embed = await request.ConfirmEmbedDxfAsync();
-            if (embed)
-            {
-                embedWarning = CombineWarnings(
-                    TryEmbedDxf(request.Project),
-                    TryEmbedRegularVisibilityMask(request.Project));
-            }
-            else
-            {
-                request.Project.EmbeddedDxf = null;
-                request.Project.EmbeddedDxfName = null;
-                request.Project.EmbeddedRegularVisibilityMask = null;
-                request.Project.EmbeddedRegularVisibilityMaskName = null;
-            }
-        }
+        bool? embed = request.HasCadLoaded && request.ConfirmEmbedDxfAsync is not null
+            ? await request.ConfirmEmbedDxfAsync()
+            : null;
+        var embedWarning = ProjectOverrideSavePolicy.CombineWarnings(
+            TryEmbedDxf(request.Project, embed),
+            TryEmbedRegularVisibilityMask(request.Project, embed));
 
         await _store.SaveAsync(path, request.Project, CancellationToken.None);
         return ProjectSaveResult.Saved(path, embedWarning);
@@ -72,43 +61,26 @@ public sealed class ProjectPersistenceUseCase
         return ProjectLoadResult.Loaded(path, file);
     }
 
-    private static string? TryEmbedDxf(ProjectFile file)
+    private static string? TryEmbedDxf(ProjectFile file, bool? embed)
     {
-        if (!string.IsNullOrWhiteSpace(file.LastDxfPath) && File.Exists(file.LastDxfPath))
-        {
-            file.EmbeddedDxf = ReadFileBytes(file.LastDxfPath);
-            file.EmbeddedDxfName = Path.GetFileName(file.LastDxfPath);
-            return null;
-        }
-
-        if (file.EmbeddedDxf is not null)
-        {
-            file.EmbeddedDxfName ??= "embedded.dxf";
-            return null;
-        }
-
-        return "Embed DXF skipped: source file not available.";
+        var sourcePath = file.LastDxfPath;
+        var plan = ProjectOverrideSavePolicy.PlanDxfEmbedding(
+            embed, embed is true && !string.IsNullOrWhiteSpace(sourcePath) && File.Exists(sourcePath),
+            file.EmbeddedDxf, file.EmbeddedDxfName);
+        file.EmbeddedDxf = plan.ReadSource ? ReadFileBytes(sourcePath!) : plan.Content;
+        file.EmbeddedDxfName = plan.ReadSource ? Path.GetFileName(sourcePath) : plan.Name;
+        return plan.Warning;
     }
 
-    private static string? TryEmbedRegularVisibilityMask(ProjectFile file)
+    private static string? TryEmbedRegularVisibilityMask(ProjectFile file, bool? embed)
     {
-        var sourcePath = file.UiSnapshot.Import.RegularVisibilityMaskSourcePath;
-        if (!string.IsNullOrWhiteSpace(sourcePath) && File.Exists(sourcePath))
-        {
-            file.EmbeddedRegularVisibilityMask = ReadFileBytes(sourcePath);
-            file.EmbeddedRegularVisibilityMaskName = Path.GetFileName(sourcePath);
-            return null;
-        }
-
-        if (file.EmbeddedRegularVisibilityMask is not null)
-        {
-            file.EmbeddedRegularVisibilityMaskName ??= "SeeRegular.csv";
-            return null;
-        }
-
-        return string.IsNullOrWhiteSpace(sourcePath)
-            ? null
-            : "Embed SeeRegular mask skipped: source file not available.";
+        var sourcePath = embed is true ? file.UiSnapshot.Import.RegularVisibilityMaskSourcePath : null;
+        var plan = ProjectOverrideSavePolicy.PlanRegularVisibilityMaskEmbedding(
+            embed, embed is true && !string.IsNullOrWhiteSpace(sourcePath) && File.Exists(sourcePath), sourcePath,
+            file.EmbeddedRegularVisibilityMask, file.EmbeddedRegularVisibilityMaskName);
+        file.EmbeddedRegularVisibilityMask = plan.ReadSource ? ReadFileBytes(sourcePath!) : plan.Content;
+        file.EmbeddedRegularVisibilityMaskName = plan.ReadSource ? Path.GetFileName(sourcePath) : plan.Name;
+        return plan.Warning;
     }
 
     private static byte[] ReadFileBytes(string path)
@@ -117,16 +89,6 @@ public sealed class ProjectPersistenceUseCase
         using var content = new MemoryStream();
         stream.CopyTo(content);
         return content.ToArray();
-    }
-
-    private static string? CombineWarnings(params string?[] warnings)
-    {
-        var activeWarnings = warnings
-            .Where(static warning => !string.IsNullOrWhiteSpace(warning))
-            .ToArray();
-        return activeWarnings.Length == 0
-            ? null
-            : string.Join(" ", activeWarnings);
     }
 }
 

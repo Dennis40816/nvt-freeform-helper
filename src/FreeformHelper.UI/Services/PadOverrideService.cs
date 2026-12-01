@@ -1,3 +1,4 @@
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 
@@ -22,22 +23,10 @@ public sealed class PadOverrideService
         // Store a copy of the custom CAD pad values.
         file.CadPadCustomValues = new Dictionary<int, double>(cadPadCustomValues);
 
-        if (grid is null)
+        if (ProjectOverrideSavePolicy.CaptureFreeformOverrides(grid?.Pads, file.FreeformOverrides) is { } freeform)
         {
-            return; // No grid, no freeform overrides to capture.
+            file.FreeformOverrides = freeform;
         }
-
-        // Capture non-default assignments and explicitly recorded None overrides.
-        var freeform = new Dictionary<int, FreeformType>();
-        foreach (var pad in grid.Pads)
-        {
-            if (ShouldCaptureFreeformOverride(file, pad))
-            {
-                freeform[pad.Index] = pad.Freeform;
-            }
-        }
-
-        file.FreeformOverrides = freeform;
     }
 
     /// <summary>
@@ -71,11 +60,5 @@ public sealed class PadOverrideService
         {
             file.FreeformOverrides[pad.Index] = type;
         }
-    }
-
-    private static bool ShouldCaptureFreeformOverride(ProjectFile file, RegularPad pad)
-    {
-        return pad.Freeform != FreeformType.None ||
-            (file.FreeformOverrides.TryGetValue(pad.Index, out var type) && type == FreeformType.None);
     }
 }
