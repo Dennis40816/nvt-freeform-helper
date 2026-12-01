@@ -76,7 +76,7 @@ public sealed partial class FreeformHelperViewModel
             (strictOverlapPercentOverride.HasValue
                 ? Math.Clamp(strictOverlapPercentOverride.Value, 0.0, 100.0) / 100.0
                 : GetStrictOverlapRatioForNotchCompensation()));
-        return NotchToFullDiagnostics.ComputeOwnerInfosForRegular(regular, visibleCadPads, strictOverlapRatio);
+        return RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, visibleCadPads, strictOverlapRatio);
     }
 
     public NotchV22CompensationResult? GetCadV22CompensationResult(int cadPadId, double? strictOverlapRatioOverride = null)

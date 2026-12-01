@@ -13,7 +13,7 @@ public sealed class SmallUiRuleOwnershipTests
         [
             "DxfExportWriter", "NotchValidationUseCase", "NotchValidationTraceService",
             "CoordinatePlannerArrayHandleMath", "NotchExportFilterQueryComposer", "LayerFilterUseCase", "LayerFilterResult",
-            "IndexRangeText",
+            "IndexRangeText", "RegularPadOwnerShares",
         ];
         foreach (var type in types)
         {

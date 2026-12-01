@@ -125,7 +125,7 @@ public sealed class NotchToFullDiagnosticsTests
     {
         var regular = TestGeometryFactory.CreateRegularPad(0, 0, 7, 0, 0, 10, 10);
 
-        Assert.Empty(NotchToFullDiagnostics.ComputeOwnerInfosForRegular(regular, [], 0.2));
+        Assert.Empty(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [], 0.2));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class NotchToFullDiagnosticsTests
         var regular = TestGeometryFactory.CreateRegularPad(0, 0, 7, 0, 0, 10, 10);
         var cad = TestGeometryFactory.CreateCadPad(99, "signal", 11, 0, 12, 10);
 
-        Assert.Empty(NotchToFullDiagnostics.ComputeOwnerInfosForRegular(regular, [cad], 0.0));
+        Assert.Empty(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad], 0.0));
     }
 
     [Theory]
@@ -147,7 +147,7 @@ public sealed class NotchToFullDiagnosticsTests
         var regular = TestGeometryFactory.CreateRegularPad(0, 0, 7, 0, 0, 10, 10);
         var cad = TestGeometryFactory.CreateCadPad(5, "signal", 0, 0, width, 10);
 
-        Assert.Empty(NotchToFullDiagnostics.ComputeOwnerInfosForRegular(regular, [cad], strictOverlapRatio));
+        Assert.Empty(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad], strictOverlapRatio));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class NotchToFullDiagnosticsTests
         var cad20 = TestGeometryFactory.CreateCadPad(20, "signal", 7, 0, 12, 10);
         var cad10 = TestGeometryFactory.CreateCadPad(10, "signal", -5, 0, 5, 10);
 
-        var owners = NotchToFullDiagnostics.ComputeOwnerInfosForRegular(regular, [cad30, cad20, cad10], 0.2);
+        var owners = RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad30, cad20, cad10], 0.2);
 
         (int CadId, double RatioPercent)[] expected = [(10, 50.0), (20, 30.0), (30, 30.0)];
         Assert.Equal(expected, owners);
