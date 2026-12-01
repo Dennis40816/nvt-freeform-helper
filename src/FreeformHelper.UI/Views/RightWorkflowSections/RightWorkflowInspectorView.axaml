@@ -7,6 +7,39 @@
              xmlns:vm="clr-namespace:FreeformHelper.UI.ViewModels"
              x:Class="FreeformHelper.UI.Views.RightWorkflowSections.RightWorkflowInspectorView">
     <UserControl.Resources>
+      <DataTemplate x:Key="InspectorDirectionLineTemplate"
+                    x:DataType="vm:PadInspectorDisplayLine"
+                    x:CompileBindings="True">
+        <Grid ColumnDefinitions="Auto,*"
+              ColumnSpacing="{StaticResource Space6}"
+              Margin="{StaticResource InsetBottom4}">
+          <StackPanel Orientation="Horizontal"
+                      Spacing="{StaticResource Space2}"
+                      IsVisible="{Binding HasFreeformDirectionMarker}">
+            <SelectableTextBlock Text="/"
+                                 Classes="padInspectorFreeformSlashX"
+                                 IsVisible="{Binding ShowFreeformXSlash}"/>
+            <SelectableTextBlock Text="\"
+                                 Classes="padInspectorFreeformSlashY"
+                                 IsVisible="{Binding ShowFreeformYSlash}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1"
+                      Spacing="{StaticResource Space2}">
+            <SelectableTextBlock Text="{Binding Label}"
+                                 FontWeight="SemiBold"
+                                 Classes="padInspectorLineLabel"
+                                 Classes.padInspectorLineLabelKey="{Binding IsToneKey}"
+                                 Classes.padInspectorLineLabelWarning="{Binding IsToneWarning}"
+                                 IsVisible="{Binding HasLabel}"/>
+            <SelectableTextBlock Text="{Binding Value}"
+                                 FontWeight="{Binding ValueFontWeight}"
+                                 Classes="padInspectorLineValue"
+                                 Classes.padInspectorLineValueKey="{Binding IsToneKey}"
+                                 Classes.padInspectorLineValueWarning="{Binding IsToneWarning}"
+                                 TextWrapping="Wrap"/>
+          </StackPanel>
+        </Grid>
+      </DataTemplate>
       <converters:BooleanGlyphConverter x:Key="AccordionExpandGlyph"
                                         FalseGlyph="{x:Static icons:NvtIcons.ExpandMore}"
                                         TrueGlyph="{x:Static icons:NvtIcons.ExpandLess}"/>
@@ -64,41 +97,8 @@
                           Spacing="{StaticResource Space2}">
                 <SelectableTextBlock Text="Notch / Freeform"
                                      FontWeight="SemiBold"/>
-                <ItemsControl ItemsSource="{Binding PadInspectorCompensationLines}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Grid ColumnDefinitions="Auto,*"
-                            ColumnSpacing="{StaticResource Space6}"
-                            Margin="{StaticResource InsetBottom4}">
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="{StaticResource Space2}"
-                                    IsVisible="{Binding HasFreeformDirectionMarker}">
-                          <SelectableTextBlock Text="/"
-                                               Classes="padInspectorFreeformSlashX"
-                                               IsVisible="{Binding ShowFreeformXSlash}"/>
-                          <SelectableTextBlock Text="\"
-                                               Classes="padInspectorFreeformSlashY"
-                                               IsVisible="{Binding ShowFreeformYSlash}"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1"
-                                    Spacing="{StaticResource Space2}">
-                          <SelectableTextBlock Text="{Binding Label}"
-                                               FontWeight="SemiBold"
-                                               Classes="padInspectorLineLabel"
-                                               Classes.padInspectorLineLabelKey="{Binding IsToneKey}"
-                                               Classes.padInspectorLineLabelWarning="{Binding IsToneWarning}"
-                                               IsVisible="{Binding HasLabel}"/>
-                          <SelectableTextBlock Text="{Binding Value}"
-                                               FontWeight="{Binding ValueFontWeight}"
-                                               Classes="padInspectorLineValue"
-                                               Classes.padInspectorLineValueKey="{Binding IsToneKey}"
-                                               Classes.padInspectorLineValueWarning="{Binding IsToneWarning}"
-                                               TextWrapping="Wrap"/>
-                        </StackPanel>
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding PadInspectorCompensationLines}"
+                              ItemTemplate="{StaticResource InspectorDirectionLineTemplate}"/>
               </StackPanel>
             </Grid>
             <Grid Classes="infoTierRow"
@@ -205,41 +205,8 @@
                                     IsVisible="{Binding IsNonRawSection}">
                           <SelectableTextBlock Text="{Binding Title}"
                                                FontWeight="SemiBold"/>
-                          <ItemsControl ItemsSource="{Binding Lines}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate>
-                                <Grid ColumnDefinitions="Auto,*"
-                                      ColumnSpacing="{StaticResource Space6}"
-                                      Margin="{StaticResource InsetBottom4}">
-                                  <StackPanel Orientation="Horizontal"
-                                              Spacing="{StaticResource Space2}"
-                                              IsVisible="{Binding HasFreeformDirectionMarker}">
-                                    <SelectableTextBlock Text="/"
-                                                         Classes="padInspectorFreeformSlashX"
-                                                         IsVisible="{Binding ShowFreeformXSlash}"/>
-                                    <SelectableTextBlock Text="\"
-                                                         Classes="padInspectorFreeformSlashY"
-                                                         IsVisible="{Binding ShowFreeformYSlash}"/>
-                                  </StackPanel>
-                                  <StackPanel Grid.Column="1"
-                                              Spacing="{StaticResource Space2}">
-                                    <SelectableTextBlock Text="{Binding Label}"
-                                                         FontWeight="SemiBold"
-                                                         Classes="padInspectorLineLabel"
-                                                         Classes.padInspectorLineLabelKey="{Binding IsToneKey}"
-                                                         Classes.padInspectorLineLabelWarning="{Binding IsToneWarning}"
-                                                         IsVisible="{Binding HasLabel}"/>
-                                    <SelectableTextBlock Text="{Binding Value}"
-                                                         FontWeight="{Binding ValueFontWeight}"
-                                                         Classes="padInspectorLineValue"
-                                                         Classes.padInspectorLineValueKey="{Binding IsToneKey}"
-                                                         Classes.padInspectorLineValueWarning="{Binding IsToneWarning}"
-                                                         TextWrapping="Wrap"/>
-                                  </StackPanel>
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
+                          <ItemsControl ItemsSource="{Binding Lines}"
+                                        ItemTemplate="{StaticResource InspectorDirectionLineTemplate}"/>
                         </StackPanel>
                         <StackPanel Spacing="{StaticResource Space4}"
                                     IsVisible="{Binding IsRawSection}">
