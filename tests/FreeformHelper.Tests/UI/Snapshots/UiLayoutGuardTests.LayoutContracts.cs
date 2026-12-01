@@ -332,7 +332,7 @@ public sealed partial class UiLayoutGuardTests
         Assert.Matches(@"<Border Classes=""chipStatus warning""[^>]*>\s*<ToolTip\.Tip>[\s\S]*?Text=""Simulation safety""", rightWorkflowSettings);
         Assert.Contains("ToolTip.Tip=\"Loaded CAD pad count after DXF import and current DXF edits.\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"Generated regular-grid pad count.\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Matches(@"<Border Classes=""chipStatus warning""[^>]*>\s*<ToolTip\.Tip>[\s\S]*?Text=""\{Binding SimulationSafetyOverviewSummaryText\}""", rightWorkflowSettings);
+        Assert.Matches(@"<Border Classes=""chipStatus warning""[^>]*>\s*<ToolTip\.Tip>[\s\S]*?Text=""\{Binding SimulationSafetyOverview\.Current\.SummaryText\}""", rightWorkflowSettings);
         Assert.Contains("Tag=\"General\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.DoesNotContain("Value=\"{Binding CascadeNum, Mode=TwoWay}\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.DoesNotContain("ComboBox Classes=\"regularLayerSelector\"", rightWorkflowSettings, StringComparison.Ordinal);

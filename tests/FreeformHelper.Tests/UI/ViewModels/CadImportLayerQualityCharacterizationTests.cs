@@ -221,8 +221,8 @@ public sealed class CadImportLayerQualityCharacterizationTests
             await gate.WaitUntilHeldAsync(pending);
             await ReplaceWorkspaceAsync(vm, files, replaceProject);
             await vm.CheckDxfQualityCommand.ExecuteAsync(null);
-            Assert.Equal("DXF check: no overlaps detected.", vm.DxfOverlapSummary);
-            Assert.Empty(vm.DxfOverlapHighlightedCadIds);
+            Assert.Equal("DXF check: no overlaps detected.", vm.DxfWorkspace.DxfOverlapSummary);
+            Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
         }
         finally
         {
@@ -232,13 +232,13 @@ public sealed class CadImportLayerQualityCharacterizationTests
 
         // KNOWN DEFECT: An older overlap check replaces the newer source's clean result with stale issues and IDs.
         Assert.Equal("replacement", Assert.Single(vm.CadPads).Layer);
-        Assert.StartsWith("DXF warnings:", vm.DxfOverlapSummary, StringComparison.Ordinal);
-        Assert.Equal(vm.DxfOverlapSummary, vm.StatusText);
-        Assert.NotEmpty(vm.DxfOverlapIssues);
-        Assert.Equal(oldIds, vm.DxfOverlapHighlightedCadIds);
-        Assert.Contains(vm.DxfOverlapHighlightedCadIds, id => vm.CadPads.All(pad => pad.Id != id));
-        Assert.False(vm.IsCheckingDxfOverlap);
-        Assert.Equal(1.0, vm.DxfOverlapProgress);
+        Assert.StartsWith("DXF warnings:", vm.DxfWorkspace.DxfOverlapSummary, StringComparison.Ordinal);
+        Assert.Equal(vm.DxfWorkspace.DxfOverlapSummary, vm.StatusText);
+        Assert.NotEmpty(vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.Equal(oldIds, vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+        Assert.Contains(vm.DxfWorkspace.DxfOverlapHighlightedCadIds, id => vm.CadPads.All(pad => pad.Id != id));
+        Assert.False(vm.DxfWorkspace.IsCheckingDxfOverlap);
+        Assert.Equal(1.0, vm.DxfWorkspace.DxfOverlapProgress);
     }
 
     [AvaloniaFact]

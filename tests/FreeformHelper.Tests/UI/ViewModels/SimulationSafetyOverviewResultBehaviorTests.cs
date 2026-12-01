@@ -7,35 +7,22 @@ namespace FreeformHelper.Tests;
 
 public sealed class SimulationSafetyOverviewResultBehaviorTests
 {
-    private static readonly string[] _overviewNames =
-    [
-        nameof(FreeformHelperViewModel.HasSimulationSafetyOverviewAudit),
-        nameof(FreeformHelperViewModel.HasSimulationSafetyOverviewRisk),
-        nameof(FreeformHelperViewModel.HasSimulationSafetyOverviewAttention),
-        nameof(FreeformHelperViewModel.SimulationSafetyOverviewStatusText),
-        nameof(FreeformHelperViewModel.SimulationSafetyOverviewEmsCapText),
-        nameof(FreeformHelperViewModel.SimulationSafetyOverviewMaxAfterText),
-        nameof(FreeformHelperViewModel.SimulationSafetyOverviewViolationCountText),
-        nameof(FreeformHelperViewModel.SimulationSafetyOverviewSummaryText),
-        nameof(FreeformHelperViewModel.SimulationSafetyOverviewHighRiskDiffsText),
-    ];
-
     [Fact]
     public void NewViewModel_BeforeAnyApply_ShowsTheNotRunOverview()
     {
         var vm = new FreeformHelperViewModel();
 
-        Assert.False(vm.HasSimulationSafetyOverviewAudit);
-        Assert.False(vm.HasSimulationSafetyOverviewRisk);
-        Assert.False(vm.HasSimulationSafetyOverviewAttention);
-        Assert.Equal("Simulation not run", vm.SimulationSafetyOverviewStatusText);
+        Assert.False(vm.SimulationSafetyOverview.Current.HasAudit);
+        Assert.False(vm.SimulationSafetyOverview.Current.HasRisk);
+        Assert.False(vm.SimulationSafetyOverview.Current.NeedsAttention);
+        Assert.Equal("Simulation not run", vm.SimulationSafetyOverview.Current.StatusText);
         Assert.Equal("480", vm.SimulationSafetyOverviewEmsCapText);
-        Assert.Equal("Max After -", vm.SimulationSafetyOverviewMaxAfterText);
-        Assert.Equal("-", vm.SimulationSafetyOverviewViolationCountText);
+        Assert.Equal("Max After -", vm.SimulationSafetyOverview.Current.MaxAfterText);
+        Assert.Equal("-", vm.SimulationSafetyOverview.Current.ViolationCountText);
         Assert.Equal(
             "Run Simulation to audit current notch output before FW handoff.",
-            vm.SimulationSafetyOverviewSummaryText);
-        Assert.Equal("Top risk diffs: -", vm.SimulationSafetyOverviewHighRiskDiffsText);
+            vm.SimulationSafetyOverview.Current.SummaryText);
+        Assert.Equal("Top risk diffs: -", vm.SimulationSafetyOverview.Current.HighRiskDiffsText);
     }
 
     [Fact]
@@ -46,15 +33,15 @@ public sealed class SimulationSafetyOverviewResultBehaviorTests
 
         vm.ApplySimulationSafetyOverview(CreateAudit(afterValue: 530d), isStale: false, buildFailureText: null);
 
-        Assert.True(vm.HasSimulationSafetyOverviewAudit);
-        Assert.True(vm.HasSimulationSafetyOverviewRisk);
-        Assert.True(vm.HasSimulationSafetyOverviewAttention);
-        Assert.Equal(projection.StatusText, vm.SimulationSafetyOverviewStatusText);
+        Assert.True(vm.SimulationSafetyOverview.Current.HasAudit);
+        Assert.True(vm.SimulationSafetyOverview.Current.HasRisk);
+        Assert.True(vm.SimulationSafetyOverview.Current.NeedsAttention);
+        Assert.Equal(projection.StatusText, vm.SimulationSafetyOverview.Current.StatusText);
         Assert.Equal(projection.EmsCapText, vm.SimulationSafetyOverviewEmsCapText);
-        Assert.Equal(projection.MaxAfterText, vm.SimulationSafetyOverviewMaxAfterText);
-        Assert.Equal(projection.ViolationCountText, vm.SimulationSafetyOverviewViolationCountText);
-        Assert.Equal(projection.SummaryText, vm.SimulationSafetyOverviewSummaryText);
-        Assert.Equal(projection.HighRiskDiffsText, vm.SimulationSafetyOverviewHighRiskDiffsText);
+        Assert.Equal(projection.MaxAfterText, vm.SimulationSafetyOverview.Current.MaxAfterText);
+        Assert.Equal(projection.ViolationCountText, vm.SimulationSafetyOverview.Current.ViolationCountText);
+        Assert.Equal(projection.SummaryText, vm.SimulationSafetyOverview.Current.SummaryText);
+        Assert.Equal(projection.HighRiskDiffsText, vm.SimulationSafetyOverview.Current.HighRiskDiffsText);
     }
 
     [Fact]
@@ -64,10 +51,10 @@ public sealed class SimulationSafetyOverviewResultBehaviorTests
 
         vm.ApplySimulationSafetyOverview(CreateAudit(afterValue: 450d), isStale: true, buildFailureText: null);
 
-        Assert.True(vm.HasSimulationSafetyOverviewAudit);
-        Assert.False(vm.HasSimulationSafetyOverviewRisk);
-        Assert.True(vm.HasSimulationSafetyOverviewAttention);
-        Assert.EndsWith("(stale)", vm.SimulationSafetyOverviewStatusText, StringComparison.Ordinal);
+        Assert.True(vm.SimulationSafetyOverview.Current.HasAudit);
+        Assert.False(vm.SimulationSafetyOverview.Current.HasRisk);
+        Assert.True(vm.SimulationSafetyOverview.Current.NeedsAttention);
+        Assert.EndsWith("(stale)", vm.SimulationSafetyOverview.Current.StatusText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -77,21 +64,26 @@ public sealed class SimulationSafetyOverviewResultBehaviorTests
 
         vm.ApplySimulationSafetyOverview(audit: null, isStale: false, buildFailureText: "  Grid missing.  ");
 
-        Assert.False(vm.HasSimulationSafetyOverviewAudit);
-        Assert.True(vm.HasSimulationSafetyOverviewAttention);
-        Assert.Equal("Simulation unavailable", vm.SimulationSafetyOverviewStatusText);
-        Assert.Equal("Grid missing.", vm.SimulationSafetyOverviewSummaryText);
+        Assert.False(vm.SimulationSafetyOverview.Current.HasAudit);
+        Assert.True(vm.SimulationSafetyOverview.Current.NeedsAttention);
+        Assert.Equal("Simulation unavailable", vm.SimulationSafetyOverview.Current.StatusText);
+        Assert.Equal("Grid missing.", vm.SimulationSafetyOverview.Current.SummaryText);
     }
 
     [Fact]
     public void ApplySimulationSafetyOverview_FirstAudit_RaisesEveryChangedProperty()
     {
         var vm = new FreeformHelperViewModel();
-        var changes = RecordNotifications(vm, _overviewNames);
+        var changes = new List<string?>();
+        vm.SimulationSafetyOverview.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        var capChanges = RecordNotifications(vm, nameof(FreeformHelperViewModel.SimulationSafetyOverviewEmsCapText));
+        var audit = CreateAudit(afterValue: 530d, afterCap: 512d);
 
-        vm.ApplySimulationSafetyOverview(CreateAudit(afterValue: 530d, afterCap: 512d), isStale: false, buildFailureText: null);
+        vm.ApplySimulationSafetyOverview(audit, isStale: false, buildFailureText: null);
 
-        Assert.Equal(_overviewNames.Order(StringComparer.Ordinal), changes.OfType<string>().Distinct().Order(StringComparer.Ordinal));
+        Assert.Equal([nameof(SimulationSafetyOverviewViewModel.Current)], changes);
+        Assert.Equal(SimulationSafetyOverviewProjectorForTests.Project(audit), vm.SimulationSafetyOverview.Current);
+        Assert.Equal([nameof(FreeformHelperViewModel.SimulationSafetyOverviewEmsCapText)], capChanges);
     }
 
     [Fact]
@@ -99,11 +91,17 @@ public sealed class SimulationSafetyOverviewResultBehaviorTests
     {
         var vm = new FreeformHelperViewModel();
         vm.ApplySimulationSafetyOverview(CreateAudit(afterValue: 530d), isStale: false, buildFailureText: null);
-        var changes = RecordNotifications(vm, _overviewNames);
+        var overview = vm.SimulationSafetyOverview;
+        var changes = new List<string?>();
+        var rootChanges = new List<string?>();
+        overview.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        vm.PropertyChanged += (_, e) => rootChanges.Add(e.PropertyName);
 
         vm.ApplySimulationSafetyOverview(CreateAudit(afterValue: 530d), isStale: false, buildFailureText: null);
 
         Assert.Empty(changes);
+        Assert.Empty(rootChanges);
+        Assert.Same(overview, vm.SimulationSafetyOverview);
     }
 
     [Fact]
@@ -111,17 +109,22 @@ public sealed class SimulationSafetyOverviewResultBehaviorTests
     {
         var vm = new FreeformHelperViewModel();
         vm.ApplySimulationSafetyOverview(CreateAudit(afterValue: 450d), isStale: false, buildFailureText: null);
-        var changes = RecordNotifications(vm, _overviewNames);
+        var before = vm.SimulationSafetyOverview.Current;
+        var changes = new List<string?>();
+        vm.SimulationSafetyOverview.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+        var capChanges = RecordNotifications(vm, nameof(FreeformHelperViewModel.SimulationSafetyOverviewEmsCapText));
 
         vm.ApplySimulationSafetyOverview(CreateAudit(afterValue: 450d), isStale: true, buildFailureText: null);
 
-        string[] expected =
-        [
-            nameof(FreeformHelperViewModel.HasSimulationSafetyOverviewAttention),
-            nameof(FreeformHelperViewModel.SimulationSafetyOverviewStatusText),
-            nameof(FreeformHelperViewModel.SimulationSafetyOverviewSummaryText),
-        ];
-        Assert.Equal(expected.Order(StringComparer.Ordinal), changes.OfType<string>().Order(StringComparer.Ordinal));
+        Assert.Equal([nameof(SimulationSafetyOverviewViewModel.Current)], changes);
+        Assert.Equal(before with
+        {
+            IsStale = true,
+            NeedsAttention = true,
+            StatusText = before.StatusText + " (stale)",
+            SummaryText = "Workspace changed after this Simulation result. Refresh Simulation before export.",
+        }, vm.SimulationSafetyOverview.Current);
+        Assert.Empty(capChanges);
     }
 
     [Fact]
@@ -136,6 +139,13 @@ public sealed class SimulationSafetyOverviewResultBehaviorTests
             nameof(FreeformHelperViewModel.NotchTargetCoverageCapHelpText),
             nameof(FreeformHelperViewModel.NotchExportSafetyPolicySummary));
 
+        vm.PropertyChanged += (_, _) => Assert.Equal("512", vm.SimulationSafetyOverviewEmsCapText);
+        vm.SimulationSafetyOverview.PropertyChanged += (_, e) =>
+        {
+            Assert.Equal("512", vm.SimulationSafetyOverview.Current.EmsCapText);
+            changes.Add(e.PropertyName);
+        };
+
         vm.ApplySimulationSafetyOverview(SimulationSafetyAuditResult.Empty(afterCap: 512d), isStale: false, buildFailureText: null);
 
         string[] expected =
@@ -145,6 +155,7 @@ public sealed class SimulationSafetyOverviewResultBehaviorTests
             nameof(FreeformHelperViewModel.NotchTargetCoverageCapHelpText),
             nameof(FreeformHelperViewModel.NotchExportSafetyPolicySummary),
             nameof(FreeformHelperViewModel.SimulationSafetyOverviewEmsCapText),
+            nameof(SimulationSafetyOverviewViewModel.Current),
         ];
         Assert.Equal(expected, changes);
     }

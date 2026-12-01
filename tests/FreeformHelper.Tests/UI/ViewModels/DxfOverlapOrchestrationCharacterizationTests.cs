@@ -32,7 +32,7 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
 
             await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-            var summary = vm.DxfOverlapSummary;
+            var summary = vm.DxfWorkspace.DxfOverlapSummary;
             var expected = new List<string>
             {
                 "summary:DXF check: running...", "result:0", "status:DXF check: running...",
@@ -43,13 +43,13 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
             if (overlaps)
             {
                 expected.Add("log:DXF quality warnings: " + summary["DXF warnings: ".Length..^1]);
-                expected.AddRange(vm.DxfOverlapIssues.Select(issue => "log:DXF issue: " + issue));
+                expected.AddRange(vm.DxfWorkspace.DxfOverlapIssues.Select(issue => "log:DXF issue: " + issue));
             }
             else expected.Add("log:DXF check: no overlaps detected (pads=2).");
             expected.Add("finished");
             Assert.Equal(expected, trace.Events);
-            Assert.False(vm.IsCheckingDxfOverlap);
-            Assert.Equal(1.0, vm.DxfOverlapProgress);
+            Assert.False(vm.DxfWorkspace.IsCheckingDxfOverlap);
+            Assert.Equal(1.0, vm.DxfWorkspace.DxfOverlapProgress);
         }
         finally { File.Delete(path); }
     }
@@ -61,25 +61,25 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
     {
         using var files = new OperationProgressLifecycleTestScope();
         var vm = await files.CreateLoadedAsync();
-        vm.DxfOverlapResult = new DxfOverlapResult("seeded", ["old issue"], [17], [17]);
-        vm.DxfOverlapProgress = 0.75;
+        vm.DxfWorkspace.DxfOverlapResult = new DxfOverlapResult("seeded", ["old issue"], [17], [17]);
+        vm.DxfWorkspace.DxfOverlapProgress = 0.75;
         using var trace = new OverlapTrace(vm);
         Exception error = cancelled ? new OperationCanceledException("cancelled") : new InvalidOperationException("failed");
-        using var failure = OnNextChangeThrowingExpectedException(vm, nameof(vm.DxfOverlapProgress), error);
+        using var failure = OnNextChangeThrowingExpectedException(vm, nameof(vm.DxfWorkspace.DxfOverlapProgress), error);
 
         await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
         Assert.True(failure.WasInvoked);
-        Assert.Empty(vm.DxfOverlapIssues);
-        Assert.Empty(vm.DxfOverlapHighlightedCadIds);
-        Assert.Empty(vm.DxfOverlapResult.LastCadIds);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapResult.LastCadIds);
         Assert.Equal([
             "summary:DXF check failed.", "issues", "highlights", "result:0",
             "status:DXF overlap check failed: " + error.Message,
             "log:DXF overlap check failed.", "finished",
         ], trace.Events);
-        Assert.False(vm.IsCheckingDxfOverlap);
-        Assert.Equal(1.0, vm.DxfOverlapProgress);
+        Assert.False(vm.DxfWorkspace.IsCheckingDxfOverlap);
+        Assert.Equal(1.0, vm.DxfWorkspace.DxfOverlapProgress);
     }
 
     [AvaloniaFact]
@@ -94,22 +94,22 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
             await vm.WaitForGridRebuildIdleAsync();
             using var trace = new OverlapTrace(vm);
             using var failure = OnNextChangeThrowingExpectedException(
-                vm, nameof(vm.DxfOverlapHighlightedCadIds), new InvalidOperationException("published"));
+                vm, nameof(vm.DxfWorkspace.DxfOverlapHighlightedCadIds), new InvalidOperationException("published"));
 
             await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
             Assert.True(failure.WasInvoked);
-            Assert.Empty(vm.DxfOverlapIssues);
-            Assert.Empty(vm.DxfOverlapHighlightedCadIds);
-            Assert.Empty(vm.DxfOverlapResult.LastCadIds);
+            Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
+            Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+            Assert.Empty(vm.DxfWorkspace.DxfOverlapResult.LastCadIds);
             Assert.Equal([
                 "summary:DXF check: running...", "result:0", "status:DXF check: running...",
                 "log:DXF overlap check started (visible pads=2).", "issues", "highlights",
                 "summary:DXF check failed.", "issues", "highlights", "result:0",
                 "status:DXF overlap check failed: published", "log:DXF overlap check failed.", "finished",
             ], trace.Events);
-            Assert.False(vm.IsCheckingDxfOverlap);
-            Assert.Equal(1.0, vm.DxfOverlapProgress);
+            Assert.False(vm.DxfWorkspace.IsCheckingDxfOverlap);
+            Assert.Equal(1.0, vm.DxfWorkspace.DxfOverlapProgress);
         }
         finally { File.Delete(path); }
     }
@@ -119,8 +119,11 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
     {
         var vm = new FreeformHelperViewModel
         {
-            DxfOverlapResult = new DxfOverlapResult("seeded", ["old issue"], [17], [17]),
-            DxfOverlapProgress = 0.75,
+            DxfWorkspace =
+            {
+                DxfOverlapResult = new DxfOverlapResult("seeded", ["old issue"], [17], [17]),
+                DxfOverlapProgress = 0.75,
+            },
         };
         using var trace = new OverlapTrace(vm);
 
@@ -130,8 +133,8 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
             "summary:DXF check: no DXF loaded.", "issues", "highlights", "result:0",
             "status:DXF check: no DXF loaded.", "log:DXF overlap check skipped: no DXF loaded.",
         ], trace.Events);
-        Assert.Empty(vm.DxfOverlapResult.LastCadIds);
-        Assert.Equal(0.75, vm.DxfOverlapProgress);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapResult.LastCadIds);
+        Assert.Equal(0.75, vm.DxfWorkspace.DxfOverlapProgress);
     }
 
     [AvaloniaFact]
@@ -142,20 +145,23 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
         var vm = new FreeformHelperViewModel
         {
             CanvasHost = canvas,
-            DxfOverlapResult = new DxfOverlapResult("seeded", ["issue"], [17, 29], [17, 29]),
+            DxfWorkspace =
+            {
+                DxfOverlapResult = new DxfOverlapResult("seeded", ["issue"], [17, 29], [17, 29]),
+            },
         };
-        var lastIds = vm.DxfOverlapResult.LastCadIds;
+        var lastIds = vm.DxfWorkspace.DxfOverlapResult.LastCadIds;
         using var trace = new OverlapTrace(vm);
 
         vm.ClearDxfOverlapHighlightsCommand.Execute(null);
 
-        Assert.Empty(vm.DxfOverlapHighlightedCadIds);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
         Assert.Empty(canvas.SelectedCadIds);
         Assert.Empty(canvas.SelectedRegularIds);
-        Assert.Same(lastIds, vm.DxfOverlapResult.LastCadIds);
-        Assert.Equal([17, 29], vm.DxfOverlapResult.LastCadIds);
+        Assert.Same(lastIds, vm.DxfWorkspace.DxfOverlapResult.LastCadIds);
+        Assert.Equal([17, 29], vm.DxfWorkspace.DxfOverlapResult.LastCadIds);
         vm.SelectDxfOverlapPadsCommand.Execute(null);
-        Assert.Equal([17, 29], vm.DxfOverlapHighlightedCadIds);
+        Assert.Equal([17, 29], vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
         Assert.Equal([17, 29], canvas.SelectedCadIds);
         Assert.Empty(canvas.SelectedRegularIds);
         Assert.Equal([
@@ -171,7 +177,10 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
     {
         var vm = new FreeformHelperViewModel
         {
-            DxfOverlapResult = new DxfOverlapResult("seeded", ["issue"], [17], [17]),
+            DxfWorkspace =
+            {
+                DxfOverlapResult = new DxfOverlapResult("seeded", ["issue"], [17], [17]),
+            },
         };
         var commands = Commands(vm);
         Assert.All(commands, command => Assert.True(command.CanExecute(null)));
@@ -261,10 +270,10 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
         {
             var entry = args.PropertyName switch
             {
-                nameof(_vm.DxfOverlapSummary) => "summary:" + _vm.DxfOverlapSummary,
-                nameof(_vm.DxfOverlapIssues) => "issues",
-                nameof(_vm.DxfOverlapHighlightedCadIds) => "highlights",
-                nameof(_vm.DxfOverlapResult) => "result:" + _vm.DxfOverlapIssueCount,
+                nameof(_vm.DxfWorkspace.DxfOverlapSummary) => "summary:" + _vm.DxfWorkspace.DxfOverlapSummary,
+                nameof(_vm.DxfWorkspace.DxfOverlapIssues) => "issues",
+                nameof(_vm.DxfWorkspace.DxfOverlapHighlightedCadIds) => "highlights",
+                nameof(_vm.DxfWorkspace.DxfOverlapResult) => "result:" + _vm.DxfWorkspace.DxfOverlapIssueCount,
                 nameof(_vm.StatusText) => "status:" + _vm.StatusText,
                 _ => null,
             };

@@ -10,13 +10,13 @@
     <panels:CollapsiblePanel Classes="workflowCompactCard" Title="Overview" IsExpanded="False">
       <panels:CollapsiblePanel.HeaderRight>
         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
-          <Border Classes="chipStatus warning" Classes.danger="{Binding HasSimulationSafetyOverviewRisk}"
-                  IsVisible="{Binding HasSimulationSafetyOverviewAttention}"
+          <Border Classes="chipStatus warning" Classes.danger="{Binding SimulationSafetyOverview.Current.HasRisk}"
+                  IsVisible="{Binding SimulationSafetyOverview.Current.NeedsAttention}"
                   AutomationProperties.Name="Simulation safety">
             <ToolTip.Tip>
               <StackPanel Spacing="{StaticResource Space6}">
                 <TextBlock Text="Simulation safety"/>
-                <TextBlock Text="{Binding SimulationSafetyOverviewSummaryText}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding SimulationSafetyOverview.Current.SummaryText}" TextWrapping="Wrap"/>
               </StackPanel>
             </ToolTip.Tip>
             <SelectableTextBlock Text="!"/>

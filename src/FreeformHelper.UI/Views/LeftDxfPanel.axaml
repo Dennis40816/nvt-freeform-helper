@@ -19,7 +19,7 @@
   </UserControl.Resources>
   <StackPanel Spacing="{StaticResource Space10}">
     <panels:CollapsiblePanel Title="Import &amp; DXF check" IsExpanded="False">
-      <panels:CollapsiblePanel.HeaderRight><SelectableTextBlock Classes="stepNote" Text="{Binding DxfCheckHeaderText}" ToolTip.Tip="{Binding DxfOverlapSummary}"
+      <panels:CollapsiblePanel.HeaderRight><SelectableTextBlock Classes="stepNote" Text="{Binding DxfCheckHeaderText}" ToolTip.Tip="{Binding DxfWorkspace.DxfOverlapSummary}"
             MaxWidth="{DynamicResource WorkspaceCompactStatusMaxWidth}" TextTrimming="CharacterEllipsis"/></panels:CollapsiblePanel.HeaderRight>
       <StackPanel Spacing="{StaticResource Space8}">
         <CheckBox Content="Only closed polylines"
@@ -37,11 +37,11 @@
         </Button>
         <ProgressBar Minimum="0"
                      Maximum="1"
-                     Value="{Binding DxfOverlapProgress}"
-                     IsVisible="{Binding IsCheckingDxfOverlap}"
+                     Value="{Binding DxfWorkspace.DxfOverlapProgress}"
+                     IsVisible="{Binding DxfWorkspace.IsCheckingDxfOverlap}"
                      Height="{StaticResource Space6}"/>
-        <StackPanel Spacing="{StaticResource Space6}" IsVisible="{Binding HasDxfOverlapIssues}">
-          <SelectableTextBlock Classes="stepNote" Text="{Binding DxfOverlapIssueCount, StringFormat='Issues: {0}'}"/>
+        <StackPanel Spacing="{StaticResource Space6}" IsVisible="{Binding DxfWorkspace.HasDxfOverlapIssues}">
+          <SelectableTextBlock Classes="stepNote" Text="{Binding DxfWorkspace.DxfOverlapIssueCount, StringFormat='Issues: {0}'}"/>
           <WrapPanel>
             <Button Classes="actionGhost" Content="Details" Command="{Binding ShowDxfOverlapDetailsCommand}"
                     ToolTip.Tip="Open overlap details window (copy supported)."/>

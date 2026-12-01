@@ -95,18 +95,18 @@ public sealed class UiOperationProgressStateTests
     }
 
     [AvaloniaTheory]
-    [InlineData(true, 0.0, nameof(FreeformHelperViewModel.IsCheckingDxfOverlap))]
-    [InlineData(false, 0.25, nameof(FreeformHelperViewModel.DxfOverlapProgress))]
+    [InlineData(true, 0.0, nameof(DxfWorkspaceViewModel.IsCheckingDxfOverlap))]
+    [InlineData(false, 0.25, nameof(DxfWorkspaceViewModel.DxfOverlapProgress))]
     public void ProgressForwards_ChangedComponent_RaisesOnlyOldNameBeforeAndAfterReplacement(
         bool busy, double progress, string name)
     {
         var vm = new FreeformHelperViewModel();
         var changes = new List<(string Phase, string? Name, bool Busy, double Progress)>();
-        vm.PropertyChanging += (_, e) => changes.Add(("changing", e.PropertyName, vm.IsCheckingDxfOverlap, vm.DxfOverlapProgress));
-        vm.PropertyChanged += (_, e) => changes.Add(("changed", e.PropertyName, vm.IsCheckingDxfOverlap, vm.DxfOverlapProgress));
+        vm.PropertyChanging += (_, e) => changes.Add(("changing", e.PropertyName, vm.DxfWorkspace.IsCheckingDxfOverlap, vm.DxfWorkspace.DxfOverlapProgress));
+        vm.PropertyChanged += (_, e) => changes.Add(("changed", e.PropertyName, vm.DxfWorkspace.IsCheckingDxfOverlap, vm.DxfWorkspace.DxfOverlapProgress));
 
-        vm.IsCheckingDxfOverlap = busy;
-        vm.DxfOverlapProgress = progress;
+        vm.DxfWorkspace.IsCheckingDxfOverlap = busy;
+        vm.DxfWorkspace.DxfOverlapProgress = progress;
 
         Assert.Equal(new[] { ("changing", (string?)name, false, 0.0), ("changed", (string?)name, busy, progress) },
             changes.Where(static change => change.Name != nameof(FreeformHelperViewModel.DxfCheckHeaderText)));
@@ -118,13 +118,16 @@ public sealed class UiOperationProgressStateTests
     [InlineData(false, double.NaN)]
     public void ProgressForwards_EqualComponents_DoNotRaiseOldNames(bool busy, double progress)
     {
-        var vm = new FreeformHelperViewModel { IsCheckingDxfOverlap = busy, DxfOverlapProgress = progress };
+        var vm = new FreeformHelperViewModel
+        {
+            DxfWorkspace = { IsCheckingDxfOverlap = busy, DxfOverlapProgress = progress },
+        };
         var changes = new List<string?>();
         vm.PropertyChanging += (_, e) => changes.Add(e.PropertyName);
         vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
 
-        vm.IsCheckingDxfOverlap = busy;
-        vm.DxfOverlapProgress = progress;
+        vm.DxfWorkspace.IsCheckingDxfOverlap = busy;
+        vm.DxfWorkspace.DxfOverlapProgress = progress;
 
         Assert.Empty(changes);
     }
