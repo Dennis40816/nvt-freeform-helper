@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using FreeformHelper.Application.Services;
 using static FreeformHelper.UI.ViewModels.CoordinatePlannerWorkspaceViewModel;
 
 namespace FreeformHelper.UI.ViewModels.Coordinate;

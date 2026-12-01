@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Globalization;
+using FreeformHelper.Application.Services;
 using static FreeformHelper.UI.ViewModels.CoordinatePlannerWorkspaceViewModel;
 
 namespace FreeformHelper.UI.ViewModels.Coordinate;
@@ -152,11 +153,11 @@ internal sealed class CoordinateGuideOwner<TGuideBasisKind> where TGuideBasisKin
     public TGuideBasisKind BasisKind => _toBasisKind(SelectedGuideBasisOption.Mode);
 
     public CoordinatePlannerGuideInput CaptureHorizontalInput() => new(
-        HorizontalGuideCount, SelectedHorizontalGuideGenerationOption.Mode,
+        HorizontalGuideCount, CoordinatePlannerGuideModeMapper.ToApplicationGuideMode(SelectedHorizontalGuideGenerationOption.Mode),
         HorizontalGuidePitch, HorizontalGuideInset, HorizontalGuidePositionListText);
 
     public CoordinatePlannerGuideInput CaptureVerticalInput() => new(
-        VerticalGuideCount, SelectedVerticalGuideGenerationOption.Mode,
+        VerticalGuideCount, CoordinatePlannerGuideModeMapper.ToApplicationGuideMode(SelectedVerticalGuideGenerationOption.Mode),
         VerticalGuidePitch, VerticalGuideInset, VerticalGuidePositionListText);
 
     private void HorizontalModeChanged()
