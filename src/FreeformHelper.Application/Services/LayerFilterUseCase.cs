@@ -1,12 +1,11 @@
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.UI.ViewModels;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
-/// Computes layer filter results for CAD pads based on layer toggles.
+/// Computes layer filter results for CAD pads based on layer selections.
 /// </summary>
-public sealed class LayerFilterUseCase
+public static class LayerFilterUseCase
 {
     public static IReadOnlyList<string> GetLayerNames(CadPadSet cad)
     {
@@ -22,14 +21,14 @@ public sealed class LayerFilterUseCase
             .ToList();
     }
 
-    public static LayerFilterResult Filter(CadPadSet cad, IReadOnlyCollection<LayerToggle> toggles)
+    public static LayerFilterResult Filter(CadPadSet cad, IReadOnlyCollection<(string Name, bool IsSelected)> selections)
     {
-        var allowed = toggles
+        var allowed = selections
             .Where(t => t.IsSelected)
             .Select(t => t.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var filtered = allowed.Count == 0 && toggles.Count > 0
+        var filtered = allowed.Count == 0 && selections.Count > 0
             ? Enumerable.Empty<CadPad>()
             : cad.Pads.Where(p => allowed.Count == 0 || allowed.Contains(p.Layer));
 
