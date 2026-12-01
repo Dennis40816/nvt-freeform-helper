@@ -1,8 +1,7 @@
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.UI.Interaction;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
 /// Maps validation report rows into a single trace model shared by UI and runtime CLI.
@@ -27,10 +26,10 @@ public sealed class NotchValidationTraceService
             .Select(row => BuildDirectRow(row, nullDiffValue))
             .ToList();
         var incomingRows = report.IncomingRows
-            .Select(flow => BuildIncomingRow(flow, regularByIcDiff, nullDiffValue))
+            .Select(flow => BuildFlowRow(flow, regularByIcDiff, nullDiffValue, isIncoming: true))
             .ToList();
         var outgoingRows = report.OutgoingRows
-            .Select(flow => BuildOutgoingRow(flow, regularByIcDiff, nullDiffValue))
+            .Select(flow => BuildFlowRow(flow, regularByIcDiff, nullDiffValue, isIncoming: false))
             .ToList();
 
         var allRows = directRows
@@ -80,17 +79,18 @@ public sealed class NotchValidationTraceService
             IsOutgoing: false);
     }
 
-    private static NotchValidationTraceRow BuildIncomingRow(
+    private static NotchValidationTraceRow BuildFlowRow(
         NotchValidationFlowRow flow,
         IReadOnlyDictionary<(int IcIndex, int DiffIndex), int> regularByIcDiff,
-        int nullDiffValue)
+        int nullDiffValue,
+        bool isIncoming)
     {
         var sourceRow = flow.SourceRow.Row;
         var payload = BuildRowPayload(sourceRow, nullDiffValue);
         var targetRegularPadId = ResolveTargetRegularPadId(regularByIcDiff, flow.TargetIcIndex, flow.TargetDiffIndex);
 
         return new NotchValidationTraceRow(
-            KindText: "IN",
+            KindText: isIncoming ? "IN" : "OUT",
             RowNumber: flow.SourceRow.RowNumber,
             Version: sourceRow.Version,
             IcIndex: flow.TargetIcIndex,
@@ -109,41 +109,8 @@ public sealed class NotchValidationTraceService
             Values: payload.Values,
             V22: payload.V22,
             IsDirect: false,
-            IsIncoming: true,
-            IsOutgoing: false);
-    }
-
-    private static NotchValidationTraceRow BuildOutgoingRow(
-        NotchValidationFlowRow flow,
-        IReadOnlyDictionary<(int IcIndex, int DiffIndex), int> regularByIcDiff,
-        int nullDiffValue)
-    {
-        var sourceRow = flow.SourceRow.Row;
-        var payload = BuildRowPayload(sourceRow, nullDiffValue);
-        var targetRegularPadId = ResolveTargetRegularPadId(regularByIcDiff, flow.TargetIcIndex, flow.TargetDiffIndex);
-
-        return new NotchValidationTraceRow(
-            KindText: "OUT",
-            RowNumber: flow.SourceRow.RowNumber,
-            Version: sourceRow.Version,
-            IcIndex: flow.TargetIcIndex,
-            SourceDiffIndex: flow.SourceDiffIndex,
-            TargetDiffIndex: flow.TargetDiffIndex,
-            SourceRegularPadId: flow.SourceRegularPadId,
-            TargetRegularPadId: targetRegularPadId,
-            CadPadId: flow.SourceCadPadId,
-            RatioPercent: flow.RatioPercent,
-            EffectiveArea: double.IsFinite(flow.EffectiveArea) ? flow.EffectiveArea : null,
-            SourceText: $"IC{sourceRow.IcIndex + 1}/diff{flow.SourceDiffIndex}",
-            TargetText: $"IC{flow.TargetIcIndex + 1}/diff{flow.TargetDiffIndex}",
-            NoteText: $"REG {flow.SourceRegularPadId} -> diff {flow.TargetDiffIndex}",
-            ValuesText: payload.ValuesText,
-            CommentText: payload.CommentText,
-            Values: payload.Values,
-            V22: payload.V22,
-            IsDirect: false,
-            IsIncoming: false,
-            IsOutgoing: true);
+            IsIncoming: isIncoming,
+            IsOutgoing: !isIncoming);
     }
 
     private static NotchValidationRowPayload BuildRowPayload(NotchTableRow row, int nullDiffValue)
@@ -177,14 +144,7 @@ public sealed class NotchValidationTraceService
                 return null;
             }
 
-            node = new NotchV22Node(
-                AnchorDiffIndex: values[0],
-                CombinePercent: values[1],
-                TargetDiffIndex1: values[2],
-                TargetRatioPercent1: values[3],
-                TargetDiffIndex2: values[4],
-                TargetRatioPercent2: values[5],
-                Flags: values[6]);
+            node = NotchV22Node.FromValues(values);
             source = "legacy-values";
         }
 
@@ -256,7 +216,7 @@ public sealed record NotchValidationTraceRow(
     NotchValidationTraceV22Node? V22,
     bool IsDirect,
     bool IsIncoming,
-    bool IsOutgoing) : INotchValidationTraceRow;
+    bool IsOutgoing);
 
 public sealed record NotchValidationTraceV22Node(
     string Source,

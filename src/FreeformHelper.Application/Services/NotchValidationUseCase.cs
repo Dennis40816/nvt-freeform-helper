@@ -1,7 +1,7 @@
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
 /// Builds regular-centric notch validation report from the latest generated table.
@@ -126,28 +126,24 @@ public sealed class NotchValidationUseCase
 
     private static List<DecodedV22Leg> DecodeV22Legs(NotchTableRow row, int nullDiffValue)
     {
-        if (row.V22Node is not null)
+        var node = row.V22Node;
+        if (node is null)
         {
-            var typed = row.V22Node;
-            return BuildLegs(
-                typed.TargetDiffIndex1,
-                typed.TargetRatioPercent1,
-                typed.TargetDiffIndex2,
-                typed.TargetRatioPercent2,
-                nullDiffValue);
+            var values = row.Values;
+            if (values is null || values.Length < 7)
+            {
+                return new List<DecodedV22Leg>(0);
+            }
+
+            node = NotchV22Node.FromValues(values);
         }
 
-        return DecodeV22Legs(row.Values, nullDiffValue);
-    }
-
-    private static List<DecodedV22Leg> DecodeV22Legs(int[]? values, int nullDiffValue)
-    {
-        if (values is null || values.Length < 7)
-        {
-            return new List<DecodedV22Leg>(0);
-        }
-
-        return BuildLegs(values[2], values[3], values[4], values[5], nullDiffValue);
+        return BuildLegs(
+            node.TargetDiffIndex1,
+            node.TargetRatioPercent1,
+            node.TargetDiffIndex2,
+            node.TargetRatioPercent2,
+            nullDiffValue);
     }
 
     private static List<DecodedV22Leg> BuildLegs(
