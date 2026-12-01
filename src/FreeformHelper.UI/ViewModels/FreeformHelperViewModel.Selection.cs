@@ -32,7 +32,7 @@ public sealed partial class FreeformHelperViewModel
         Selection.ApplyCanvasSelection(cadPadIds, regularPadIndices);
 
     private void OnInteractionSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
-        Selection.ApplySelection(e.CadIds, e.RegularIndices);
+        Selection.PublishAcceptedSelection();
 
     /// <summary>Rebuilds Inspector content from the current selection after edits.</summary>
     public void RefreshInspectorFromSelection() => Selection.RefreshInspectorFromSelection();

@@ -36,7 +36,9 @@ internal readonly record struct SelectionInteractionPorts(
     Action NotifyDxfEditActions,
     Action RefreshPreview,
     Action ClearPreview,
-    Action<SelectionTimings> LogTimings);
+    Action<SelectionTimings> LogTimings,
+    IReadOnlySet<int> AcceptedCadIds,
+    IReadOnlySet<int> AcceptedRegularIndices);
 
 internal readonly record struct SelectionManualPorts(
     Func<(string Rows, string Cols)> ReadRanges,
@@ -87,9 +89,11 @@ internal readonly record struct SelectionLocateQuery(SelectionLocateTargetKind T
 
 internal readonly record struct SelectionLocateParseResult(bool Success, SelectionLocateQuery Query, string Error);
 
-/// <summary>Keeps the existing Regular index membership and one-build preservation flag together. UI thread only.</summary>
+/// <summary>Keeps the accepted Regular index membership and one-build preservation flag together. UI thread only.</summary>
 internal sealed class SelectionState
 {
-    internal HashSet<int> RegularIndices { get; } = new();
+    internal SelectionState(IReadOnlySet<int> regularIndices) => RegularIndices = regularIndices;
+
+    internal IReadOnlySet<int> RegularIndices { get; }
     internal bool SuppressClearOnRebuild { get; set; }
 }
