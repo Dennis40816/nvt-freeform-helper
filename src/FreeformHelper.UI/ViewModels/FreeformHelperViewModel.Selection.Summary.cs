@@ -22,7 +22,8 @@ public sealed partial class FreeformHelperViewModel
                 () => _inspectorPanel.QuickFocusQueryText,
                 value => _inspectorPanel = _inspectorPanel with { QuickFocusQueryText = value },
                 NotifyDxfEditPanelActionStateChanged, () => RefreshNotchCanvasPreview(showStatus: false),
-                ClearNotchCanvasPreview, LogSelectionTimings),
+                ClearNotchCanvasPreview, LogSelectionTimings,
+                InteractionState.SelectedCadIdSet, InteractionState.SelectedRegularIndexSet),
             new SelectionManualPorts(
                 () => (ManualRowsRange, ManualColsRange),
                 value => ManualRowsRange = value, value => ManualColsRange = value,
