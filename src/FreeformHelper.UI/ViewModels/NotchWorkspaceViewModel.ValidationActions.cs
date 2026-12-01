@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.ObjectModel;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
-using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -128,7 +128,7 @@ public sealed partial class NotchWorkspaceViewModel
                 $"Validation focus: {item.KindText} {item.RowText} (CAD={cadCount}, REG={regularCount}).");
     }
 
-    private static NotchValidationDisplayItem ToDisplayItem(INotchValidationTraceRow row)
+    private static NotchValidationDisplayItem ToDisplayItem(NotchValidationTraceRow row)
     {
         var ratioText = row.RatioPercent.HasValue
             ? $"{NotchValueText.FormatPercent(row.RatioPercent.Value)}%"

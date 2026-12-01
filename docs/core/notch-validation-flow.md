@@ -6,8 +6,8 @@ Last updated: 2026-08-10
 ## Scope
 - UI：Step 5 `Validation quick trace`
 - VM：`src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.NotchValidation.cs`
-- UseCase：`src/FreeformHelper.UI/Services/NotchValidationUseCase.cs`
-- Trace mapper (shared source for UI/CLI): `src/FreeformHelper.UI/Services/NotchValidationTraceService.cs`
+- UseCase：`src/FreeformHelper.Application/Services/NotchValidationUseCase.cs`
+- Trace mapper (shared source for UI/CLI): `src/FreeformHelper.Application/Services/NotchValidationTraceService.cs`
 
 ## Input Prerequisites
 1. Validate current settings with `ProjectSettings.ValidateOrThrow()` first; an invalid `NullValue` fails fast before readiness lookup
