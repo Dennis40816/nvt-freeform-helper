@@ -109,7 +109,7 @@ public sealed partial class FreeformHelperViewModelTests
                 .Split("LWPOLYLINE", StringSplitOptions.None)
                 .Length - 1;
 
-            // DxfExportService writes each line with StringBuilder.AppendLine, so the line break is Environment.NewLine.
+            // DxfExportWriter writes each line with StringBuilder.AppendLine, so the line break is Environment.NewLine.
             var newLine = Environment.NewLine;
             Assert.Equal(2, polylineCount);
             Assert.Contains($"8{newLine}signal{newLine}", text, StringComparison.OrdinalIgnoreCase);

@@ -1,11 +1,11 @@
+using FreeformHelper.Application.Export;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
 
-public sealed class DxfExportServiceTests
+public sealed class DxfExportWriterTests
 {
     private static readonly string[] _lineSeparators = ["\r\n", "\n"];
 
@@ -66,9 +66,33 @@ public sealed class DxfExportServiceTests
     }
 
     [Fact]
+    public void ExportAscii_WithTwoPads_WritesTheCompleteDocument()
+    {
+        var dxf = DxfExportWriter.ExportAscii(
+        [
+            Pad(1, "SIG", new Point2(1.5, -0.25), new Point2(10, 0), new Point2(10, 2.125), new Point2(1.5, -0.25)),
+            Pad(2, "", Square(3)),
+        ]);
+        const string Expected = "0\nSECTION\n2\nHEADER\n0\nENDSEC\n"
+            + "0\nSECTION\n2\nENTITIES\n"
+            + "0\nLWPOLYLINE\n8\nSIG\n90\n3\n70\n1\n"
+            + "10\n1.5\n20\n-0.25\n"
+            + "10\n10\n20\n0\n"
+            + "10\n10\n20\n2.125\n"
+            + "0\nLWPOLYLINE\n8\n0\n90\n4\n70\n1\n"
+            + "10\n0\n20\n0\n"
+            + "10\n3\n20\n0\n"
+            + "10\n3\n20\n3\n"
+            + "10\n0\n20\n3\n"
+            + "0\nENDSEC\n0\nEOF\n";
+
+        Assert.Equal(Expected.ReplaceLineEndings(Environment.NewLine), dxf);
+    }
+
+    [Fact]
     public void ExportAscii_WithoutPads_WritesTheDocumentFrameAndNoEntity()
     {
-        var dxf = DxfExportService.ExportAscii([]);
+        var dxf = DxfExportWriter.ExportAscii([]);
 
         var entities = ReadEntities(dxf);
         Assert.Equal(["SECTION", "ENDSEC", "SECTION", "ENDSEC", "EOF"], entities.Select(static entity => entity.Type).ToArray());
@@ -80,7 +104,7 @@ public sealed class DxfExportServiceTests
     [Fact]
     public void ExportAscii_WritesOneClosedPolylinePerPadInInputOrderWithItsLayerAndVertexCount()
     {
-        var dxf = DxfExportService.ExportAscii(
+        var dxf = DxfExportWriter.ExportAscii(
         [
             Pad(1, "SIG", new Point2(0, 0), new Point2(4, 0), new Point2(4, 2)),
             Pad(2, "AA.drawing", Square(10)),
@@ -99,7 +123,7 @@ public sealed class DxfExportServiceTests
     [Fact]
     public void ExportAscii_WritesTheVertexCoordinatesWithoutTrailingZeros()
     {
-        var dxf = DxfExportService.ExportAscii(
+        var dxf = DxfExportWriter.ExportAscii(
         [
             Pad(1, "SIG", new Point2(1.5, -0.25), new Point2(10, 0), new Point2(10, 2.125)),
         ]);
@@ -113,7 +137,7 @@ public sealed class DxfExportServiceTests
     [InlineData("   ")]
     public void ExportAscii_WithABlankLayer_WritesLayerZero(string layer)
     {
-        var dxf = DxfExportService.ExportAscii([Pad(1, layer, Square(5))]);
+        var dxf = DxfExportWriter.ExportAscii([Pad(1, layer, Square(5))]);
 
         Assert.Equal("0", FieldValue(Assert.Single(ReadPolylines(dxf)), "8"));
     }
@@ -123,7 +147,7 @@ public sealed class DxfExportServiceTests
     {
         var closed = new[] { new Point2(0, 0), new Point2(6, 0), new Point2(6, 6), new Point2(0, 6), new Point2(0, 0) };
 
-        var dxf = DxfExportService.ExportAscii([Pad(1, "SIG", closed)]);
+        var dxf = DxfExportWriter.ExportAscii([Pad(1, "SIG", closed)]);
 
         var polyline = Assert.Single(ReadPolylines(dxf));
         Assert.Equal("4", FieldValue(polyline, "90"));
@@ -135,7 +159,7 @@ public sealed class DxfExportServiceTests
     {
         var degenerate = new[] { new Point2(0, 0), new Point2(5, 5), new Point2(0, 0) };
 
-        var dxf = DxfExportService.ExportAscii([Pad(1, "SIG", degenerate), Pad(2, "SIG", Square(3))]);
+        var dxf = DxfExportWriter.ExportAscii([Pad(1, "SIG", degenerate), Pad(2, "SIG", Square(3))]);
 
         var polyline = Assert.Single(ReadPolylines(dxf));
         Assert.Equal("4", FieldValue(polyline, "90"));
