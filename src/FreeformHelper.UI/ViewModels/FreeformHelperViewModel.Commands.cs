@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -78,6 +79,7 @@ public sealed partial class FreeformHelperViewModel
     public IRelayCommand SetFreeformXYCommand => _generalCommands.SetFreeformXYCommand;
 
     private readonly GeneralCommands _generalCommands;
+    private MatchingWorkspaceViewModel Matching => _generalCommands.Matching;
 
     /// <summary>Creates the general commands once during construction.</summary>
     private GeneralCommands CreateGeneralCommands()
@@ -99,6 +101,7 @@ public sealed partial class FreeformHelperViewModel
             SetFreeformNoneCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.None)),
             SetFreeformXCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.XWay)),
             SetFreeformYCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.YWay)),
-            SetFreeformXYCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.XYWay)));
+            SetFreeformXYCommand: CreateEditingCommand(() => SetFreeformForSelection(FreeformType.XYWay)),
+            Matching: new MatchingWorkspaceViewModel(new MatchingWorkspaceNotifications(OnPropertyChanging, OnPropertyChanged)));
     }
 }

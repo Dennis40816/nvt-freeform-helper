@@ -136,7 +136,6 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "stateMembers": 31,
         "partialFiles": 76
       },
       "owner": "NFH",

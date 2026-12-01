@@ -11,7 +11,7 @@
     "bareCatch": 0,
     "catchException": 1,
     "suppressFlagFields": 0,
-    "freeformViewModelStateMembers": 30,
+    "freeformViewModelStateMembers": 29,
     "shellNavigationBooleans": 0,
     "noWarnIds": 1
   },
@@ -44,7 +44,7 @@
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:376", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:380", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:384", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:389",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.SimulationSafetyOverview.cs:15",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.SizingAndPitch.cs:71",
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:21", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:27", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:33", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:48", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:63", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:156", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:162", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:168",
+      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:21", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:27", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:33", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:48", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:63", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:166", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:172",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Undo.cs:21"
     ],
     "shellNavigationBooleans": [],
