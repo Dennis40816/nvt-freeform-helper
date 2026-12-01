@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
@@ -12,7 +11,6 @@ namespace FreeformHelper.UI.ViewModels;
 internal static class PadInspectorRuleTraceBuilder
 {
     private static readonly char[] _toFullDiagnosticsLineSeparators = ['\r', '\n'];
-    private static readonly char[] _toFullDiagnosticsOwnerSeparators = ['|', ';'];
 
     internal static List<PadInspectorRuleTraceEntry> BuildCadRuleTrace(
         int? dxfIndex,
@@ -161,7 +159,7 @@ internal static class PadInspectorRuleTraceBuilder
                    "Diagnostics: unavailable.";
         }
 
-        if (!TryParseToFullDiagnosticRow(firstLine, out var parsed))
+        if (!NotchToFullDiagnosticLine.TryParse(firstLine, out var parsed))
         {
             return $"To Full ratio: {ratioText}{Environment.NewLine}" +
                    $"Switch: {switchText}{Environment.NewLine}" +
@@ -178,78 +176,10 @@ internal static class PadInspectorRuleTraceBuilder
                $"Area: ov={parsed.OverlapArea:0.######}, src={parsed.SourceArea:0.######}, blk={parsed.BlockedArea:0.######}, reach={parsed.ReachableArea:0.######}{Environment.NewLine}" +
                $"Owners: {parsed.OwnerCadPadIds.Count} ({ownersText}){Environment.NewLine}" +
                $"Owner share: {(string.IsNullOrWhiteSpace(parsed.OwnerShareText) ? "-" : parsed.OwnerShareText)}{Environment.NewLine}" +
-               $"Boundary: {ToYesNo(parsed.IsBoundary)}, Candidate: {ToYesNo(parsed.IsBoundaryCandidate)}, Blockers: {parsed.BlockerCount}{Environment.NewLine}" +
-               $"Applied: {ToYesNo(parsed.IsToFullApplied)}{Environment.NewLine}" +
-               $"Rule: {parsed.ReasonText}" +
-               (string.IsNullOrWhiteSpace(parsed.ReasonCode) ? string.Empty : $" ({parsed.ReasonCode})");
-    }
-
-    internal static bool TryParseToFullDiagnosticRow(string row, out ToFullDiagnosticRow parsed)
-    {
-        var match = Regex.Match(
-            row, NotchToFullDiagnosticLine.Pattern, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-        if (!match.Success)
-        {
-            parsed = default;
-            return false;
-        }
-
-        if (!int.TryParse(match.Groups["ic"].Value, out var icIndex) ||
-            !int.TryParse(match.Groups["diff"].Value, out var diffIndex) ||
-            !int.TryParse(match.Groups["reg"].Value, out var regularPadId) ||
-            !double.TryParse(match.Groups["ov"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var overlapArea) ||
-            !double.TryParse(match.Groups["src"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var sourceArea) ||
-            !double.TryParse(match.Groups["blk"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var blockedArea) ||
-            !double.TryParse(match.Groups["reach"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var reachableArea) ||
-            !int.TryParse(match.Groups["blocker"].Value, out var blockerCount))
-        {
-            parsed = default;
-            return false;
-        }
-
-        var owners = new List<int>();
-        var ownersToken = match.Groups["owners"].Success
-            ? match.Groups["owners"].Value
-            : string.Empty;
-        if (!string.IsNullOrWhiteSpace(ownersToken) && !string.Equals(ownersToken.Trim(), "-", StringComparison.Ordinal))
-        {
-            foreach (var token in ownersToken.Split(_toFullDiagnosticsOwnerSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (int.TryParse(token, out var ownerId))
-                {
-                    owners.Add(ownerId);
-                }
-            }
-        }
-
-        var ownerShareText = match.Groups["ownershare"].Success
-            ? match.Groups["ownershare"].Value.Trim()
-            : string.Empty;
-        var isBoundary = string.Equals(match.Groups["boundary"].Value, "Y", StringComparison.OrdinalIgnoreCase);
-        var isBoundaryCandidate = !match.Groups["candidate"].Success ||
-                                  string.Equals(match.Groups["candidate"].Value, "Y", StringComparison.OrdinalIgnoreCase);
-        var isToFullApplied = string.Equals(match.Groups["tofull"].Value, "Y", StringComparison.OrdinalIgnoreCase);
-        var reasonCode = match.Groups["rule"].Success
-            ? match.Groups["rule"].Value
-            : string.Empty;
-
-        parsed = new ToFullDiagnosticRow(
-            IcIndex: icIndex,
-            DiffIndex: diffIndex,
-            RegularPadId: regularPadId,
-            OverlapArea: overlapArea,
-            SourceArea: sourceArea,
-            BlockedArea: blockedArea,
-            ReachableArea: reachableArea,
-            BlockerCount: blockerCount,
-            OwnerCadPadIds: owners,
-            OwnerShareText: ownerShareText,
-            IsBoundary: isBoundary,
-            IsBoundaryCandidate: isBoundaryCandidate,
-            IsToFullApplied: isToFullApplied,
-            ReasonCode: reasonCode,
-            ReasonText: ResolveToFullReasonText(reasonCode, isBoundary, isToFullApplied));
-        return true;
+               $"Boundary: {ToYesNo(parsed.IsBoundary)}, Candidate: {ToYesNo(parsed.IsCandidate)}, Blockers: {parsed.BlockerCount}{Environment.NewLine}" +
+               $"Applied: {ToYesNo(parsed.IsToFull)}{Environment.NewLine}" +
+               $"Rule: {ResolveToFullReasonText(parsed.RuleCode, parsed.IsBoundary, parsed.IsToFull)}" +
+               (string.IsNullOrWhiteSpace(parsed.RuleCode) ? string.Empty : $" ({parsed.RuleCode})");
     }
 
     internal static string ResolveToFullReasonText(string reasonCode, bool isBoundary, bool isToFullApplied)
@@ -275,21 +205,4 @@ internal static class PadInspectorRuleTraceBuilder
                 Detail: "Detailed trace is loading in background.")
         ];
     }
-
-    internal readonly record struct ToFullDiagnosticRow(
-        int IcIndex,
-        int DiffIndex,
-        int RegularPadId,
-        double OverlapArea,
-        double SourceArea,
-        double BlockedArea,
-        double ReachableArea,
-        int BlockerCount,
-        IReadOnlyList<int> OwnerCadPadIds,
-        string OwnerShareText,
-        bool IsBoundary,
-        bool IsBoundaryCandidate,
-        bool IsToFullApplied,
-        string ReasonCode,
-        string ReasonText);
 }

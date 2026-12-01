@@ -62,4 +62,17 @@ public sealed class PadInspectorSummaryRuleTraceBehaviorTests
         Assert.Equal(vm.PadInspectorRuleTraceSections.SelectMany(section => section.Lines)
             .Select(line => line.DisplayText), vm.PadInspectorRuleTraceLines);
     }
+
+    [Fact]
+    public void BuildToFullDetail_DiagnosticWithoutRule_OmitsRuleSuffix()
+    {
+        using var culture = TestCulture.UseEnUs();
+        const string diagnostics =
+            "IC2/diff7 reg42: ov=1.5, src=2, blk=0.25, reach=1, blocker=0, " +
+            "owners=-, boundary=N, tofull=N";
+
+        var detail = PadInspectorRuleTraceBuilder.BuildToFullDetail(false, diagnostics, 1);
+
+        Assert.EndsWith("Rule: Regular pad is not boundary.", detail, StringComparison.Ordinal);
+    }
 }

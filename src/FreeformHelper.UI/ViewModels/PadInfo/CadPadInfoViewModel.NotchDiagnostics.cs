@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FreeformHelper.UI.Services;
+using FreeformHelper.Application.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 

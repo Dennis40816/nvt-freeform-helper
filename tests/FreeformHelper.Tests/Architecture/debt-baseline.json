@@ -115,7 +115,7 @@
       "src/FreeformHelper.UI/ViewModels/IndexMappingReportViewModel.cs", "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.Filters.cs",
       "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.Selection.cs", "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.Workspace.cs",
       "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.cs", "src/FreeformHelper.UI/ViewModels/PadInfo/CadPadInfoViewModel.Construction.cs",
-      "src/FreeformHelper.UI/ViewModels/PadInfo/CadPadInfoViewModel.NotchDiagnostics.cs", "src/FreeformHelper.UI/ViewModels/PadInfo/PadInfoTargetAllocationViewModel.cs",
+      "src/FreeformHelper.UI/ViewModels/PadInfo/PadInfoTargetAllocationViewModel.cs",
       "src/FreeformHelper.UI/ViewModels/SettingsWindowViewModel.Cascade.cs", "src/FreeformHelper.UI/ViewModels/SettingsWindowViewModel.cs",
       "src/FreeformHelper.UI/ViewModels/ShellViewModel.cs", "src/FreeformHelper.UI/ViewModels/SimulationWorkspaceViewModel.Overlay.cs",
       "src/FreeformHelper.UI/ViewModels/SimulationWorkspaceViewModel.Source.cs", "src/FreeformHelper.UI/ViewModels/SimulationWorkspaceViewModel.Validation.cs",

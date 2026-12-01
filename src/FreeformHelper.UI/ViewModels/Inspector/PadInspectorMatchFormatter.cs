@@ -71,47 +71,7 @@ internal static class PadInspectorMatchFormatter
         List<int> regularIds,
         List<PadMatchLink> links,
         Func<int, (int IcIndex, int DiffIndex)?>? getRegularPadIcDiff)
-    {
-        if (regularIds.Count == 0)
-        {
-            return "Unmatched";
-        }
-
-        if (links.Count == 0)
-        {
-            var texts = regularIds
-                .Take(MaxInspectorMatchDetailLines)
-                .Select(regularId => BuildRegularMatchDetail(regularId, getRegularPadIcDiff))
-                .ToList();
-            if (regularIds.Count > MaxInspectorMatchDetailLines)
-            {
-                texts.Add($"... (+{regularIds.Count - MaxInspectorMatchDetailLines} more)");
-            }
-
-            return $"Regular: {string.Join(", ", texts)}";
-        }
-
-        var lines = links
-            .Take(MaxInspectorMatchDetailLines)
-            .Select(link => $"{BuildRegularMatchDetail(link.RegularPadId, getRegularPadIcDiff)}: {(link.CadCoverage * 100):0.#}%")
-            .ToList();
-        if (links.Count > MaxInspectorMatchDetailLines)
-        {
-            lines.Add($"... (+{links.Count - MaxInspectorMatchDetailLines} more)");
-        }
-
-        return string.Join(Environment.NewLine, lines);
-    }
-
-    internal static string BuildRegularMatchDetail(
-        int regularPadId,
-        Func<int, (int IcIndex, int DiffIndex)?>? getRegularPadIcDiff)
-    {
-        var match = getRegularPadIcDiff?.Invoke(regularPadId);
-        return match.HasValue
-            ? $"IC{match.Value.IcIndex + 1}/diff{match.Value.DiffIndex} (regId {regularPadId})"
-            : $"regId {regularPadId}";
-    }
+        => PadMatchTextFormatter.CadMatchDetailsText(regularIds, links, getRegularPadIcDiff, MaxInspectorMatchDetailLines);
 
     internal static string BuildRegularMatchText(
         IReadOnlyList<PadInspectorMatchedCadSnapshot> matchedCadDetails,

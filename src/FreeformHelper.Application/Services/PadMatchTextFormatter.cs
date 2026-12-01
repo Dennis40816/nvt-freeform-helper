@@ -3,7 +3,7 @@
 namespace FreeformHelper.Application.Services;
 
 /// <summary>
-/// Formats the short pad match texts shared by pad info and the inspector.
+/// Formats the pad match texts shared by pad info and the inspector.
 /// </summary>
 public static class PadMatchTextFormatter
 {
@@ -79,6 +79,61 @@ public static class PadMatchTextFormatter
         }
 
         return $"{bestText} (+{ordered.Count - 1})";
+    }
+
+    /// <summary>
+    /// Formats CAD match details in the supplied order, optionally limiting the displayed rows.
+    /// </summary>
+    /// <param name="regularIds">The matched regular identities in display order.</param>
+    /// <param name="links">The match links in display order.</param>
+    /// <param name="getRegularPadIcDiff">The caller's lookup for a regular identity's IC and diff indices.</param>
+    /// <param name="maxRows">The maximum number of rows to display; defaults to unlimited.</param>
+    /// <returns>The CAD pad's match details, or unmatched when there are no regular identities.</returns>
+    public static string CadMatchDetailsText(
+        IReadOnlyList<int> regularIds,
+        IReadOnlyList<PadMatchLink> links,
+        Func<int, (int IcIndex, int DiffIndex)?>? getRegularPadIcDiff,
+        int maxRows = int.MaxValue)
+    {
+        if (regularIds.Count == 0)
+        {
+            return "Unmatched";
+        }
+
+        if (links.Count == 0)
+        {
+            var texts = regularIds
+                .Take(maxRows)
+                .Select(regularId => BuildRegularMatchDetail(regularId, getRegularPadIcDiff))
+                .ToList();
+            if (regularIds.Count > maxRows)
+            {
+                texts.Add($"... (+{regularIds.Count - maxRows} more)");
+            }
+
+            return $"Regular: {string.Join(", ", texts)}";
+        }
+
+        var lines = links
+            .Take(maxRows)
+            .Select(link => $"{BuildRegularMatchDetail(link.RegularPadId, getRegularPadIcDiff)}: {(link.CadCoverage * 100):0.#}%")
+            .ToList();
+        if (links.Count > maxRows)
+        {
+            lines.Add($"... (+{links.Count - maxRows} more)");
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private static string BuildRegularMatchDetail(
+        int regularPadId,
+        Func<int, (int IcIndex, int DiffIndex)?>? getRegularPadIcDiff)
+    {
+        var match = getRegularPadIcDiff?.Invoke(regularPadId);
+        return match.HasValue
+            ? $"IC{match.Value.IcIndex + 1}/diff{match.Value.DiffIndex} (regId {regularPadId})"
+            : $"regId {regularPadId}";
     }
 
     private static string BuildRegularMatchKey(
