@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -142,7 +143,7 @@ public sealed class PadCanvasEngineCharacterizationTests
         ], indexed);
 
     private static PadCanvasQueryState QueryState(CadPad[] cad, RegularPad[] regular, bool indexed) =>
-        new(cad, regular, indexed ? new PadCanvas.CadSpatialIndex(cad) : null,
+        new(cad, regular, indexed ? new CadBoundsSpatialIndex(cad) : null,
             indexed && regular.Length > 0 ? new PadCanvas.RegularSpatialIndex(regular) : null, true, true);
 
     private static void Build(PadCanvas canvas, Rect2 viewport) =>
