@@ -1,16 +1,53 @@
 using System.Diagnostics;
 using System.Globalization;
 using FreeformHelper.Application.Services;
+using NLog;
 using Nvt.Core.Avalonia.Threading;
 
 namespace FreeformHelper.UI.ViewModels;
 
+public sealed partial class FreeformHelperViewModel
+{
+    internal Task RunUiProgressOperationAsync(
+        string operationName,
+        Action<bool> setBusy,
+        Action<double> setProgress,
+        Func<Action<double>, Task> operationAsync,
+        Action<Exception> onError,
+        Action? onStart = null,
+        bool showModalSpinner = true) =>
+        BackgroundOperations.RunUiProgressOperationAsync(
+            operationName, setBusy, setProgress, operationAsync, onError, onStart, showModalSpinner);
+
+    internal Task RunUiOperationAsync(
+        string operationName,
+        Func<Task> operationAsync,
+        Action<Exception> onError,
+        Action? onStart = null,
+        bool showModalSpinner = true) =>
+        BackgroundOperations.RunUiOperationAsync(operationName, operationAsync, onError, onStart, showModalSpinner);
+
+    internal Task<TResult> RunUiOperationAsync<TResult>(
+        string operationName,
+        Func<Task<TResult>> operationAsync,
+        Func<Exception, TResult> onError,
+        Action? onStart = null,
+        bool showModalSpinner = true) =>
+        BackgroundOperations.RunUiOperationAsync(operationName, operationAsync, onError, onStart, showModalSpinner);
+}
+
 /// <summary>
 /// Shared helpers for progress reporting across long-running UI operations.
 /// </summary>
-public sealed partial class FreeformHelperViewModel
+internal sealed partial class BackgroundOperationsViewModel
 {
+    private readonly Logger _logger;
     private const double ProgressUiMinDelta = 0.01;
+
+    internal BackgroundOperationsViewModel(Logger logger)
+    {
+        _logger = logger;
+    }
 
     private static Action<double> CreateUiProgressReporter(Action<double> setProgress, double minDelta = ProgressUiMinDelta)
     {

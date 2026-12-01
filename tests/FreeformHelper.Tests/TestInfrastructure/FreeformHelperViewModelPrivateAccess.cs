@@ -48,8 +48,11 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_undoService")]
     public static extern ref UndoService UndoService(FreeformHelperViewModel viewModel);
 
+    public static ref LoadingScopeCoordinator CadLoadOverlayScope(FreeformHelperViewModel viewModel) =>
+        ref CadLoadOverlayScope(viewModel.BackgroundOperations);
+
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadLoadOverlayScope")]
-    public static extern ref LoadingScopeCoordinator CadLoadOverlayScope(FreeformHelperViewModel viewModel);
+    private static extern ref LoadingScopeCoordinator CadLoadOverlayScope(BackgroundOperationsViewModel viewModel);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ClearMappingOverrideFromReport")]
     public static extern bool ClearMappingOverrideFromReport(FreeformHelperViewModel viewModel, int cadId);
