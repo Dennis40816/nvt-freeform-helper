@@ -55,6 +55,8 @@ public sealed class SelectionOwnerCharacterizationTests
         Assert.Equal<int>(regular ? [20, 70] : [], vm.SelectedRegularPadIndices);
         Assert.Same(cadSelection, vm.SelectedCadPadIds);
         Assert.Same(regularSelection, vm.SelectedRegularPadIndices);
+        Assert.Equal<int>(cad ? [3, 9] : [], cadSelection);
+        Assert.Equal<int>(regular ? [20, 70] : [], regularSelection);
         var summary = vm.SelectionSummaryResult;
         var timing = vm.GetLastSelectionTimingSnapshot();
         changed.Clear();
@@ -64,9 +66,14 @@ public sealed class SelectionOwnerCharacterizationTests
         Assert.Empty(changed);
         Assert.Same(summary, vm.SelectionSummaryResult);
         Assert.Equal(timing, vm.GetLastSelectionTimingSnapshot());
+        vm.ApplyCanvasSelection(cad ? [8, 4, 8] : [], regular ? [60, 30, 60] : []);
+        Assert.Equal<int>(cad ? [4, 8] : [], cadSelection);
+        Assert.Equal<int>(regular ? [30, 60] : [], regularSelection);
         clear.Execute(null);
         Assert.Empty(vm.SelectedCadPadIds);
         Assert.Empty(vm.SelectedRegularPadIndices);
+        Assert.Empty(cadSelection);
+        Assert.Empty(regularSelection);
         Assert.Equal("No selection.", vm.SelectionSummaryResult.SelectedGridRangeSummary);
         Assert.Same(clear, vm.ClearSelectionCommand);
         Assert.Same(focus, vm.QuickFocusCommand);
