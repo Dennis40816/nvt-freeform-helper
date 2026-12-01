@@ -6,7 +6,7 @@
     "pragmaWarningDisable": 0,
     "suppressUndoAssignments": 0,
     "fileWriteAllText": 0,
-    "processStart": 1,
+    "processStart": 0,
     "directClockReads": 0,
     "bareCatch": 0,
     "catchException": 1,
@@ -24,9 +24,7 @@
     "pragmaWarningDisable": [],
     "suppressUndoAssignments": [],
     "fileWriteAllText": [],
-    "processStart": [
-      "src/FreeformHelper.UI/Services/CadLoadSpinnerProcessHost.cs:437"
-    ],
+    "processStart": [],
     "directClockReads": [],
     "bareCatch": [],
     "catchException": [

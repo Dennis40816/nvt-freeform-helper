@@ -7,6 +7,7 @@ using System.Text.Json;
 using Avalonia.Controls;
 using FreeformHelper.Application.Services;
 using NLog;
+using Nvt.Core.Processes;
 
 namespace FreeformHelper.UI.Services;
 
@@ -434,7 +435,7 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
             }
 
             var startInfo = BuildStartInfo(_pipeName);
-            _process = Process.Start(startInfo) ?? throw new InvalidOperationException("Failed to start CAD load spinner process.");
+            _process = ProcessLaunchGate.Start(startInfo) ?? throw new InvalidOperationException("Failed to start CAD load spinner process.");
             processToWait = _process;
         }
 
