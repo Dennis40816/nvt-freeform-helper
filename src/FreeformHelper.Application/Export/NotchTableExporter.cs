@@ -55,9 +55,8 @@ public sealed class NotchTableExporter
                 }
             }
 
-            sb.Append(',')
-              .Append('"').Append(EscapeCsv(row.Comment)).Append('"')
-              .AppendLine();
+            sb.Append(',');
+            CsvField.Append(sb, row.Comment ?? string.Empty, endOfRow: true);
         }
 
         return sb.ToString();
@@ -86,14 +85,6 @@ public sealed class NotchTableExporter
         }
 
         return NotchFirmwareCExporter.Export(table, grid, settings, profile);
-    }
-
-    private static string EscapeCsv(string s)
-    {
-        // RFC4180-ish: escape quotes by doubling them.
-        // We already wrap the field with quotes.
-        s ??= string.Empty;
-        return s.Replace("\"", "\"\"", StringComparison.Ordinal);
     }
 
     private static string ToCsvVersionLabel(NotchAlgorithmVersion version)

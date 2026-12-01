@@ -41,7 +41,11 @@ public sealed class CopperPillarReplayArtifactBehaviorTests
         Assert.Contains("first\nsecond | quoted \"detail\"", clipboard, StringComparison.Ordinal);
         Assert.Contains("\"7\",\"\",\"12\"", csv, StringComparison.Ordinal);
         Assert.Contains("\"8\",\"1\",\"\"", csv, StringComparison.Ordinal);
-        Assert.Contains("\"audit, \"\"warning\"\"\",\"first\nsecond | quoted \"\"detail\"\"\"", csv, StringComparison.Ordinal);
+        Assert.Contains(
+            "\"audit, \"\"warning\"\"\",\"first\nsecond | quoted \"\"detail\"\"\"" + Environment.NewLine,
+            csv,
+            StringComparison.Ordinal);
+        Assert.EndsWith(",\"EMS OK\",\"\"" + Environment.NewLine, csv, StringComparison.Ordinal);
     }
 
     [Fact]
