@@ -13,7 +13,8 @@ public sealed class SmallUiRuleOwnershipTests
         [
             "DxfExportWriter", "NotchValidationUseCase", "NotchValidationTraceService",
             "CoordinatePlannerArrayHandleMath", "NotchExportFilterQueryComposer", "LayerFilterUseCase", "LayerFilterResult",
-            "IndexRangeText", "RegularPadOwnerShares", "CoordinatePlannerRequestBuilder", "CoordinatePlannerGeometryInput",
+            "RegularPadOwnerShares",
+            "IndexRangeText", "DxfCombinedGroupReplay", "CoordinatePlannerRequestBuilder", "CoordinatePlannerGeometryInput",
             "CoordinatePlannerGuideInput", "CoordinatePlannerArrayInput", "CoordinatePlannerActiveAreaResolver",
             "CoordinatePlannerActiveAreaSourceKind", "CoordinatePlannerActiveAreaResolution",
         ];
