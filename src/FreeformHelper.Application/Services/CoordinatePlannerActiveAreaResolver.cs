@@ -1,6 +1,7 @@
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 public enum CoordinatePlannerActiveAreaSourceKind
 {
@@ -22,23 +23,23 @@ public static class CoordinatePlannerActiveAreaResolver
     private const string DefaultActiveAreaLayerName = "AA.drawing";
 
     public static CoordinatePlannerActiveAreaResolution Resolve(
-        CoordinatePlannerWorkspaceSession session,
+        RegularGrid grid,
+        IReadOnlyList<CadPad> cadPads,
+        IReadOnlyList<string> visibleLayerNames,
         string? requestedLayerName)
     {
-        ArgumentNullException.ThrowIfNull(session);
-
         var normalizedLayerName = requestedLayerName?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedLayerName))
         {
             return new CoordinatePlannerActiveAreaResolution(
-                session.Grid.Bounds,
+                grid.Bounds,
                 CoordinatePlannerActiveAreaSourceKind.RegularGridBounds,
                 "AA outline: regular grid bounds",
                 RequestedLayerName: null,
                 ResolvedLayerName: null);
         }
 
-        var matchingPads = session.CadPads
+        var matchingPads = cadPads
             .Where(pad => string.Equals(pad.Layer, normalizedLayerName, StringComparison.Ordinal))
             .ToArray();
         if (matchingPads.Length > 0)
@@ -51,12 +52,12 @@ public static class CoordinatePlannerActiveAreaResolver
                 ResolvedLayerName: normalizedLayerName);
         }
 
-        var resolvedLayerName = session.VisibleLayerNames.FirstOrDefault(layerName =>
+        var resolvedLayerName = visibleLayerNames.FirstOrDefault(layerName =>
             string.Equals(layerName, normalizedLayerName, StringComparison.OrdinalIgnoreCase));
         if (!string.IsNullOrWhiteSpace(resolvedLayerName))
         {
             return new CoordinatePlannerActiveAreaResolution(
-                session.Grid.Bounds,
+                grid.Bounds,
                 CoordinatePlannerActiveAreaSourceKind.LayerBoundsFallbackNoCadPads,
                 $"AA outline: regular grid bounds (selected layer {normalizedLayerName} has no CAD pads)",
                 RequestedLayerName: normalizedLayerName,
@@ -64,7 +65,7 @@ public static class CoordinatePlannerActiveAreaResolver
         }
 
         return new CoordinatePlannerActiveAreaResolution(
-            session.Grid.Bounds,
+            grid.Bounds,
             CoordinatePlannerActiveAreaSourceKind.LayerBoundsFallbackLayerMissing,
             $"AA outline: regular grid bounds (selected layer {normalizedLayerName} not found)",
             RequestedLayerName: normalizedLayerName,

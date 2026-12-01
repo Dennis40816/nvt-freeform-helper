@@ -97,7 +97,7 @@
                               CadLineColor="{Binding CadLineColor}"
                               CadFillOpacity="{Binding CadFillOpacity}"
                               CadLineOpacity="{Binding CadLineOpacity}"
-                              HighlightedCadPadIds="{Binding DxfOverlapHighlightedCadIds}"
+                              HighlightedCadPadIds="{Binding DxfWorkspace.DxfOverlapHighlightedCadIds}"
                               DiffIndexOverrideCadPadIds="{Binding CadOutputFwDiffIndexOverrideCadIds}"
                               DiffIndexAnchorCadPadIds="{Binding CadOutputFwDiffIndexAnchorCadIdsForCanvas}"
                               ShowDiffIndexOverlay="{Binding ShowDiffIndexOverlay}"

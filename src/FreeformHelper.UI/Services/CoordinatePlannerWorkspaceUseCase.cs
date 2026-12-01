@@ -30,7 +30,7 @@ public sealed class CoordinatePlannerWorkspaceUseCase
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(request);
 
-        var activeAreaResolution = CoordinatePlannerActiveAreaResolver.Resolve(session, activeAreaOutlineLayer);
+        var activeAreaResolution = CoordinatePlannerActiveAreaAdapter.Resolve(session, activeAreaOutlineLayer);
         var guideBounds = guideBasisKind == CoordinatePlannerGuideBasisKind.RegularGrid
             ? session.Grid.Bounds
             : activeAreaResolution.Bounds;
