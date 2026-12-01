@@ -3,12 +3,12 @@ using System.Text;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Export;
 
 /// <summary>
 /// Exports CAD pads to a minimal ASCII DXF document using LWPOLYLINE entities.
 /// </summary>
-public sealed class DxfExportService
+public static class DxfExportWriter
 {
     private static readonly CultureInfo _invariant = CultureInfo.InvariantCulture;
 

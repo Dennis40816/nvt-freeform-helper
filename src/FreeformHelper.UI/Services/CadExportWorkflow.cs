@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using FreeformHelper.Application.CadEditing;
+using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
@@ -54,7 +55,7 @@ internal sealed class CadExportWorkflow(
                 return;
             }
 
-            var text = DxfExportService.ExportAscii(pads);
+            var text = DxfExportWriter.ExportAscii(pads);
             await TextExportWriter.WriteAsync(path, text, includeBom: false, CancellationToken.None);
             effects.SetStatus($"DXF exported ({(visibleOnly ? "visible" : "all")}). Pads={pads.Count}.");
             logger.Info(CultureInfo.InvariantCulture, "DXF exported to {0} (mode={1}, pads={2}).",
