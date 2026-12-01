@@ -13,9 +13,10 @@ public sealed class SmallUiRuleOwnershipTests
         [
             "DxfExportWriter", "NotchValidationUseCase", "NotchValidationTraceService",
             "CoordinatePlannerArrayHandleMath", "NotchExportFilterQueryComposer", "LayerFilterUseCase", "LayerFilterResult",
-            "IndexRangeText", "ProjectOverrideSavePolicy", "CoordinatePlannerRequestBuilder", "CoordinatePlannerGeometryInput",
+            "IndexRangeText", "DxfCombinedGroupReplay", "CoordinatePlannerRequestBuilder", "CoordinatePlannerGeometryInput",
             "CoordinatePlannerGuideInput", "CoordinatePlannerArrayInput", "CoordinatePlannerActiveAreaResolver",
             "CoordinatePlannerActiveAreaSourceKind", "CoordinatePlannerActiveAreaResolution",
+            "ProjectOverrideSavePolicy",
         ];
         foreach (var type in types)
         {
