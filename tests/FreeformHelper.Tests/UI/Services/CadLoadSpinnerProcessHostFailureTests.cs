@@ -12,7 +12,7 @@ namespace FreeformHelper.Tests;
 /// <summary>
 /// Pins what the spinner host does when sending a request fails: a failure that sending can end in is ignored,
 /// the visible state stays as it was. Other recoverable visibility failures are logged by the state sync,
-/// and out-of-memory faults its task. Idle shutdown failures still reach the Dispose caller.
+/// and out-of-memory faults its task. Disposal does not send a pipe request.
 /// </summary>
 [Collection("HeadlessUiSerial")]
 public sealed class CadLoadSpinnerProcessHostFailureTests
@@ -32,12 +32,10 @@ public sealed class CadLoadSpinnerProcessHostFailureTests
         "unauthorized" => new UnauthorizedAccessException("pipe belongs to another user"),
         "not-supported" => new NotSupportedException("no serialization info"),
         "argument" => new ArgumentOutOfRangeException(null, "timeout"),
+        "out-of-memory" => CreateOutOfMemory(),
+        "format" => new FormatException("unexpected"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
-
-    // The shutdown tests call Dispose themselves because it is what they test. The second Dispose of `using` does nothing.
-    private static CadLoadSpinnerProcessHost CreateHostFailingShutdown(Func<Exception> failure) =>
-        new(request => request.Command == CadLoadSpinnerIpcProtocol.ShutdownCommand ? throw failure() : true);
 
     private static async Task AwaitStateSyncAsync(Task stateSync)
     {
@@ -166,28 +164,20 @@ public sealed class CadLoadSpinnerProcessHostFailureTests
     [InlineData("unauthorized")]
     [InlineData("not-supported")]
     [InlineData("argument")]
-    public void Dispose_WhenTheShutdownSendFailsWithAnExpectedException_DoesNotThrow(string kind)
+    [InlineData("out-of-memory")]
+    [InlineData("format")]
+    public void Dispose_WhenThePipeWouldThrow_DoesNotSendOrThrow(string kind)
     {
-        using var host = CreateHostFailingShutdown(() => SendFailure(kind));
+        var commands = new List<string>();
+        using var host = new CadLoadSpinnerProcessHost(request =>
+        {
+            commands.Add(request.Command);
+            throw SendFailure(kind);
+        });
 
         var exception = Record.Exception(host.Dispose);
 
         Assert.Null(exception);
-    }
-
-    [Fact]
-    public void Dispose_WhenTheShutdownSendRunsOutOfMemory_Propagates()
-    {
-        using var host = CreateHostFailingShutdown(CreateOutOfMemory);
-
-        Assert.Throws<OutOfMemoryException>(host.Dispose);
-    }
-
-    [Fact]
-    public void Dispose_WhenTheShutdownSendFailsWithAnUndocumentedException_Propagates()
-    {
-        using var host = CreateHostFailingShutdown(() => new FormatException("unexpected"));
-
-        Assert.Throws<FormatException>(host.Dispose);
+        Assert.Empty(commands);
     }
 }

@@ -67,9 +67,6 @@ public sealed partial class CadLoadSpinnerWindow : Window, IDisposable
                     Hide();
                 }
                 break;
-            case CadLoadSpinnerIpcProtocol.ShutdownCommand:
-                Close();
-                break;
         }
     }
 

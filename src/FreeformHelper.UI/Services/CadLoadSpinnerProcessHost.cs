@@ -39,6 +39,7 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
     private readonly Func<CadLoadSpinnerRequest, bool>? _sendRequestOverride;
     private readonly Func<Task> _startProcess;
     private readonly Func<bool>? _hasProcessExitedOverride;
+    private readonly Action<bool>? _cleanupProcessOverride;
     private Process? _process;
     private Task? _warmupTask;
     private Task _stateSyncTask = Task.CompletedTask;
@@ -54,9 +55,10 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
         _startProcess = EnsureProcessStartedAsync;
     }
 
-    internal CadLoadSpinnerProcessHost(Func<CadLoadSpinnerRequest, bool> sendRequest)
+    internal CadLoadSpinnerProcessHost(Func<CadLoadSpinnerRequest, bool> sendRequest, Action<bool>? cleanupProcess = null)
     {
         _sendRequestOverride = sendRequest;
+        _cleanupProcessOverride = cleanupProcess;
         _startProcess = EnsureProcessStartedAsync;
         _warmupTask = Task.CompletedTask;
     }
@@ -66,11 +68,13 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
         Func<CadLoadSpinnerRequest, bool> sendRequest,
         Func<Task> startProcess,
         Func<bool> hasProcessExited,
-        Task? warmupTask = null)
+        Task? warmupTask = null,
+        Action<bool>? cleanupProcess = null)
     {
         _sendRequestOverride = sendRequest;
         _startProcess = startProcess;
         _hasProcessExitedOverride = hasProcessExited;
+        _cleanupProcessOverride = cleanupProcess;
         _warmupTask = warmupTask ?? Task.CompletedTask;
     }
 
@@ -162,16 +166,8 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
             }
         }
 
-        ShutdownProcess();
-    }
-
-    private void ShutdownProcess()
-    {
-        if (HasRunningProcess())
-        {
-            SendRequest(new CadLoadSpinnerRequest(CadLoadSpinnerIpcProtocol.ShutdownCommand), ConnectTimeoutMs, swallowIoErrors: true);
-            CleanupProcess(forceKillIfStillRunning: true);
-        }
+        // Shutdown already force-kills the helper; do not wait for a redundant pipe command first.
+        CleanupProcess(forceKillIfStillRunning: true);
     }
 
     internal static ProcessStartInfo BuildStartInfo(string pipeName)
@@ -258,7 +254,7 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
         {
             if (shutdown)
             {
-                ShutdownProcess();
+                CleanupProcess(forceKillIfStillRunning: true);
             }
             else
             {
@@ -432,7 +428,7 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
         Process? processToWait;
         lock (_sync)
         {
-            if (_process is not null && !_process.HasExited)
+            if (_disposed || (_process is not null && !_process.HasExited))
             {
                 return;
             }
@@ -479,50 +475,6 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
         throw new TimeoutException("CAD load spinner process did not become ready within timeout.");
     }
 
-    // The spinner is a helper process, so an expected send failure never ends the user's operation.
-    // SendRequest and TrySendVisibilityRequestAsync catch the failures that sending can end in:
-    // IOException and TimeoutException (the pipe; TrySendRequestAsync already answers those two itself),
-    // InvalidOperationException (includes ObjectDisposedException; the pipe client is in a bad state),
-    // UnauthorizedAccessException (the pipe belongs to another user), NotSupportedException (JsonSerializer)
-    // and ArgumentException (includes ArgumentOutOfRangeException; the pipe name or the timeout). The send only
-    // writes, so a bad response cannot fail it. Other visibility failures reach the background state sync:
-    // recoverable ones are logged there, and out-of-memory faults its task.
-    private void SendRequest(CadLoadSpinnerRequest request, int timeoutMs, bool swallowIoErrors = false)
-    {
-        try
-        {
-            var ok = TrySendRequestAsync(request, timeoutMs).GetAwaiter().GetResult();
-            if (!ok && !swallowIoErrors)
-            {
-                throw new IOException($"CAD load spinner IPC command '{request.Command}' failed.");
-            }
-        }
-        catch (IOException) when (swallowIoErrors)
-        {
-            LogIgnoredIpcFailure(request);
-        }
-        catch (TimeoutException) when (swallowIoErrors)
-        {
-            LogIgnoredIpcFailure(request);
-        }
-        catch (InvalidOperationException) when (swallowIoErrors)
-        {
-            LogIgnoredIpcFailure(request);
-        }
-        catch (UnauthorizedAccessException) when (swallowIoErrors)
-        {
-            LogIgnoredIpcFailure(request);
-        }
-        catch (NotSupportedException) when (swallowIoErrors)
-        {
-            LogIgnoredIpcFailure(request);
-        }
-        catch (ArgumentException) when (swallowIoErrors)
-        {
-            LogIgnoredIpcFailure(request);
-        }
-    }
-
     private static void LogIgnoredIpcFailure(CadLoadSpinnerRequest request)
     {
         _logger.Debug(CultureInfo.InvariantCulture, "Ignoring CAD load spinner IPC failure for command '{0}'.", request.Command);
@@ -535,11 +487,6 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
             return _sendRequestOverride(request);
         }
 
-        using var timeout = new CancellationTokenSource();
-        if (request.Command == CadLoadSpinnerIpcProtocol.ShutdownCommand)
-        {
-            timeout.CancelAfter(timeoutMs);
-        }
         try
         {
             using var client = new NamedPipeClientStream(
@@ -547,9 +494,7 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
                 _pipeName,
                 PipeDirection.Out,
                 PipeOptions.Asynchronous);
-            // Disposal stays synchronous when idle; bound shutdown's write as well as its connection.
-            using var cancellation = timeout.Token.Register(client.Dispose);
-            await client.ConnectAsync(timeoutMs, timeout.Token).ConfigureAwait(false);
+            await client.ConnectAsync(timeoutMs).ConfigureAwait(false);
             await using var writer = new StreamWriter(
                 client,
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
@@ -559,7 +504,7 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
                 AutoFlush = true
             };
             var payload = JsonSerializer.Serialize(request, CadLoadSpinnerIpcProtocol.JsonOptions);
-            await writer.WriteLineAsync(payload.AsMemory(), timeout.Token).ConfigureAwait(false);
+            await writer.WriteLineAsync(payload).ConfigureAwait(false);
             return true;
         }
         catch (TimeoutException)
@@ -567,14 +512,6 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
             return false;
         }
         catch (IOException)
-        {
-            return false;
-        }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
-        {
-            return false;
-        }
-        catch (ObjectDisposedException) when (timeout.IsCancellationRequested)
         {
             return false;
         }
@@ -640,6 +577,7 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
     {
         lock (_sync)
         {
+            _cleanupProcessOverride?.Invoke(forceKillIfStillRunning);
             if (_process is null)
             {
                 _warmupTask = null;
@@ -673,6 +611,14 @@ internal sealed class CadLoadSpinnerProcessHost : ICadLoadSpinnerHost
         ObjectDisposedException.ThrowIf(_disposed, this);
     }
 
+    // The spinner is a helper process, so an expected send failure never ends the user's operation.
+    // TrySendVisibilityRequestAsync catches the failures that sending can end in:
+    // IOException and TimeoutException (the pipe; TrySendRequestAsync already answers those two itself),
+    // InvalidOperationException (includes ObjectDisposedException; the pipe client is in a bad state),
+    // UnauthorizedAccessException (the pipe belongs to another user), NotSupportedException (JsonSerializer)
+    // and ArgumentException (includes ArgumentOutOfRangeException; the pipe name or the timeout). The send only
+    // writes, so a bad response cannot fail it. Other visibility failures reach the background state sync:
+    // recoverable ones are logged there, and out-of-memory faults its task.
     private async Task<bool> TrySendVisibilityRequestAsync(CadLoadSpinnerRequest request, bool queued)
     {
         try

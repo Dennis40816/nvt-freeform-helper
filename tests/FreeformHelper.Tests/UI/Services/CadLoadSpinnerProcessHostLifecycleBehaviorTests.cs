@@ -53,6 +53,8 @@ public sealed class CadLoadSpinnerProcessHostLifecycleBehaviorTests
         {
             await process.Started.WaitAsync(SafetyNetTimeout, TestContext.Current.CancellationToken);
             host.Dispose();
+            Assert.False(process.IsRunning);
+            Assert.Equal(1, process.Kills);
         }
         finally
         {
@@ -61,14 +63,16 @@ public sealed class CadLoadSpinnerProcessHostLifecycleBehaviorTests
 
         await showSync.WaitAsync(SafetyNetTimeout, TestContext.Current.CancellationToken);
 
-        Assert.Equal(CadLoadSpinnerIpcProtocol.ShutdownCommand, Assert.Single(process.Commands));
+        Assert.Empty(process.Commands);
+        Assert.False(process.IsRunning);
+        Assert.Equal(1, process.Kills);
         var state = host.GetVisibilityStateSnapshot();
         Assert.Equal("Hidden", state.Requested);
         Assert.Equal("Hidden", state.Effective);
     }
 
     [AvaloniaFact]
-    public void Dispose_WhenShutdownIsRejected_RemainsDisposedAndDoesNotSendAgain()
+    public void Dispose_WhenThePipeWouldRejectShutdown_RemainsDisposedAndDoesNotSend()
     {
         var commands = new List<string>();
         using var host = new CadLoadSpinnerProcessHost(request =>
@@ -82,7 +86,7 @@ public sealed class CadLoadSpinnerProcessHostLifecycleBehaviorTests
         host.Hide();
         host.Dispose();
 
-        Assert.Equal(CadLoadSpinnerIpcProtocol.ShutdownCommand, Assert.Single(commands));
+        Assert.Empty(commands);
         Assert.Throws<ObjectDisposedException>(() => host.Show(owner));
         Assert.Throws<ObjectDisposedException>(host.Warmup);
         var state = host.GetVisibilityStateSnapshot();
@@ -90,18 +94,58 @@ public sealed class CadLoadSpinnerProcessHostLifecycleBehaviorTests
         Assert.Equal("Hidden", state.Effective);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Dispose_WhenIdle_CleansUpBeforeReturningWithoutSending(bool exited)
+    {
+        var running = !exited;
+        var cleanups = new List<bool>();
+        var commands = new List<string>();
+        using var host = new CadLoadSpinnerProcessHost(request =>
+        {
+            commands.Add(request.Command);
+            return true;
+        }, () => Task.CompletedTask, () => !running, cleanupProcess: forceKill =>
+        {
+            cleanups.Add(forceKill);
+            running = false;
+        });
+
+        host.Dispose();
+
+        Assert.False(running);
+        Assert.True(Assert.Single(cleanups));
+        Assert.Empty(commands);
+        Assert.True(host.LatestStateSyncTask.IsCompletedSuccessfully);
+
+        host.Dispose();
+        Assert.Single(cleanups);
+    }
+
     private sealed class PendingSpinner
     {
         private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _running;
+        private int _kills;
 
         public Task Started => _started.Task;
+        public bool IsRunning => Volatile.Read(ref _running) != 0;
+        public int Kills => Volatile.Read(ref _kills);
         public ConcurrentQueue<string> Commands { get; } = new();
 
         public CadLoadSpinnerProcessHost CreateHost()
         {
-            return new CadLoadSpinnerProcessHost(Send, StartAsync, () => Volatile.Read(ref _running) == 0);
+            return new CadLoadSpinnerProcessHost(Send, StartAsync, () => !IsRunning, cleanupProcess: Cleanup);
+        }
+
+        private void Cleanup(bool forceKill)
+        {
+            if (forceKill && Interlocked.Exchange(ref _running, 0) != 0)
+            {
+                Interlocked.Increment(ref _kills);
+            }
         }
 
         public void CompleteWarmup()
