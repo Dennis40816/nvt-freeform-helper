@@ -22,8 +22,8 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_undoSuppression")]
     public static extern ref UndoSuppression UndoSuppression(FreeformHelperViewModel viewModel);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_layerCatalogStateService")]
-    public static extern ref LayerCatalogStateService LayerCatalogState(FreeformHelperViewModel viewModel);
+    public static LayerCatalogStateService LayerCatalogState(FreeformHelperViewModel viewModel) =>
+        (LayerCatalogStateService)viewModel.DxfWorkspace.CatalogSource;
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_grid")]
     public static extern ref RegularGrid? Grid(FreeformHelperViewModel viewModel);

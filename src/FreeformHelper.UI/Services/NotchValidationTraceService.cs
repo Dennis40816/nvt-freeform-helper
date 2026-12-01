@@ -1,5 +1,6 @@
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.Services;
 
@@ -255,7 +256,7 @@ public sealed record NotchValidationTraceRow(
     NotchValidationTraceV22Node? V22,
     bool IsDirect,
     bool IsIncoming,
-    bool IsOutgoing);
+    bool IsOutgoing) : INotchValidationTraceRow;
 
 public sealed record NotchValidationTraceV22Node(
     string Source,

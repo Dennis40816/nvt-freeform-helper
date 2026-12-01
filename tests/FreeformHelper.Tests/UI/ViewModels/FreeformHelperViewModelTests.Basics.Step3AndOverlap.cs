@@ -6,12 +6,189 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Workspaces;
 using Xunit;
 
 namespace FreeformHelper.Tests;
 
 public sealed partial class FreeformHelperViewModelTests
 {
+    [AvaloniaFact]
+    public void Step3Preview_RefreshKeepsCallbackBeforeChangedThenInvalidationStatusAndCompletion()
+    {
+        var vm = CreateViewModelWithStep3PreviewReady();
+        vm.IsStep3Expanded = true;
+        vm.IsStep5Expanded = false;
+        vm.StatusText = "Previous preview status";
+        ResetPreviewEditState(vm);
+        var old = vm.NotchCanvasPreviewItems;
+        var events = ObservePreview(vm, old);
+
+        ((INotchWorkspace)vm).RefreshStep3Preview();
+
+        Assert.Equal("changing", events[0]);
+        Assert.Contains("visibility", events);
+        string[] expected = ["canvas", "changed", "canvas", "status", "completion"];
+        Assert.Equal(expected,
+            events.Where(name => name is not "changing" and not "visibility"));
+        Assert.Equal("Notch 2.2 preview updated: CAD 101, To Full effective ON.", vm.StatusText);
+        Assert.True(vm.IsStep5Expanded);
+        AssertPreviewHasNoEdits(vm);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("hidden")]
+    [InlineData("grid")]
+    [InlineData("selection")]
+    [InlineData("workflow")]
+    [InlineData("effective")]
+    public void Step3Preview_GuardsClearPopulatedPreviewWithoutCompleting(string guard)
+    {
+        var vm = CreateViewModelWithStep3PreviewReady();
+        var previous = vm.NotchCanvasPreviewItems;
+        switch (guard)
+        {
+            case "hidden": vm.ShowNotchCanvasPreview = false; break;
+            case "grid": FreeformHelperViewModelPrivateAccess.Grid(vm) = null; break;
+            case "selection": vm.ApplyCanvasSelection([], []); break;
+            case "workflow": SetPadMatchResults(vm); break;
+            case "effective": vm.EnableToFull = false; break;
+        }
+        vm.NotchCanvasPreviewItems = previous;
+        vm.IsStep5Expanded = false;
+        vm.StatusText = "Previous preview status";
+        ResetPreviewEditState(vm);
+        var events = ObservePreview(vm, previous);
+
+        ((INotchWorkspace)vm).RefreshStep3Preview();
+
+        Assert.Empty(vm.NotchCanvasPreviewItems);
+        Assert.NotSame(previous, vm.NotchCanvasPreviewItems);
+        string[] expected = ["changing", "canvas", "changed", "canvas"];
+        Assert.Equal(expected,
+            events.Where(name => name is not "visibility" and not "status"));
+        Assert.False(vm.IsStep5Expanded);
+        var expectedStatus = guard switch
+        {
+            "hidden" => "Previous preview status",
+            "grid" => "Notch 2.2 preview: build grid first.",
+            "selection" => "Notch 2.2 preview: select at least one CAD pad.",
+            "effective" => "Notch 2.2 preview: selected CAD has no effective To Full result.",
+            _ => "Step 3: run Step 1 (Match) first.",
+        };
+        Assert.Equal(expectedStatus, vm.StatusText);
+        if (guard == "workflow") Assert.NotEqual("Previous preview status", vm.StatusText);
+        AssertPreviewHasNoEdits(vm);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Step3Preview_SelectionUsesCanvasOrderThenSortedFallback(bool fallback)
+    {
+        var vm = CreateViewModelWithStep3PreviewReady();
+        var cad = CreateRectCad(102, 7, 3, 10, 7);
+        vm.CadPads.Insert(0, cad);
+        FreeformHelperViewModelPrivateAccess.Cad(vm) = new CadPadSet(vm.CadPads.ToArray());
+        SetPadMatchResults(vm, (101, 1001), (102, 1001));
+        vm.ApplyCanvasSelection([101, 102], []);
+        if (fallback) vm.CadPads.Clear();
+        Assert.Equal(2, vm.SelectedCadPadIds.Count);
+
+        ((INotchWorkspace)vm).RefreshStep3Preview();
+
+        int[] expected = fallback ? [101, 102] : [102, 101];
+        Assert.Equal(expected,
+            vm.NotchCanvasPreviewItems.Select(item => item.CadPadId));
+        foreach (var item in vm.NotchCanvasPreviewItems)
+        {
+            var resolved = Assert.IsType<FreeformHelper.Application.Services.NotchV22ResolvedResult>(
+                vm.GetCadV22ResolvedResult(item.CadPadId));
+            Assert.Equal(resolved.Compensation.ToRegularRatio, item.ToRegularRatio);
+            Assert.Equal(resolved.Compensation.ToFullRatio, item.ToFullRatio);
+            Assert.True(item.IsToFullEnabled);
+            Assert.Same(resolved.Stage1SeedPolygons, item.ToFullSeedPolygons);
+            Assert.Same(resolved.Stage2CandidatePolygons, item.ToFullCandidatePolygons);
+            Assert.Same(resolved.Compensation.ToFullPolygons, item.ToFullPolygons);
+            Assert.Same(resolved.Stage3FinalOutlinePolygons, item.ToFullFinalOutlinePolygons);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Step3Preview_SelectionRefreshKeepsStatusAndExpansionAndEmptyClearIsSilent()
+    {
+        var vm = CreateViewModelWithStep3PreviewReady();
+        vm.ApplyCanvasSelection([], []);
+        Assert.Empty(vm.NotchCanvasPreviewItems);
+        vm.StatusText = "Previous preview status";
+        vm.IsStep3Expanded = true;
+        vm.IsStep5Expanded = false;
+        var old = vm.NotchCanvasPreviewItems;
+
+        vm.ApplyCanvasSelection(_selectedCad101, []);
+
+        Assert.NotSame(old, vm.NotchCanvasPreviewItems);
+        Assert.NotEmpty(vm.NotchCanvasPreviewItems);
+        Assert.Equal("Previous preview status", vm.StatusText);
+        Assert.True(vm.IsStep3Expanded);
+        Assert.False(vm.IsStep5Expanded);
+        ResetPreviewEditState(vm);
+        ((INotchWorkspace)vm).ClearStep3Result();
+        Assert.Empty(vm.NotchCanvasPreviewItems);
+        var empty = vm.NotchCanvasPreviewItems;
+        var events = ObservePreview(vm, empty);
+
+        ((INotchWorkspace)vm).ClearStep3Result();
+
+        Assert.Same(empty, vm.NotchCanvasPreviewItems);
+        Assert.Empty(events);
+        Assert.Equal("Previous preview status", vm.StatusText);
+        AssertPreviewHasNoEdits(vm);
+    }
+
+    private static List<string> ObservePreview(FreeformHelperViewModel vm,
+        ObservableCollection<FreeformHelper.UI.Controls.NotchCanvasPreviewItem> old)
+    {
+        var events = new List<string>();
+        vm.CanvasHost = new SelectionLayerCanvasProbe { Invalidated = () => events.Add("canvas") };
+        vm.PropertyChanging += (sender, args) =>
+        {
+            Assert.Same(vm, sender);
+            if (args.PropertyName != nameof(vm.NotchCanvasPreviewItems)) return;
+            Assert.Same(old, vm.NotchCanvasPreviewItems);
+            events.Add("changing");
+        };
+        vm.PropertyChanged += (sender, args) =>
+        {
+            Assert.Same(vm, sender);
+            switch (args.PropertyName)
+            {
+                case nameof(vm.NotchCanvasPreviewItems):
+                    Assert.NotSame(old, vm.NotchCanvasPreviewItems);
+                    Assert.Contains("visibility", events);
+                    Assert.Contains("canvas", events);
+                    events.Add("changed");
+                    break;
+                case nameof(vm.IsNotchCanvasPreviewVisible): events.Add("visibility"); break;
+                case nameof(vm.StatusText): events.Add("status"); break;
+                case nameof(vm.IsStep5Expanded): events.Add("completion"); break;
+            }
+        };
+        return events;
+    }
+
+    private static void ResetPreviewEditState(FreeformHelperViewModel vm)
+    {
+        while (FreeformHelperViewModelPrivateAccess.UndoService(vm).TryPop(out _)) { }
+        vm.HasUnsavedChanges = false;
+    }
+
+    private static void AssertPreviewHasNoEdits(FreeformHelperViewModel vm)
+    {
+        Assert.False(vm.CanUndo);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
     [Fact]
     public void Step3Preview_ToRegularLabelsRemainVisible_WhenToFullOverlayIsDisabled()
     {

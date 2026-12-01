@@ -1,108 +1,20 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Domain.Notch;
-using FreeformHelper.UI.Controls;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private void RefreshNotchCanvasPreview(bool showStatus)
-    {
-        if (!ShowNotchCanvasPreview)
-        {
-            ClearNotchCanvasPreview();
-            return;
-        }
+    private void RefreshNotchCanvasPreview(bool showStatus) => NotchWorkspace.RefreshNotchCanvasPreview(showStatus);
 
-        if (_grid is null)
-        {
-            ClearNotchCanvasPreview();
-            if (showStatus)
-            {
-                SetStatus("Notch 2.2 preview: build grid first.");
-            }
-            return;
-        }
+    private void ClearNotchCanvasPreview() => NotchWorkspace.ClearNotchCanvasPreview();
 
-        var selectedCadIds = GetSelectedCadIdsForPreview();
-        if (selectedCadIds.Count == 0)
-        {
-            ClearNotchCanvasPreview();
-            if (showStatus)
-            {
-                SetStatus("Notch 2.2 preview: select at least one CAD pad.");
-            }
-            return;
-        }
-
-        if (!TryEnsureWorkflowStep(WorkflowStepId.Step3NotchPreview, suppressStatus: !showStatus))
-        {
-            ClearNotchCanvasPreview();
-            return;
-        }
-
-        var items = BuildSelectedCadNotchPreviewItems(selectedCadIds);
-        if (items.Count == 0)
-        {
-            ClearNotchCanvasPreview();
-            if (showStatus)
-            {
-                SetStatus("Notch 2.2 preview: selected CAD has no effective To Full result.");
-            }
-            return;
-        }
-
-        NotchCanvasPreviewItems = new System.Collections.ObjectModel.ObservableCollection<NotchCanvasPreviewItem>(items);
-        CanvasHost?.Invalidate();
-
-        if (showStatus)
-        {
-            var enabledCount = items.Count(static item => item.IsToFullEnabled);
-            var disabledCount = items.Count - enabledCount;
-            var scopeText = items.Count == 1
-                ? $"CAD {items[0].CadPadId}"
-                : $"{items.Count} selected CAD pads";
-            var toFullState = disabledCount == 0
-                ? "To Full effective ON"
-                : $"To Full mixed ({enabledCount} ON, {disabledCount} OFF)";
-            SetStatus($"Notch 2.2 preview updated: {scopeText}, {toFullState}.");
-            OnWorkflowStepCompleted(
-                WorkflowStepId.Step3NotchPreview,
-                invalidateDownstream: false,
-                moveToNextStep: true);
-        }
-    }
-
-    private List<int> GetSelectedCadIdsForPreview()
-    {
-        if (_selectedCadIds.Count == 0)
-        {
-            return [];
-        }
-
-        var orderedIds = new List<int>();
-        foreach (var pad in CadPads)
-        {
-            if (_selectedCadIds.Contains(pad.Id))
-            {
-                orderedIds.Add(pad.Id);
-            }
-        }
-
-        if (orderedIds.Count > 0)
-        {
-            return orderedIds;
-        }
-
-        return _selectedCadIds.OrderBy(static id => id).ToList();
-    }
-
-    private List<NotchCanvasPreviewItem> BuildSelectedCadNotchPreviewItems(List<int> selectedCadIds)
+    private IEnumerable<NotchPreviewResolvedInput> ResolveSelectedCadNotchPreviewInputs(IReadOnlyList<int> selectedCadIds)
     {
         var workflowSnapshot = BuildWorkflowDataSnapshot();
-        var items = new List<NotchCanvasPreviewItem>(selectedCadIds.Count);
         foreach (var cadId in selectedCadIds)
         {
             if (!TryResolveNotchComputationInputs(cadId, out var targetCad, out var sourceCad, out var activeRegularPadIds))
@@ -115,37 +27,21 @@ public sealed partial class FreeformHelperViewModel
                 sourceCad,
                 activeRegularPadIds,
                 workflowSnapshot)!;
-            var compensation = resolved.Compensation;
-            if (!compensation.IsToFullEnabled)
-            {
-                continue;
-            }
-
-            items.Add(
-                new NotchCanvasPreviewItem(
-                    CadPadId: targetCad.Id,
-                    ToRegularRatio: compensation.ToRegularRatio,
-                    ToFullRatio: compensation.ToFullRatio,
-                    IsToFullEnabled: compensation.IsToFullEnabled,
-                    ToFullSeedPolygons: resolved.Stage1SeedPolygons,
-                    ToFullCandidatePolygons: resolved.Stage2CandidatePolygons,
-                    ToFullPolygons: compensation.ToFullPolygons,
-                    ToFullFinalOutlinePolygons: resolved.Stage3FinalOutlinePolygons));
+            yield return new NotchPreviewResolvedInput(targetCad.Id, resolved);
         }
-
-        return items;
     }
 
-    private void ClearNotchCanvasPreview()
-    {
-        if (NotchCanvasPreviewItems.Count == 0)
-        {
-            return;
-        }
-
-        NotchCanvasPreviewItems = new System.Collections.ObjectModel.ObservableCollection<NotchCanvasPreviewItem>();
-        CanvasHost?.Invalidate();
-    }
+    private NotchPreviewOperations CreateNotchPreviewOperations() => new(
+        ReadShowPreview: () => ShowNotchCanvasPreview,
+        ReadHasGrid: () => _grid is not null,
+        ReadSelection: () => new NotchPreviewSelectionInput(_selectedCadIds, CadPads.Select(static pad => pad.Id)),
+        EnsureWorkflowStep: showStatus => TryEnsureWorkflowStep(WorkflowStepId.Step3NotchPreview, suppressStatus: !showStatus),
+        ResolveSelectedCad: ResolveSelectedCadNotchPreviewInputs,
+        ItemsChanged: preview => OnNotchCanvasPreviewItemsChanged(preview.Items),
+        InvalidateCanvas: () => CanvasHost?.Invalidate(),
+        SetStatus: SetStatus,
+        CompleteWorkflowStep: () => OnWorkflowStepCompleted(
+            WorkflowStepId.Step3NotchPreview, invalidateDownstream: false, moveToNextStep: true));
 
     private async Task ShowNotchDetailAsync()
     {
@@ -239,44 +135,58 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the command to export the notch table in the currently selected format.
     /// </summary>
-    public IAsyncRelayCommand ExportNotchCommand => _notchCommands.ExportNotchCommand;
+    public IAsyncRelayCommand ExportNotchCommand => NotchWorkspace.Commands.ExportNotchCommand;
 
     /// <summary>
     /// Gets the command to open the notch detail view for the selected CAD pad.
     /// </summary>
-    public IAsyncRelayCommand ShowNotchDetailCommand => _notchCommands.ShowNotchDetailCommand;
+    public IAsyncRelayCommand ShowNotchDetailCommand => NotchWorkspace.Commands.ShowNotchDetailCommand;
 
     /// <summary>
     /// Gets the command to set notch validation target REG from current selection.
     /// </summary>
-    public IRelayCommand UseSelectedRegularForNotchValidationCommand => _notchCommands.UseSelectedRegularForNotchValidationCommand;
+    public IRelayCommand UseSelectedRegularForNotchValidationCommand => NotchWorkspace.Commands.UseSelectedRegularForNotchValidationCommand;
 
     /// <summary>
     /// Gets the command to analyze notch rows/flow for current validation REG.
     /// </summary>
-    public IRelayCommand AnalyzeNotchValidationCommand => _notchCommands.AnalyzeNotchValidationCommand;
+    public IRelayCommand AnalyzeNotchValidationCommand => NotchWorkspace.Commands.AnalyzeNotchValidationCommand;
 
     /// <summary>
     /// Gets the command to clear notch validation result.
     /// </summary>
-    public IRelayCommand ClearNotchValidationCommand => _notchCommands.ClearNotchValidationCommand;
+    public IRelayCommand ClearNotchValidationCommand => NotchWorkspace.Commands.ClearNotchValidationCommand;
 
     /// <summary>
     /// Gets the command to focus canvas selection based on one validation row.
     /// </summary>
-    public IRelayCommand<NotchValidationDisplayItem> FocusNotchValidationItemCommand => _notchCommands.FocusNotchValidationItemCommand;
+    public IRelayCommand<NotchValidationDisplayItem> FocusNotchValidationItemCommand => NotchWorkspace.Commands.FocusNotchValidationItemCommand;
 
     /// <summary>
     /// Gets the command to move Notch Stage preview to previous stage.
     /// </summary>
-    public IRelayCommand PreviousNotchPreviewStageCommand => _notchCommands.PreviousNotchPreviewStageCommand;
+    public IRelayCommand PreviousNotchPreviewStageCommand => NotchWorkspace.Commands.PreviousNotchPreviewStageCommand;
 
     /// <summary>
     /// Gets the command to move Notch Stage preview to next stage.
     /// </summary>
-    public IRelayCommand NextNotchPreviewStageCommand => _notchCommands.NextNotchPreviewStageCommand;
+    public IRelayCommand NextNotchPreviewStageCommand => NotchWorkspace.Commands.NextNotchPreviewStageCommand;
 
-    private readonly NotchCommands _notchCommands;
+    /// <summary>Gets the stable Notch display and command child for this workspace.</summary>
+    public NotchWorkspaceViewModel NotchWorkspace { get; }
+
+    private NotchWorkspaceViewModel CreateNotchWorkspace()
+    {
+        var child = new NotchWorkspaceViewModel(
+            new NotchValidationOperations(GetPrimarySelectedRegularPadIdForNotchValidation,
+                TryBuildNotchValidationTrace, SetStatus),
+            (cadIds, regularIds, notVisibleStatus, successStatusBuilder) =>
+                TryLocateSelection(cadIds, regularIds, true, notVisibleStatus, successStatusBuilder),
+            CreateNotchPreviewOperations());
+        child.PropertyChanging += (_, args) => OnPropertyChanging(args);
+        child.PropertyChanged += (_, args) => OnPropertyChanged(args);
+        return child;
+    }
 
     /// <summary>Creates the notch commands once during construction.</summary>
     private NotchCommands CreateNotchCommands()
