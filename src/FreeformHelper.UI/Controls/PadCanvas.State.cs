@@ -72,7 +72,7 @@ public sealed partial class PadCanvas
 
     private Dictionary<int, Geometry>? _cadGeometryCache; // Cache for Avalonia Geometry objects of CAD pads.
     private Dictionary<int, ISolidColorBrush>? _cadAreaBrushCache; // Cache for Avalonia brushes for area-colored CAD pads.
-    private CadSpatialIndex? _cadIndex; // Spatial index for efficient querying of CAD pads.
+    private CadBoundsSpatialIndex? _cadIndex; // Spatial index for efficient querying of CAD pads.
     private RegularSpatialIndex? _regularIndex; // Spatial index for efficient querying of regular pads.
 
     /// <summary>
@@ -98,7 +98,7 @@ public sealed partial class PadCanvas
 internal readonly record struct PadCanvasQueryState(
     IReadOnlyList<CadPad>? CadPads,
     IReadOnlyList<RegularPad>? RegularPads,
-    PadCanvas.CadSpatialIndex? CadIndex,
+    CadBoundsSpatialIndex? CadIndex,
     PadCanvas.RegularSpatialIndex? RegularIndex,
     bool ShowCad,
     bool ShowRegular);

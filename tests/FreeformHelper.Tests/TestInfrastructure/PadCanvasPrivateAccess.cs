@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Media;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Controls;
@@ -69,7 +70,7 @@ internal static class PadCanvasPrivateAccess
     public static extern ref Dictionary<int, ISolidColorBrush>? CadAreaBrushCache(PadCanvas canvas);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadIndex")]
-    public static extern ref PadCanvas.CadSpatialIndex? CadIndex(PadCanvas canvas);
+    public static extern ref CadBoundsSpatialIndex? CadIndex(PadCanvas canvas);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_regularIndex")]
     public static extern ref PadCanvas.RegularSpatialIndex? RegularIndex(PadCanvas canvas);
