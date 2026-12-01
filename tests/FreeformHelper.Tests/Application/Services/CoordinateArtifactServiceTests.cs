@@ -46,6 +46,21 @@ public sealed class CoordinateArtifactServiceTests
     }
 
     [Fact]
+    public void ExportCsv_EscapesQuotedFieldsAndTerminatesRows()
+    {
+        var row = BuildArtifactSnapshot().Rows[0] with
+        {
+            Key = "point, \"A\"",
+            DetailText = "first\r\nsecond \"line\"",
+        };
+
+        var csv = CoordinateArtifactService.ExportCsv([row]);
+
+        Assert.Contains("\"point, \"\"A\"\"\",", csv, StringComparison.Ordinal);
+        Assert.EndsWith(",\"first\r\nsecond \"\"line\"\"\"" + Environment.NewLine, csv, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ExportJson_SerializesSnapshotMetadataAndRows()
     {
         var artifactSnapshot = BuildArtifactSnapshot();

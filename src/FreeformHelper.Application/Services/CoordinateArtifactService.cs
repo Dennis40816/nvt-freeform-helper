@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FreeformHelper.Application.Export;
 using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.Application.Services;
@@ -208,11 +209,11 @@ public static class CoordinateArtifactService
         builder.AppendLine("key,label,kind,recipe,geometry,pixel_x,pixel_y,pixel_end_x,pixel_end_y,machine_x,machine_y,machine_end_x,machine_end_y,safe_machine_x,safe_machine_y,safe_machine_end_x,safe_machine_end_y,world_x,world_y,world_end_x,world_end_y,unit,source_bounds,source,detail");
         foreach (var row in rows)
         {
-            AppendCsvCell(builder, row.Key);
-            AppendCsvCell(builder, row.Label);
-            AppendCsvCell(builder, row.Kind);
-            AppendCsvCell(builder, row.Recipe);
-            AppendCsvCell(builder, row.GeometryKind.ToString());
+            CsvField.Append(builder, row.Key);
+            CsvField.Append(builder, row.Label);
+            CsvField.Append(builder, row.Kind);
+            CsvField.Append(builder, row.Recipe);
+            CsvField.Append(builder, row.GeometryKind.ToString());
             AppendCsvCell(builder, row.PixelX);
             AppendCsvCell(builder, row.PixelY);
             AppendCsvCell(builder, row.PixelEndX);
@@ -229,10 +230,10 @@ public static class CoordinateArtifactService
             AppendCsvCell(builder, row.WorldY);
             AppendCsvCell(builder, row.WorldEndX);
             AppendCsvCell(builder, row.WorldEndY);
-            AppendCsvCell(builder, row.Unit);
-            AppendCsvCell(builder, row.SourceBoundsText);
-            AppendCsvCell(builder, row.SourceText);
-            AppendCsvCell(builder, row.DetailText, endOfRow: true);
+            CsvField.Append(builder, row.Unit);
+            CsvField.Append(builder, row.SourceBoundsText);
+            CsvField.Append(builder, row.SourceText);
+            CsvField.Append(builder, row.DetailText, endOfRow: true);
         }
 
         return builder.ToString();
@@ -394,23 +395,11 @@ public static class CoordinateArtifactService
             $"Source {sourceText}; bounds {sourceBoundsText}; pixel {pixelText}; machine {machineText}; safe {safeMachineText}; world {worldText}.");
     }
 
-    private static void AppendCsvCell(StringBuilder builder, string value, bool endOfRow = false)
-    {
-        builder.Append('"').Append(value.Replace("\"", "\"\"", StringComparison.Ordinal)).Append('"');
-        if (endOfRow)
-        {
-            builder.AppendLine();
-            return;
-        }
-
-        builder.Append(',');
-    }
-
     private static void AppendCsvCell(StringBuilder builder, double value, bool endOfRow = false) =>
-        AppendCsvCell(builder, FormatNumber(value), endOfRow);
+        CsvField.Append(builder, FormatNumber(value), endOfRow);
 
     private static void AppendCsvCell(StringBuilder builder, double? value, bool endOfRow = false) =>
-        AppendCsvCell(builder, value.HasValue ? FormatNumber(value.Value) : string.Empty, endOfRow);
+        CsvField.Append(builder, value.HasValue ? FormatNumber(value.Value) : string.Empty, endOfRow);
 
     private static string FormatBounds(Rect2 bounds) =>
         string.Create(

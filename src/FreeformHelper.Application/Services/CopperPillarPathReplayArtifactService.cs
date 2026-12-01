@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FreeformHelper.Application.Export;
 using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.Application.Services;
@@ -199,8 +200,8 @@ public static class CopperPillarPathReplayArtifactService
             AppendCsvCell(builder, row.WorstDiffIndex);
             AppendCsvCell(builder, row.NetFlowResidualCount);
             AppendCsvCell(builder, row.TargetCoverageRiskCount);
-            AppendCsvCell(builder, row.StatusText);
-            AppendCsvCell(builder, row.DiagnosticsText, endOfRow: true);
+            CsvField.Append(builder, row.StatusText);
+            CsvField.Append(builder, row.DiagnosticsText, endOfRow: true);
         }
 
         return builder.ToString();
@@ -234,24 +235,12 @@ public static class CopperPillarPathReplayArtifactService
         return builder.ToString();
     }
 
-    private static void AppendCsvCell(StringBuilder builder, string value, bool endOfRow = false)
-    {
-        builder.Append('"').Append(value.Replace("\"", "\"\"", StringComparison.Ordinal)).Append('"');
-        if (endOfRow)
-        {
-            builder.AppendLine();
-            return;
-        }
-
-        builder.Append(',');
-    }
-
     private static void AppendCsvCell(StringBuilder builder, int value, bool endOfRow = false) =>
-        AppendCsvCell(builder, value.ToString(CultureInfo.InvariantCulture), endOfRow);
+        CsvField.Append(builder, value.ToString(CultureInfo.InvariantCulture), endOfRow);
 
     private static void AppendCsvCell(StringBuilder builder, int? value, bool endOfRow = false) =>
-        AppendCsvCell(builder, value.HasValue ? value.Value.ToString(CultureInfo.InvariantCulture) : string.Empty, endOfRow);
+        CsvField.Append(builder, value.HasValue ? value.Value.ToString(CultureInfo.InvariantCulture) : string.Empty, endOfRow);
 
     private static void AppendCsvCell(StringBuilder builder, double value, bool endOfRow = false) =>
-        AppendCsvCell(builder, value.ToString("0.######", CultureInfo.InvariantCulture), endOfRow);
+        CsvField.Append(builder, value.ToString("0.######", CultureInfo.InvariantCulture), endOfRow);
 }

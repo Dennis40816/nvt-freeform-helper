@@ -113,7 +113,19 @@ public sealed class NotchTableExporterCsvOrderTests
 
         var csv = NotchTableExporter.ExportAsCsv(new NotchTable([row]));
 
-        Assert.EndsWith(",\"pad \"\"A\"\" near edge\"", csv.TrimEnd('\r', '\n'), StringComparison.Ordinal);
+        Assert.EndsWith(",\"pad \"\"A\"\" near edge\"" + Environment.NewLine, csv, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void ExportAsCsv_NullOrEmptyComment_WritesAnEmptyQuotedField(string? comment)
+    {
+        var row = new NotchTableRow(NotchAlgorithmVersion.V22, 0, 1, 1, 101, _payload, comment!);
+
+        var csv = NotchTableExporter.ExportAsCsv(new NotchTable([row]));
+
+        Assert.EndsWith(",\"\"" + Environment.NewLine, csv, StringComparison.Ordinal);
     }
 
     [Fact]
