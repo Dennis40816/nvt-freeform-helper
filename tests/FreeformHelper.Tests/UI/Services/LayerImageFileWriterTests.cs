@@ -18,13 +18,18 @@ public sealed class LayerImageFileWriterTests
     public async Task WriteSingleJobUsesExactlyTheChosenPath(LayerImageOutputMode mode)
     {
         string chosenPath = TestFiles.NewTempFilePath("layer-image-single-", ".png");
-        var jobs = LayerImageOutputPlanner.Plan(new List<string> { "A" }, mode, Path.GetFileNameWithoutExtension(chosenPath));
+        var jobs = LayerImageOutputPlanner.Plan(new List<string> { "Top Metal" }, mode, Path.GetFileNameWithoutExtension(chosenPath));
+        string derivedPath = Path.Combine(Path.GetDirectoryName(chosenPath)!, Path.GetFileNameWithoutExtension(chosenPath) + "_Top_Metal.png");
+        byte[] original = [1, 2, 3];
         var size = CreateSize();
         try
         {
+            TestFiles.WriteBytes(chosenPath, original);
+            TestFiles.WriteBytes(derivedPath, original);
             var paths = LayerImageFileWriter.Write(jobs, CreatePads, size, 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
 
             Assert.Equal(chosenPath, Assert.Single(paths));
+            Assert.Equal(original, TestFiles.ReadBytes(derivedPath));
             Assert.True(File.Exists(chosenPath));
             using var bitmap = SKBitmap.Decode(chosenPath);
             Assert.NotNull(bitmap);
@@ -34,6 +39,7 @@ public sealed class LayerImageFileWriterTests
         finally
         {
             LayerImageTestSupport.DeleteTempFile(chosenPath);
+            LayerImageTestSupport.DeleteTempFile(derivedPath);
         }
     }
 
@@ -80,11 +86,13 @@ public sealed class LayerImageFileWriterTests
         var written = new List<string>();
         try
         {
+            TestFiles.WriteBytes(chosenPath, original);
             var paths = LayerImageFileWriter.Write(
                 jobs, CreatePads, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
             written.AddRange(paths);
 
             Assert.Equal(original, TestFiles.ReadBytes(existing));
+            Assert.Equal(original, TestFiles.ReadBytes(chosenPath));
             Assert.Equal(Path.Combine(folder, jobs[0].FileStem + " (2).png"), paths[0]);
             Assert.Equal(Path.Combine(folder, jobs[1].FileStem + ".png"), paths[1]);
             Assert.All(paths, path => Assert.True(File.Exists(path)));
@@ -92,6 +100,7 @@ public sealed class LayerImageFileWriterTests
         finally
         {
             LayerImageTestSupport.DeleteTempFile(existing);
+            LayerImageTestSupport.DeleteTempFile(chosenPath);
             foreach (string file in written)
             {
                 LayerImageTestSupport.DeleteTempFile(file);
