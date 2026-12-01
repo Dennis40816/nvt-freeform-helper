@@ -80,7 +80,7 @@ public sealed partial class PadCanvas
         var minCadScreenSize = decimateCad ? GetResourceDouble("CanvasLowDetailCadMinScreenSize", 0.9) : 0.0;
         return new PadCanvasVisibleDrawState(
             showRegular, showCad, lowDetailMode, _zoom, lowDetailZoomThreshold,
-            maxRegularStep, maxCadUnselected, minCadScreenSize, _selectedRegIdx, _selectedCadIds, _highlightedCadIds);
+            maxRegularStep, maxCadUnselected, minCadScreenSize, _selectionState.SelectedRegularIndices, _selectionState.SelectedCadIds, _highlightedCadIds);
     }
 }
 

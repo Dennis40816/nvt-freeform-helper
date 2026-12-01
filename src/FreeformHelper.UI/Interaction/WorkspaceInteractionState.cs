@@ -11,6 +11,8 @@ public sealed class WorkspaceInteractionState
     // Internal backing fields for selected pads and active pad info.
     private IReadOnlyList<int> _selectedCadIds = Array.Empty<int>();
     private IReadOnlyList<int> _selectedRegularIndices = Array.Empty<int>();
+    private readonly HashSet<int> _selectedCadIdSet = new();
+    private readonly HashSet<int> _selectedRegularIndexSet = new();
     private PadInfoContext? _activePadInfo;
 
     /// <summary>
@@ -30,6 +32,9 @@ public sealed class WorkspaceInteractionState
     /// Gets a read-only list of the indices of currently selected regular pads.
     /// </summary>
     public IReadOnlyList<int> SelectedRegularIndices => _selectedRegularIndices;
+    // Same members as the lists above, for lookups. The instances never change, so a held reference stays current.
+    internal IReadOnlySet<int> SelectedCadIdSet => _selectedCadIdSet;
+    internal IReadOnlySet<int> SelectedRegularIndexSet => _selectedRegularIndexSet;
     /// <summary>
     /// Gets the context for the currently active pad information display, or null if none is active.
     /// </summary>
@@ -56,6 +61,8 @@ public sealed class WorkspaceInteractionState
         // Update internal state and raise the event.
         _selectedCadIds = normalizedCad;
         _selectedRegularIndices = normalizedRegular;
+        Refill(_selectedCadIdSet, normalizedCad);
+        Refill(_selectedRegularIndexSet, normalizedRegular);
         SelectionChanged?.Invoke(this, new SelectionChangedEventArgs(_selectedCadIds, _selectedRegularIndices));
     }
 
@@ -84,6 +91,12 @@ public sealed class WorkspaceInteractionState
 
         _activePadInfo = null;
         PadInfoChanged?.Invoke(this, new PadInfoChangedEventArgs(null));
+    }
+
+    private static void Refill(HashSet<int> set, IReadOnlyList<int> values)
+    {
+        set.Clear();
+        set.UnionWith(values);
     }
 
     /// <summary>

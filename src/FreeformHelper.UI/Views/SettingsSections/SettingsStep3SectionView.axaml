@@ -107,7 +107,7 @@
           <StackPanel Grid.Row="2"
                       Grid.Column="0"
                       Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Use To Full rule engine" Tip="ON uses the newer centralized To Full gate engine; OFF falls back to the legacy inline gate path."/>
+            <corePrimitives:InfoLabel Text="Use Expand to empty rules" Tip="ON decides Expand to empty with the newer shared rules; OFF uses the older built-in check."/>
             <ToggleSwitch Classes="settingsColumnSwitch"
                           IsChecked="{Binding EnableToFullRuleEngine, Mode=TwoWay}"
                           OnContent=""

@@ -31,7 +31,10 @@ public sealed class PadInfoOverlaySessionTests
         Assert.NotNull(snapshot);
         vm.PadInspectorUi.Snapshot = snapshot;
         host.Open(new object());
+        var replacementBounds = new Rect2(20, 30, 40, 50);
+        Rect2[] replacementSelection = [new(20, 30, 25, 35), new(35, 45, 40, 50)];
         host.Events.Clear();
+        host.BoundsAtViewEvents.Clear();
         var replacement = new object();
         PadInfoContext? activeDuringClose = null;
         vm.InteractionState.PadInfoChanged += (_, e) =>
@@ -39,16 +42,19 @@ public sealed class PadInfoOverlaySessionTests
             if (e.Context is null) activeDuringClose = vm.InteractionState.ActivePadInfo;
         };
 
-        host.Session.TryOpenPadInfo(vm, replacement, [pad.Bounds]);
+        host.Session.TryOpenPadInfo(vm, replacement, replacementSelection);
 
         Assert.Same(replacement, vm.InteractionState.ActivePadInfo?.ViewModel);
         Assert.Same(vm.InteractionState.ActivePadInfo, activeDuringClose);
         Assert.Same(snapshot, vm.PadInspectorUi.Snapshot);
         Assert.Null(host.Session.PendingContext);
-        Assert.Equal<string>(["overlay:hidden", "content:clear", "bounds:clear", "selection:clear",
-            "bounds:set", "selection:set", "content:set", "show", "overlay:visible"], host.Events);
-        Assert.Equal(pad.Bounds, host.BoundsWorld);
-        Assert.Equal(pad.Bounds, Assert.Single(host.SelectedBounds));
+        Assert.Equal<string>(["overlay:hidden", "content:clear", "content:set", "show", "overlay:visible"], host.Events);
+        // The displayed bounds are cleared only after the content, and replaced before the new content appears.
+        var original = new Rect2(0, 0, 10, 10);
+        Assert.Equal<Rect2?>([original, original, replacementBounds, replacementBounds, replacementBounds],
+            host.BoundsAtViewEvents);
+        Assert.Equal(replacementBounds, host.BoundsWorld);
+        Assert.Equal(replacementSelection, host.SelectedBounds);
     }
 
     [AvaloniaTheory]
@@ -66,7 +72,10 @@ public sealed class PadInfoOverlaySessionTests
         var tracking = new TrackingInfo(host.Events);
         host.Open(tracking);
         tracking.SetPending(true);
-        var replacement = host.Context(new object());
+        var originalBounds = host.BoundsWorld;
+        var originalSelection = host.SelectedBounds.ToArray();
+        var replacement = new PadInfoContext(new object(), new Rect2(20, 30, 40, 50),
+            [new Rect2(20, 30, 25, 35), new Rect2(35, 45, 40, 50)]);
         host.Events.Clear();
 
         Assert.True(host.Session.RequestClosePadInfo(replacement));
@@ -75,17 +84,26 @@ public sealed class PadInfoOverlaySessionTests
         Assert.Same(replacement, host.Session.PendingContext);
         Assert.True(host.Popover.IsCloseConfirmVisible);
         Assert.False(host.Canvas.IsHitTestVisible);
+        Assert.Equal(originalBounds, host.BoundsWorld);
+        Assert.Equal(originalSelection, host.SelectedBounds);
         await HeadlessUiPump.FlushQueueAsync();
         host.Events.Clear();
+        host.BoundsAtViewEvents.Clear();
         UiEventProbe.Click(FindButton(host.Popover, button));
 
         Assert.False(tracking.HasPendingChanges);
         Assert.Same(replacement, vm.InteractionState.ActivePadInfo);
         Assert.Same(replacement.ViewModel, host.Popover.DataContext);
         Assert.Null(host.Session.PendingContext);
+        Assert.Equal(replacement.BoundsWorld, host.BoundsWorld);
+        Assert.Equal(replacement.SelectedBounds, host.SelectedBounds);
         Assert.Same(snapshot, vm.PadInspectorUi.Snapshot);
-        Assert.Equal(new[] { button, "overlay:hidden", "content:clear", "hit:enabled", "bounds:clear",
-            "selection:clear", "bounds:set", "selection:set", "content:set", "show", "overlay:visible" }, host.Events);
+        Assert.Equal(new[] { button, "overlay:hidden", "content:clear", "hit:enabled", "content:set", "show",
+            "overlay:visible" }, host.Events);
+        Assert.Equal([originalBounds, originalBounds, originalBounds, replacement.BoundsWorld,
+            replacement.BoundsWorld, replacement.BoundsWorld], host.BoundsAtViewEvents);
+        // The confirmation is already hidden when hit testing returns, which is before the bounds are cleared.
+        Assert.False(host.ConfirmVisibleWhenHitEnabled);
         tracking.SetPending(true);
         Assert.True(host.Canvas.IsHitTestVisible);
     }
@@ -203,7 +221,12 @@ public sealed class PadInfoOverlaySessionTests
         tracking.SetPending(true);
         Assert.False(host.Canvas.IsHitTestVisible);
         host.ControlsAvailable = true;
+        host.Events.Clear();
+        host.BoundsAtViewEvents.Clear();
         host.Session.ClosePadInfoViaState();
+        // The bounds are still in place while the view is torn down, hit testing included.
+        Assert.Equal<string>(["overlay:hidden", "content:clear", "hit:enabled"], host.Events);
+        Assert.Equal([bounds, bounds, bounds], host.BoundsAtViewEvents);
         Assert.Null(host.Popover.DataContext);
         Assert.Null(host.BoundsWorld);
         Assert.Empty(host.SelectedBounds);
@@ -249,20 +272,9 @@ public sealed class PadInfoOverlaySessionTests
             _viewModel = viewModel;
             Session = new PadInfoOverlaySession(
                 () => _viewModel, () => ControlsAvailable ? Overlay : null, () => Popover, () => Canvas,
-                bounds =>
-                {
-                    BoundsWorld = bounds;
-                    Events.Add(bounds is null ? "bounds:clear" : "bounds:set");
-                    if (bounds is null) AssertClosedBeforeBoundsClear();
-                },
-                bounds =>
-                {
-                    SelectedBounds = bounds;
-                    Events.Add(bounds.Count == 0 ? "selection:clear" : "selection:set");
-                },
                 () =>
                 {
-                    Events.Add("show");
+                    Record("show");
                     Assert.NotNull(Popover.DataContext);
                     Overlay.IsVisible = true;
                 });
@@ -273,17 +285,17 @@ public sealed class PadInfoOverlaySessionTests
             Overlay.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Avalonia.Visual.IsVisibleProperty)
-                    Events.Add(Overlay.IsVisible ? "overlay:visible" : "overlay:hidden");
+                    Record(Overlay.IsVisible ? "overlay:visible" : "overlay:hidden");
             };
             Popover.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Avalonia.StyledElement.DataContextProperty)
-                    Events.Add(Popover.DataContext is null ? "content:clear" : "content:set");
+                    Record(Popover.DataContext is null ? "content:clear" : "content:set");
             };
             Canvas.PropertyChanged += (_, e) =>
             {
                 if (e.Property == InputElement.IsHitTestVisibleProperty)
-                    Events.Add(Canvas.IsHitTestVisible ? "hit:enabled" : "hit:disabled");
+                    Record(Canvas.IsHitTestVisible ? "hit:enabled" : "hit:disabled");
             };
             if (_viewModel is not null) _viewModel.InteractionState.PadInfoChanged += OnPadInfoChanged;
         }
@@ -293,9 +305,11 @@ public sealed class PadInfoOverlaySessionTests
         public PadInfoPopover Popover { get; } = new();
         public Control Canvas { get; } = new Border();
         public bool ControlsAvailable { get; set; } = true;
-        public Rect2? BoundsWorld { get; private set; }
-        public IReadOnlyList<Rect2> SelectedBounds { get; private set; } = [];
+        public Rect2? BoundsWorld => Session.BoundsWorld;
+        public IReadOnlyList<Rect2> SelectedBounds => Session.SelectedBounds;
         public List<string> Events { get; } = [];
+        public List<Rect2?> BoundsAtViewEvents { get; } = [];
+        public bool? ConfirmVisibleWhenHitEnabled { get; private set; }
 
         public PadInfoContext Context(object info) => new(info, BoundsWorld ?? new Rect2(0, 0, 10, 10),
             [BoundsWorld ?? new Rect2(0, 0, 10, 10)]);
@@ -325,12 +339,11 @@ public sealed class PadInfoOverlaySessionTests
 
         private void OnPadInfoChanged(object? sender, PadInfoChangedEventArgs e) => Session.OnPadInfoChanged(e);
 
-        private void AssertClosedBeforeBoundsClear()
+        private void Record(string name)
         {
-            Assert.False(Overlay.IsVisible);
-            Assert.Null(Popover.DataContext);
-            Assert.False(Popover.IsCloseConfirmVisible);
-            Assert.True(Canvas.IsHitTestVisible);
+            Events.Add(name);
+            if (name == "hit:enabled") ConfirmVisibleWhenHitEnabled = Popover.IsCloseConfirmVisible;
+            BoundsAtViewEvents.Add(Session.BoundsWorld);
         }
     }
 

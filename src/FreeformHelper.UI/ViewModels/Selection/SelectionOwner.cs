@@ -4,14 +4,13 @@ using System.Diagnostics;
 
 namespace FreeformHelper.UI.ViewModels.Selection;
 
-/// <summary>Owns accepted membership, summary publication, and the ordered selection workflow. UI thread only.</summary>
+/// <summary>Owns summary publication and the ordered selection workflow. Reads the accepted membership. UI thread only.</summary>
 internal sealed class SelectionOwner<TSummary> where TSummary : class
 {
     private readonly SelectionSummaryPorts<TSummary> _summary;
     private readonly SelectionInteractionPorts _interaction;
     private readonly SelectionManualPorts _manual;
     private readonly SelectionInspectorPorts _inspector;
-    private readonly HashSet<int> _selectedCadIds = new();
     private readonly SelectionTimingRecorder _timings = new();
     private TSummary _summaryResult;
 
@@ -28,16 +27,17 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
         _manual = manual;
         _inspector = inspector;
         _summaryResult = summary.Initial;
+        RegularSelection = new(interaction.AcceptedRegularIndices);
         Locator = locator;
         Preview = preview;
     }
 
-    public SelectionState RegularSelection { get; } = new();
+    public SelectionState RegularSelection { get; }
     public SelectionLocator Locator { get; }
     public SelectionPreviewRefreshOwner Preview { get; }
-    public IReadOnlySet<int> SelectedCadPadIds => _selectedCadIds;
+    public IReadOnlySet<int> SelectedCadPadIds => _interaction.AcceptedCadIds;
     public IReadOnlyCollection<int> SelectedRegularPadIndices => RegularSelection.RegularIndices;
-    public int SelectedPadCount => _selectedCadIds.Count + RegularSelection.RegularIndices.Count;
+    public int SelectedPadCount => SelectedCadPadIds.Count + RegularSelection.RegularIndices.Count;
     public string CadSelectionText => _summary.Project(_summaryResult).CadSelectionText;
     public string RegularSelectionText => _summary.Project(_summaryResult).RegularSelectionText;
     public string SelectionDetailText => _summary.Project(_summaryResult).SelectionDetailText;
@@ -96,22 +96,10 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
         _interaction.ClearSelection();
     }
 
-    public void ApplySelection(IReadOnlyList<int> cadPadIds, IReadOnlyList<int> regularPadIndices)
+    public void PublishAcceptedSelection()
     {
         var selectionRevision = _inspector.NextSelectionRevision();
         var selectionSw = Stopwatch.StartNew();
-        _selectedCadIds.Clear();
-        foreach (var id in cadPadIds)
-        {
-            _selectedCadIds.Add(id);
-        }
-
-        RegularSelection.RegularIndices.Clear();
-        foreach (var index in regularPadIndices)
-        {
-            RegularSelection.RegularIndices.Add(index);
-        }
-
         var summaryStartMs = selectionSw.ElapsedMilliseconds;
         UpdateSelectedRangeSummary();
         var summaryDurationMs = selectionSw.ElapsedMilliseconds - summaryStartMs;
@@ -127,10 +115,10 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
         var inspectorDurationMs = selectionSw.ElapsedMilliseconds - inspectorStartMs;
 
         long notchPreviewDurationMs = 0;
-        if (_interaction.ReadGrid() is not null && _selectedCadIds.Count > 0)
+        if (_interaction.ReadGrid() is not null && SelectedCadPadIds.Count > 0)
         {
             var previewStartMs = selectionSw.ElapsedMilliseconds;
-            if (_selectedCadIds.Count == 1)
+            if (SelectedCadPadIds.Count == 1)
             {
                 Preview.Cancel();
                 _interaction.RefreshPreview();
@@ -155,7 +143,7 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
 
     public void UpdateSelectedRangeSummary()
     {
-        var summary = _summary.Compute(_interaction.ReadGrid(), _selectedCadIds, RegularSelection.RegularIndices);
+        var summary = _summary.Compute(_interaction.ReadGrid(), SelectedCadPadIds, RegularSelection.RegularIndices);
         SummaryResult = summary;
         var fields = _summary.Project(summary);
         SetManualRangeInputs(fields.ManualRowsRange, fields.ManualColsRange);
@@ -182,10 +170,10 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
             return;
         }
 
-        if (_selectedCadIds.Count == 1)
+        if (SelectedCadPadIds.Count == 1)
         {
             _inspector.CancelRegular(true);
-            var cadId = _selectedCadIds.First();
+            var cadId = SelectedCadPadIds.First();
             _inspector.SetSnapshot(_inspector.BuildCad(cadId));
             _inspector.QueueCad(cadId, selectionRevision);
             return;

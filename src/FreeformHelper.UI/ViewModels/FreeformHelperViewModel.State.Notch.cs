@@ -451,28 +451,19 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets or sets target REG id used by Step 6 validation quick trace.
     /// </summary>
-    [ObservableProperty] private decimal _notchValidationRegularPadId;
-    // The Step 6 quick trace display is stored once. The summary and the four row collections below
-    // forward to it. Each setter raises the notifications of the stored property it replaced.
-    private NotchValidationDisplayState _notchValidationDisplay = NotchValidationDisplayState.CreateInitial();
+    public decimal NotchValidationRegularPadId
+    {
+        get => NotchWorkspace.NotchValidationRegularPadId;
+        set => NotchWorkspace.NotchValidationRegularPadId = value;
+    }
 
     /// <summary>
     /// Gets or sets quick trace summary text for Step 6 validation.
     /// </summary>
     public string NotchValidationSummaryText
     {
-        get => _notchValidationDisplay.SummaryText;
-        set
-        {
-            if (EqualityComparer<string>.Default.Equals(_notchValidationDisplay.SummaryText, value))
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchValidationDisplay = _notchValidationDisplay with { SummaryText = value };
-            OnPropertyChanged();
-        }
+        get => NotchWorkspace.NotchValidationSummaryText;
+        set => NotchWorkspace.NotchValidationSummaryText = value;
     }
 
     /// <summary>
@@ -480,61 +471,37 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public ObservableCollection<NotchValidationDisplayItem> NotchValidationItems
     {
-        get => _notchValidationDisplay.Items;
-        set
-        {
-            if (EqualityComparer<ObservableCollection<NotchValidationDisplayItem>>.Default.Equals(_notchValidationDisplay.Items, value))
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchValidationDisplay = _notchValidationDisplay with { Items = value };
-            OnPropertyChanged(nameof(HasNotchValidationItems));
-            OnPropertyChanged(nameof(IsNotchValidationItemsEmpty));
-            OnPropertyChanged();
-        }
+        get => NotchWorkspace.NotchValidationItems;
+        set => NotchWorkspace.NotchValidationItems = value;
     }
     /// <summary>
     /// Gets direct row count for Step 6 validation.
     /// </summary>
-    public int NotchValidationDirectCount => NotchValidationDirectItems.Count;
+    public int NotchValidationDirectCount => NotchWorkspace.NotchValidationDirectCount;
     /// <summary>
     /// Gets incoming row count for Step 6 validation.
     /// </summary>
-    public int NotchValidationIncomingCount => NotchValidationIncomingItems.Count;
+    public int NotchValidationIncomingCount => NotchWorkspace.NotchValidationIncomingCount;
     /// <summary>
     /// Gets outgoing row count for Step 6 validation.
     /// </summary>
-    public int NotchValidationOutgoingCount => NotchValidationOutgoingItems.Count;
+    public int NotchValidationOutgoingCount => NotchWorkspace.NotchValidationOutgoingCount;
     /// <summary>
     /// Gets a value indicating whether Step 6 merged validation list contains rows.
     /// </summary>
-    public bool HasNotchValidationItems => NotchValidationItems.Count > 0;
+    public bool HasNotchValidationItems => NotchWorkspace.HasNotchValidationItems;
     /// <summary>
     /// Gets a value indicating whether Step 6 merged validation list is empty.
     /// </summary>
-    public bool IsNotchValidationItemsEmpty => NotchValidationItems.Count == 0;
+    public bool IsNotchValidationItemsEmpty => NotchWorkspace.IsNotchValidationItemsEmpty;
 
     /// <summary>
     /// Gets or sets direct row items for Step 6 validation.
     /// </summary>
     public ObservableCollection<NotchValidationDisplayItem> NotchValidationDirectItems
     {
-        get => _notchValidationDisplay.DirectItems;
-        set
-        {
-            if (EqualityComparer<ObservableCollection<NotchValidationDisplayItem>>.Default.Equals(_notchValidationDisplay.DirectItems, value))
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchValidationDisplay = _notchValidationDisplay with { DirectItems = value };
-            OnPropertyChanged(nameof(HasNotchValidationDirectItems));
-            OnPropertyChanged(nameof(IsNotchValidationDirectEmpty));
-            OnPropertyChanged();
-        }
+        get => NotchWorkspace.NotchValidationDirectItems;
+        set => NotchWorkspace.NotchValidationDirectItems = value;
     }
 
     /// <summary>
@@ -542,20 +509,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public ObservableCollection<NotchValidationDisplayItem> NotchValidationIncomingItems
     {
-        get => _notchValidationDisplay.IncomingItems;
-        set
-        {
-            if (EqualityComparer<ObservableCollection<NotchValidationDisplayItem>>.Default.Equals(_notchValidationDisplay.IncomingItems, value))
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchValidationDisplay = _notchValidationDisplay with { IncomingItems = value };
-            OnPropertyChanged(nameof(HasNotchValidationIncomingItems));
-            OnPropertyChanged(nameof(IsNotchValidationIncomingEmpty));
-            OnPropertyChanged();
-        }
+        get => NotchWorkspace.NotchValidationIncomingItems;
+        set => NotchWorkspace.NotchValidationIncomingItems = value;
     }
 
     /// <summary>
@@ -563,45 +518,33 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public ObservableCollection<NotchValidationDisplayItem> NotchValidationOutgoingItems
     {
-        get => _notchValidationDisplay.OutgoingItems;
-        set
-        {
-            if (EqualityComparer<ObservableCollection<NotchValidationDisplayItem>>.Default.Equals(_notchValidationDisplay.OutgoingItems, value))
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchValidationDisplay = _notchValidationDisplay with { OutgoingItems = value };
-            OnPropertyChanged(nameof(HasNotchValidationOutgoingItems));
-            OnPropertyChanged(nameof(IsNotchValidationOutgoingEmpty));
-            OnPropertyChanged();
-        }
+        get => NotchWorkspace.NotchValidationOutgoingItems;
+        set => NotchWorkspace.NotchValidationOutgoingItems = value;
     }
     /// <summary>
     /// Gets a value indicating whether Step 6 validation has direct rows.
     /// </summary>
-    public bool HasNotchValidationDirectItems => NotchValidationDirectItems.Count > 0;
+    public bool HasNotchValidationDirectItems => NotchWorkspace.HasNotchValidationDirectItems;
     /// <summary>
     /// Gets a value indicating whether Step 6 validation direct section is empty.
     /// </summary>
-    public bool IsNotchValidationDirectEmpty => NotchValidationDirectItems.Count == 0;
+    public bool IsNotchValidationDirectEmpty => NotchWorkspace.IsNotchValidationDirectEmpty;
     /// <summary>
     /// Gets a value indicating whether Step 6 validation has incoming allocations.
     /// </summary>
-    public bool HasNotchValidationIncomingItems => NotchValidationIncomingItems.Count > 0;
+    public bool HasNotchValidationIncomingItems => NotchWorkspace.HasNotchValidationIncomingItems;
     /// <summary>
     /// Gets a value indicating whether Step 6 validation incoming section is empty.
     /// </summary>
-    public bool IsNotchValidationIncomingEmpty => NotchValidationIncomingItems.Count == 0;
+    public bool IsNotchValidationIncomingEmpty => NotchWorkspace.IsNotchValidationIncomingEmpty;
     /// <summary>
     /// Gets a value indicating whether Step 6 validation has outgoing allocations.
     /// </summary>
-    public bool HasNotchValidationOutgoingItems => NotchValidationOutgoingItems.Count > 0;
+    public bool HasNotchValidationOutgoingItems => NotchWorkspace.HasNotchValidationOutgoingItems;
     /// <summary>
     /// Gets a value indicating whether Step 6 validation outgoing section is empty.
     /// </summary>
-    public bool IsNotchValidationOutgoingEmpty => NotchValidationOutgoingItems.Count == 0;
+    public bool IsNotchValidationOutgoingEmpty => NotchWorkspace.IsNotchValidationOutgoingEmpty;
 
     /// <summary>
     /// Gets a read-only list of notch export file-type options.

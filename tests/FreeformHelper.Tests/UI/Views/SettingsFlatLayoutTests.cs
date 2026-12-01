@@ -51,7 +51,7 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.Step3NotchCompensation, "Area restore (derived)", "EnableToRegular"),
         (SettingsWindowSection.Step3NotchCompensation, "Expand to empty (derived)", "EnableToFull"),
         (SettingsWindowSection.Step3NotchCompensation, "Min overlap (%)", "ToFullStrictOverlapPercent"),
-        (SettingsWindowSection.Step3NotchCompensation, "Use To Full rule engine", "EnableToFullRuleEngine"),
+        (SettingsWindowSection.Step3NotchCompensation, "Use Expand to empty rules", "EnableToFullRuleEngine"),
         (SettingsWindowSection.Step3NotchCompensation, "Expand reasons", "EnableToFullRuleTrace"),
         (SettingsWindowSection.Step3NotchCompensation, "Stage auto play", "NotchPreviewAutoPlayEnabled"),
         (SettingsWindowSection.Step3NotchCompensation, "Interval (ms)", "NotchPreviewAutoPlayIntervalMs"),
@@ -153,7 +153,7 @@ public sealed class SettingsFlatLayoutTests
             var pairs = new[]
             {
                 ("Area restore (derived)", "Expand to empty (derived)"),
-                ("Use To Full rule engine", "Expand reasons"),
+                ("Use Expand to empty rules", "Expand reasons"),
                 ("Stage auto play", "Interval (ms)"),
                 ("Show Area restore labels", "Show Expand overlay"),
             };

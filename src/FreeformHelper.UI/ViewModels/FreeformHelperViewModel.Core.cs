@@ -63,14 +63,13 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     public Func<SimulationSafetyAuditResult?>? GetCurrentSimulationSafetyAudit { get => _viewCallbacks.GetCurrentSimulationSafetyAudit; set => _viewCallbacks.GetCurrentSimulationSafetyAudit = value; }
     public Func<DxfEditChangeListViewModel, Task>? OpenDxfEditChangeListAsync { get => DxfEdit.OpenDxfEditChangeListAsync; set => DxfEdit.OpenDxfEditChangeListAsync = value; }
     public Func<IndexMappingReportViewModel, Task>? OpenIndexMappingReportAsync { get => _viewCallbacks.OpenIndexMappingReportAsync; set => _viewCallbacks.OpenIndexMappingReportAsync = value; }
-    public Func<DxfOverlapReportViewModel, Task>? OpenDxfOverlapReportAsync { get => _viewCallbacks.OpenDxfOverlapReportAsync; set => _viewCallbacks.OpenDxfOverlapReportAsync = value; }
+    public Func<DxfOverlapReportViewModel, Task>? OpenDxfOverlapReportAsync { get => DxfWorkspace.OpenDxfOverlapReportAsync; set => DxfWorkspace.OpenDxfOverlapReportAsync = value; }
     public Func<LayerImageExportContext, Task<LayerImageExportRequest?>>? OpenDxfLayerImageExportAsync { get => CadExport.Dialogs.OpenDxfLayerImageExportAsync; set => CadExport.Dialogs.OpenDxfLayerImageExportAsync = value; }
 
     // --- Application Services ---
     // Instances of various services responsible for business logic and data manipulation.
     private readonly JsonProjectStore _projectStore = new();
     private readonly DxfImportService _dxfImportService = new();
-    private readonly DxfLayerCatalogReader _dxfLayerCatalogReader = new();
     private readonly NotchExportService _notchExportService = new();
 
     // --- Internal State Management ---
@@ -86,10 +85,10 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     public WorkspaceInteractionState InteractionState { get; } = new();
 
     /// <summary>Gets the stable CAD export child for this workspace.</summary>
-    public CadExportViewModel CadExport { get; }
+    public CadExportViewModel CadExport => DxfWorkspace.CadExport;
 
     internal CadDocumentSession CadDocument { get; } = new();
-    public DxfEditViewModel DxfEdit { get; }
+    public DxfEditViewModel DxfEdit => DxfWorkspace.DxfEdit;
 
     private readonly CadEditWorkflow _cadEditWorkflow;
     private readonly CadEditReplay _cadEditReplay;
@@ -103,7 +102,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     private readonly SelectionCoordinator _selectionCoordinator;
     private readonly CadLoadUseCase _cadLoadUseCase;
     private readonly CadLoadWorkflowService _cadLoadWorkflowService;
-    private readonly LayerCatalogStateService _layerCatalogStateService;
     private readonly ProjectPersistenceCoordinator _projectPersistenceCoordinator;
     private readonly UndoService _undoService = new();
     private readonly UiOperationStatusReporter _statusReporter;
@@ -186,6 +184,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
 
     internal FreeformHelperViewModel(AppGeneralSettingsStore? appGeneralSettingsStore, UiEventRunner? uiEvents)
     {
+        NotchWorkspace = CreateNotchWorkspace();
+        DxfWorkspace = CreateDxfWorkspace();
         var editEngine = CreateCadEditEngine();
         (_cadEditWorkflow, _cadEditReplay) = (editEngine.Workflow, editEngine.Replay);
         _selectionOwner = new(CreateSelectionOwner, LazyThreadSafetyMode.None);
@@ -193,7 +193,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _fwAssignmentSettings = new FwAssignmentSettingsViewModel(this);
         _workspaceToggleRegistry = new WorkspaceToggleRegistry(OnPropertyChanging, OnPropertyChanged);
         _canvasAppearance = CreateCanvasAppearanceState();
-        _cadImportChoices = new CadImportChoices(TrackUndo, OnPropertyChanging, OnPropertyChanged);
+        DxfWorkspace.InitializeImportChoices(TrackUndo);
         _workflowDispatch = new WorkflowDispatchCoordinator(this, this, this, this);
         _workspaceNavigation = new WorkspaceNavigationPresentation(this, this, this, this, MoveToWorkflowStep, OnPropertyChanged);
         _workflowPanelState = new WorkflowPanelState(SelectWorkspaceWorkStep, OnPropertyChanging, OnPropertyChanged);
@@ -203,7 +203,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             load => _projectEditingSession.RunLoadAsync(load), OnPropertyChanging, OnPropertyChanged);
         _manualSizingOwner = new Lazy<ManualSizingOwner>(CreateManualSizingOwner, LazyThreadSafetyMode.None);
         _gridMatchingOwner = new Lazy<GridMatchingOwner>(CreateGridMatchingOwner, LazyThreadSafetyMode.None);
-        DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
+        DxfWorkspace.DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
         _dxfLayerImagePreferenceState = new DxfLayerImagePreferenceState(MarkUnsaved, SchedulePersistAppGeneralSettings);
         _projectUiSnapshotMapper = new ProjectUiSnapshotMapper(CreateProjectSnapshotReaders());
         StartupPerfTracker.Mark("workspace.vm-ctor-start");
@@ -242,12 +242,12 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         StartupPerfTracker.Mark("workspace.vm-header-initialized");
         RebuildCascadeSettings(); // Initialize cascade-related settings.
         StartupPerfTracker.Mark("workspace.vm-cascade-initialized");
-        _notchCommands = CreateNotchCommands(); // Register Notch commands first.
+        NotchWorkspace.Commands = CreateNotchCommands(); // Register Notch commands first.
         // Register project commands next, through the existing editing session registry.
         _projectCommands = new ProjectCommandOwner(
             CreateEditingAsyncCommand, CreateEditingAsyncCommand, SaveProjectAsync, LoadProjectAsync);
         _selectionCommands = CreateSelectionCommands(); // Register selection commands next.
-        CadExport = CreateCadExport(); // Export commands register before the other DXF commands.
+        DxfWorkspace.CadExport = CreateCadExport(); // Export commands register before the other DXF commands.
         _dxfWorkspaceCommands = CreateDxfWorkspaceCommands();
         _generalCommands = CreateGeneralCommands(); // Finish command registration in the original order.
         StartupPerfTracker.Mark("workspace.vm-commands-initialized");
@@ -256,7 +256,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _selectionCoordinator = new SelectionCoordinator(InteractionState);
         _cadLoadUseCase = new CadLoadUseCase(_dxfImportService);
         _cadLoadWorkflowService = new CadLoadWorkflowService(_cadLoadUseCase);
-        _layerCatalogStateService = new LayerCatalogStateService(_dxfLayerCatalogReader);
+        DxfWorkspace.CatalogSource = new LayerCatalogStateService(new DxfLayerCatalogReader());
         (_projectPersistenceCoordinator, _notchExportWorkflow) = CreatePersistenceOwners();
         StartupPerfTracker.Mark("workspace.vm-usecases-initialized");
         _logger.Debug(CultureInfo.InvariantCulture, "FreeformHelperViewModel initialized.");

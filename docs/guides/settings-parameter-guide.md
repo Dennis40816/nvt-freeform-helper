@@ -91,7 +91,7 @@ Tuning recommendations: first enter the actual number of cascaded ICs in `Cascad
 | `Virtual cap (%)` | Maximum ratio of virtual Expand to empty area to original overlap area. | 100% means the outer virtual area does not exceed the inner overlap. Check EMS margin before relaxing the limit. |
 | `Target cap` | Limits total coverage for each target FW diff after CurrentGain rows are selected. | Keep enabled as recommended; this is the main guard against uniform-field EMS overflow. |
 | `Target cap (%)` | Target-side coverage limit; 120% corresponds to uniform 400 reaching the EMS 480 cap. | Usually keep at 120; increasing it raises EMS risk, while decreasing it may cause undercompensation. |
-| `Use To Full rule engine` | Uses the centralized To Full gate engine; when disabled, uses the legacy inline gate path. | Keep enabled as recommended unless comparing with the legacy path. |
+| `Use Expand to empty rules` | Decides Expand to empty with the newer shared rules; when disabled, uses the older built-in check. | Keep enabled as recommended unless comparing with the older check. |
 | `Expand reasons` | Stores the Expand to empty rule decision for each regular pad for diagnostics / runtime query. | Enable when inspecting rule decisions; normally disable to reduce diagnostic data volume. |
 | `Stage auto play` | Automatically cycles Step 3 preview layers on the AA canvas. | Display only; does not affect notch rows. |
 | `Interval (ms)` | Interval between auto play layers. | Adjusts only viewing speed; does not affect calculations. |

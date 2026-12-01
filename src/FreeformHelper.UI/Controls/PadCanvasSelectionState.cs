@@ -1,0 +1,17 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using Avalonia.Threading;
+
+namespace FreeformHelper.UI.Controls;
+
+/// <summary>Canvas-local selection membership and delayed-click state. UI thread only.</summary>
+internal sealed class PadCanvasSelectionState
+{
+    public HashSet<int> SelectedCadIds { get; } = new();
+    public HashSet<int> SelectedRegularIndices { get; } = new();
+    public DispatcherTimer? PendingSingleTimer { get; set; }
+    public PadCanvas.HitResult? PendingSingleHit { get; set; }
+    public int PendingSelectionVersion { get; set; }
+    public int SelectionVersion { get; set; }
+    public PadCanvas.HitResult? LastSingleSelectedPad { get; set; }
+}

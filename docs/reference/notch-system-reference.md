@@ -17,12 +17,13 @@
 | Boundary virtual-area cap / ToFull area cap | Expand limit |
 | Multi-owner strict overlap (%) | Min overlap (%) |
 | Keep To Full trace | Expand reasons |
+| Use To Full rule engine | Use Expand to empty rules |
 | Notch gate TH | Min share |
 | v2.1 / v2.2 (format pickers) | V2.1 (per target) / V2.2 (per source) |
 | Release / Debug | Release / Debug (unchanged) |
 | MAIN / CONT (screen rows) | Main / More |
 
-Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. `Use To Full rule engine`, its tooltip and summary are unchanged. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
+Only presentation names change. Project JSON, Runtime CLI keys and outputs, firmware fields, raw flags and exported bytes keep their existing names. Preview labels use Expand Preview / Expand overlay / Expand layer stage; trace labels use Expand reasons.
 
 ## Project compatibility (2026-11-28)
 

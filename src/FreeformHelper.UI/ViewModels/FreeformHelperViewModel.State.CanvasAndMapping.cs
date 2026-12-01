@@ -8,7 +8,6 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed partial class FreeformHelperViewModel
 {
     private readonly CanvasAppearanceState _canvasAppearance;
-    private readonly CadImportChoices _cadImportChoices;
 
     // Compatibility properties keep the existing binding and snapshot ports.
     public bool ShowCad { get => _canvasAppearance.ShowCad; set => _canvasAppearance.ShowCad = value; }
@@ -18,13 +17,13 @@ public sealed partial class FreeformHelperViewModel
     public bool ColorCadByArea { get => _canvasAppearance.ColorCadByArea; set => _canvasAppearance.ColorCadByArea = value; }
     public bool ImportOnlyClosedPolylines
     {
-        get => _cadImportChoices.ImportOnlyClosedPolylines;
-        set => _cadImportChoices.ImportOnlyClosedPolylines = value;
+        get => DxfWorkspace.ImportOnlyClosedPolylines;
+        set => DxfWorkspace.ImportOnlyClosedPolylines = value;
     }
     public bool ImportBlockPolylines
     {
-        get => _cadImportChoices.ImportBlockPolylines;
-        set => _cadImportChoices.ImportBlockPolylines = value;
+        get => DxfWorkspace.ImportBlockPolylines;
+        set => DxfWorkspace.ImportBlockPolylines = value;
     }
 
     private readonly WorkflowPanelState _workflowPanelState;

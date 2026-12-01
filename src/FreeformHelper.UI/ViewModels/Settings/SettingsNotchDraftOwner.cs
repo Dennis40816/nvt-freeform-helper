@@ -210,9 +210,9 @@ internal sealed class SettingsNotchDraftOwner
 
     public string ToFullRuleEngineSummary => EnableToFullRuleEngine
         ? (EnableToFullRuleTrace
-            ? "To Full rule engine: ON (trace ON)"
-            : "To Full rule engine: ON (trace OFF)")
-        : "To Full rule engine: OFF (legacy gate path)";
+            ? "Expand to empty rules: ON (reasons ON)"
+            : "Expand to empty rules: ON (reasons OFF)")
+        : "Expand to empty rules: OFF (older check)";
 
     public string NotchCompensationModelSummary => string.IsNullOrWhiteSpace(SelectedNotchCompensationModelOption.Description)
         ? string.Empty

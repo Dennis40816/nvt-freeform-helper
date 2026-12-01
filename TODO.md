@@ -18,6 +18,7 @@
 # Test seams that the ledger fingerprints make expensive
 
 - [ ] No deadline. `AppGeneralPersistenceForTests`, `NotchCacheForTests`, `WorkflowDataForTests` and `RegularVisibilityMaskForTests` (`FreeformHelperViewModel`) expose private state objects to tests. Removing them means rewriting about 12 tests to go through public commands. Renaming them does not lower any ledger number.
+- [ ] With ST3 and ST5. Decide whether field moves need a test seam: tests reach private view model and canvas names through `*PrivateAccess` helpers with `[UnsafeAccessor]`. A read-only seam would add members that only tests call, which the test rules do not allow. A separate change can pin the `[UnsafeAccessor]` counts with a ratchet test. The November 2026 counts are in git history, removed with the CS0 documents.
 
 # Right panel text reduction (owner rule 2026-10-17: important / debug / explanation / delete)
 

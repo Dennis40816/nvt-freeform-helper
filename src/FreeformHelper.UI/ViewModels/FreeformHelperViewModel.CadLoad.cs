@@ -4,6 +4,7 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -16,29 +17,34 @@ public sealed partial class FreeformHelperViewModel
     private async Task ApplyCadLoadOutcomeCoreAsync(CadLoadOutcome outcome, UiViewSnapshot? snapshot, CadEditNotificationSnapshot? previous)
     {
         previous ??= CaptureCadEditNotifications();
-        _cad = outcome.Cad;
-        RegularMask.Workflow.ResetSelection(clearProjectEmbeddedMask: !_isLoadingSettings);
-        CadDocument.ClearAutoHiddenDuplicates();
-        _cadEditWorkflow.ClearRuntime(resetBaseline: false, previous);
-        _cadEditWorkflow.SetAutoHiddenDuplicates(outcome.DuplicateSanitization);
-        _cadEditWorkflow.ResetBaseline(outcome.Cad, previous);
-        SyncHiddenCadIdsToProject(previous);
-        SyncCombinedCadState(previous);
-        SyncDuplicateCadState(previous);
-        CadDocument.InvalidateFilteredCad();
-
-        var layerUiSnapshot = await Task.Run(() => BuildCadLayerUiSnapshot(outcome.Cad, snapshot?.LayerSelections));
-
-        ApplyCadLayerUiSnapshot(layerUiSnapshot);
+        await DxfWorkspace.ApplyCadLoadAsync(outcome.Cad, outcome.DuplicateSanitization, CadDocument,
+            new DxfCadLoadOperations(
+                ReplaceDocumentAndResetMask: cad =>
+                {
+                    _cad = cad;
+                    RegularMask.Workflow.ResetSelection(clearProjectEmbeddedMask: !_isLoadingSettings);
+                },
+                ClearRuntimeEdits: () => _cadEditWorkflow.ClearRuntime(resetBaseline: false, previous),
+                SetAutoHiddenDuplicates: _cadEditWorkflow.SetAutoHiddenDuplicates,
+                ResetBaseline: cad => _cadEditWorkflow.ResetBaseline(cad, previous),
+                SyncHidden: () => SyncHiddenCadIdsToProject(previous),
+                SyncCombined: () => SyncCombinedCadState(previous),
+                SyncDuplicates: () => SyncDuplicateCadState(previous),
+                PublishLayersAsync: async getCatalog =>
+                {
+                    var layers = await Task.Run(() => BuildCadLayerUiSnapshot(outcome.Cad, snapshot?.LayerSelections, getCatalog()));
+                    ApplyCadLayerUiSnapshot(layers);
+                }));
     }
 
     private const int MaxBoundLayerDropdownLayers = 256;
 
-    private CadLayerUiSnapshot BuildCadLayerUiSnapshot(CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections)
+    private CadLayerUiSnapshot BuildCadLayerUiSnapshot(
+        CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections, DxfLayerCatalog? catalog = null)
     {
         return CadLayerUiSnapshotBuilder.Build(new CadLayerUiSnapshotRequest(
             Cad: cad,
-            Catalog: _layerCatalogStateService.Catalog,
+            Catalog: catalog ?? DxfWorkspace.CatalogSource.Catalog,
             LayerSelections: layerSelections,
             PendingBoundLayerName: _pendingLayerSelection.BoundLayerName,
             SelectedBoundLayerName: SelectedBoundLayerOption?.Name,
@@ -51,22 +57,9 @@ public sealed partial class FreeformHelperViewModel
 
     private void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
     {
-        foreach (var toggle in LayerToggles)
-        {
-            toggle.PropertyChanging -= OnLayerToggleChanging;
-            toggle.PropertyChanged -= OnLayerToggleChanged;
-        }
-
-        var toggles = new ObservableCollection<LayerToggle>();
-        foreach (var state in snapshot.ToggleStates)
-        {
-            var toggle = new LayerToggle(state.Name, state.IsSelected);
-            toggle.PropertyChanging += OnLayerToggleChanging;
-            toggle.PropertyChanged += OnLayerToggleChanged;
-            toggles.Add(toggle);
-        }
-
-        LayerToggles = toggles;
+        DxfWorkspace.PublishLayerToggles(
+            snapshot.ToggleStates.Select(static state => (state.Name, state.IsSelected)),
+            OnLayerToggleChanging, OnLayerToggleChanged);
         HasCadLayers = snapshot.HasCadLayers;
 
         using (_settingsSuppression.EnterBoundLayerSelectionChange())
@@ -152,60 +145,42 @@ public sealed partial class FreeformHelperViewModel
     /// <returns>A <see cref="DxfImportOptions"/> instance.</returns>
     private DxfImportOptions BuildDxfOptions()
     {
-        var options = new DxfImportOptions
-        {
-            OnlyClosedPolylines = ImportOnlyClosedPolylines, // Set option from UI property.
-            IncludeBlockPolylines = ImportBlockPolylines
-        };
-
-        return options;
+        return DxfWorkspace.BuildDxfOptions();
     }
 
     private void ClearDxfLayerCatalog()
     {
-        _layerCatalogStateService.Clear();
+        DxfWorkspace.ClearLayerCatalog();
     }
 
     private Task TryLoadDxfLayerCatalogFromPathAsync(string path)
     {
-        return Task.Run(() => _layerCatalogStateService.TryLoadFromPath(path));
+        return DxfWorkspace.TryLoadLayerCatalogFromPathAsync(path);
     }
 
     private Task TryLoadDxfLayerCatalogFromEmbeddedAsync(byte[]? data)
     {
-        return Task.Run(() => _layerCatalogStateService.TryLoadFromEmbedded(data));
+        return DxfWorkspace.TryLoadLayerCatalogFromEmbeddedAsync(data);
     }
 
     /// <summary>
     /// Handles the asynchronous operation of opening a DXF file.
     /// Prompts the user for a file, imports the CAD pads, updates the UI, and rebuilds the grid.
     /// </summary>
-    private async Task OpenDxfAsync()
+    private Task OpenDxfAsync() => DxfWorkspace.OpenDxfAsync(
+        () => PickOpenDxfPathAsync, CanProceedWithPendingEdits, SetStatus, ImportDxfFromPathAsync);
+
+    private async Task ImportDxfFromPathAsync(string path, Func<DxfImportOptions> buildDxfOptions)
     {
-        // Ensure the dialog delegate is wired up by the View.
-        if (PickOpenDxfPathAsync is null)
-        {
-            SetStatus("Open DXF: dialog handler not wired.");
-            return;
-        }
-
-        if (!CanProceedWithPendingEdits())
-        {
-            return;
-        }
-
-        var path = await PickOpenDxfPathAsync(); // Prompt user to pick a DXF file.
-        if (string.IsNullOrWhiteSpace(path)) return; // User cancelled.
-
         CadEditNotificationSnapshot? previous = null;
         await _cadLoadWorkflowService.OpenDxfAsync(new OpenDxfWorkflowRequest
         {
             Path = path,
-            BuildDxfOptions = BuildDxfOptions,
+            BuildDxfOptions = buildDxfOptions,
             SetStatus = SetStatus,
             LoadLayerCatalogFromPathAsync = selectedPath =>
             {
-                _layerCatalogStateService.SetFromPath(selectedPath, _dxfImportService.ImportedCatalog);
+                DxfWorkspace.CatalogSource.SetFromPath(selectedPath, _dxfImportService.ImportedCatalog);
                 return Task.CompletedTask;
             },
             ResetHiddenCadPads = () =>

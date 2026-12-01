@@ -65,9 +65,9 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "stateMembers": 62,
+        "stateMembers": 57,
         "partialFiles": 27,
-        "viewTypeLines": 5096
+        "viewTypeLines": 5088
       },
       "owner": "NFH",
       "locations": [
@@ -136,7 +136,7 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "stateMembers": 38,
+        "stateMembers": 31,
         "partialFiles": 76
       },
       "owner": "NFH",
@@ -244,7 +244,7 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "viewTypeLines": 1149,
+        "viewTypeLines": 1145,
         "partialFiles": 11
       },
       "owner": "NFH",

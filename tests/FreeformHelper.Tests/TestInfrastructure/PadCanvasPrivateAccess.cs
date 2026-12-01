@@ -35,11 +35,18 @@ internal static class PadCanvasPrivateAccess
     public static extern ref long LastBoxSelectionRedrawTicks(PadCanvas canvas);
 
     // Selection state.
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_selectedCadIds")]
-    public static extern ref HashSet<int> SelectedCadIds(PadCanvas canvas);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_selectionState")]
+    private static extern ref PadCanvasSelectionState SelectionState(PadCanvas canvas);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_selectedRegIdx")]
-    public static extern ref HashSet<int> SelectedRegIdx(PadCanvas canvas);
+    public static ref HashSet<int> SelectedCadIds(PadCanvas canvas) => ref SelectedCadIds(SelectionState(canvas));
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<SelectedCadIds>k__BackingField")]
+    private static extern ref HashSet<int> SelectedCadIds(PadCanvasSelectionState state);
+
+    public static ref HashSet<int> SelectedRegIdx(PadCanvas canvas) => ref SelectedRegIdx(SelectionState(canvas));
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<SelectedRegularIndices>k__BackingField")]
+    private static extern ref HashSet<int> SelectedRegIdx(PadCanvasSelectionState state);
 
     // Hover-debug state.
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_hoverDebugVisible")]
@@ -134,6 +141,13 @@ internal static class PadCanvasPrivateAccess
     public static extern PadCanvas.HoverDebugSnapshot? BuildHoverDebugSnapshot(PadCanvas canvas);
 
     // Selection and view seams.
+    // No public clock seam drives the DispatcherTimer callback; invoke its selection operation directly.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyPendingSingleSelection")]
+    public static extern void ApplyPendingSingleSelection(PadCanvas canvas);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CancelPendingSingleSelection")]
+    public static extern void CancelPendingSingleSelection(PadCanvas canvas);
+
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyAxisLabelSelection")]
     public static extern void ApplyAxisLabelSelection(PadCanvas canvas, PadCanvas.AxisLabelHit hit, bool additive);
 
@@ -169,11 +183,15 @@ internal static class PadCanvasPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_axisLabelHits")]
     public static extern ref List<PadCanvas.AxisLabelHit> AxisLabelHits(PadCanvas canvas);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_pendingSingleHit")]
-    public static extern ref PadCanvas.HitResult? PendingSingleHit(PadCanvas canvas);
+    public static ref PadCanvas.HitResult? PendingSingleHit(PadCanvas canvas) => ref PendingSingleHit(SelectionState(canvas));
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_lastSingleSelectedPad")]
-    public static extern ref PadCanvas.HitResult? LastSingleSelectedPad(PadCanvas canvas);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<PendingSingleHit>k__BackingField")]
+    private static extern ref PadCanvas.HitResult? PendingSingleHit(PadCanvasSelectionState state);
+
+    public static ref PadCanvas.HitResult? LastSingleSelectedPad(PadCanvas canvas) => ref LastSingleSelectedPad(SelectionState(canvas));
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<LastSingleSelectedPad>k__BackingField")]
+    private static extern ref PadCanvas.HitResult? LastSingleSelectedPad(PadCanvasSelectionState state);
 
     // Overlay data that the canvas copies from its styled properties.
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_highlightedCadIds")]

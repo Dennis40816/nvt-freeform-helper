@@ -73,7 +73,7 @@ public sealed class SettingsWindowDraftSummaryBehaviorTests
         Assert.Equal("Expand limit: OFF; Stage3 uses raw Expand to empty reachable area.", draft.NotchBoundaryVirtualAreaCapSummary);
         Assert.Equal("Expand limit OFF", draft.NotchBoundaryVirtualAreaCapShortText);
         Assert.Equal("Target cap OFF", draft.NotchTargetCoverageGuardShortText);
-        Assert.Equal("To Full rule engine: OFF (legacy gate path)", draft.ToFullRuleEngineSummary);
+        Assert.Equal("Expand to empty rules: OFF (older check)", draft.ToFullRuleEngineSummary);
 
         draft.EnableBoundaryVirtualAreaCap = true;
         draft.EnableTargetCoverageGuard = true;
@@ -82,11 +82,11 @@ public sealed class SettingsWindowDraftSummaryBehaviorTests
         Assert.Equal("Expand limit: virtual Expand to empty area <= inside overlap x 137.5%.", draft.NotchBoundaryVirtualAreaCapSummary);
         Assert.Equal("Expand limit 137.5%", draft.NotchBoundaryVirtualAreaCapShortText);
         Assert.Equal("Target cap 122.5%", draft.NotchTargetCoverageGuardShortText);
-        Assert.Equal("To Full rule engine: ON (trace ON)", draft.ToFullRuleEngineSummary);
+        Assert.Equal("Expand to empty rules: ON (reasons ON)", draft.ToFullRuleEngineSummary);
 
         draft.EnableToFullRuleTrace = false;
 
-        Assert.Equal("To Full rule engine: ON (trace OFF)", draft.ToFullRuleEngineSummary);
+        Assert.Equal("Expand to empty rules: ON (reasons OFF)", draft.ToFullRuleEngineSummary);
     }
 
     [Fact]

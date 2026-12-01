@@ -72,7 +72,7 @@ This document collects the Notch 2.2 goals, mathematical definitions, UI/output 
   - `Show Expand overlay` (controls only Expand to empty seed/candidate/final visibility)
 - A single policy computes Step3 visibility rules (`ToRegularLabel / ToFullSeed / ToFullCandidate / ToFullFinal`).
 - The Step3 computation gate path can be switched:
-  - `Use To Full rule engine`: uses `NotchToFullRuleEngine`.
+  - `Use Expand to empty rules`: uses `NotchToFullRuleEngine`.
   - When disabled, use the legacy inline gate instead (rule codes remain compatible).
 - When `Expand reasons` is enabled, retain per-regular rule traces, with runtime query (`query notch` / `query multi-owner`) returning `ruleTrace` details.
 - AA area staged preview (Step3):

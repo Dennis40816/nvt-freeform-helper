@@ -242,6 +242,14 @@
                     <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
                     <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
                   </Grid.ColumnDefinitions>
+                  <SelectableTextBlock Text="Use To Full rule engine" TextWrapping="Wrap"/>
+                  <SelectableTextBlock Grid.Column="1" Text="Use Expand to empty rules" TextWrapping="Wrap"/>
+                </Grid>
+                <Grid Classes="howToGestureRow">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{DynamicResource HowToGestureColumnWidth}"/>
+                    <ColumnDefinition Width="{DynamicResource HowToActionColumnWidth}"/>
+                  </Grid.ColumnDefinitions>
                   <SelectableTextBlock Text="Notch gate TH" TextWrapping="Wrap"/>
                   <SelectableTextBlock Grid.Column="1" Text="Min share" TextWrapping="Wrap"/>
                 </Grid>

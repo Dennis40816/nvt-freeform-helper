@@ -18,6 +18,42 @@ namespace FreeformHelper.Tests;
 public sealed class PadInfoOverlaySessionCharacterizationTests
 {
     [AvaloniaFact]
+    public async Task DirtyPopoverRejectsCanvasNotificationWithoutRollingBackCanvasMembershipAsync()
+    {
+        await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();
+        var vm = workspace.Helper;
+        var view = Assert.Single(workspace.Window.GetVisualDescendants().OfType<FreeformHelperView>());
+        var canvas = GetCanvas(view);
+        var regularId = vm.RegularPads[0].Index;
+        canvas.SetSelection([], [regularId]);
+        var info = OpenRegularInfo(vm);
+        info.PadWidth += 1m;
+        var acceptedChanges = 0;
+        var canvasChanges = new List<PadCanvasSelectionChangedEventArgs>();
+        vm.InteractionState.SelectionChanged += (_, _) => acceptedChanges++;
+        canvas.SelectionChanged += (_, e) => canvasChanges.Add(e);
+        var cadIds = vm.CadPads.Take(2).Select(static pad => pad.Id).Order().ToArray();
+
+        // A notification already in flight can arrive after dirty state disables hit testing.
+        canvas.SetSelection([cadIds[1], cadIds[0], cadIds[1]], []);
+
+        var change = Assert.Single(canvasChanges);
+        Assert.Equal(cadIds, change.SelectedCadPadIds);
+        Assert.Empty(change.SelectedRegularPadIndices);
+        Assert.Equal(cadIds, PadCanvasPrivateAccess.SelectedCadIds(canvas).Order());
+        Assert.Empty(PadCanvasPrivateAccess.SelectedRegIdx(canvas));
+        Assert.Equal(0, acceptedChanges);
+        Assert.Empty(vm.SelectedCadPadIds);
+        Assert.Empty(vm.InteractionState.SelectedCadIds);
+        Assert.Equal([regularId], vm.SelectedRegularPadIndices);
+        Assert.Equal([regularId], vm.InteractionState.SelectedRegularIndices);
+        Assert.Same(info, vm.InteractionState.ActivePadInfo?.ViewModel);
+        Assert.True(info.HasPendingChanges);
+        Assert.True(GetPopover(view).IsCloseConfirmVisible);
+        Assert.False(canvas.IsHitTestVisible);
+    }
+
+    [AvaloniaFact]
     public async Task CleanContextRequestReopensBeforeCloseNotificationReturnsAsync()
     {
         await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();

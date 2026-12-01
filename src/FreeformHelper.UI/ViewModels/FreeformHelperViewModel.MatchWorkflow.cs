@@ -9,7 +9,6 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed partial class FreeformHelperViewModel
 {
     // Each operation snapshot is owned and accessed only on the UI thread.
-    private readonly UiOperationProgressState _dxfOverlapState = new();
     private readonly UiOperationProgressState _matchState = new();
     private readonly UiOperationProgressState _indexMappingState = new();
 

@@ -68,7 +68,7 @@ public sealed partial class FreeformHelperViewModelTests
 
         Assert.True(vm.EnableToFullRuleEngine);
         Assert.False(vm.EnableToFullRuleTrace);
-        Assert.Equal("To Full rule engine: ON (trace OFF)", vm.NotchToFullRuleEngineSummary);
+        Assert.Equal("Expand to empty rules: ON (reasons OFF)", vm.NotchToFullRuleEngineSummary);
     }
 
 

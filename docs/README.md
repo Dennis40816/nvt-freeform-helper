@@ -1,5 +1,5 @@
 # Docs Guide
-Last updated: 2026-11-05
+Last updated: 2026-12-01
 
 ## New User Entry
 
@@ -41,8 +41,6 @@ Documents default to English (owner decision of 2026-10-05). The diagram library
   - Handoff record format and the bug ledger.
 - `docs/reviews/`
   - Dated review and planning records. They describe the code at their date.
-- `docs/flow/`
-  - Freeform workflow notes.
 - `docs/archive/`
   - Historical documents that have left the main line but are kept for traceability.
 

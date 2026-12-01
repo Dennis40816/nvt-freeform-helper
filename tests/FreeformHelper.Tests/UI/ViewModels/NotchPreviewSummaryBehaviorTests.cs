@@ -81,9 +81,9 @@ public sealed class NotchPreviewSummaryBehaviorTests
     }
 
     [Theory]
-    [InlineData(false, false, "To Full rule engine: OFF (legacy gate path)")]
-    [InlineData(false, true, "To Full rule engine: OFF (legacy gate path)")]
-    [InlineData(true, true, "To Full rule engine: ON (trace ON)")]
+    [InlineData(false, false, "Expand to empty rules: OFF (older check)")]
+    [InlineData(false, true, "Expand to empty rules: OFF (older check)")]
+    [InlineData(true, true, "Expand to empty rules: ON (reasons ON)")]
     public void RuleEngineSummary_ReportsLegacyModeOrEnabledTrace(bool enabled, bool trace, string expected)
     {
         var vm = new FreeformHelperViewModel
