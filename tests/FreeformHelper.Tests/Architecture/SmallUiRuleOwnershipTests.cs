@@ -12,8 +12,9 @@ public sealed class SmallUiRuleOwnershipTests
         string[] types =
         [
             "DxfExportWriter", "NotchValidationUseCase", "NotchValidationTraceService",
+            "ManualFreeformTagging",
             "CoordinatePlannerArrayHandleMath", "NotchExportFilterQueryComposer", "LayerFilterUseCase", "LayerFilterResult",
-            "ManualFreeformTagging", "IndexRangeText", "CoordinatePlannerRequestBuilder", "CoordinatePlannerGeometryInput",
+            "IndexRangeText", "DxfCombinedGroupReplay", "CoordinatePlannerRequestBuilder", "CoordinatePlannerGeometryInput",
             "CoordinatePlannerGuideInput", "CoordinatePlannerArrayInput", "CoordinatePlannerActiveAreaResolver",
             "CoordinatePlannerActiveAreaSourceKind", "CoordinatePlannerActiveAreaResolution",
         ];

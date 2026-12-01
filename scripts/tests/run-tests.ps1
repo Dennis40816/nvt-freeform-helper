@@ -268,6 +268,22 @@ $uiViewModelClasses = @(
 
 $uiStableClasses = @(
     "HeadlessUiSmokeTests",
+    # Headless window tests that used to run in the core shard. The core step ran close to its 25 minute
+    # limit, so the slowest ones moved here. None of them reads example data.
+    "WorkspaceTopBarTests",
+    "MainWindowShortcutAcceptanceTests",
+    "MainWindowNavigationInputTests",
+    "WorkspaceRailAndConsoleTests",
+    "NotchExportSelectionExportButtonTests",
+    "TerminalStartupPathTests",
+    "PadInfoOverlaySessionCharacterizationTests",
+    "FreeformHelperViewPartialMergeCharacterizationTests",
+    "PadInfoViewportHeightTests",
+    "ConsoleZoomTests",
+    "CanvasHelpPopupReadabilityTests",
+    "ShortWorkflowPanelTests",
+    "PadInfoOverlayLayoutCharacterizationTests",
+    "P1RoundFourAppearanceTests",
     "PadCanvasCacheInvalidationTests",
     "PadCanvasHitTestTests",
     "IndexMappingReportViewModelTests",
@@ -287,7 +303,33 @@ $uiSnapshotClasses = @(
     "UiLayoutGuardTests",
     "UiRenderedVisualSnapshotTests",
     "UiSnapshotPersistenceContractTests",
-    "UiVisualSnapshotTests"
+    "UiVisualSnapshotTests",
+    # View model characterization tests that used to run in the core shard. The 'viewmodel' shard is
+    # non-blocking, so they cannot go there. None of them reads example data.
+    "OperationProgressLifecycleBehaviorTests",
+    "IndexMappingRepairEffectTests",
+    "IndexMappingOwnerCharacterizationTests",
+    "SimulationSessionBridgeCharacterizationTests",
+    "DxfEditCountProjectionTests",
+    "WorkspaceContractsCharacterizationTests",
+    "NotchGenerationCharacterizationTests",
+    "NotchFreeformEditExportBehaviorTests",
+    "RegularMaskCharacterizationTests",
+    "ProjectSaveLoadUserWorkRoundTripTests",
+    "GridSizingOwnerCharacterizationTests",
+    "NotchCadEditExportBehaviorTests",
+    "NotchExportBusyLifecycleBehaviorTests",
+    "DxfImportOrchestrationCharacterizationTests",
+    "NotchValidationCountProjectionTests",
+    "ProjectPersistenceOrderCharacterizationTests",
+    "MalformedCadAndMaskInputCharacterizationTests",
+    "NexNotchExportWorkflowCharacterizationTests",
+    "NotchValidationActionCharacterizationTests",
+    "CommandHoldersCharacterizationTests",
+    "ColorHexPairBehaviorTests",
+    "CombinedCadGroupLoadWarningTests",
+    "LayerVisibilityOrchestrationCharacterizationTests",
+    "NotchPreviewTimingCharacterizationTests"
 )
 
 $smokeClasses = @(

@@ -1,9 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using FreeformHelper.Application.CadEditing;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
@@ -100,112 +98,30 @@ internal sealed class CadEditReplay(
             return replay;
         }
 
-        var pads = document.Cad.Pads.ToList();
-        var ids = pads.Select(static pad => pad.Id).ToHashSet();
-        var maxGroupId = 0;
-        var nextPadId = document.Combined.NextPadId;
-        foreach (var group in groups.OrderBy(static group => group.GroupId))
-        {
-            maxGroupId = Math.Max(maxGroupId, group.GroupId);
-            if (!TryRestoreGroup(group, pads, ids, replay, ref nextPadId, out var groupId))
-            {
-                replay.SkippedGroups.Add(group);
-                continue;
-            }
-
-            maxGroupId = Math.Max(maxGroupId, groupId);
-        }
-
-        document.Combined.NextGroupId = Math.Max(document.Combined.NextGroupId, maxGroupId + 1);
-        document.Combined.NextPadId = nextPadId;
-        document.Cad = new CadPadSet(pads);
+        var definitions = groups.Select(static group => group is null ? null! : new DxfCombinedGroupDefinition(
+            group.GroupId, group.SourceCadIds,
+            group.OutputPads.Select(static pad => pad is null ? null! : new DxfCombinedPadDefinition(
+                pad.Id, pad.Name, pad.Layer, pad.Vertices)).ToList())).ToList();
+        var outcome = DxfCombinedGroupReplay.Apply(document.Cad, document.Combined, definitions, LogReplayWarning);
+        replay.CombinedSourceCadIds.UnionWith(outcome.CombinedSourceCadIds);
+        replay.SkippedGroups.AddRange(outcome.SkippedGroupIndexes.Select(index => groups[index]));
+        document.Cad = outcome.Cad;
         return replay;
     }
 
-    private bool TryRestoreGroup(
-        ProjectDxfCombinedCadGroup group, List<CadPad> pads, HashSet<int> ids,
-        DxfCombinedGroupReplayResult replay, ref int nextPadId, out int groupId)
+    private static void LogReplayWarning(DxfCombinedGroupReplayWarning warning)
     {
-        groupId = 0;
-        if (group.SourceCadIds.Count == 0 || group.OutputPads.Count == 0)
+        if (warning.Exception is not null)
         {
-            return false;
+            _logger.Warn(warning.Exception, warning.MessageTemplate, warning.GroupId);
         }
-
-        var sourceIds = group.SourceCadIds.Distinct().OrderBy(static id => id).ToList();
-        if (sourceIds.Any(id => !ids.Contains(id)))
+        else if (warning.OutputPadId is int outputPadId)
         {
-            _logger.Warn(CultureInfo.InvariantCulture,
-                "DXF edit replay skipped merged group {0}: source pad missing in baseline.", group.GroupId);
-            return false;
+            _logger.Warn(CultureInfo.InvariantCulture, warning.MessageTemplate, warning.GroupId, outputPadId);
         }
-
-        if (!TryBuildOutputs(group, ids, ref nextPadId, out var outputs))
+        else
         {
-            return false;
+            _logger.Warn(CultureInfo.InvariantCulture, warning.MessageTemplate, warning.GroupId);
         }
-
-        groupId = group.GroupId > 0 ? group.GroupId : document.Combined.NextGroupId++;
-        pads.AddRange(outputs);
-        document.Combined.Groups[groupId] = new CombinedCadGroupState(sourceIds, outputs.Select(static pad => pad.Id).ToList());
-        foreach (var output in outputs)
-        {
-            document.Combined.GroupIdByOutputCadId[output.Id] = groupId;
-        }
-
-        foreach (var sourceId in sourceIds)
-        {
-            replay.CombinedSourceCadIds.Add(sourceId);
-            document.Combined.GroupIdBySourceCadId[sourceId] = groupId;
-        }
-
-        return true;
-    }
-
-    private static bool TryBuildOutputs(
-        ProjectDxfCombinedCadGroup group, HashSet<int> ids, ref int nextPadId, out List<CadPad> outputs)
-    {
-        outputs = new List<CadPad>(group.OutputPads.Count);
-        foreach (var snapshot in group.OutputPads)
-        {
-            if (!TryReadOutput(snapshot, group.GroupId, ids, out var pad))
-            {
-                foreach (var accepted in outputs)
-                {
-                    ids.Remove(accepted.Id);
-                }
-
-                // Keep the characterized allocator advance even when accepted outputs are rolled back.
-                return false;
-            }
-
-            outputs.Add(pad);
-            nextPadId = Math.Max(nextPadId, pad.Id + 1);
-        }
-
-        return outputs.Count > 0;
-    }
-
-    private static bool TryReadOutput(ProjectCadPadSnapshot snapshot, int groupId, HashSet<int> ids, [NotNullWhen(true)] out CadPad? pad)
-    {
-        try
-        {
-            pad = snapshot.ToCadPad();
-        }
-        catch (ArgumentException ex)
-        {
-            _logger.Warn(ex, "DXF edit replay skipped merged group {0}: output pad snapshot invalid.", groupId);
-            pad = null;
-            return false;
-        }
-
-        if (ids.Add(pad.Id))
-        {
-            return true;
-        }
-
-        _logger.Warn(CultureInfo.InvariantCulture,
-            "DXF edit replay skipped merged group {0}: output pad id {1} conflicts.", groupId, pad.Id);
-        return false;
     }
 }
