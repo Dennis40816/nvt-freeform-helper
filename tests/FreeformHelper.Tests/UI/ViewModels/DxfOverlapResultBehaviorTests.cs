@@ -24,11 +24,11 @@ public sealed class DxfOverlapResultBehaviorTests
     {
         var vm = new FreeformHelperViewModel();
 
-        Assert.Equal("DXF check: not run.", vm.DxfOverlapSummary);
-        Assert.Empty(vm.DxfOverlapIssues);
-        Assert.Equal(0, vm.DxfOverlapIssueCount);
-        Assert.False(vm.HasDxfOverlapIssues);
-        Assert.Empty(vm.DxfOverlapHighlightedCadIds);
+        Assert.Equal("DXF check: not run.", vm.DxfWorkspace.DxfOverlapSummary);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.Equal(0, vm.DxfWorkspace.DxfOverlapIssueCount);
+        Assert.False(vm.DxfWorkspace.HasDxfOverlapIssues);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
     }
 
     [Fact]
@@ -38,10 +38,10 @@ public sealed class DxfOverlapResultBehaviorTests
 
         await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.Equal("DXF check: no DXF loaded.", vm.DxfOverlapSummary);
-        Assert.Equal(vm.DxfOverlapSummary, vm.StatusText);
-        Assert.Empty(vm.DxfOverlapIssues);
-        Assert.False(vm.HasDxfOverlapIssues);
+        Assert.Equal("DXF check: no DXF loaded.", vm.DxfWorkspace.DxfOverlapSummary);
+        Assert.Equal(vm.DxfWorkspace.DxfOverlapSummary, vm.StatusText);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.False(vm.DxfWorkspace.HasDxfOverlapIssues);
     }
 
     [Fact]
@@ -51,12 +51,12 @@ public sealed class DxfOverlapResultBehaviorTests
 
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.StartsWith("DXF warnings:", dxf.Vm.DxfOverlapSummary, StringComparison.Ordinal);
-        Assert.Equal(dxf.Vm.DxfOverlapSummary, dxf.Vm.StatusText);
-        Assert.NotEmpty(dxf.Vm.DxfOverlapIssues);
-        Assert.Equal(dxf.Vm.DxfOverlapIssues.Count, dxf.Vm.DxfOverlapIssueCount);
-        Assert.True(dxf.Vm.HasDxfOverlapIssues);
-        Assert.Equal(dxf.Vm.CadPads.Select(static pad => pad.Id).Order(), dxf.Vm.DxfOverlapHighlightedCadIds);
+        Assert.StartsWith("DXF warnings:", dxf.Vm.DxfWorkspace.DxfOverlapSummary, StringComparison.Ordinal);
+        Assert.Equal(dxf.Vm.DxfWorkspace.DxfOverlapSummary, dxf.Vm.StatusText);
+        Assert.NotEmpty(dxf.Vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.Equal(dxf.Vm.DxfWorkspace.DxfOverlapIssues.Count, dxf.Vm.DxfWorkspace.DxfOverlapIssueCount);
+        Assert.True(dxf.Vm.DxfWorkspace.HasDxfOverlapIssues);
+        Assert.Equal(dxf.Vm.CadPads.Select(static pad => pad.Id).Order(), dxf.Vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
     }
 
     [Fact]
@@ -66,11 +66,11 @@ public sealed class DxfOverlapResultBehaviorTests
 
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.Equal("DXF check: no overlaps detected.", dxf.Vm.DxfOverlapSummary);
-        Assert.Empty(dxf.Vm.DxfOverlapIssues);
-        Assert.Equal(0, dxf.Vm.DxfOverlapIssueCount);
-        Assert.False(dxf.Vm.HasDxfOverlapIssues);
-        Assert.Empty(dxf.Vm.DxfOverlapHighlightedCadIds);
+        Assert.Equal("DXF check: no overlaps detected.", dxf.Vm.DxfWorkspace.DxfOverlapSummary);
+        Assert.Empty(dxf.Vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.Equal(0, dxf.Vm.DxfWorkspace.DxfOverlapIssueCount);
+        Assert.False(dxf.Vm.DxfWorkspace.HasDxfOverlapIssues);
+        Assert.Empty(dxf.Vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class DxfOverlapResultBehaviorTests
     {
         using var dxf = await DxfFixture.OpenAsync(_overlappingPads);
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
-        var expectedIssues = dxf.Vm.DxfOverlapIssues.ToArray();
+        var expectedIssues = dxf.Vm.DxfWorkspace.DxfOverlapIssues.ToArray();
         var reports = new List<DxfOverlapReportViewModel>();
         dxf.Vm.OpenDxfOverlapReportAsync = report =>
         {
@@ -90,7 +90,7 @@ public sealed class DxfOverlapResultBehaviorTests
 
         var captured = Assert.Single(reports);
         Assert.NotEmpty(expectedIssues);
-        Assert.Equal(dxf.Vm.DxfOverlapSummary, captured.Summary);
+        Assert.Equal(dxf.Vm.DxfWorkspace.DxfOverlapSummary, captured.Summary);
         Assert.Equal(expectedIssues, captured.Issues);
         Assert.Equal(expectedIssues.Length, captured.IssueCount);
     }
@@ -110,9 +110,9 @@ public sealed class DxfOverlapResultBehaviorTests
         await dxf.Vm.ShowDxfOverlapDetailsCommand.ExecuteAsync(null);
 
         var captured = Assert.Single(reports);
-        Assert.Empty(dxf.Vm.DxfOverlapIssues);
+        Assert.Empty(dxf.Vm.DxfWorkspace.DxfOverlapIssues);
         Assert.Equal("DXF check: no overlaps detected.", dxf.Vm.StatusText);
-        Assert.Equal(dxf.Vm.DxfOverlapSummary, captured.Summary);
+        Assert.Equal(dxf.Vm.DxfWorkspace.DxfOverlapSummary, captured.Summary);
         Assert.Equal("No overlap issues.", Assert.Single(captured.Issues));
     }
 
@@ -121,12 +121,12 @@ public sealed class DxfOverlapResultBehaviorTests
     {
         using var dxf = await DxfFixture.OpenAsync(_overlappingPads);
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
-        var firstIssues = dxf.Vm.DxfOverlapIssues.ToArray();
+        var firstIssues = dxf.Vm.DxfWorkspace.DxfOverlapIssues.ToArray();
 
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.Equal(firstIssues, dxf.Vm.DxfOverlapIssues);
-        Assert.Equal(firstIssues.Length, dxf.Vm.DxfOverlapIssueCount);
+        Assert.Equal(firstIssues, dxf.Vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.Equal(firstIssues.Length, dxf.Vm.DxfWorkspace.DxfOverlapIssueCount);
     }
 
     [Fact]
@@ -134,14 +134,14 @@ public sealed class DxfOverlapResultBehaviorTests
     {
         using var dxf = await DxfFixture.OpenAsync(_overlappingPads);
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
-        var issueCount = dxf.Vm.DxfOverlapIssueCount;
+        var issueCount = dxf.Vm.DxfWorkspace.DxfOverlapIssueCount;
 
         dxf.Vm.ClearDxfOverlapHighlightsCommand.Execute(null);
 
-        Assert.Empty(dxf.Vm.DxfOverlapHighlightedCadIds);
-        Assert.Equal(issueCount, dxf.Vm.DxfOverlapIssueCount);
-        Assert.True(dxf.Vm.HasDxfOverlapIssues);
-        Assert.StartsWith("DXF warnings:", dxf.Vm.DxfOverlapSummary, StringComparison.Ordinal);
+        Assert.Empty(dxf.Vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+        Assert.Equal(issueCount, dxf.Vm.DxfWorkspace.DxfOverlapIssueCount);
+        Assert.True(dxf.Vm.DxfWorkspace.HasDxfOverlapIssues);
+        Assert.StartsWith("DXF warnings:", dxf.Vm.DxfWorkspace.DxfOverlapSummary, StringComparison.Ordinal);
         Assert.Equal("DXF check: highlight cleared.", dxf.Vm.StatusText);
     }
 
@@ -178,12 +178,12 @@ public sealed class DxfOverlapResultBehaviorTests
     {
         using var dxf = await DxfFixture.OpenAsync(_overlappingPads);
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
-        var highlighted = dxf.Vm.DxfOverlapHighlightedCadIds.ToArray();
+        var highlighted = dxf.Vm.DxfWorkspace.DxfOverlapHighlightedCadIds.ToArray();
         dxf.Vm.ClearDxfOverlapHighlightsCommand.Execute(null);
 
         dxf.Vm.SelectDxfOverlapPadsCommand.Execute(null);
 
-        Assert.Equal(highlighted, dxf.Vm.DxfOverlapHighlightedCadIds);
+        Assert.Equal(highlighted, dxf.Vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
         Assert.Equal(("CAD: 2 pads.", "Regular: 0 pads."),
             (dxf.Vm.CadSelectionText, dxf.Vm.RegularSelectionText));
     }
@@ -196,7 +196,7 @@ public sealed class DxfOverlapResultBehaviorTests
         vm.SelectDxfOverlapPadsCommand.Execute(null);
 
         Assert.Equal("DXF check: no overlap result.", vm.StatusText);
-        Assert.Empty(vm.DxfOverlapHighlightedCadIds);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
     }
 
     [Fact]
@@ -205,17 +205,17 @@ public sealed class DxfOverlapResultBehaviorTests
         using var dxf = await DxfFixture.OpenAsync(_overlappingPads);
         var changes = RecordNotifications(
             dxf.Vm,
-            nameof(FreeformHelperViewModel.DxfOverlapSummary),
-            nameof(FreeformHelperViewModel.DxfOverlapIssueCount),
-            nameof(FreeformHelperViewModel.HasDxfOverlapIssues),
-            nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds));
+            nameof(DxfWorkspaceViewModel.DxfOverlapSummary),
+            nameof(DxfWorkspaceViewModel.DxfOverlapIssueCount),
+            nameof(DxfWorkspaceViewModel.HasDxfOverlapIssues),
+            nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds));
 
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.Contains(nameof(FreeformHelperViewModel.DxfOverlapSummary), changes);
-        Assert.Contains(nameof(FreeformHelperViewModel.DxfOverlapIssueCount), changes);
-        Assert.Contains(nameof(FreeformHelperViewModel.HasDxfOverlapIssues), changes);
-        Assert.Contains(nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.DxfOverlapSummary), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.DxfOverlapIssueCount), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.HasDxfOverlapIssues), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds), changes);
     }
 
     [Fact]
@@ -225,17 +225,17 @@ public sealed class DxfOverlapResultBehaviorTests
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
         var changes = RecordNotifications(
             dxf.Vm,
-            nameof(FreeformHelperViewModel.DxfOverlapSummary),
-            nameof(FreeformHelperViewModel.DxfOverlapIssueCount),
-            nameof(FreeformHelperViewModel.HasDxfOverlapIssues),
-            nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds));
+            nameof(DxfWorkspaceViewModel.DxfOverlapSummary),
+            nameof(DxfWorkspaceViewModel.DxfOverlapIssueCount),
+            nameof(DxfWorkspaceViewModel.HasDxfOverlapIssues),
+            nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds));
 
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.Contains(nameof(FreeformHelperViewModel.DxfOverlapSummary), changes);
-        Assert.Contains(nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds), changes);
-        Assert.DoesNotContain(nameof(FreeformHelperViewModel.DxfOverlapIssueCount), changes);
-        Assert.DoesNotContain(nameof(FreeformHelperViewModel.HasDxfOverlapIssues), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.DxfOverlapSummary), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds), changes);
+        Assert.DoesNotContain(nameof(DxfWorkspaceViewModel.DxfOverlapIssueCount), changes);
+        Assert.DoesNotContain(nameof(DxfWorkspaceViewModel.HasDxfOverlapIssues), changes);
     }
 
     [Fact]
@@ -245,17 +245,17 @@ public sealed class DxfOverlapResultBehaviorTests
         await dxf.Vm.CheckDxfQualityCommand.ExecuteAsync(null);
         var changes = RecordNotifications(
             dxf.Vm,
-            nameof(FreeformHelperViewModel.DxfOverlapSummary),
-            nameof(FreeformHelperViewModel.DxfOverlapIssueCount),
-            nameof(FreeformHelperViewModel.HasDxfOverlapIssues),
-            nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds));
+            nameof(DxfWorkspaceViewModel.DxfOverlapSummary),
+            nameof(DxfWorkspaceViewModel.DxfOverlapIssueCount),
+            nameof(DxfWorkspaceViewModel.HasDxfOverlapIssues),
+            nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds));
 
         dxf.Vm.ClearDxfOverlapHighlightsCommand.Execute(null);
 
-        Assert.Contains(nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds), changes);
-        Assert.DoesNotContain(nameof(FreeformHelperViewModel.DxfOverlapSummary), changes);
-        Assert.DoesNotContain(nameof(FreeformHelperViewModel.DxfOverlapIssueCount), changes);
-        Assert.DoesNotContain(nameof(FreeformHelperViewModel.HasDxfOverlapIssues), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds), changes);
+        Assert.DoesNotContain(nameof(DxfWorkspaceViewModel.DxfOverlapSummary), changes);
+        Assert.DoesNotContain(nameof(DxfWorkspaceViewModel.DxfOverlapIssueCount), changes);
+        Assert.DoesNotContain(nameof(DxfWorkspaceViewModel.HasDxfOverlapIssues), changes);
     }
 
     [Fact]
@@ -264,11 +264,11 @@ public sealed class DxfOverlapResultBehaviorTests
         var vm = new FreeformHelperViewModel();
         var changes = RecordNotifications(
             vm,
-            nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds));
+            nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds));
 
         vm.ClearDxfOverlapHighlightsCommand.Execute(null);
 
-        Assert.Contains(nameof(FreeformHelperViewModel.DxfOverlapHighlightedCadIds), changes);
+        Assert.Contains(nameof(DxfWorkspaceViewModel.DxfOverlapHighlightedCadIds), changes);
     }
 
     private sealed class DxfFixture : IDisposable

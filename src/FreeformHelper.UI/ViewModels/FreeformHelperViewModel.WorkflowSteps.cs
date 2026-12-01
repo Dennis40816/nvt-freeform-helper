@@ -149,5 +149,8 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         set => _inspectorPanel = _inspectorPanel with { WorkStep = value };
     }
     int IWorkspaceNavigationSource.SelectedRegularCount => SelectionSummaryResult.RegularCount;
-    bool IWorkspaceNavigationSource.IsDxfOverlapNotRun => DxfOverlapSummary == DxfOverlapResult.NotRunSummary;
+    bool IWorkspaceNavigationSource.IsCheckingDxfOverlap => DxfWorkspace.IsCheckingDxfOverlap;
+    bool IWorkspaceNavigationSource.HasDxfOverlapIssues => DxfWorkspace.HasDxfOverlapIssues;
+    int IWorkspaceNavigationSource.DxfOverlapIssueCount => DxfWorkspace.DxfOverlapIssueCount;
+    bool IWorkspaceNavigationSource.IsDxfOverlapNotRun => DxfWorkspace.DxfOverlapSummary == DxfOverlapResult.NotRunSummary;
 }

@@ -1,14 +1,12 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Globalization;
-using FreeformHelper.Application.Services;
-using GuideGenerationMode = FreeformHelper.UI.ViewModels.CoordinatePlannerWorkspaceViewModel.CoordinatePlannerGuideGenerationMode;
 
-namespace FreeformHelper.UI.ViewModels;
+namespace FreeformHelper.Application.Services;
 
-internal static class CoordinatePlannerRequestBuilder
+public static class CoordinatePlannerRequestBuilder
 {
-    internal static CoordinatePlannerRequest Build(
+    public static CoordinatePlannerRequest Build(
         CoordinatePlannerGeometryInput geometry,
         CoordinatePlannerGuideInput horizontal,
         CoordinatePlannerGuideInput vertical,
@@ -38,8 +36,8 @@ internal static class CoordinatePlannerRequestBuilder
             CustomArrayBottomRightMachineY: (double)array.BottomRightMachineY,
             CustomArrayBottomLeftMachineX: (double)array.BottomLeftMachineX,
             CustomArrayBottomLeftMachineY: (double)array.BottomLeftMachineY,
-            HorizontalGuideMode: ToApplicationGuideMode(horizontal.Mode),
-            VerticalGuideMode: ToApplicationGuideMode(vertical.Mode),
+            HorizontalGuideMode: horizontal.Mode,
+            VerticalGuideMode: vertical.Mode,
             HorizontalGuidePitch: Math.Max(0d, (double)horizontal.Pitch),
             VerticalGuidePitch: Math.Max(0d, (double)vertical.Pitch),
             HorizontalGuideInset: Math.Max(0d, (double)horizontal.Inset),
@@ -50,7 +48,7 @@ internal static class CoordinatePlannerRequestBuilder
             CustomPaths: paths);
     }
 
-    internal static CoordinatePlannerRequest FromDefaults(double width, double height, int pixelWidth, int pixelHeight)
+    public static CoordinatePlannerRequest FromDefaults(double width, double height, int pixelWidth, int pixelHeight)
     {
         return new CoordinatePlannerRequest(
             0d,
@@ -76,15 +74,7 @@ internal static class CoordinatePlannerRequestBuilder
             Math.Max(0.001, height));
     }
 
-    internal static CoordinateGuideGenerationMode ToApplicationGuideMode(GuideGenerationMode mode) =>
-        mode switch
-        {
-            GuideGenerationMode.Pitch => CoordinateGuideGenerationMode.Pitch,
-            GuideGenerationMode.ExplicitPositions => CoordinateGuideGenerationMode.ExplicitPositions,
-            _ => CoordinateGuideGenerationMode.Count,
-        };
-
-    internal static double[] ParsePositions(string text)
+    public static double[] ParsePositions(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -99,20 +89,20 @@ internal static class CoordinatePlannerRequestBuilder
             .ToArray();
     }
 
-    internal static int PositiveInt(decimal value)
+    public static int PositiveInt(decimal value)
     {
         var rounded = (int)Math.Round(value, MidpointRounding.AwayFromZero);
         return Math.Max(1, rounded);
     }
 
-    internal static int NonNegativeInt(decimal value)
+    public static int NonNegativeInt(decimal value)
     {
         var rounded = (int)Math.Round(value, MidpointRounding.AwayFromZero);
         return Math.Max(0, rounded);
     }
 }
 
-internal sealed record CoordinatePlannerGeometryInput(
+public sealed record CoordinatePlannerGeometryInput(
     decimal MachineOriginX,
     decimal MachineOriginY,
     decimal MachineWidth,
@@ -122,14 +112,14 @@ internal sealed record CoordinatePlannerGeometryInput(
     decimal CopperPillarDiameter,
     bool ShowBistRectangle);
 
-internal sealed record CoordinatePlannerGuideInput(
+public sealed record CoordinatePlannerGuideInput(
     decimal Count,
-    GuideGenerationMode Mode,
+    CoordinateGuideGenerationMode Mode,
     decimal Pitch,
     decimal Inset,
     string Positions);
 
-internal sealed record CoordinatePlannerArrayInput(
+public sealed record CoordinatePlannerArrayInput(
     bool ShowCustomArray,
     decimal ColumnCount,
     decimal RowCount,

@@ -72,14 +72,14 @@ public sealed class WorkspaceHeaderBehaviorCoverageTests
         await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
         Assert.Contains("Checking…", headers);
-        Assert.Equal(1, vm.DxfOverlapIssueCount);
+        Assert.Equal(1, vm.DxfWorkspace.DxfOverlapIssueCount);
         Assert.Equal("1 overlaps", vm.DxfCheckHeaderText);
         vm.LayerToggles.Single(static layer => layer.Name == "ground").IsSelected = false;
         await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
 
         await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.Empty(vm.DxfOverlapIssues);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
         Assert.Equal("Checked", vm.DxfCheckHeaderText);
         Assert.Equal("Checked", headers.Last());
     }
