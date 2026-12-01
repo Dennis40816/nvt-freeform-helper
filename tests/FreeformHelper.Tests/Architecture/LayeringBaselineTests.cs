@@ -5,6 +5,21 @@ namespace FreeformHelper.Tests.Architecture;
 
 public sealed class LayeringBaselineTests
 {
+    // Only lower this count when a filename sanitization implementation is removed.
+    private const int FileNameSanitizerBaseline = 1;
+
+    [Fact]
+    public void FileNameSanitizers_DoNotGrowAndRequireRatchetAfterCleanup()
+    {
+        var locations = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs")
+            .SelectMany(static source => source.Find(@"\bGetInvalidFileNameChars\s*\("))
+            .ToArray();
+
+        Assert.True(locations.Length == FileNameSanitizerBaseline,
+            $"Filename sanitizers: {locations.Length}; baseline: {FileNameSanitizerBaseline}. " +
+            $"Consolidate new sanitizers; lower the baseline after cleanup. {string.Join(", ", locations)}");
+    }
+
     // File-level lexical dependency inventory: imports (including aliases/static imports)
     // and fully-qualified namespace references count, even if an import is unused.
     // Comments/literals and bin/obj are excluded. Each offending file counts once per rule.

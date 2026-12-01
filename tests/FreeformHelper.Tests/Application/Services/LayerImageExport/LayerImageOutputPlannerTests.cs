@@ -32,11 +32,12 @@ public sealed class LayerImageOutputPlannerTests
     [InlineData("nc\0drawing", "panel_nc_drawing")]
     [InlineData("nc \t\r\n\u2003drawing", "panel_nc_drawing")]
     [InlineData(" nc drawing ", "panel__nc_drawing_")]
+    [InlineData("Top   Metal/Mask", "panel_Top_Metal_Mask")]
     public void Plan_SanitizesInvalidCharactersAndWhitespaceRuns(string layer, string expected)
     {
-        var jobs = LayerImageOutputPlanner.Plan(new[] { layer }, LayerImageOutputMode.OnePerLayer, "panel");
+        var jobs = LayerImageOutputPlanner.Plan(new[] { layer, "other" }, LayerImageOutputMode.OnePerLayer, "panel");
 
-        var job = Assert.Single(jobs);
+        var job = jobs[0];
         Assert.Equal(expected, job.FileStem);
         Assert.Equal(layer, Assert.Single(job.Layers));
     }
@@ -48,9 +49,51 @@ public sealed class LayerImageOutputPlannerTests
         string layer = string.Join("x", invalidCharacters);
         string sanitized = string.Join("x", Enumerable.Repeat("_", invalidCharacters.Length));
 
-        var jobs = LayerImageOutputPlanner.Plan(new[] { layer }, LayerImageOutputMode.OnePerLayer, "panel");
+        var jobs = LayerImageOutputPlanner.Plan(new[] { layer, "other" }, LayerImageOutputMode.OnePerLayer, "panel");
 
-        Assert.Equal("panel_" + sanitized, Assert.Single(jobs).FileStem);
+        Assert.Equal("panel_" + sanitized, jobs[0].FileStem);
+    }
+
+    [Theory]
+    [InlineData(LayerImageOutputMode.OneImage)]
+    [InlineData(LayerImageOutputMode.OnePerLayer)]
+    public void Plan_SingleLayerUsesTheSuggestedBaseNameOnce(LayerImageOutputMode mode)
+    {
+        string baseName = LayerImageFileName.SanitizeToken("dxf_Top Metal");
+
+        var job = Assert.Single(LayerImageOutputPlanner.Plan(new List<string> { "Top Metal" }, mode, baseName));
+
+        Assert.Equal("dxf_Top_Metal", job.FileStem);
+        Assert.Equal("Top Metal", Assert.Single(job.Layers));
+    }
+
+    [Fact]
+    public void Plan_SingleLayerKeepsTheUserChangedBaseName()
+    {
+        var job = Assert.Single(LayerImageOutputPlanner.Plan(
+            new List<string> { "Top Metal" }, LayerImageOutputMode.OnePerLayer, "My chosen name"));
+
+        Assert.Equal("My chosen name", job.FileStem);
+    }
+
+    [Theory]
+    [InlineData("Top   Metal/Mask", "Top_Metal_Mask")]
+    [InlineData("Top \t\r\n\u2003Metal", "Top_Metal")]
+    [InlineData("", "layer")]
+    [InlineData(" \t\r\n", "layer")]
+    public void SuggestedNameUsesTheSharedFileNameRule(string input, string expected)
+    {
+        Assert.Equal(expected, LayerImageFileName.SanitizeToken(input));
+    }
+
+    [Fact]
+    public void Plan_MultipleLayersKeepSpaceAndBlankSuffixNames()
+    {
+        var jobs = LayerImageOutputPlanner.Plan(
+            new List<string> { "Top Metal", "Bottom Metal", "", " \t " }, LayerImageOutputMode.OnePerLayer, "dxf_layers");
+
+        Assert.Equal(new List<string> { "dxf_layers_Top_Metal", "dxf_layers_Bottom_Metal", "dxf_layers_", "dxf_layers__" },
+            jobs.Select(job => job.FileStem));
     }
 
     [Fact]

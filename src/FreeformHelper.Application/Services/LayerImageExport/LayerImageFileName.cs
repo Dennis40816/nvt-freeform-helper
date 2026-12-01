@@ -4,24 +4,39 @@ using System.Text;
 
 namespace FreeformHelper.Application.Services;
 
-/// <summary>Preserves layer names while replacing characters that cannot be used in a file name.</summary>
+/// <summary>Applies the shared file name rule for layer image suggestions and suffixes.</summary>
 public static class LayerImageFileName
 {
-    /// <summary>Sanitizes a layer token without changing valid characters or the existing empty-name fallback.</summary>
-    public static string SanitizeToken(string input)
+    private static readonly char[] _invalidFileNameChars = Path.GetInvalidFileNameChars();
+
+    /// <summary>Collapses whitespace runs and replaces invalid characters; suffixes can retain blank tokens.</summary>
+    public static string SanitizeToken(string input, bool useBlankFallback = true)
     {
-        if (string.IsNullOrWhiteSpace(input))
+        if (useBlankFallback && string.IsNullOrWhiteSpace(input))
         {
             return "layer";
         }
 
-        var invalidChars = Path.GetInvalidFileNameChars().ToHashSet();
         var builder = new StringBuilder(input.Length);
-        foreach (var ch in input)
+        bool inWhitespace = false;
+        foreach (char ch in input)
         {
-            builder.Append(invalidChars.Contains(ch) ? '_' : ch);
+            if (char.IsWhiteSpace(ch))
+            {
+                if (!inWhitespace)
+                {
+                    builder.Append('_');
+                }
+
+                inWhitespace = true;
+            }
+            else
+            {
+                builder.Append(_invalidFileNameChars.Contains(ch) ? '_' : ch);
+                inWhitespace = false;
+            }
         }
 
-        return builder.Length == 0 ? "layer" : builder.ToString();
+        return builder.ToString();
     }
 }
