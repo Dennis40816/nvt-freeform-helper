@@ -87,16 +87,23 @@ public sealed class CadLoadSpinnerProcessHostSendOrderingTests
     }
 
     [AvaloniaFact]
-    public async Task Dispose_WhileTheShowSendIsBlocked_ReturnsAndSendsShutdownAfterShowAsync()
+    public async Task Dispose_WhileTheShowSendIsBlocked_ReturnsAndCleansUpAfterShowAsync()
     {
         var send = new BlockedShowSend();
-        using var host = new CadLoadSpinnerProcessHost(send.Send);
+        var operations = new ConcurrentQueue<string>();
+        using var host = new CadLoadSpinnerProcessHost(request =>
+        {
+            var sent = send.Send(request);
+            operations.Enqueue(request.Command);
+            return sent;
+        }, cleanupProcess: forceKill => operations.Enqueue(forceKill ? "kill" : "cleanup"));
         var owner = new Window();
         try
         {
             await send.AssertReturnsWhileBlockedAsync(() => host.Show(owner));
             await send.AssertReturnsWhileBlockedAsync(host.Dispose);
             Assert.Empty(send.Commands);
+            Assert.Empty(operations);
         }
         finally
         {
@@ -104,7 +111,8 @@ public sealed class CadLoadSpinnerProcessHostSendOrderingTests
         }
 
         await AwaitStateSyncAsync(host);
-        Assert.Equal(new[] { CadLoadSpinnerIpcProtocol.ShowCommand, CadLoadSpinnerIpcProtocol.ShutdownCommand }, send.Commands.ToArray());
+        Assert.Equal(CadLoadSpinnerIpcProtocol.ShowCommand, Assert.Single(send.Commands));
+        Assert.Equal(new[] { CadLoadSpinnerIpcProtocol.ShowCommand, "kill" }, operations.ToArray());
         var state = host.GetVisibilityStateSnapshot();
         Assert.Equal("Hidden", state.Requested);
         Assert.Equal("Hidden", state.Effective);

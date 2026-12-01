@@ -20,7 +20,7 @@
     <HealthBaselineWarningIds>RS0030</HealthBaselineWarningIds>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'FreeformHelper.UI'">
-    <HealthBaselineWarningIds>RS0030;VSTHRD002</HealthBaselineWarningIds>
+    <HealthBaselineWarningIds>RS0030</HealthBaselineWarningIds>
   </PropertyGroup>
   <!-- END GENERATED HEALTH WARNING IDS -->
 </Project>

@@ -6,7 +6,6 @@ internal static class CadLoadSpinnerIpcProtocol
 {
     public const string ShowCommand = "show";
     public const string HideCommand = "hide";
-    public const string ShutdownCommand = "shutdown";
     public const string PingCommand = "ping";
 
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)

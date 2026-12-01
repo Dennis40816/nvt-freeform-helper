@@ -16,7 +16,7 @@ public sealed class CadLoadSpinnerLifetimeTests
     private static TimeSpan Watchdog => TimeSpan.FromSeconds(30);
 
     [AvaloniaFact]
-    public async Task PipeRequestsShowThenHideThenShutdownAsync()
+    public async Task PipeRequestsShowThenHideAsync()
     {
         using var session = new SpinnerSession();
         await session.WaitForWarmupAsync();
@@ -29,7 +29,7 @@ public sealed class CadLoadSpinnerLifetimeTests
         await session.SendAsync(new CadLoadSpinnerRequest(CadLoadSpinnerIpcProtocol.HideCommand));
         await HeadlessUiPump.WaitUntilAsync(() => !session.Window.IsVisible, "The pipe Hide did not hide the spinner.");
 
-        await session.SendAsync(new CadLoadSpinnerRequest(CadLoadSpinnerIpcProtocol.ShutdownCommand));
+        session.Window.Close();
         await session.WaitForClosedAsync();
         Assert.False(session.Window.IsVisible);
         await session.AssertPipeReleasedAsync();
