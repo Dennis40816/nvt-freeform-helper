@@ -103,7 +103,7 @@ internal sealed record ProgressOperation(FreeformHelperViewModel ViewModel, stri
 
     public bool Busy => Kind switch
     {
-        "Overlap" => ViewModel.IsCheckingDxfOverlap,
+        "Overlap" => ViewModel.DxfWorkspace.IsCheckingDxfOverlap,
         "Match" => ViewModel.IsMatchingPads,
         "Mapping" => ViewModel.IsAnalyzingIndexMapping,
         _ => throw new ArgumentOutOfRangeException(nameof(Kind)),
@@ -111,7 +111,7 @@ internal sealed record ProgressOperation(FreeformHelperViewModel ViewModel, stri
 
     public double Progress => Kind switch
     {
-        "Overlap" => ViewModel.DxfOverlapProgress,
+        "Overlap" => ViewModel.DxfWorkspace.DxfOverlapProgress,
         "Match" => ViewModel.MatchProgress,
         "Mapping" => ViewModel.IndexMappingProgress,
         _ => throw new ArgumentOutOfRangeException(nameof(Kind)),
