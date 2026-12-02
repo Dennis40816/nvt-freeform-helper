@@ -427,7 +427,8 @@ These do not take that route:
   `_projectFile.Settings.Notch.ExportProfile` directly, so export reads the new profile at once.
 - `OnNotchThresholdQ7Changed`, `OnNotchThresholdPercentChanged` and `OnLinkNotchThresholdsChanged`
   clamp and keep the two linked threshold values in step.
-- `OnIsNotchExportingChanged` and `OnNotchExportProgressChanged` only refresh the progress visibility.
+- The `IsNotchExporting` and `NotchExportProgress` setters in `NotchWorkspaceViewModel.Generation.cs`
+  also raise the progress visibility notification.
 - `OnApplyAppVisualPreferencesOnProjectLoadChanged` schedules app settings persistence, unless loading
   settings.
 - `OnGlobalFontSizePercentChanged` clamps the value and raises the font scale and base size

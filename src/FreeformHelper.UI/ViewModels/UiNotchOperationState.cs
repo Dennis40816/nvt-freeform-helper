@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>Owns the notch operation snapshot on the UI thread and its Interlocked busy counter.</summary>
 internal sealed class UiNotchOperationState

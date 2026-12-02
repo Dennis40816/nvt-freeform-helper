@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Collections.Concurrent;
-using Avalonia.Threading;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -16,7 +15,7 @@ public sealed class NotchProgressGateCharacterizationTests
     {
         using var files = new OperationProgressLifecycleTestScope();
         var vm = await files.CreateExportReadyAsync();
-        using var dispatch = new GenerationProgressContext();
+        using var dispatch = new NotchGenerationTestContext();
         await GenerateAsync(vm, export: true);
 
         dispatch.Deliver(new NotchGenerationProgress(8, 4, 3, null, null, "Project rows", 2, 3));
@@ -39,7 +38,7 @@ public sealed class NotchProgressGateCharacterizationTests
     {
         using var files = new OperationProgressLifecycleTestScope();
         var vm = await files.CreateExportReadyAsync();
-        using var dispatch = new GenerationProgressContext();
+        using var dispatch = new NotchGenerationTestContext();
         var messages = new List<string>();
         await GenerateAsync(vm, export: false, messages.Add);
         var summary = vm.NotchExportSummary;
@@ -67,7 +66,7 @@ public sealed class NotchProgressGateCharacterizationTests
     {
         using var files = new OperationProgressLifecycleTestScope();
         var vm = await files.CreateExportReadyAsync();
-        using var dispatch = new GenerationProgressContext();
+        using var dispatch = new NotchGenerationTestContext();
         var messages = new List<string>();
         await GenerateAsync(vm, export, messages.Add);
         var progress = vm.NotchExportProgress;
@@ -105,52 +104,4 @@ public sealed class NotchProgressGateCharacterizationTests
         Assert.NotNull(session);
     }
 
-    // Hold Progress<T> posts at the public synchronization-context boundary while real generation runs.
-    // All other posts retain the headless context and capture this wrapper in their continuations.
-    private sealed class GenerationProgressContext : SynchronizationContext, IDisposable
-    {
-        private readonly SynchronizationContext _inner;
-        private readonly Dispatcher _dispatcher = Assert.IsAssignableFrom<Dispatcher>(Dispatcher.FromThread(Thread.CurrentThread));
-        private readonly ConcurrentQueue<SendOrPostCallback> _callbacks = new();
-
-        public GenerationProgressContext()
-        {
-            _inner = Assert.IsAssignableFrom<SynchronizationContext>(Current);
-            SetSynchronizationContext(this);
-        }
-
-        public override void Post(SendOrPostCallback d, object? state)
-        {
-            if (state is NotchGenerationProgress)
-            {
-                _callbacks.Enqueue(d);
-                return;
-            }
-
-            _dispatcher.Post(() => RunContinuation(d, state));
-        }
-
-        private void RunContinuation(SendOrPostCallback callback, object? state)
-        {
-            var previous = Current;
-            SetSynchronizationContext(this);
-            try
-            {
-                callback(state);
-            }
-            finally
-            {
-                SetSynchronizationContext(previous);
-            }
-        }
-
-        public void Deliver(NotchGenerationProgress progress)
-        {
-            Assert.True(_callbacks.TryPeek(out var callback), "Real generation did not post any progress.");
-            Assert.NotNull(callback);
-            callback(progress);
-        }
-
-        public void Dispose() => SetSynchronizationContext(_inner);
-    }
 }
