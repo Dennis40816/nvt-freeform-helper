@@ -8,6 +8,12 @@
   <Grid Classes="panelActionRow"
         ColumnDefinitions="*,*,*,*"
         ColumnSpacing="{StaticResource Space6}">
+    <Grid.Styles>
+      <Style Selector="Button.actionNeutral">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      </Style>
+    </Grid.Styles>
     <Button Classes="actionNeutral" Grid.Column="0"
             Content="None"
             Command="{Binding NoneCommand, ElementName=Root}"
