@@ -197,13 +197,7 @@ public sealed partial class SimulationWorkspaceView : UserControl
         SimulationSelectionCount.Text = SimulationWorkspaceViewModel.FormatSelectionCount(e.SelectedRegularPadIndices.Length);
         var regularId = e.SelectedRegularPadIndices.Length > 0 ? e.SelectedRegularPadIndices[0] : -1;
         viewModel.SelectRegularPad(regularId);
-        if (regularId < 0)
-        {
-            CloseInlineEditor();
-            return;
-        }
-
-        if (_isInlineEditorOpen)
+        if (regularId < 0 || _isInlineEditorOpen)
         {
             CloseInlineEditor();
         }
