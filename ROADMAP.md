@@ -62,7 +62,7 @@ Groups g1 to g7 were named 1.3.0 to 1.3.5 before 2026-10-07. Older commits, PRs 
 | g2 | 1.3.1 | Notch single-result pipeline | Zero difference | Done. The owner closed it with A1/A2 on 2026-10-04; B1/B2 are accepted exceptions | None, for the same reason |
 | g3 | 1.3.2 | Matching and domain state | Zero difference | Done. The owner closed it with the delivered scope on 2026-10-06 | `dev/1.0.x/g3-matching-domain` (the retired format, kept) at the closing merge of [#39](https://github.com/Dennis40816/nvt-freeform-helper/pull/39) |
 | g4 | 1.3.3, first part | Core integration (line 3) and the state batch-0 fixes | Zero data difference; the look PR changes appearance with owner approval | Done: the owner passed the exit on 2026-11-30 | `v1.0.0-g.4`, at `88cc089f` |
-| g5 | 1.3.3, second part | Settings and presentation | Zero data difference; the R13.303 opacity change changes appearance with owner approval | In progress: R13.301, R13.302, R13.303 and R13.305 are open | `v1.0.0-g.5` |
+| g5 | 1.3.3, second part | Settings and presentation | Zero data difference; the R13.303 opacity change changes appearance with owner approval | In progress: R13.303 and R13.305 are open | `v1.0.0-g.5` |
 | g6 | 1.3.4 | Workspace ViewModel split | Zero difference | Partly done: R13.401 ([#772](https://github.com/Dennis40816/nvt-freeform-helper/pull/772)) and R13.406 ([#773](https://github.com/Dennis40816/nvt-freeform-helper/pull/773)) are done. Earlier view-model splits (for example #690, #691, #693, #697, #700, #701, #705) touch the R13.402 to R13.405 areas and are not checked against those slices. The group exit waits for the g5 exit | `v1.0.0-g.6` |
 | g7 | 1.3.5 | UI structure and token cleanup | Zero data difference | Items done: R13.501 to R13.507. The group exit waits for the g6 exit | `v1.0.0-g.7` |
 | g8 | - | State refactor ST1 to ST5 | Zero difference | Partly done: ST2 is done, and parts of ST1, ST3, ST4 and ST5 are merged. The rest waits for the g7 exit | `v1.0.0-g.8` |
@@ -88,7 +88,7 @@ One concept has one implementation. Every pull request, feature work included, m
 - [x] **AB3 One index range text, 3 to 1; takes over the formatter part of LY2** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `37f5874`) · PR: [#798](https://github.com/Dennis40816/nvt-freeform-helper/pull/798)
 - [ ] **AB4 One Freeform assignment button group, 2 to 1; changes the screen** · Target: 1.0.0 · Status: Not started · PR: -
 - [x] **AB5 One parser for the To Full diagnostic rows, 2 to 1** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `73f530f`) · PR: [#800](https://github.com/Dennis40816/nvt-freeform-helper/pull/800)
-- [ ] **AB6 One description text for the Notch model and its switches, 2 to 1; after R13.302** · Target: 1.0.0 · Status: Not started · PR: -
+- [x] **AB6 One description text for the Notch model and its switches, 2 to 1; after R13.302** · Target: 1.0.0 · Status: Done: merged on 2026-12-02 (merge commit `e27ae54`) · PR: [#819](https://github.com/Dennis40816/nvt-freeform-helper/pull/819)
 - [x] **AB7 One match detail text of the inspector and Pad Info, 2 to 1; this is CS4 in section 2.7** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `73f530f`) · PR: [#800](https://github.com/Dennis40816/nvt-freeform-helper/pull/800)
 - [x] **AB8 One CSV text cell encoder, 3 to 1** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `9e3bbc5`) · PR: [#784](https://github.com/Dennis40816/nvt-freeform-helper/pull/784)
 - [x] **AB9 One inspector row template with a marker, 2 to 1** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `ee0dfe9`) · PR: [#793](https://github.com/Dennis40816/nvt-freeform-helper/pull/793)
@@ -138,8 +138,9 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
 
 ### 2.2 g5 settings and presentation
 
-- [ ] **R13.301 Settings draft snapshot with per-field Apply, Discard and round-trip tests; save only dirty fields** · Target: g5 · Status: In progress: on a branch, no PR yet · PR: -
-- [ ] **R13.302 One apply plan and side-effect owner for all settings entries; typed Step 2/4/5 invalidation** · Target: g5 · Status: In progress: partly on a branch, no PR yet · PR: -
+- [x] **R13.301 Settings draft snapshot with per-field Apply, Discard and round-trip tests; save only dirty fields** · Target: g5 · Status: Done: merged on 2026-12-02 (merge commit `279d834`) · PR: [#801](https://github.com/Dennis40816/nvt-freeform-helper/pull/801)
+- [x] **R13.302 One apply plan and side-effect owner for all settings entries; typed Step 2/4/5 invalidation** · Target: g5 · Status: Done: merged on 2026-12-02 (merge commit `279d834`) · PR: [#801](https://github.com/Dennis40816/nvt-freeform-helper/pull/801)
+  - Open follow-up in `TODO.md`: a Save that changes a step 3 setting together with a grid value keeps the old notch preview until the rebuild publishes.
 - [ ] **R13.303 Converge the simulation color and opacity scale, brush cache and token fallback** · Target: g5 · Status: In progress: on a branch, no PR yet · PR: -
   - The owner approved the 0.9 opacity fallback on 2026-10-04. It changes appearance and needs snapshot updates.
 - [x] **R13.304 Structured console dedup; one action path for both hosted modes** · Target: g5 · Status: Closed: superseded by C-CONSOLE (owner decision, 2026-10-07) · PR: -
@@ -149,9 +150,9 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
 ### 2.3 g6 and g7
 
 - [x] **R13.401 Root project-session shell and child ViewModel compatibility contract** · Target: g6 · Status: Done: merged on 2026-11-30 (merge commit `6ed9aaa`) · PR: [#772](https://github.com/Dennis40816/nvt-freeform-helper/pull/772)
-- [ ] **R13.402 Move `DxfWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: partly on a branch, no PR yet · PR: -
-- [ ] **R13.403 Move `MatchingWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: the canvas match links (403a) and the matching commands (403b) are merged; the rest comes after R13.302 · PR: [#783](https://github.com/Dennis40816/nvt-freeform-helper/pull/783), [#789](https://github.com/Dennis40816/nvt-freeform-helper/pull/789)
-- [ ] **R13.404 Move `NotchWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: sub-slices 1 to 3 (validation state and actions, canvas preview state) are merged; sub-slice 4 (playback lifecycle) is in progress · PR: [#781](https://github.com/Dennis40816/nvt-freeform-helper/pull/781)
+- [ ] **R13.402 Move `DxfWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: the overlap check, layer and import orchestration are merged; the indexing handover is open · PR: [#781](https://github.com/Dennis40816/nvt-freeform-helper/pull/781), [#802](https://github.com/Dennis40816/nvt-freeform-helper/pull/802)
+- [ ] **R13.403 Move `MatchingWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: the canvas match links (403a) and the matching commands (403b) are merged; the execution state, the sizing wiring and the matching and rebuild owner are open · PR: [#783](https://github.com/Dennis40816/nvt-freeform-helper/pull/783), [#789](https://github.com/Dennis40816/nvt-freeform-helper/pull/789)
+- [ ] **R13.404 Move `NotchWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress: sub-slices 1 to 4 (validation state and actions, canvas preview state, playback lifecycle) are merged; the rest is open · PR: [#781](https://github.com/Dennis40816/nvt-freeform-helper/pull/781), [#814](https://github.com/Dennis40816/nvt-freeform-helper/pull/814)
 - [ ] **R13.405 Converge the `ProjectSessionViewModel` facade, Save/Load/IPC and cross-workspace tests** · Target: g6 · Status: Not started · PR: -
 - [x] **R13.406 Remaining typed-ID chains (from R13.203) and RegularPad writer transitions (from R13.204)** · Target: g6 · Status: Done: merged on 2026-11-30 (merge commit `15dea89`) · PR: [#773](https://github.com/Dennis40816/nvt-freeform-helper/pull/773)
   - Convert one API chain at a time and keep the integer adapters. Persistence, export, CSV, CLI and IPC stay numeric.
@@ -314,18 +315,18 @@ PC-Commander checks every deletion list before anything is deleted. Each change 
 
 Starting point at `8abf3c53`, with the 2026-11-01 value at `60c07be9` in brackets: test C# 154,518 lines (61,133); UI C# 74,919 (63,133); UI axaml 12,771 (15,840); `docs/archive` Markdown 5,194 (5,194). A read-only inventory on 2026-11-30 found far less to remove than the growth suggests: 1,555 lines of unlinked old documents, no code proven safe to delete outright, about 220 to 270 lines of duplicates and covered tests, and about 4,100 lines of UI files that hold logic (part of them stays in the UI).
 
-- [ ] **CS0 Delete old documents that nothing links to** · Target: 1.0.0 · Status: In progress: PC-Commander approved the list on 2026-12-01 · PR: -
-- [ ] **CS1 Share the duplicated test fixtures of the export selection and simulation workspace tests** · Target: 1.0.0 · Status: Not started · PR: -
-- [ ] **CS2 Retire three area color characterization tests that `CadAreaBucketServiceTests` covers** · Target: 1.0.0 · Status: Not started · PR: -
-- [ ] **CS3 One rotation angle normalization** · Target: 1.0.0 · Status: Not started · PR: -
+- [x] **CS0 Delete old documents that nothing links to** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `cc7a3fe`) · PR: [#779](https://github.com/Dennis40816/nvt-freeform-helper/pull/779)
+- [x] **CS1 Share the duplicated test fixtures of the export selection and simulation workspace tests** · Target: 1.0.0 · Status: Done: merged on 2026-12-02 (merge commit `79d8a47`) · PR: [#816](https://github.com/Dennis40816/nvt-freeform-helper/pull/816)
+- [x] **CS2 Retire three area color characterization tests that `CadAreaBucketServiceTests` covers** · Target: 1.0.0 · Status: Done: closed on 2026-12-02 with no change. The service tests do not check the canvas colors, so all three tests stay · PR: -
+- [x] **CS3 One rotation angle normalization** · Target: 1.0.0 · Status: Done: merged on 2026-12-02 (merge commit `1355357`) · PR: [#815](https://github.com/Dennis40816/nvt-freeform-helper/pull/815)
 - [x] **CS4 One formatter for the match text of the inspector and Pad Info** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `73f530f`) · PR: [#800](https://github.com/Dennis40816/nvt-freeform-helper/pull/800)
 - [ ] **CS5 One handler for the repeated Settings section handlers; after R13.302 and R13.305** · Target: 1.0.0 · Status: Not started · PR: -
 - [x] **LY1 Move the DXF export formatter to Application** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `a762ed1`) · PR: [#787](https://github.com/Dennis40816/nvt-freeform-helper/pull/787)
-- [ ] **LY2 Move manual sizing, selection facts and cascade layout rules to Application, with one index range formatter; after R13.302** · Target: 1.0.0 · Status: Not started · PR: -
+- [x] **LY2 Move manual sizing, selection facts and cascade layout rules to Application, with one index range formatter; after R13.302** · Target: 1.0.0 · Status: Done: merged on 2026-12-02 (merge commit `a35329c`) · PR: [#817](https://github.com/Dennis40816/nvt-freeform-helper/pull/817), [#798](https://github.com/Dennis40816/nvt-freeform-helper/pull/798) (index range formatter)
 - [x] **LY3 Move Notch validation and trace to Application; after R13.404** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `7c9bba4`) · PR: [#790](https://github.com/Dennis40816/nvt-freeform-helper/pull/790)
-- [ ] **LY4 Move the simulation calculation boundary to Application; after ST4** · Target: 1.0.0 · Status: Not started · PR: -
+- [x] **LY4 Move the simulation calculation boundary to Application; after ST4** · Target: 1.0.0 · Status: Done: merged on 2026-12-02 (merge commit `1d5e03d`) · PR: [#818](https://github.com/Dennis40816/nvt-freeform-helper/pull/818)
 - [x] **LY5 Move the coordinate array math to the Application calculation boundary** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `2d4febd`) · PR: [#792](https://github.com/Dennis40816/nvt-freeform-helper/pull/792)
-- [ ] **LY6 Move the rules inside `IndexAssignmentOwner` and `SimulationSelectionOwner` to Application, after a member-level inventory; after R13.402, R13.403 and ST4** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **LY6 Move the rules inside `IndexAssignmentOwner` and `SimulationSelectionOwner` to Application, after a member-level inventory; after R13.402, R13.403 and ST4** · Target: 1.0.0 · Status: In progress: the member inventory is done; the first slice is on a branch · PR: -
 
 ## 3. Core integration
 
