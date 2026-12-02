@@ -714,4 +714,43 @@ public sealed partial class FreeformHelperViewModelTests
             }
         }
     }
+    private static readonly double[] _singlePadGridXEdges = [0.0, 10.0];
+    private static readonly double[] _singlePadGridYEdges = [0.0, 10.0];
+    private static readonly double[] _twoPadGridXEdges = [0.0, 10.0, 20.0];
+    private static readonly int[] _selectedCad101 = [101];
+    private static readonly int[] _selectedCad101And102 = [101, 102];
+
+    private static FreeformHelperViewModel CreateViewModelWithStep3PreviewReady()
+    {
+        var cad = CreateRectCad(101, 0, 3, 3, 7);
+        var regular = CreateRectRegular(0, 0, 1001, 0, 0, 10, 10);
+        var vm = new FreeformHelperViewModel
+        {
+            CadPads = new ObservableCollection<CadPad>(new[] { cad }),
+            RegularPads = new ObservableCollection<RegularPad>(new[] { regular }),
+            EnableToFull = true,
+            ShowNotchCanvasPreview = true,
+            ShowNotchToRegularLabels = true,
+            NotchPreviewVisualizationStep = 3m,
+            NotchPreviewAutoPlayEnabled = false,
+        };
+
+        FreeformHelperViewModelPrivateAccess.Cad(vm) = new CadPadSet(new[] { cad });
+        FreeformHelperViewModelPrivateAccess.Grid(vm) = new RegularGrid(
+            rows: 1,
+            cols: 1,
+            xEdges: _singlePadGridXEdges,
+            yEdges: _singlePadGridYEdges,
+            pads: new[] { regular });
+
+        SetPadMatchResult(vm, cadPadId: 101, regularPadId: 1001);
+        vm.ApplyCanvasSelection(_selectedCad101, Array.Empty<int>());
+        return vm;
+    }
+
+    private static CadPad CreateSquareCad(int id, double area)
+    {
+        var side = Math.Sqrt(area);
+        return CreateRectCad(id, 0, 0, side, side);
+    }
 }

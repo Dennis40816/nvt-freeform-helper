@@ -256,6 +256,7 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
   - S7 merged in [#223](https://github.com/Dennis40816/nvt-freeform-helper/pull/223).
   - F2 PR-A and PR-B merged in [#229](https://github.com/Dennis40816/nvt-freeform-helper/pull/229) and [#230](https://github.com/Dennis40816/nvt-freeform-helper/pull/230).
   - #842 merged on 2026-12-03. It groups planner corners, removes redundant canvas revisions and reuses the GCC process runner. It also lowers both debt ledgers.
+  - In progress: split 78 of the remaining 195 `FreeformHelperViewModelTests` methods into 13 serial topic classes and share their helpers. The original type now has 8 partial files (down from 17); the recorded ceiling is still 19. Ledger lowering and host build/test gates remain pending; this slice does not edit the ledgers.
   - Commit-body exceptions on the U1 branch ([#212](https://github.com/Dennis40816/nvt-freeform-helper/pull/212)). Three commits were pushed before their verification was complete, so that the work is not lost. None is rewritten or force-pushed, as `docs/agents/issue-tracker.md` allows. The complete verification is in the body of commit `cab51eed49ac1f0bfe2646372357dda0b6434a57` and in the pull request description.
     - `7040979528523e71ea843cbd0a6641fa3b78b016`: the code change only. Its body says it was not built, linted or tested, and the ledger was not lowered.
     - `1773343662e3f9934c4d88bcae473138be32f183`: removes one unused using. Its body says only the UI build ran. Lint, tests, LowerBaseline and Verify were still to do.

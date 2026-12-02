@@ -46,7 +46,7 @@ Legend: covered, partly covered, not covered. File names are under `tests/Freefo
 | --- | --- | --- |
 | Open DXF | covered | 14 files, for example `FreeformHelperViewModelTests.CommandsAndUndo.InputAndExport.cs` |
 | Load Project | covered | 33 files, including `DiagnosticsAndFreeformResultBehaviorTests.cs` |
-| Save Project | covered | `ProjectLoadingInputTests.cs`, `MainWindowCloseTests.cs`, `SaveProjectShortcutTests.cs`, `FreeformHelperViewModelTests.SettingsPersistence.ProjectSave.cs` |
+| Save Project | covered | `ProjectLoadingInputTests.cs`, `MainWindowCloseTests.cs`, `SaveProjectShortcutTests.cs`, `ProjectSaveViewModelTests.cs` |
 | Embed DXF confirm dialog (`ConfirmEmbedDxfAsync`) | partly covered | the delegate is stubbed in tests, so the real `ConfirmDialog` wording and result mapping is never run |
 | Import and Clear Regular Visibility Mask | partly covered | import is covered in `RegularVisibilityMaskViewModelTests.cs`; the clear command appears only in `UiLayoutGuardTests.cs` |
 
@@ -54,14 +54,14 @@ Legend: covered, partly covered, not covered. File names are under `tests/Freefo
 
 | Entry point | Status | Evidence |
 | --- | --- | --- |
-| Match | covered | 8 files, for example `FreeformHelperViewModelTests.NotchResolvedSnapshot.cs` |
+| Match | covered | 8 files, for example `NotchResolvedSnapshotTests.cs` |
 | Auto Detect Freeforms | covered | 9 files |
 | Clear Step 1 to 5 result | covered | `NotchExportBusyLifecycleBehaviorTests.cs`, `DiagnosticsAndFreeformResultBehaviorTests.cs` |
 | Set freeform None, X, Y, XY on selection | covered | `ManualFreeformTaggingTests.cs` |
 | Previous and Next notch preview stage | not covered | no test (`ShiftNotchPreviewStage` never called) |
 | Notch validation: use selected regular, analyze, clear | covered | `NotchValidationDisplayBehaviorTests.cs`, `NotchValidationCountProjectionTests.cs` |
 | Notch validation: focus an item from the list | not covered | `FocusNotchValidationItemCommand` has no test |
-| Show Notch Detail | partly covered | one test in `FreeformHelperViewModelTests.NotchResolvedSnapshot.cs`; `NotchDetailWindow` is never opened |
+| Show Notch Detail | partly covered | one test in `NotchResolvedSnapshotTests.cs`; `NotchDetailWindow` is never opened |
 | Fit, Clear Selection, Quick Focus | partly covered | Quick Focus has one test (`FreeformHelperViewModelTests.Basics.LocateAndMatchActions.cs`); no test executes the Fit or Clear Selection commands, and Fit appears only in a layout guard |
 
 ### Pad info popover
@@ -97,7 +97,7 @@ Legend: covered, partly covered, not covered. File names are under `tests/Freefo
 
 | Entry point | Status | Evidence |
 | --- | --- | --- |
-| Export Notch | covered | `NotchExportBusyLifecycleBehaviorTests.cs`, `Cad3635EndToEndBenchmarkTests.cs`, `FreeformHelperViewModelTests.NotchGenerationStaleCompletion.cs`, `FreeformHelperViewModelTests.NotchExportCache.cs` |
+| Export Notch | covered | `NotchExportBusyLifecycleBehaviorTests.cs`, `Cad3635EndToEndBenchmarkTests.cs`, `NotchGenerationStaleCompletionTests.cs`, `FreeformHelperViewModelTests.NotchExportCache.cs` |
 | Notch export selection window: Export, Cancel, Copy payload, filter builder, column filter | partly covered | the view model is tested in `NotchExportSelectionViewModelTests.*`; the window has one layout test (`NotchExportSelectionWindowSmokeTests.cs`) and none of its buttons are clicked |
 | Notch export selection: Select all and none per group, Toggle selected only | partly covered | select none is tested; select all and toggle selected only are not |
 | Export DXF (visible) | partly covered | one test checks the file for the regular-layer case; no test checks hidden, combined or moved pads in the output |
@@ -199,7 +199,7 @@ Each plan uses the existing headless test host and the helpers in `tests/Freefor
 
 **8. Simulation clear commands and playback.** Entry point: `SimulationWorkspaceViewModel.ClearCsvCommand`, `ClearSelectedOverrideCommand`, `ClearAllManualOverridesCommand`, `TogglePlaybackCommand`, `FitCanvasCommand`. Input: import the two-frame CSV used in `PlaybackCommands_WhenCsvLoaded_AdvanceAndClampFrames`, apply two manual overrides, select one. Assertion: after Clear selected override only one override remains and `CanExecute` of the command turns false; after Clear all the overrides are zero and the frame summary is consistent; after Clear CSV `HasCsvFiles` is false, `CanStepFrames` is false and the frame text resets. For playback, use `HeadlessUiPump` to let the `DispatcherTimer` created in `SimulationWorkspaceViewModel.Playback.cs` fire and assert the frame index moves and that a second toggle stops it; assert `FitCanvasRequested` fires once.
 
-**9. DXF edit change list window.** Entry point: `FreeformHelperViewModel.OpenMovedDxfEditChangeListCommand`, `OpenRotatedDxfEditChangeListCommand`, then the window's `SetHiddenKindCommand` through `SetRotatedKindCommand`, `RefreshCommand`, `FocusSelectedEntryCommand`, `CloseCommand`. Input: a project with one moved pad and one rotated pad (reuse the fixtures in `FreeformHelperViewModelTests.CommandsAndUndo.GeometryTransforms.cs`). Assertion: the Moved list shows exactly the moved pad, the Rotated list shows the rotated pad, switching kind changes the rows without throwing, Refresh after an Undo removes the row, Focus raises the focus request for the right pad id, and Close raises `CloseRequested` once.
+**9. DXF edit change list window.** Entry point: `FreeformHelperViewModel.OpenMovedDxfEditChangeListCommand`, `OpenRotatedDxfEditChangeListCommand`, then the window's `SetHiddenKindCommand` through `SetRotatedKindCommand`, `RefreshCommand`, `FocusSelectedEntryCommand`, `CloseCommand`. Input: a project with one moved pad and one rotated pad (reuse the fixtures in `DxfEditChangeListTests.cs`). Assertion: the Moved list shows exactly the moved pad, the Rotated list shows the rotated pad, switching kind changes the rows without throwing, Refresh after an Undo removes the row, Focus raises the focus request for the right pad id, and Close raises `CloseRequested` once.
 
 **10. Notch preview stage navigation and validation focus.** Entry point: `FreeformHelperViewModel.PreviousNotchPreviewStageCommand`, `NextNotchPreviewStageCommand` and `FocusNotchValidationItemCommand`. Input: a view model with a generated notch preview that has at least three stages, and a validation result with two items. Assertion: Next from the last stage and Previous from the first stage stay in range, the displayed stage text and canvas overlay change with the stage, and focusing a validation item selects the matching regular pad and moves the canvas selection (use the same selection probe as `NotchValidationDisplayBehaviorTests`).
 

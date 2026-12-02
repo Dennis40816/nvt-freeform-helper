@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
 using System.Collections.ObjectModel;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Export;
@@ -12,7 +14,8 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
-public sealed partial class FreeformHelperViewModelTests
+[Collection("HeadlessUiSerial")]
+public sealed class NotchResolvedSnapshotTests : FreeformHelperViewModelTestBase
 {
     [AvaloniaFact]
     public async Task SelectionPreviewAndDeferredInspector_SameRevision_ReuseResolvedSnapshot()
@@ -678,15 +681,6 @@ public sealed partial class FreeformHelperViewModelTests
         Assert.Equal(vm.GetCadV22CompensationDiagnostics(cadPadId), inspector.Diagnostics);
     }
 
-    private static string CreateResolvedSnapshotDxfFile()
-    {
-        return CreateTempDxfFile(
-            ("frame", 0, 0, 1, 1),
-            ("signal-a", 12, 12, 18, 18),
-            ("signal-b", 22, 12, 28, 18),
-            ("frame", 29, 29, 30, 30));
-    }
-
     private static async Task<FreeformHelperViewModel> CreateCrossIcAllocationPoolViewModelAsync(string dxfPath)
     {
         var vm = new FreeformHelperViewModel
@@ -727,42 +721,6 @@ public sealed partial class FreeformHelperViewModelTests
         SetCadOutputFwDiff(vm, cadA.Id, left.DiffIndex, icIndex: 0);
         SetCadOutputFwDiff(vm, cadB.Id, right.DiffIndex, icIndex: 1);
         InvalidateWorkflowDataSnapshot(vm);
-        return vm;
-    }
-
-    private static async Task<FreeformHelperViewModel> CreateSingleCadNotchPreviewViewModelAsync(string dxfPath)
-    {
-        var vm = new FreeformHelperViewModel
-        {
-            PickOpenDxfPathAsync = () => Task.FromResult<string?>(dxfPath),
-            ActiveAreaWidth = 30,
-            ActiveAreaHeight = 30,
-            GridPaddingPercent = 0,
-        };
-
-        var cascade = Assert.Single(vm.CascadeIcSettings);
-        cascade.XChannels = 3;
-        cascade.YChannels = 3;
-        await WaitForGridRebuildAsync(vm);
-
-        await vm.OpenDxfCommand.ExecuteAsync(null);
-        await vm.MatchCommand.ExecuteAsync(null);
-        await vm.AutoDetectFreeformsCommand.ExecuteAsync(null);
-
-        Assert.Equal(9, vm.RegularPads.Count);
-        var signalCadIds = vm.CadPads
-            .Where(static pad => pad.Layer.StartsWith("signal-", StringComparison.Ordinal))
-            .Select(static pad => pad.Id)
-            .ToHashSet();
-        var matchedRegulars = vm.RegularPads
-            .Where(regular => regular.MatchedCadPadId is int cadId && signalCadIds.Contains(cadId))
-            .ToArray();
-        Assert.Equal(2, matchedRegulars.Length);
-        foreach (var regular in matchedRegulars)
-        {
-            regular.Freeform = FreeformType.XWay;
-        }
-
         return vm;
     }
 }

@@ -86,7 +86,7 @@ Tests: **12 files／50 matching lines**:
 | `T/UI/Snapshots/UiRenderedVisualSnapshotTests.cs:FlushUiQueueAsync` | 4 | P1: same as above, queue completion before frame capture |
 | `T/UI/Benchmarks/Cad3635EndToEndBenchmarkTests.cs:FlushUiQueueAsync` | 4 | P1: same as above; not run this time, and its confidential fixture is not read |
 | `T/UI/ViewModels/CadLoadOverlayFrameYieldPolicyTests.cs:IsUiThreadThatRunsALoop_NeedsBothThreadAccessAndARunLoop` | 1 | P2: pure policy seam |
-| `T/UI/ViewModels/FreeformHelperViewModelTests.Basics.LoadOverlay.cs:YieldCadLoadCanvasOverlayFrame_OnTheUiThread_RunsQueuedRenderWorkFirst` | 1 | P1: Render work must run first |
+| `T/UI/ViewModels/LoadingOverlayScopeTests.cs:YieldCadLoadCanvasOverlayFrame_OnTheUiThread_RunsQueuedRenderWorkFirst` | 1 | P1: Render work must run first |
 
 ## 2. Application lifetime, AppBuilder, and platform setup
 
@@ -137,10 +137,10 @@ There are **98 attribute declarations** (**94 AvaloniaFact + 4 AvaloniaTheory**)
 | `UI/Smoke/WorkspaceViewsSmokeTests.cs:WorkspaceViewsSmokeTests` | 2 | 0 |
 | `UI/Snapshots/UiRenderedVisualSnapshotTests.cs:UiRenderedVisualSnapshotTests` | 1 | 0 |
 | `UI/TestHost/HeadlessSessionGuardTests.cs:HeadlessSessionGuardTests` | 10 | 0 |
-| `UI/ViewModels/FreeformHelperViewModelTests.Basics.LoadOverlay.cs:FreeformHelperViewModelTests` | 2 | 0 |
+| `UI/ViewModels/LoadingOverlayScopeTests.cs:LoadingOverlayScopeTests` | 2 | 0 |
 | `UI/ViewModels/FreeformHelperViewModelTests.NotchExportCache.cs:FreeformHelperViewModelTests` | 4 | 2 |
-| `UI/ViewModels/FreeformHelperViewModelTests.NotchGenerationStaleCompletion.cs:FreeformHelperViewModelTests` | 8 | 1 |
-| `UI/ViewModels/FreeformHelperViewModelTests.NotchResolvedSnapshot.cs:FreeformHelperViewModelTests` | 9 | 1 |
+| `UI/ViewModels/NotchGenerationStaleCompletionTests.cs:NotchGenerationStaleCompletionTests` | 8 | 1 |
+| `UI/ViewModels/NotchResolvedSnapshotTests.cs:FreeformHelperViewModelTests` | 9 | 1 |
 | `UI/ViewModels/FreeformHelperViewModelTokenDefaultsTests.cs:FreeformHelperViewModelTokenDefaultsTests` | 3 | 0 |
 
 **Pending checks**: whether the official migration guide covers headless／xUnit isolation, callbacks, dispatcher reset, font／renderer disposal, and SynchronizationContext installation and restoration. This section only records the repository's current assumptions; it does not treat descriptions of Avalonia 11 teardown as known Avalonia 12 behavior.

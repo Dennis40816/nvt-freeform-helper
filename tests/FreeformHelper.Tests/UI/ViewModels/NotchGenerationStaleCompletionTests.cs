@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
@@ -6,10 +8,12 @@ using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
+using static FreeformHelper.Tests.FreeformHelperViewModelTests;
 
 namespace FreeformHelper.Tests;
 
-public sealed partial class FreeformHelperViewModelTests
+[Collection("HeadlessUiSerial")]
+public sealed class NotchGenerationStaleCompletionTests : FreeformHelperViewModelTestBase
 {
     [AvaloniaTheory]
     [InlineData(false)]

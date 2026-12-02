@@ -22,7 +22,7 @@ This repo now provides a grouped test runner for faster local feedback:
 7. `ui-core`
    - UI behavior tests (canvas, viewmodels, smoke). The union of `ui-stable` and `ui-viewmodel`.
    - `ui-stable`: every `ui-core` class outside `ui-viewmodel`.
-   - `ui-viewmodel`: `FreeformHelperViewModelTests`, `AppGeneralSettingsPersistenceTests`, `RegularVisibilityMaskViewModelTests`, and `CoordinatePlannerLayerOptionsTests`. CI runs this group as its own shard, which does not block merging while `ROADMAP.md` S15.002 is open.
+   - `ui-viewmodel`: the original `FreeformHelperViewModelTests` family and its extracted topic classes. The complete class list is `$uiViewModelClasses` in `scripts/tests/run-tests.ps1`. CI runs this group as its own shard, which does not block merging while `ROADMAP.md` S15.002 is open.
 8. `ui-snapshots`
    - Snapshot and layout guard tests.
 9. `smoke`

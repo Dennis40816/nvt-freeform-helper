@@ -424,4 +424,8 @@ public sealed partial class FreeformHelperViewModelTests
         Assert.Equal(previousRow, Assert.Single(vm.NotchValidationDirectItems));
         Assert.Equal(13, Assert.Single(vm.SelectedRegularPadIndices));
     }
+    private static readonly int[] _selectedCad72 = [72];
+    private static readonly int[] _selectedCad4809 = [4809];
+    private static readonly int[] _selectedRegular200 = [200];
+    private static readonly int[] _selectedRegular4616 = [4616];
 }

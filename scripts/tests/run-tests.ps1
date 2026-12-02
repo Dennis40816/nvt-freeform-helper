@@ -265,6 +265,19 @@ $infrastructureClasses = @(
 # 'ui-core' stays the union of both lists for the local gate.
 $uiViewModelClasses = @(
     "FreeformHelperViewModelTests",
+    "CadOutputDiffOffsetTests",
+    "DxfCadGeometryTransformTests",
+    "DxfDuplicateVisibilityTests",
+    "DxfEditChangeListTests",
+    "GridRebuildViewModelTests",
+    "LoadingOverlayScopeTests",
+    "NotchExampleProjectViewModelTests",
+    "NotchGenerationStaleCompletionTests",
+    "NotchResolvedSnapshotTests",
+    "PadInspectorCacheTests",
+    "ProjectLoadCompatibilityTests",
+    "ProjectRoundTripViewModelTests",
+    "ProjectSaveViewModelTests",
     "AppGeneralSettingsPersistenceTests",
     "RegularVisibilityMaskViewModelTests",
     "CoordinatePlannerLayerOptionsTests"
