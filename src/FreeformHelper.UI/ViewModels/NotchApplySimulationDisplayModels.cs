@@ -37,13 +37,6 @@ public readonly record struct NotchApplySimulationFrameOption(
     int Value,
     string Display);
 
-public sealed record NotchApplySimulationImpactItemViewModel(
-    string RoleText,
-    string SummaryText,
-    string DetailText,
-    string DeltaText,
-    string SourceRowsText);
-
 public sealed record SimulationSafetyRiskDiffViewModel(
     int Rank,
     int RegularPadId,
