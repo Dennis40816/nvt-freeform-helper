@@ -39,7 +39,9 @@ public sealed class SimulationLegendRenderingTests
         var canvas = new PadCanvas { ShowSimulationRegularOverlay = true, SimulationRegularOverlayItems = cells };
         var window = new Window
         {
-            Width = 180, Height = 24, RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+            Width = 180,
+            Height = 24,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
             Content = new StackPanel { Children = { band, canvas } },
         };
         try
@@ -71,7 +73,10 @@ public sealed class SimulationLegendRenderingTests
         var view = new DevView { DataContext = new DevViewModel() };
         var window = new Window
         {
-            Width = 1000, Height = 800, RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light, Content = view,
+            Width = 1000,
+            Height = 800,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = view,
         };
         try
         {
