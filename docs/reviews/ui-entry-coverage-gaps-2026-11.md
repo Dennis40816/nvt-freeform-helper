@@ -48,7 +48,7 @@ Legend: covered, partly covered, not covered. File names are under `tests/Freefo
 | Load Project | covered | 33 files, including `DiagnosticsAndFreeformResultBehaviorTests.cs` |
 | Save Project | covered | `ProjectLoadingInputTests.cs`, `MainWindowCloseTests.cs`, `SaveProjectShortcutTests.cs`, `FreeformHelperViewModelTests.SettingsPersistence.ProjectSave.cs` |
 | Embed DXF confirm dialog (`ConfirmEmbedDxfAsync`) | partly covered | the delegate is stubbed in tests, so the real `ConfirmDialog` wording and result mapping is never run |
-| Import and Clear Regular Visibility Mask | partly covered | import is covered in `FreeformHelperViewModelTests.RegularVisibilityMask.cs`; the clear command appears only in `UiLayoutGuardTests.cs` |
+| Import and Clear Regular Visibility Mask | partly covered | import is covered in `RegularVisibilityMaskViewModelTests.cs`; the clear command appears only in `UiLayoutGuardTests.cs` |
 
 ### Match, freeform, notch preview
 
