@@ -494,17 +494,7 @@ public sealed partial class NotchV22CompensationService
     {
         public static ToFullReachabilityResult Disabled(double overlapArea)
         {
-            return new ToFullReachabilityResult(
-                ReachableArea: Math.Max(0.0, overlapArea),
-                ReachablePolygons: Array.Empty<Polygon2>(),
-                SourcePolygons: Array.Empty<Polygon2>(),
-                SourceCellCount: 0,
-                BlockedCellCount: 0,
-                ReachableCellCount: 0,
-                TotalCellCount: 0,
-                SourceArea: Math.Max(0.0, overlapArea),
-                BlockedArea: 0.0,
-                BlockerCandidateCount: 0);
+            return BuildDegenerateCellReachability(overlapArea, blockerCandidateCount: 0);
         }
     }
 
