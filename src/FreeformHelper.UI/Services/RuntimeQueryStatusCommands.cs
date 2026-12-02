@@ -45,15 +45,7 @@ internal sealed class RuntimeQueryStatusCommands
                 cadCount = selectedCadCount,
                 regularCount = selectedRegularCount
             },
-            workflow = new
-            {
-                hasCad = workflow.HasCad,
-                hasGrid = workflow.HasGrid,
-                hasStep1Result = workflow.HasStep1Result,
-                hasStep2Result = workflow.HasStep2Result,
-                hasStep3Result = workflow.HasStep3Result,
-                hasStep4Result = workflow.HasStep4Result
-            },
+            workflow = RuntimeQueryResponseBuilder.BuildWorkflowPayload(workflow),
             notchPreview = new
             {
                 isVisible = helper.ShowNotchCanvasPreview,

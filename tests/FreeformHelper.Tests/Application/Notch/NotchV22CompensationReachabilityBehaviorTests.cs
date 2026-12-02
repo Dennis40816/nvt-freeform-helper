@@ -32,4 +32,30 @@ public sealed class NotchV22CompensationReachabilityBehaviorTests
         Assert.Equal(1.5, result.ToFullRatio, 9);
         Assert.Equal(0.3, result.CombinedRatio, 9);
     }
+
+    [Fact]
+    public void ComputeDegenerateSamplingCellsPreservesOverlapAndBlockerCount()
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(1, 1, cellWidth: 2e-11, cellHeight: 10);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 2e-11, 2);
+        var blocker = TestGeometryFactory.CreateCadPad(2, "PAD", 0, 4, 2e-11, 6);
+
+        var result = NotchV22CompensationService.Compute(
+            target, grid, enableToRegular: true, enableToFull: true, allCadPads: [target, blocker]);
+
+        var debug = Assert.Single(result.RegularDebugInfos);
+        Assert.True(debug.IsToFullBoundaryCandidate);
+        Assert.Equal(1, debug.BlockerCandidateCount);
+        Assert.Equal(target.Area, debug.SourceArea);
+        Assert.Equal(target.Area, debug.ReachableArea);
+        Assert.Equal(0.0, debug.BlockedArea);
+        Assert.Equal(0, debug.SourceCellCount);
+        Assert.Equal(0, debug.BlockedCellCount);
+        Assert.Equal(0, debug.ReachableCellCount);
+        Assert.Equal(0, debug.TotalCellCount);
+        Assert.False(debug.IsToFullApplied);
+        Assert.Empty(result.ToFullPolygons);
+        Assert.Equal(target.Area, result.Stage3Area);
+        Assert.Equal(1.0, result.ToFullRatio);
+    }
 }
