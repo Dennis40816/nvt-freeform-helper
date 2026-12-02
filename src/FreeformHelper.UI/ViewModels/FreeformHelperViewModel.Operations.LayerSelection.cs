@@ -49,8 +49,6 @@ public sealed partial class FreeformHelperViewModel
 
     private Dictionary<string, bool> CaptureLayerSelectionSnapshot() => DxfWorkspace.CaptureLayerSelectionSnapshot();
 
-    private void NotifyCadLayerAggregateStateChanged() => DxfWorkspace.NotifyCadLayerAggregateStateChanged();
-
     /// <summary>Selects all available layers, making them visible/active.</summary>
     public void SelectAllLayers() => DxfWorkspace.SelectAllLayers(CreateDxfLayerOperations());
 
