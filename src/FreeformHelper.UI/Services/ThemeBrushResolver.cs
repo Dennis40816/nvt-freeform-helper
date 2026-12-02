@@ -32,4 +32,17 @@ internal static class ThemeBrushResolver
 
         return UiResourceResolver.GetBrush(owner, key, fallback, brushFactory);
     }
+
+    public static ISolidColorBrush GetCachedBrush(Dictionary<uint, ISolidColorBrush> cache, Color color)
+    {
+        var key = ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
+        if (cache.TryGetValue(key, out var brush))
+        {
+            return brush;
+        }
+
+        var created = new SolidColorBrush(color);
+        cache[key] = created;
+        return created;
+    }
 }
