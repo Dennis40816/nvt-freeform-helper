@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 public static partial class ManualSizingService
 {
@@ -97,34 +97,9 @@ public static partial class ManualSizingService
 
             if (part.Contains('-', StringComparison.Ordinal)) // Handle range (e.g., "1-5")
             {
-                var rangeParts = part.Split('-', StringSplitOptions.RemoveEmptyEntries);
-                if (rangeParts.Length != 2)
+                if (!TryAppendIndexRange(part, min, max, indices, out error))
                 {
-                    error = $"Invalid range format: '{part}'. Expected 'start-end'.";
                     return false;
-                }
-
-                if (!int.TryParse(rangeParts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var start) ||
-                    !int.TryParse(rangeParts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var end))
-                {
-                    error = $"Invalid numbers in range: '{part}'.";
-                    return false;
-                }
-
-                // Ensure start is less than or equal to end.
-                if (start > end)
-                {
-                    (start, end) = (end, start);
-                }
-
-                for (var i = start; i <= end; i++)
-                {
-                    if (i < min || i > max)
-                    {
-                        error = $"Index {i} in range '{part}' is out of bounds ({min}-{max}).";
-                        return false;
-                    }
-                    indices.Add(i);
                 }
             }
             else // Handle single index (e.g., "3")
@@ -150,6 +125,42 @@ public static partial class ManualSizingService
         return indices.Count > 0;
     }
 
+    private static bool TryAppendIndexRange(string part, int min, int max, List<int> indices, out string error)
+    {
+        error = string.Empty;
+        var rangeParts = part.Split('-', StringSplitOptions.RemoveEmptyEntries);
+        if (rangeParts.Length != 2)
+        {
+            error = $"Invalid range format: '{part}'. Expected 'start-end'.";
+            return false;
+        }
+
+        if (!int.TryParse(rangeParts[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var start) ||
+            !int.TryParse(rangeParts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var end))
+        {
+            error = $"Invalid numbers in range: '{part}'.";
+            return false;
+        }
+
+        // Ensure start is less than or equal to end.
+        if (start > end)
+        {
+            (start, end) = (end, start);
+        }
+
+        for (var i = start; i <= end; i++)
+        {
+            if (i < min || i > max)
+            {
+                error = $"Index {i} in range '{part}' is out of bounds ({min}-{max}).";
+                return false;
+            }
+            indices.Add(i);
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// Converts an actual internal row index (bottom-to-top) to a display row index (top-to-bottom).
     /// </summary>
@@ -172,14 +183,6 @@ public static partial class ManualSizingService
     /// <param name="displayRow">The zero-based display row index.</param>
     /// <param name="totalRows">The total number of rows.</param>
     /// <returns>The zero-based actual internal row index.</returns>
-    public static int ToActualRow(int displayRow, int totalRows)
-    {
-        if (totalRows <= 0)
-        {
-            return displayRow;
-        }
-
-        return Math.Clamp((totalRows - 1) - displayRow, 0, totalRows - 1);
-    }
+    public static int ToActualRow(int displayRow, int totalRows) => ToDisplayRow(displayRow, totalRows);
 
 }

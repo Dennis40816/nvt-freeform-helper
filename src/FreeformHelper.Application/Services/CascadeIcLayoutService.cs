@@ -1,11 +1,11 @@
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
-internal readonly record struct CascadeIcLayoutRow(
+public readonly record struct CascadeIcLayoutRow(
     int IcIndex,
     int XChannels,
     int YChannels);
 
-internal sealed class CascadeIcLayout
+public sealed class CascadeIcLayout
 {
     public CascadeIcLayout(IReadOnlyList<CascadeIcLayoutRow> rows)
     {
@@ -29,7 +29,7 @@ internal sealed class CascadeIcLayout
         .ToArray();
 }
 
-internal static class CascadeIcLayoutService
+public static class CascadeIcLayoutService
 {
     public static CascadeIcLayout Build(
         int cascadeNum,

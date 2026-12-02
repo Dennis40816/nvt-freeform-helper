@@ -1,7 +1,6 @@
-using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
 /// Computes selection summaries and derived data for the UI from the current pad selection.
@@ -42,7 +41,7 @@ public sealed class SelectionSummaryUseCase
         var colIndices = pads.Select(p => p.Col).Distinct().ToList();
         var isRectangular = pads.Count == rowIndices.Count * colIndices.Count;
 
-        var rowLabel = IndexRangeText.Format(pads.Select(p => ToDisplayRow(p.Row, grid.Rows)));
+        var rowLabel = IndexRangeText.Format(pads.Select(p => ManualSizingService.ToDisplayRow(p.Row, grid.Rows)));
         var colLabel = IndexRangeText.Format(pads.Select(p => p.Col));
 
         var (widthValue, widthMixed) = MeasurePendingSize(pads.Select(p => p.Bounds.Width));
@@ -147,16 +146,6 @@ public sealed class SelectionSummaryUseCase
         }
 
         return parts.Count == 0 ? string.Empty : string.Join(" · ", parts);
-    }
-
-    private static int ToDisplayRow(int actualRow, int totalRows)
-    {
-        if (totalRows <= 0)
-        {
-            return actualRow;
-        }
-
-        return Math.Clamp((totalRows - 1) - actualRow, 0, totalRows - 1);
     }
 
     private static RegularPad? ResolveRegularPadByIndex(

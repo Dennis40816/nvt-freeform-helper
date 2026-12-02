@@ -19,6 +19,8 @@ public sealed class SmallUiRuleOwnershipTests
             "CoordinatePlannerGuideInput", "CoordinatePlannerArrayInput", "CoordinatePlannerActiveAreaResolver",
             "CoordinatePlannerActiveAreaSourceKind", "CoordinatePlannerActiveAreaResolution",
             "ProjectOverrideSavePolicy",
+            "ManualSizingSnapshot", "ManualSizingResult", "ManualSizingUseCase", "ManualSizingAction", "ManualSizingPlan",
+            "SelectionSummaryUseCase", "SelectionSummary", "CascadeIcLayoutRow", "CascadeIcLayout", "CascadeIcLayoutService",
         ];
         foreach (var type in types)
         {
@@ -27,6 +29,17 @@ public sealed class SmallUiRuleOwnershipTests
             var declaration = Assert.Single(declarations);
             Assert.StartsWith("src/FreeformHelper.Application/", declaration, StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void ManualSizingPartialRules_HaveOneOwnerInApplication()
+    {
+        var declarations = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs")
+            .SelectMany(source => source.Find(@"\bclass\s+ManualSizingService\b")).ToArray();
+
+        Assert.InRange(declarations.Length, 1, 4);
+        Assert.All(declarations, declaration =>
+            Assert.StartsWith("src/FreeformHelper.Application/", declaration, StringComparison.Ordinal));
     }
 
     [Fact]

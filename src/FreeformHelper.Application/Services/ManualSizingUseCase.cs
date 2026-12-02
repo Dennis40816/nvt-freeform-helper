@@ -1,6 +1,6 @@
 using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
 /// Evaluates manual sizing input and returns the action plan for the ViewModel.

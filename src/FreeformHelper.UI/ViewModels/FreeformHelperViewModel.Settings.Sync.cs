@@ -1,7 +1,6 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
-using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 

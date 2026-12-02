@@ -1,6 +1,6 @@
-using FreeformHelper.UI.Services;
+using FreeformHelper.Application.Services;
 using FreeformHelper.UI.ViewModels.Selection;
-using SelectionSummaryModel = FreeformHelper.UI.Services.SelectionSummary;
+using SelectionSummaryModel = FreeformHelper.Application.Services.SelectionSummary;
 
 namespace FreeformHelper.UI.ViewModels;
 

@@ -1,58 +1,10 @@
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 public static partial class ManualSizingService
 {
-    /// <summary>
-    /// Composes the effective widths for a given row by combining global column widths and row-local overrides.
-    /// </summary>
-    private static List<double> ComposeRowWidths(GridSettings grid, int row)
-    {
-        var cols = Math.Max(1, grid.XChannels);
-        var baseWidths = Resize(grid.ColumnWidths, cols, 0.0); // Start with global column widths.
-        if (grid.RowWidthOverrides.Count > row)
-        {
-            var overrides = Resize(grid.RowWidthOverrides[row], cols, 0.0); // Get row-specific overrides.
-
-            // Apply row-specific overrides where they exist and are positive.
-            for (var c = 0; c < cols; c++)
-            {
-                if (overrides[c] > 0)
-                {
-                    baseWidths[c] = overrides[c];
-                }
-            }
-        }
-
-        return baseWidths;
-    }
-
-    /// <summary>
-    /// Composes the effective heights for a given column by combining global row heights and column-local overrides.
-    /// </summary>
-    private static List<double> ComposeColumnHeights(GridSettings grid, int col)
-    {
-        var rows = Math.Max(1, grid.YChannels);
-        var baseHeights = Resize(grid.RowHeights, rows, 0.0); // Start with global row heights.
-        if (grid.ColumnHeightOverrides.Count > col)
-        {
-            var overrides = Resize(grid.ColumnHeightOverrides[col], rows, 0.0); // Get column-specific overrides.
-
-            // Apply column-specific overrides where they exist and are positive.
-            for (var r = 0; r < rows; r++)
-            {
-                if (overrides[r] > 0)
-                {
-                    baseHeights[r] = overrides[r];
-                }
-            }
-        }
-
-        return baseHeights;
-    }
-
     /// <summary>
     /// Determines the target total width and height of the grid based on alignment mode and CAD data.
     /// </summary>
@@ -169,24 +121,6 @@ public static partial class ManualSizingService
     }
 
     /// <summary>
-    /// Resizes a list to the specified count, filling new elements with a default value.
-    /// </summary>
-    /// <typeparam name="T">The type of elements in the list.</typeparam>
-    /// <param name="list">The original list.</param>
-    /// <param name="count">The desired new size of the list.</param>
-    /// <param name="fill">The default value to fill new elements with.</param>
-    /// <returns>A new list with the specified size.</returns>
-    private static List<T> Resize<T>(List<T> list, int count, T fill)
-    {
-        var resized = new List<T>(count);
-        for (var i = 0; i < count; i++)
-        {
-            resized.Add(i < list.Count ? list[i] : fill);
-        }
-        return resized;
-    }
-
-    /// <summary>
     /// Ensures a jagged list (list of lists) has the correct outer and inner dimensions,
     /// filling new elements with a default value.
     /// </summary>
@@ -203,7 +137,7 @@ public static partial class ManualSizingService
         {
             if (r < list.Count)
             {
-                result.Add(Resize(list[r], inner, fill));
+                result.Add(RegularGridBuilder.Resize(list[r], inner, fill));
             }
             else
             {

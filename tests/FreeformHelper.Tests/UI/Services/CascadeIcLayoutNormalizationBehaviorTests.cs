@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.UI.Services;
+using FreeformHelper.Application.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;

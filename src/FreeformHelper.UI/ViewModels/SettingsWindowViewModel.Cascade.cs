@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using FreeformHelper.UI.Services;
+using FreeformHelper.Application.Services;
 using FreeformHelper.UI.ViewModels.Settings;
 
 namespace FreeformHelper.UI.ViewModels;
