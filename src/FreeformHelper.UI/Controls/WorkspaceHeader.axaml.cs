@@ -151,15 +151,6 @@ public partial class WorkspaceHeader : UserControl
     }
 
     /// <summary>
-    /// Pins the popup on first click when it is already open due to hover,
-    /// instead of toggling it closed.
-    /// </summary>
-    private void ViewMenuButton_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        // Click behavior is handled by ToggleButton Checked/Unchecked events.
-    }
-
-    /// <summary>
     /// Event handler for when the mouse pointer exits the view menu button area.
     /// </summary>
     private void ViewMenuButton_PointerExited(object? sender, PointerEventArgs e)

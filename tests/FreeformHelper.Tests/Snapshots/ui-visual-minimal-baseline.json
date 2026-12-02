@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "files": {
-    "src/FreeformHelper.UI/Controls/WorkspaceHeader.axaml": "dff019685c1a3a3522b1dd5891fc611d33bc90a7d6298d9e01cc84c2cad77d2d",
+    "src/FreeformHelper.UI/Controls/WorkspaceHeader.axaml": "1907c33f61cfd9636f2135a9c6b45ceb3d12732a6a146de204bd58b410160464",
     "src/FreeformHelper.UI/Styles/Controls.axaml": "42b137c9bcb645a47202c2afd413d2a0f59529b20a9d1d93eaf6a53e8cf9d905",
     "src/FreeformHelper.UI/Views/CanvasOverlayControls.axaml": "5627baf4e19b3c96da3e96956ba5dff57a5d2ecfd6ed896b7b5accd6c931c16f",
     "src/FreeformHelper.UI/Views/ConsolePanel.axaml": "c189986e7fdf636e9c77ef8717752337417e1594e3421c55815a33a41034db52",

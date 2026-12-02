@@ -13,6 +13,66 @@ namespace FreeformHelper.Tests;
 public sealed class IndexMappingDecisionRowBehaviorCoverageTests
 {
     [Theory]
+    [InlineData(DxfRegularMappingIssueKind.CountMismatch, null, null, true, "Count mismatch", "Count mismatch")]
+    [InlineData(DxfRegularMappingIssueKind.CountMismatch, 101, 37, true, "CAD 101", "Count mismatch")]
+    [InlineData(DxfRegularMappingIssueKind.CountMismatch, null, 37, true, "REG 37", "Count mismatch")]
+    [InlineData(DxfRegularMappingIssueKind.UnmappedCad, 101, null, false, "CAD 101", "Unmapped CAD")]
+    [InlineData(DxfRegularMappingIssueKind.UnmappedCad, null, null, true, "Unmapped CAD", "Unmapped CAD")]
+    [InlineData(DxfRegularMappingIssueKind.UnmappedRegular, null, 37, false, "REG 37", "Unmapped Regular")]
+    [InlineData(DxfRegularMappingIssueKind.LowConfidence, 101, 37, false, "CAD 101", "Low confidence")]
+    [InlineData(DxfRegularMappingIssueKind.Ambiguous, 101, 37, false, "CAD 101", "Ambiguous")]
+    [InlineData(DxfRegularMappingIssueKind.DuplicateDiff, 101, 37, false, "CAD 101", "Duplicate diff")]
+    public void IssueRowsPreserveClassificationTitleAndReasonThroughProjection(
+        DxfRegularMappingIssueKind kind, int? cadPadId, int? regularPadIndex,
+        bool isAggregate, string title, string reason)
+    {
+        using var culture = TestCulture.UseEnUs();
+        var issue = new IndexMappingReportIssueViewModel(new DxfRegularMappingIssue(
+            kind, "Review the mapping", CadPadId: cadPadId, RegularPadIndex: regularPadIndex));
+
+        var row = Assert.Single(IndexMappingDecisionRowProjector.Build([issue], []));
+
+        Assert.Equal(isAggregate, row.IsAggregateRow);
+        Assert.Equal(!isAggregate, row.IsEntityRow);
+        Assert.Equal(title, row.Title);
+        Assert.Equal(reason, row.CategoryText);
+        Assert.Equal(reason, row.DecisionReasonCodeText);
+        Assert.Equal($"reason={reason}, source=n/a, mode=n/a, confidence=n/a", row.DecisionContractText);
+        var trace = IndexMappingAlgorithmTraceProjector.Build(row, 3, new DateTime(2026, 11, 8, 12, 34, 56, DateTimeKind.Local));
+        Assert.Equal(reason, Assert.Single(trace, entry => entry.Label == "rule id").Value);
+    }
+
+    [Theory]
+    [InlineData(DxfRegularMaskAuditStatus.ChangedByMask, CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected,
+        "Changed", "segment-offset-suspected")]
+    [InlineData(DxfRegularMaskAuditStatus.MaskRemovedMatch, CadOutputFwDiffAssignmentReasonCode.InactiveBlocked,
+        "Removed", "inactive-blocked")]
+    [InlineData(DxfRegularMaskAuditStatus.NoRawBestMatch, CadOutputFwDiffAssignmentReasonCode.NeedsReview,
+        "No raw geometry seed", "needs-review")]
+    public void MaskRowsPreserveEntityTitleAndReasonThroughProjection(
+        DxfRegularMaskAuditStatus status, CadOutputFwDiffAssignmentReasonCode reasonCode,
+        string category, string reason)
+    {
+        using var culture = TestCulture.UseEnUs();
+        var audit = new IndexMappingMaskAuditRowViewModel(new DxfRegularMaskAuditRow(
+            CadPadId: 101, OrderedCadIndex: 0, RawSeed: CadBestMatchSeed.Empty, MaskedSeed: CadBestMatchSeed.Empty,
+            CsvConfirmedCandidates: [], CsvConfirmedConfidence: null,
+            SuggestedDiffIndex: null, CurrentAssignedDiffIndex: null,
+            Status: status, Message: "Review the mask", ReasonCode: reasonCode));
+
+        var row = Assert.Single(IndexMappingDecisionRowProjector.Build([], [audit]));
+
+        Assert.False(row.IsAggregateRow);
+        Assert.True(row.IsEntityRow);
+        Assert.Equal("CAD 101", row.Title);
+        Assert.Equal(category, row.CategoryText);
+        Assert.Equal(reason, row.DecisionReasonCodeText);
+        Assert.Equal($"reason={reason}, source=seed, mode=geometry-only, confidence=n/a", row.DecisionContractText);
+        var trace = IndexMappingAlgorithmTraceProjector.Build(row, 3, new DateTime(2026, 11, 8, 12, 34, 56, DateTimeKind.Local));
+        Assert.Equal(reason, Assert.Single(trace, entry => entry.Label == "rule id").Value);
+    }
+
+    [Theory]
     [InlineData(102, 0, true, false, null)]
     [InlineData(102, 0, false, false, null)]
     [InlineData(102, 1, true, true, null)]
@@ -158,6 +218,9 @@ public sealed class IndexMappingDecisionRowBehaviorCoverageTests
                 "G#2 diff101 (IC1, regId 502), regular=90.0%, cad=25.0%",
                 "G#3 diff102 (IC1, regId 503), regular=90.0%, cad=25.0%",
             ];
+        Assert.False(row.IsAggregateRow);
+        Assert.Equal("CAD 101", row.Title);
+        Assert.Equal("needs-review", row.DecisionReasonCodeText);
         Assert.Equal(expectedCandidates, row.CandidateLines);
         Assert.Equal($"diff {suggestedDiff}", row.SuggestedDisplay);
         Assert.Equal(suggestedDiff, row.ApplyDiffIndex);

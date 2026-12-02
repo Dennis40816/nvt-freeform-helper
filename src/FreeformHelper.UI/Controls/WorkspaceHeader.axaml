@@ -218,7 +218,6 @@
                     Grid.Column="3"
                     Classes="viewMenuButton actionGhost flat" Classes.active="{Binding IsOpen, ElementName=ViewMenuPopup}"
                     ToolTip.Tip="Display options"
-                    PointerPressed="ViewMenuButton_PointerPressed"
                     PointerEntered="ViewMenuButton_PointerEntered"
                     PointerExited="ViewMenuButton_PointerExited"
                     IsCheckedChanged="ViewMenuButton_IsCheckedChanged"

@@ -3,11 +3,9 @@ using FreeformHelper.UI.ViewModels;
 namespace FreeformHelper.UI.Services;
 
 internal sealed record IndexMappingDecisionRowContract(
-    bool IsAggregateRow,
     IndexMappingDecisionFilterMode FilterMode,
     int SortPriority,
     string CategoryText,
-    string Title,
     string Subtitle,
     string CurrentDisplay,
     string RawDisplay,
@@ -32,7 +30,6 @@ internal sealed record IndexMappingDecisionRowContract(
     int SegmentMemberCount,
     double? DecisionConfidence,
     string DecisionModeText,
-    string DecisionReasonCodeText,
     string DecisionSourceText,
     IndexMappingReportIssueViewModel? Issue,
     int? OverrideRegularPadIndex);

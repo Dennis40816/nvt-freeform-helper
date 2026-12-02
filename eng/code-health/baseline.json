@@ -94,7 +94,7 @@
       "kind": "file",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "axamlCodeBehindLines": 285
+        "axamlCodeBehindLines": 276
       },
       "owner": "NFH",
       "locations": [
@@ -103,20 +103,6 @@
       "contentHash": "af2ec1e82b3b0dee38d9542d25e65436172173ab8794d3668ffb1884443e4d57",
       "project": "FreeformHelper.UI",
       "symbol": "file:FreeformHelper.UI.Controls.WorkspaceHeader"
-    },
-    {
-      "kind": "type",
-      "issue": "health-refactor/2026-10-31",
-      "ceilings": {
-        "stateMembers": 33
-      },
-      "owner": "NFH",
-      "locations": [
-        "src/FreeformHelper.UI/Services/IndexMappingDecisionRowContract.cs"
-      ],
-      "contentHash": "5cf5360da3ef1e40461865bd72b10f7a1a4ccf176c76d6bc9112a308da9b6532",
-      "project": "FreeformHelper.UI",
-      "symbol": "FreeformHelper.UI.Services.IndexMappingDecisionRowContract"
     },
     {
       "kind": "type",
