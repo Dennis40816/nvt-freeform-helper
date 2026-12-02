@@ -48,7 +48,6 @@ public sealed partial class FreeformHelperViewModel
             nameof(UseLocalSizing) or nameof(IsWidthRowLocal) or nameof(IsHeightColumnLocal) =>
                 !_settingsSuppression.IsScopeSyncActive,
             nameof(NotchThresholdQ7) or nameof(NotchThresholdPercent) => !_settingsSuppression.IsNotchThresholdSyncActive,
-            nameof(SelectedBoundLayerOption) => !_settingsSuppression.IsBoundLayerSelectionChangeActive,
             nameof(SelectedRegularSourceLayerOption) => !_settingsSuppression.IsRegularSourceLayerSelectionChangeActive,
             // Validation/clamping callbacks dispatch these only after accepting the input.
             nameof(CadOutputFwDiffIndexStart) or nameof(CadOutputFwDiffIndexAnchorCadId) => false,

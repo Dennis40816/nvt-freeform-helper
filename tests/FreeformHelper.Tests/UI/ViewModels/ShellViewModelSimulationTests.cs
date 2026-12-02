@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -7,6 +8,7 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
+[Collection("HeadlessUiSerial")]
 public sealed class ShellViewModelSimulationTests
 {
     private const int NullDiffValue = 65535;
@@ -360,6 +362,38 @@ public sealed class ShellViewModelSimulationTests
 
         Assert.Equal(2, work.StartedCount(ShellViewModel.WorkspaceSourceChangeDrainWorkName));
         Assert.Equal(2, prewarmCount);
+    }
+
+    [AvaloniaFact]
+    public async Task LoadProject_BackgroundPrewarm_KeepsProjectClean()
+    {
+        using var files = new SyntheticWorkflowProjectScope();
+        var vm = await files.LoadAsync();
+        using var lifetime = new SettingsDraftTestScope(vm);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var shell = new ShellViewModel(vm, new RecordingShellTimingProbe { WorkspaceBuildPause = release.Task })
+        {
+            IsDevPageAvailable = true,
+        };
+        var work = new RecordingBackgroundWorkRunner();
+        shell.BackgroundWork.Runner = work;
+
+        try
+        {
+            var result = await vm.LoadProjectFromPathAsync(files.PathFor("project.json"));
+            Assert.True(result.IsLoaded, result.Message);
+            Assert.False(vm.HasUnsavedChanges);
+        }
+        finally
+        {
+            release.TrySetResult();
+            await work.LastStartedAsync(ShellViewModel.WorkspaceSourceChangeDrainWorkName)
+                .WaitAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.StartsWith("Simulation ready.", vm.LastSimulationWorkspaceAttemptMessage, StringComparison.Ordinal);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.False(vm.ShouldPromptSaveOnExit());
     }
 
     private static async Task WaitForConditionAsync(Func<bool> predicate, int timeoutMs = 1200)

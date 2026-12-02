@@ -49,7 +49,7 @@ public sealed partial class FreeformHelperViewModel
 
     private NotchGenerationInputs PrepareNotchGenerationInputs(CadPadSet cad, RegularGrid grid, WorkflowDataSnapshot? workflowSnapshot)
     {
-        ApplyUiToSettings(_projectFile.Settings);
+        ApplyUiToSettings(_projectFile.Settings, markUnsaved: false);
         workflowSnapshot ??= BuildWorkflowDataSnapshot();
         var exportSettings = CreateExportSettingsSnapshot(_projectFile.Settings);
         var activeRegularPadIds = GetActiveRegularPadIdsForNotchComputation();

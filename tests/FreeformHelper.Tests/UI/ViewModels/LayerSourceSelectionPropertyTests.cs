@@ -1,5 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.ViewModelPropertyTestHarness;
@@ -63,7 +66,7 @@ public sealed class LayerSourceSelectionPropertyTests
     public async Task Set_NewValue_SetsTheUnsavedFlagAsBefore(int index)
     {
         var setting = _settings[index];
-        // A bounds layer change marks the project unsaved after its background rebuild finishes.
+        // A bounds layer change marks the project unsaved immediately, before any background rebuild.
         var vm = await SetValueOnCleanProjectAsync(setting.Name, setting.NewValue);
         Assert.Equal(setting.MarksUnsaved, vm.HasUnsavedChanges);
     }
@@ -147,6 +150,44 @@ public sealed class LayerSourceSelectionPropertyTests
             saved => WriteValues(saved, _settings.Select(setting => (setting.Name, RoundTripValue(setting)))),
             vm => AssertValues(vm, _settings
                 .Select(setting => (setting.Name, RoundTripValue(setting)))));
+    }
+
+    [AvaloniaFact]
+    public async Task SetBoundsSourceLayer_InPanelAaMode_MarksUnsavedWithoutGeneration()
+    {
+        using var files = new SyntheticWorkflowProjectScope();
+        var vm = await files.LoadAsync();
+        using var lifetime = new SettingsDraftTestScope(vm);
+        Assert.True(vm.IsPanelAlignment);
+        Assert.False(vm.HasUnsavedChanges);
+        var grid = vm.RegularPads;
+
+        vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(option => option.Name == "signal-a");
+
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.ShouldPromptSaveOnExit());
+        Assert.Same(grid, vm.RegularPads);
+    }
+
+    [AvaloniaFact]
+    public async Task RefreshLayerOptions_OnCleanProject_KeepsProjectClean()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = files.CreateViewModel();
+        using var lifetime = new SettingsDraftTestScope(vm);
+        vm.GridAlignmentMode = GridAlignmentMode.FromPanelAa;
+        vm.SelectedBoundLayerOption = new BoundLayerOption("removed", "removed");
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.False(vm.HasUnsavedChanges);
+        var cad = new CadPadSet([TestGeometryFactory.CreateCadPad(1, "alpha", 0, 0, 10, 10)]);
+
+        FreeformHelperViewModelPrivateAccess.UpdateLayerToggles(vm, cad);
+
+        Assert.Contains(vm.BoundLayerOptions, option => option.Name == "alpha");
+        Assert.Null(vm.SelectedBoundLayerOption.Name);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.False(vm.ShouldPromptSaveOnExit());
     }
 
     // Without CAD the project file does not store the layer source selection, so this round trip keeps the start values.

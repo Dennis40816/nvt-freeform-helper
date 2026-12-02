@@ -126,6 +126,7 @@ internal sealed partial class SettingsStateViewModel
         nameof(FreeformHelperViewModel.SelectedScanOrder),
         nameof(FreeformHelperViewModel.SelectedScanOrderOption), // UI proxy; changes affect the underlying setting.
         nameof(FreeformHelperViewModel.GridAlignmentMode),
+        nameof(FreeformHelperViewModel.SelectedBoundLayerOption),
         nameof(FreeformHelperViewModel.SelectedGridAlignmentOption), // UI proxy
         nameof(FreeformHelperViewModel.RegularSourceMode),
         nameof(FreeformHelperViewModel.SelectedRegularSourceModeOption), // UI proxy

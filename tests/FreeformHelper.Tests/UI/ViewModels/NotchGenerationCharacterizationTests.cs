@@ -20,7 +20,7 @@ public sealed class NotchGenerationCharacterizationTests
     private static readonly string[] _generationEffects =
     [
         "changing:busy", "changed:busy", "preparing:text", "preparing:callback",
-        "dirty", "accepted:text", "changing:busy", "changed:busy",
+        "accepted:text", "changing:busy", "changed:busy",
     ];
 
     [AvaloniaFact]
@@ -48,18 +48,18 @@ public sealed class NotchGenerationCharacterizationTests
         Assert.NotEmpty(table.Rows);
         Assert.Equal(_generationEffects, effects.Select(item => item.Event));
         Assert.False(effects[0].Busy);
-        Assert.All(effects.Skip(1).Take(6), item => Assert.True(item.Busy));
+        Assert.All(effects.Skip(1).Take(5), item => Assert.True(item.Busy));
         Assert.False(effects[^1].Busy);
-        Assert.All(effects.Take(5), item => Assert.Null(item.Table));
-        Assert.All(effects.Skip(5), item => Assert.Same(table, item.Table));
+        Assert.All(effects.Take(4), item => Assert.Null(item.Table));
+        Assert.All(effects.Skip(4), item => Assert.Same(table, item.Table));
         Assert.Equal(status, vm.StatusText);
         Assert.Equal(summary, vm.NotchExportSummary);
         Assert.Equal(source, vm.SimulationWorkspaceSourceRevision);
         Assert.Same(regularPads, vm.RegularPads);
         Assert.Equal(selectedRegular, Assert.Single(vm.SelectedRegularPadIndices));
         Assert.Empty(vm.NotchValidationItems);
-        // KNOWN DEFECT: generating derived results marks an unchanged project dirty while capturing inputs.
-        Assert.True(vm.HasUnsavedChanges);
+        // Generating derived results does not change the project.
+        Assert.False(vm.HasUnsavedChanges);
         Assert.False(vm.CanUndo);
     }
 
@@ -136,8 +136,7 @@ public sealed class NotchGenerationCharacterizationTests
         Assert.Equal(status, vm.StatusText);
         Assert.Equal(progress, vm.NotchExportProgressText);
         Assert.False(vm.IsNotchExporting);
-        // KNOWN DEFECT: input capture dirties the project even when generation fails or is canceled.
-        Assert.True(vm.HasUnsavedChanges);
+        Assert.False(vm.HasUnsavedChanges);
         Assert.False(vm.CanUndo);
     }
 
@@ -256,8 +255,7 @@ public sealed class NotchGenerationCharacterizationTests
         Assert.Empty(vm.NotchValidationItems);
         AnalyzeFirstGeneratedRegular(vm);
         Assert.NotEmpty(vm.NotchValidationItems);
-        // KNOWN DEFECT: rebuilding derived results after load also sets the dirty flag.
-        Assert.True(vm.HasUnsavedChanges);
+        Assert.False(vm.HasUnsavedChanges);
     }
 
     [Fact]

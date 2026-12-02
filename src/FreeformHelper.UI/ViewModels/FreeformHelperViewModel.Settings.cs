@@ -37,9 +37,10 @@ public sealed partial class FreeformHelperViewModel
         base.OnPropertyChanged(e);
         NotifyWorkspaceLayoutChanged(e.PropertyName);
 
-        if (_isLoadingSettings || e.PropertyName is null)
+        if (_isLoadingSettings || e.PropertyName is null ||
+            (e.PropertyName == nameof(SelectedBoundLayerOption) && _settingsSuppression.IsBoundLayerSelectionChangeActive))
         {
-            return; // Ignore property changes during settings loading or if property name is null.
+            return; // Loading settings and refreshing bounds options do not edit the project.
         }
 
         if (e.PropertyName == nameof(HasUnsavedChanges))

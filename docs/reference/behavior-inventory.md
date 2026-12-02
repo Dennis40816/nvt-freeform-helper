@@ -492,6 +492,7 @@ including clamp/suppression/notifications. Appearance setters remain on
 - OnPropertyChanged（_dirtySettingNames）
   - `SettingsStateViewModel.IsDirtySetting` -> MarkUnsaved and scheduled app settings
     persistence, unless loading settings. Deferred writes still flush only after successful Save.
+  - Bounds source edits mark the project unsaved even in panel AA mode; programmatic option refreshes and Notch generation (including background prewarm) preserve the unsaved state.
 
 ### FreeformHelperViewModel.State*.cs (FreeformHelperViewModel.State.cs and FreeformHelperViewModel.State.Configuration.cs)
 - OnUseLocalSizingChanged / OnIsWidthRowLocalChanged / OnIsHeightColumnLocalChanged
