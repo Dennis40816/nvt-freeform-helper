@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using FreeformHelper.Application.Settings;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.Services;
@@ -181,73 +181,51 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets a user-facing summary for current To Full rule engine mode.
     /// </summary>
-    public string NotchToFullRuleEngineSummary => EnableToFullRuleEngine
-        ? (EnableToFullRuleTrace
-            ? "Expand to empty rules: ON (reasons ON)"
-            : "Expand to empty rules: ON (reasons OFF)")
-        : "Expand to empty rules: OFF (older check)";
+    public string NotchToFullRuleEngineSummary =>
+        NotchModelTextProjector.BuildToFullRuleEngineSummary(EnableToFullRuleEngine, EnableToFullRuleTrace);
 
     public string NotchEffectiveModelSummary =>
-        $"{SelectedNotchCompensationModelOption.Display} · Area restore {(EnableToRegular ? "ON" : "OFF")} · Expand to empty {(EnableToFull ? "ON" : "OFF")}";
+        NotchModelTextProjector.BuildEffectiveModelSummary(SelectedNotchCompensationModelOption.Display, EnableToRegular, EnableToFull);
 
     public string NotchAllocationModelSummary =>
-        SelectedNotchCompensationModelOption.Value switch
-        {
-            NotchCompensationModel.CurrentGain => "Allocation area: Expanded area; expanded target coverage determines each share.",
-            NotchCompensationModel.ConservativeNoGain => "Allocation area: Overlap area; expansion provides support without increasing each share.",
-            NotchCompensationModel.Disabled => "Allocation area: Off (baseline).",
-            _ => string.Empty,
-        };
+        NotchModelTextProjector.BuildAllocationModelSummary(SelectedNotchCompensationModelOption.Value);
 
     public string NotchAllocationModelShortText =>
-        SelectedNotchCompensationModelOption.Value switch
-        {
-            NotchCompensationModel.CurrentGain => "Expanded area",
-            NotchCompensationModel.ConservativeNoGain => "Overlap area",
-            NotchCompensationModel.Disabled => "Off (baseline)",
-            _ => string.Empty,
-        };
+        NotchModelTextProjector.BuildAllocationModelShortText(SelectedNotchCompensationModelOption.Value);
 
-    public string NotchToRegularSemanticSummary => EnableToRegular
-        ? "Area restore: undo NF area flattening and restore area-proportional signal before redistribution."
-        : "Area restore: disabled for baseline comparison.";
+    public string NotchToRegularSemanticSummary =>
+        NotchModelTextProjector.BuildToRegularSemanticSummary(EnableToRegular);
 
-    public string NotchToRegularShortText => EnableToRegular
-        ? "ON - restore area signal"
-        : "OFF - baseline";
+    public string NotchToRegularShortText =>
+        NotchModelTextProjector.BuildToRegularShortText(EnableToRegular);
 
     public string NotchToRegularStateText => EnableToRegular
         ? "Area restore ON"
         : "Area restore OFF";
 
-    public string NotchToFullSemanticSummary => EnableToFull
-        ? "Expand to empty: expands pads into reachable free area."
-        : "Expand to empty: disabled for baseline comparison.";
+    public string NotchToFullSemanticSummary =>
+        NotchModelTextProjector.BuildToFullSemanticSummary(EnableToFull);
 
-    public string NotchToFullShortText => EnableToFull
-        ? "ON - expand free area"
-        : "OFF - no expansion";
+    public string NotchToFullShortText =>
+        NotchModelTextProjector.BuildToFullShortText(EnableToFull);
 
     public string NotchToFullStateText => EnableToFull
         ? "Expand to empty ON"
         : "Expand to empty OFF";
 
-    public string NotchBoundaryVirtualAreaCapSummary => EnableBoundaryVirtualAreaCap
-        ? $"Expand limit: virtual Expand to empty area <= inside overlap x {BoundaryVirtualAreaCapPercent:0.#}%."
-        : "Expand limit: OFF; Stage3 uses raw Expand to empty reachable area.";
+    public string NotchBoundaryVirtualAreaCapSummary =>
+        NotchModelTextProjector.BuildBoundaryVirtualAreaCapSummary(EnableBoundaryVirtualAreaCap, BoundaryVirtualAreaCapPercent);
 
-    public string NotchBoundaryVirtualAreaCapShortText => EnableBoundaryVirtualAreaCap
-        ? $"Expand limit {BoundaryVirtualAreaCapPercent:0.#}%"
-        : "Expand limit OFF";
+    public string NotchBoundaryVirtualAreaCapShortText =>
+        NotchModelTextProjector.BuildBoundaryVirtualAreaCapShortText(EnableBoundaryVirtualAreaCap, BoundaryVirtualAreaCapPercent);
 
     public string NotchTargetCoverageGuardSummary =>
         SimulationSafetyTextProjector.BuildNotchTargetCoverageGuardSummary(
             EnableTargetCoverageGuard,
             TargetCoverageCapPercent);
 
-    public string NotchTargetCoverageGuardShortText => EnableTargetCoverageGuard
-        ? $"Target cap {TargetCoverageCapPercent:0.#}%"
-        : "Target cap OFF";
+    public string NotchTargetCoverageGuardShortText =>
+        NotchModelTextProjector.BuildTargetCoverageGuardShortText(EnableTargetCoverageGuard, TargetCoverageCapPercent);
 
     public string NotchTargetCoverageCapHelpText =>
         SimulationSafetyTextProjector.BuildNotchTargetCoverageCapHelpText(
