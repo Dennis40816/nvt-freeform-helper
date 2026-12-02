@@ -382,6 +382,77 @@ public sealed class GridSizingOwnerCharacterizationTests
         Assert.Equal($"Pitch Y: Y1={vm.PitchSizeY:0.###} mm", vm.PitchSizeYSummary);
     }
 
+    [Avalonia.Headless.XUnit.AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SizingPublishesUndoAndStatusBeforeRebuildDirtyAndPreservesSelectionOnceAsync(bool reset)
+    {
+        using var fixture = new WorkspaceFixture();
+        var vm = await OpenGlobalGridAsync(fixture);
+        if (reset)
+        {
+            vm.ApplySizingToCells([0], [0], 6m, 7m);
+            await WaitForGridRebuildAsync(vm);
+        }
+        var selected = vm.RegularPads[0].Index;
+        vm.ApplyCanvasSelection([], [selected]);
+        vm.HasUnsavedChanges = false;
+        var previousPads = vm.RegularPads;
+        var status = reset ? "Manual sizing reset to default." : "Manual sizing applied.";
+        var events = new List<(string Event, bool SameGrid, bool Dirty, int Selected)>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            var name = args.PropertyName switch
+            {
+                nameof(vm.CanUndo) => "undo",
+                nameof(vm.StatusText) when vm.StatusText == status => "status",
+                nameof(vm.HasUnsavedChanges) => "dirty",
+                nameof(vm.RegularPads) => "grid",
+                _ => null,
+            };
+            if (name is not null)
+            {
+                events.Add((name, ReferenceEquals(previousPads, vm.RegularPads), vm.HasUnsavedChanges,
+                    Assert.Single(vm.SelectedRegularPadIndices)));
+            }
+        };
+
+        if (reset) vm.ResetSizingForCells([0], [0]);
+        else vm.ApplySizingToCells([0], [0], 6m, 7m);
+        await WaitForGridRebuildAsync(vm);
+
+        // Rebuild applies UI settings and marks dirty before it publishes the replacement grid.
+        Assert.Equal([
+            ("undo", true, false, selected),
+            ("status", true, false, selected),
+            ("dirty", true, true, selected),
+            ("grid", false, true, selected),
+        ], events);
+        Assert.Equal(selected, Assert.Single(vm.SelectedRegularPadIndices));
+    }
+
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public async Task ManualWidthUndoCapturedBeforeReloadStillUpdatesCurrentInputsAsync()
+    {
+        using var fixture = new WorkspaceFixture();
+        var vm = await OpenGlobalGridAsync(fixture);
+        Assert.True(await vm.SaveProjectAsync());
+        var undo = vm.UndoCommand;
+        vm.PendingColumnWidth = 3m;
+        vm.PendingColumnWidth = 6m;
+        Assert.Equal(6m, vm.PendingColumnWidth);
+
+        await vm.LoadProjectCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Same(undo, vm.UndoCommand);
+        Assert.Equal(0m, vm.PendingColumnWidth);
+        undo.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(3m, vm.PendingColumnWidth);
+        Assert.Equal("Undo: Manual width", vm.StatusText);
+    }
+
     private static async Task<FreeformHelperViewModel> OpenGlobalGridAsync(WorkspaceFixture fixture)
     {
         var vm = await ManualRangeStatusCoverageTests.OpenGridAsync(fixture);

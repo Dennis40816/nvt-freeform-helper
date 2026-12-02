@@ -329,6 +329,55 @@ public sealed class RegularMaskCharacterizationTests
         Assert.Equal(revision, vm.SimulationWorkspaceSourceRevision);
     }
 
+    [AvaloniaFact]
+    public async Task ProjectReloadPreservesMaskAndCommandsAndViewReloadRewiresTheSamePickerOwnerAsync()
+    {
+        using var files = new IoFailureScope();
+        var saved = await CreateWorkspaceAsync(files);
+        await ImportMaskAsync(saved, WriteMask(files, "reload.csv", "0,10"));
+        var projectPath = await SaveEmbeddedProjectAsync(saved, files.PathFor("reload.json"));
+        var provider = RecordingFilePickerProvider.Create(out var recorder);
+        using var host = new MainWindowFilePickerTestHost(provider);
+        var vm = host.ViewModel;
+        await WaitForGridRebuildAsync(vm);
+        var mask = vm.RegularMask;
+        var import = vm.ImportRegularVisibilityMaskCommand;
+        var clear = vm.ClearRegularVisibilityMaskCommand;
+        var match = vm.MatchCommand;
+        var detect = vm.AutoDetectFreeformsCommand;
+        var picker = vm.PickOpenRegularVisibilityMaskPathAsync;
+        Assert.NotNull(picker);
+        Assert.Same(picker, mask.PickOpenRegularVisibilityMaskPathAsync);
+
+        Assert.True((await vm.LoadProjectFromPathAsync(projectPath)).IsLoaded);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Same(mask, vm.RegularMask);
+        Assert.Same(import, vm.ImportRegularVisibilityMaskCommand);
+        Assert.Same(clear, vm.ClearRegularVisibilityMaskCommand);
+        Assert.Same(match, vm.MatchCommand);
+        Assert.Same(detect, vm.AutoDetectFreeformsCommand);
+        Assert.Same(picker, vm.PickOpenRegularVisibilityMaskPathAsync);
+        Assert.True(mask.IsEnabled);
+        Assert.Equal(1, ReadDiff(vm));
+        host.Window.Content = null;
+        Assert.Null(vm.PickOpenRegularVisibilityMaskPathAsync);
+        Assert.Null(mask.PickOpenRegularVisibilityMaskPathAsync);
+
+        host.Window.Content = host.View;
+
+        Assert.Same(mask, vm.RegularMask);
+        Assert.Same(import, vm.ImportRegularVisibilityMaskCommand);
+        Assert.Same(clear, vm.ClearRegularVisibilityMaskCommand);
+        Assert.NotNull(vm.PickOpenRegularVisibilityMaskPathAsync);
+        Assert.Same(vm.PickOpenRegularVisibilityMaskPathAsync, mask.PickOpenRegularVisibilityMaskPathAsync);
+        await import.ExecuteAsync(null);
+        FilePickerRequestAssertions.Open(recorder, "Import Regular Visibility Mask (SeeRegular.csv)",
+            ("CSV", "*.csv"), ("All files", "*"));
+        Assert.True(mask.IsEnabled);
+        Assert.Equal(1, ReadDiff(vm));
+    }
+
     private static async Task<FreeformHelperViewModel> CreateWorkspaceAsync(IoFailureScope files)
     {
         var vm = files.CreateViewModel();

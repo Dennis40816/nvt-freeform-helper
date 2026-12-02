@@ -12,6 +12,8 @@ public sealed partial class FreeformHelperViewModel
         new MatchingWorkspaceNotifications(OnPropertyChanging, OnPropertyChanged),
         new MatchingWorkflowOperations(
             CreateGridMatchingOwner,
+            CreateManualSizingOwner,
+            () => _grid,
             (setBusy, setProgress, operationAsync, onError, onStart) =>
                 RunUiProgressOperationAsync("Match task", setBusy, setProgress, operationAsync, onError, onStart),
             () => _workflowData.LatestPadMatch,
@@ -21,7 +23,21 @@ public sealed partial class FreeformHelperViewModel
             ex => SetStatusError("Auto detect failed", ex),
             () => ClearWorkflowStep(WorkflowStepId.Step1Match),
             () => ClearWorkflowStep(WorkflowStepId.Step2Freeform),
-            PushUndo));
+            ClearNotchCanvasPreview,
+            PushUndo,
+            (x, y) => _projectFile.Settings.Grid.ReplacePerIcChannels(x, y),
+            value => XChannels = value,
+            value => YChannels = value,
+            () => _settingsSuppression.EnterCascadeRebuild(),
+            () => _undoSuppression.Enter(),
+            () =>
+            {
+                if (!_isLoadingSettings) ApplySettingsOrchestration(nameof(CascadeIcSettings));
+            }),
+        new MatchingSettingsOperations(
+            PushUndo,
+            OnCoordinatePreferredAaOutlineLayerNameChanged),
+        _settingsSuppression);
 
     private GridMatchingOwner CreateGridMatchingOwner() => new(
         new GridMatchingPorts(CreateGridStatePorts(), CreateGridEffectPorts(), CreateGridWorkflowPorts(),
@@ -37,6 +53,7 @@ public sealed partial class FreeformHelperViewModel
                 Matching.BuildStep2FreeformAssignmentsAsync,
                 FreeformTaggingUseCase.ApplyAutoDetectAssignments,
                 grid => PadOverrideService.ApplyFreeformOverrides(_projectFile, grid),
+                () => _projectFile.FreeformOverrides.Clear(),
                 FreeformTaggingUseCase.ApplyManual,
                 SyncManualFreeformOverrides,
                 RebuildVisibleDxfIndexMap,

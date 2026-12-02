@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -67,6 +66,9 @@ public sealed partial class FreeformHelperViewModel
     /// Gets or sets the observable collection of <see cref="CascadeIcSetting"/> objects,
     /// used to display and edit individual IC channel settings.
     /// </summary>
-    [ObservableProperty]
-    private ObservableCollection<CascadeIcSetting> _cascadeIcSettings = new();
+    public ObservableCollection<CascadeIcSetting> CascadeIcSettings
+    {
+        get => Matching.CascadeIcSettings;
+        set => Matching.CascadeIcSettings = value;
+    }
 }

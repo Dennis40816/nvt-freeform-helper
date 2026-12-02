@@ -308,6 +308,25 @@ internal sealed class GridMatchingOwner
         _ports.Effects.MarkUnsaved();
     }
 
+    public void ClearStep2Result()
+    {
+        var grid = _ports.State.Grid();
+        if (grid is not null)
+        {
+            foreach (RegularPad regularPad in grid.Pads)
+            {
+                regularPad.ApplyFreeform(FreeformType.None);
+            }
+
+            _ports.Effects.BumpGridFingerprint();
+        }
+
+        _ports.Match.ClearFreeformOverrides();
+        ResetFreeformAutoDetectStats();
+        _ports.Effects.SourceChanged();
+        _ports.Effects.InvalidateCanvas();
+    }
+
     public void ResetFreeformAutoDetectStats(string summary = FreeformAutoDetectResult.NotRunSummary)
     {
         _ports.Match.SetStats(new FreeformAutoDetectResult(

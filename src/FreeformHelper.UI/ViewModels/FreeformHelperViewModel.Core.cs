@@ -14,7 +14,6 @@ using FreeformHelper.UI.Services;
 using FreeformHelper.UI.Services.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 using FreeformHelper.UI.ViewModels.Project;
-using FreeformHelper.UI.ViewModels.Sizing;
 using NLog;
 using Nvt.Core.Lifecycle;
 using Nvt.Core.Threading;
@@ -111,7 +110,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     public ProjectDialogHooks ProjectDialogs { get; } = new();
 
     /// <summary>Gets the mask child, whose identity survives project replacement.</summary>
-    public RegularMaskViewModel RegularMask { get; }
+    public RegularMaskViewModel RegularMask => Matching.RegularMask;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FreeformHelperViewModel"/> class.
@@ -199,7 +198,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var editEngine = CreateCadEditEngine();
         (_cadEditWorkflow, _cadEditReplay) = (editEngine.Workflow, editEngine.Replay);
         _selectionOwner = new(CreateSelectionOwner, LazyThreadSafetyMode.None);
-        _settingsState = new SettingsStateViewModel(this);
         _fwAssignmentSettings = new FwAssignmentSettingsViewModel(this);
         _workspaceToggleRegistry = new WorkspaceToggleRegistry(OnPropertyChanging, OnPropertyChanged);
         _canvasAppearance = CreateCanvasAppearanceState();
@@ -211,21 +209,17 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _projectSession = new ProjectSessionState(
             new ProjectFile(), () => _cad is not null, () => _projectEditingSession.IsProjectEditingEnabled,
             load => _projectEditingSession.RunLoadAsync(load), OnPropertyChanging, OnPropertyChanged);
-        _manualSizingOwner = new Lazy<ManualSizingOwner>(CreateManualSizingOwner, LazyThreadSafetyMode.None);
         Matching = CreateMatchingWorkspace();
         DxfWorkspace.DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
         _dxfLayerImagePreferenceState = new DxfLayerImagePreferenceState(MarkUnsaved, SchedulePersistAppGeneralSettings);
         _projectUiSnapshotMapper = new ProjectUiSnapshotMapper(CreateProjectSnapshotReaders());
         StartupPerfTracker.Mark("workspace.vm-ctor-start");
         (_statusReporter, _simulationSessionBuilder) = CreateSimulationServices();
-        RegularMask = CreateRegularMask();
+        Matching.RegularMask = CreateRegularMask();
         UiEvents = uiEvents ?? new UiEventRunner(new UiEventFailureReporter(_statusReporter).Report, EmergencyLogSink.Report);
         _appGeneralSettingsStore = appGeneralSettingsStore ?? new AppGeneralSettingsStore();
         _appGeneralPersistenceCoordinator = new AppGeneralPersistenceCoordinator(this, _appGeneralPersistence);
         InitializeAppGeneralSettingsPersistence();
-        ScanOrderOptions = BuildScanOrderOptions();
-        GridAlignmentOptions = BuildGridAlignmentOptions();
-        RegularSourceModeOptions = BuildRegularSourceModeOptions();
         LogLevelOptions = BuildLogLevelOptions();
         CadOutputFwDiffAutoModeOptions = BuildCadOutputFwDiffAutoModeOptions();
         NotchWorkspace.InitializeExportOptions();
@@ -275,7 +269,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     {
         var stateChange = _settingsSuppression.RegularMaskStateChange;
         var effects = new RegularMaskEffects(
-            GetGrid: () => _grid,
+            GetGrid: Matching.ReadGrid,
             HasCad: () => _cad is not null,
             GetVisiblePads: () => CadPads.Count > 0 ? CadPads.ToList() : BuildFilteredCadPadSet()?.Pads.ToList(),
             UpdateMapping: UpdateCadOutputFwDiffIndexing,
