@@ -34,6 +34,9 @@ internal sealed class WorkspaceCompatibilityTestScope : IDisposable
         return vm;
     }
 
+    public ShellViewModel ShellOf(FreeformHelperViewModel vm) =>
+        _shells.Single(shell => ReferenceEquals(shell.FreeformHelper, vm));
+
     public async Task<string> SaveProjectAsync(string name, bool replacement, bool preview = false)
     {
         var vm = CreateViewModel();

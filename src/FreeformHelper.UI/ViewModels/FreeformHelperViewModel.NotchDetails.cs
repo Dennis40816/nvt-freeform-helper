@@ -1,8 +1,9 @@
-using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
+using FreeformHelper.UI.Presentation;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -45,40 +46,8 @@ public sealed partial class FreeformHelperViewModel
         CompleteWorkflowStep: () => OnWorkflowStepCompleted(
             WorkflowStepId.Step3NotchPreview, invalidateDownstream: false, moveToNextStep: true));
 
-    private async Task ShowNotchDetailAsync()
+    private (NotchDetailViewModel Detail, IReadOnlyDictionary<int, int> CadOutputFwDiffByCadId) BuildNotchDetail(CadPad cad)
     {
-        if (OpenNotchDetailAsync is null)
-        {
-            SetStatus("Notch detail: dialog handler not wired.");
-            _logger.Warn(CultureInfo.InvariantCulture, "Notch detail requested but dialog handler is not wired.");
-            return;
-        }
-
-        if (_cad is null || _grid is null)
-        {
-            SetStatus("Notch detail: import DXF and build grid first.");
-            _logger.Debug(CultureInfo.InvariantCulture, "Notch detail skipped: cad/grid not ready.");
-            return;
-        }
-
-        if (_selectedCadIds.Count == 0)
-        {
-            SetStatus("Notch detail: select a CAD pad first.");
-            _logger.Debug(CultureInfo.InvariantCulture, "Notch detail skipped: no CAD selected.");
-            return;
-        }
-
-        var cadId = _selectedCadIds.First();
-        var cad = _cad.Pads.FirstOrDefault(p => p.Id == cadId)
-            ?? CadPads.FirstOrDefault(p => p.Id == cadId);
-
-        if (cad is null)
-        {
-            SetStatus("Notch detail: selected CAD pad not found.");
-            _logger.Warn(CultureInfo.InvariantCulture, "Notch detail skipped: selected CAD pad not found (id={0}).", cadId);
-            return;
-        }
-
         var workflowSnapshot = BuildWorkflowDataSnapshot();
         int? dxfIndex = workflowSnapshot.TryGetCadOutputFwDiffIndex(cad.Id, out var idx) ? idx : null;
         var resolved = GetOrBuildCadV22ResolvedResultCached(
@@ -86,53 +55,34 @@ public sealed partial class FreeformHelperViewModel
             GetCadPadsForNotchComputation(cad.Id),
             GetActiveRegularPadIdsForNotchComputation(),
             workflowSnapshot)!;
-
-        var detail = NotchDetailUseCase.BuildFromResolvedResult(
-            cad,
-            dxfIndex,
-            _grid,
-            _projectFile.Settings,
-            resolved);
-        _logger.Info(
-            CultureInfo.InvariantCulture,
-            "Notch detail opened: cadId={0}, dxfIndex={1}, allocations={2}.",
-            cad.Id,
-            dxfIndex?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            detail.Allocations.Count);
-        var explanation = BeginNotchRowExplanationAsync(cad, workflowSnapshot, detail);
-        await OpenNotchDetailAsync(detail);
-        await explanation;
+        return (NotchDetailUseCase.BuildFromResolvedResult(cad, dxfIndex, _grid!, _projectFile.Settings, resolved),
+            workflowSnapshot.CadOutputFwDiffIndexByCadId);
     }
 
-    /// <summary>
-    /// Takes the export inputs on the UI thread, then fills the open detail window. The generation reads copies,
-    /// so the window keeps showing the project as it was when it opened.
-    /// </summary>
-    private Task BeginNotchRowExplanationAsync(
-        FreeformHelper.Domain.Pads.CadPad selectedCad,
-        WorkflowDataSnapshot workflowSnapshot,
-        NotchDetailViewModel detail)
+    /// <summary>Captures export inputs on the UI thread so the detail keeps the project as it was when it opened.</summary>
+    private Func<NotchDetailExplanation> CaptureNotchRowExplanation(CadPad selectedCad, IReadOnlyDictionary<int, int> diffMap)
     {
-        var cad = new FreeformHelper.Domain.Pads.CadPadSet(BuildFilteredCadPadSet()!.Pads.ToArray());
+        var cad = new CadPadSet(BuildFilteredCadPadSet()!.Pads.ToArray());
         var grid = NotchDetailUseCase.SnapshotGrid(_grid!);
         // The same effective values export uses, applied to a copy so opening a detail never marks the project dirty.
         var settings = CreateExportSettingsSnapshot(_projectFile.Settings);
         ApplyUiToSettings(settings, markUnsaved: false);
         var firmwareOutput = NotchExportFileTypeMetadata.IsCExportType(SelectedNotchExportFileTypeOption.Value);
         var activeIds = GetActiveRegularPadIdsForNotchComputation()?.ToHashSet();
-        var diffMap = workflowSnapshot.CadOutputFwDiffIndexByCadId;
-        return RunUiOperationAsync(
-            "Notch detail rows",
-            async () => detail.ShowExplanation(await Task.Run(() => NotchDetailUseCase.BuildExplanation(
-                selectedCad, cad, grid, settings, activeIds, diffMap, firmwareOutput))),
-            ex =>
-            {
-                detail.ShowExplanation(FreeformHelper.UI.Presentation.NotchDetailExplanation.WithoutRows(
-                    $"Could not work out the rows: {ex.Message}"));
-                _logger.Error(ex, "Notch detail row explanation failed.");
-            },
-            showModalSpinner: false);
+        return () => NotchDetailUseCase.BuildExplanation(selectedCad, cad, grid, settings, activeIds, diffMap, firmwareOutput);
     }
+
+    private NotchDetailOperations CreateNotchDetailOperations() => new(
+        HasDialogHandler: () => OpenNotchDetailAsync is not null,
+        ReadHasDocuments: () => _cad is not null && _grid is not null,
+        ReadSelectedCadId: () => _selectedCadIds.Count == 0 ? null : _selectedCadIds.First(),
+        FindCad: cadId => _cad!.Pads.FirstOrDefault(pad => pad.Id == cadId) ?? CadPads.FirstOrDefault(pad => pad.Id == cadId),
+        BuildDetail: BuildNotchDetail,
+        CaptureExplanation: CaptureNotchRowExplanation,
+        OpenDialogAsync: detail => OpenNotchDetailAsync!(detail),
+        RunUiOperationAsync: (name, operation, onError) => RunUiOperationAsync(name, operation, onError, showModalSpinner: false),
+        SetStatus: SetStatus,
+        Logger: _logger);
 
     /// <summary>
     /// Gets the command to export the notch table in the currently selected format.
@@ -189,7 +139,8 @@ public sealed partial class FreeformHelperViewModel
                 () => NotchPreviewAutoPlayEnabled, () => IsNotchCanvasPreviewVisible,
                 () => NotchPreviewVisualizationStep, () => NotchPreviewAutoPlayIntervalMs,
                 () => _undoSuppression.Enter(), stage => NotchPreviewVisualizationStep = stage,
-                BackgroundWork.Run, ex => _logger.Warn(ex, "Notch preview auto-play loop crashed.")));
+                BackgroundWork.Run, ex => _logger.Warn(ex, "Notch preview auto-play loop crashed.")),
+            CreateNotchDetailOperations());
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
         child.PropertyChanged += (_, args) => OnPropertyChanged(args);
         return child;
@@ -200,7 +151,7 @@ public sealed partial class FreeformHelperViewModel
     {
         return new NotchCommands(
             ExportNotchCommand: CreateEditingAsyncCommand(ExportNotchAsync),
-            ShowNotchDetailCommand: CreateEditingAsyncCommand(ShowNotchDetailAsync),
+            ShowNotchDetailCommand: CreateEditingAsyncCommand(NotchWorkspace.ShowNotchDetailAsync),
             UseSelectedRegularForNotchValidationCommand: CreateEditingCommand(UseSelectedRegularForNotchValidation),
             AnalyzeNotchValidationCommand: CreateEditingCommand(AnalyzeNotchValidation),
             ClearNotchValidationCommand: CreateEditingCommand(ClearNotchValidation),
