@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Services;
+
 namespace FreeformHelper.UI.Services;
 
 /// <summary>Shell presentation and readiness used by ordered workflow dispatch.</summary>

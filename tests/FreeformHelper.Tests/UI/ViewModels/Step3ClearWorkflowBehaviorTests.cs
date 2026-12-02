@@ -2,6 +2,7 @@
 
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;

@@ -4,14 +4,6 @@ using FreeformHelper.Application.Services;
 
 namespace FreeformHelper.UI.Interaction;
 
-internal enum WorkflowResultStatus { NotRun, Running, Completed, Stale, Failed, Cancelled }
-
-internal readonly record struct WorkflowExecutionResult(long InputRevision, long ExecutionRevision, WorkflowResultStatus Status, bool CanExport = false)
-{
-    internal bool IsCurrent => Status == WorkflowResultStatus.Completed;
-    internal bool HasPublishedResult { get; init; }
-}
-
 internal readonly record struct WorkflowExecutionOutcome<T>(bool IsAccepted, T Value, WorkflowExecutionResult Revision);
 
 // Accessed on the UI thread. Project identity and input revision guard every asynchronous publication.
