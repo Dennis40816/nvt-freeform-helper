@@ -21,6 +21,10 @@ public sealed class SmallUiRuleOwnershipTests
             "ProjectOverrideSavePolicy",
             "ManualSizingSnapshot", "ManualSizingResult", "ManualSizingUseCase", "ManualSizingAction", "ManualSizingPlan",
             "SelectionSummaryUseCase", "SelectionSummary", "CascadeIcLayoutRow", "CascadeIcLayout", "CascadeIcLayoutService",
+            "SimulationDeltaViolation", "SimulationDeltaViolationService", "SimulationDatasetBuilder",
+            "CopperPillarPathReplayProjection",
+            "NotchApplySimulationReviewService", "NotchApplySimulationImportedFile",
+            "NotchApplySimulationImportedFrame", "NotchApplySimulationImportedDataset", "NotchApplySimulationReviewSnapshot",
         ];
         foreach (var type in types)
         {

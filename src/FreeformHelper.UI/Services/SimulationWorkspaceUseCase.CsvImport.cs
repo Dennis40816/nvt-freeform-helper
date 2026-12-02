@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.Services;

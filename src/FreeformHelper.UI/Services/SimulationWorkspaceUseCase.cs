@@ -1,5 +1,4 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 
@@ -58,7 +57,7 @@ public sealed partial class SimulationWorkspaceUseCase
 
         return new SimulationScenario(
             SimulationScenarioKind.Manual,
-            BuildManualDataset(session.FwDiffGrid, globalValue, manualOverrides),
+            SimulationDatasetBuilder.BuildManualDataset(session.FwDiffGrid, globalValue, manualOverrides),
             version,
             NotchApplySimulationAggregationMode.SingleFrame,
             SelectedFrameIndex: 0,
@@ -98,148 +97,12 @@ public sealed partial class SimulationWorkspaceUseCase
 
         return new SimulationScenario(
             kind,
-            BuildCopperDataset(session, request),
+            SimulationDatasetBuilder.BuildCopperDataset(session.FwDiffGrid, session.CadPads,
+                session.CadOutputFwDiffIndices, session.CadIcIndices, request),
             version,
             NotchApplySimulationAggregationMode.SingleFrame,
             SelectedFrameIndex: 0,
             kind == SimulationScenarioKind.CopperPathSweep ? "Copper path sweep" : "Copper pillar");
-    }
-
-    public static NotchApplySimulationImportedDataset BuildManualDataset(
-        RegularGrid grid,
-        double globalValue,
-        IReadOnlyDictionary<int, double> manualOverrides)
-    {
-        ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(manualOverrides);
-
-        var rows = new List<IReadOnlyList<double>>(grid.Rows);
-        for (var row = 0; row < grid.Rows; row++)
-        {
-            var values = new double[grid.Cols];
-            for (var col = 0; col < grid.Cols; col++)
-            {
-                var pad = grid.GetPad(row, col);
-                values[col] = manualOverrides.TryGetValue(pad.RegularPadId, out var overrideValue)
-                    ? overrideValue
-                    : globalValue;
-            }
-
-            rows.Add(values);
-        }
-
-        var frame = new DiffFrameCsvFrame(
-            SequenceIndex: 0,
-            FrameIndex: 0,
-            BreakpointIndex: null,
-            TimestampText: "manual",
-            Timestamp: null,
-            HeaderLineNumber: 0,
-            MarkerLineNumber: null,
-            DataStartLineNumber: 0,
-            DataEndLineNumber: grid.Rows - 1,
-            Rows: rows);
-        var projection = DiffFrameGridProjectionService.ProjectFrame(frame, grid);
-
-        return new NotchApplySimulationImportedDataset(
-            Files: new[]
-            {
-                new NotchApplySimulationImportedFile(
-                    SourcePath: "manual://baseline",
-                    FileName: "Manual baseline",
-                    FrameCount: 1,
-                    CompatibleFrameCount: projection.IsCompatible ? 1 : 0,
-                    DeclaredCols: grid.Cols,
-                    DeclaredRows: grid.Rows,
-                    FirstFrameCols: grid.Cols,
-                    FirstFrameRows: grid.Rows,
-                    Diagnostics: Array.Empty<string>()),
-            },
-            Frames: new[]
-            {
-                new NotchApplySimulationImportedFrame(
-                    GlobalIndex: 0,
-                    SourceIndex: 0,
-                    SourceFrameIndex: 0,
-                    SourceFileName: "Manual baseline",
-                    Frame: frame,
-                    Projection: projection),
-            },
-            Diagnostics: projection.IsCompatible
-                ? Array.Empty<string>()
-                : new[] { projection.Diagnostic ?? "Manual baseline is incompatible with the current regular grid." });
-    }
-
-    public static NotchApplySimulationImportedDataset BuildCopperDataset(
-        SimulationWorkspaceSession session,
-        CopperPillarSimulationRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(request);
-
-        var grid = session.FwDiffGrid;
-        var projection = CopperPillarSimulationService.ProjectCadOutputToRegularGrid(
-            grid,
-            session.CadPads,
-            session.CadOutputFwDiffIndices,
-            session.CadIcIndices,
-            request);
-        var rows = new List<IReadOnlyList<double>>(grid.Rows);
-        for (var row = 0; row < grid.Rows; row++)
-        {
-            rows.Add(new double[grid.Cols]);
-        }
-
-        foreach (var cell in projection.Cells)
-        {
-            if (cell.RegularRow >= 0 && cell.RegularRow < grid.Rows &&
-                cell.RegularCol >= 0 && cell.RegularCol < grid.Cols)
-            {
-                ((double[])rows[cell.RegularRow])[cell.RegularCol] = cell.Value;
-            }
-        }
-
-        var frame = new DiffFrameCsvFrame(
-            SequenceIndex: 0,
-            FrameIndex: 0,
-            BreakpointIndex: null,
-            TimestampText: "copper",
-            Timestamp: null,
-            HeaderLineNumber: 0,
-            MarkerLineNumber: null,
-            DataStartLineNumber: 0,
-            DataEndLineNumber: grid.Rows - 1,
-            Rows: rows);
-
-        return new NotchApplySimulationImportedDataset(
-            Files: new[]
-            {
-                new NotchApplySimulationImportedFile(
-                    SourcePath: "copper://pillar",
-                    FileName: "Copper pillar",
-                    FrameCount: 1,
-                    CompatibleFrameCount: projection.IsCompatible ? 1 : 0,
-                    DeclaredCols: grid.Cols,
-                    DeclaredRows: grid.Rows,
-                    FirstFrameCols: grid.Cols,
-                    FirstFrameRows: grid.Rows,
-                    Diagnostics: projection.IsCompatible
-                        ? Array.Empty<string>()
-                        : new[] { projection.Diagnostic ?? "Copper projection is incompatible with the current regular grid." }),
-            },
-            Frames: new[]
-            {
-                new NotchApplySimulationImportedFrame(
-                    GlobalIndex: 0,
-                    SourceIndex: 0,
-                    SourceFrameIndex: 0,
-                    SourceFileName: "Copper pillar",
-                    Frame: frame,
-                    Projection: projection),
-            },
-            Diagnostics: projection.IsCompatible
-                ? Array.Empty<string>()
-                : new[] { projection.Diagnostic ?? "Copper projection is incompatible with the current regular grid." });
     }
 
     public static SimulationScenarioSnapshot BuildScenarioSnapshot(
@@ -249,7 +112,7 @@ public sealed partial class SimulationWorkspaceUseCase
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(scenario);
 
-        var reviewSnapshot = NotchApplySimulationReviewUseCase.BuildSnapshot(
+        var reviewSnapshot = NotchApplySimulationReviewService.BuildSnapshot(
             scenario.Dataset,
             session.FwDiffGrid,
             session.ActiveRegularPadIds,
@@ -275,11 +138,11 @@ public sealed partial class SimulationWorkspaceUseCase
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(request);
 
-        var stepCount = Math.Max(1, request.StepCount);
+        var stepCount = CopperPillarPathReplayProjection.GetStepCount(request.StepCount);
         var steps = new List<CopperPillarPathReplayStep>(stepCount);
         for (var index = 0; index < stepCount; index++)
         {
-            var position = Interpolate(request.Start, request.End, index, stepCount);
+            var position = CopperPillarPathReplayProjection.Interpolate(request.Start, request.End, index, stepCount);
             var scenario = BuildCopperScenario(
                 session,
                 version,
@@ -292,43 +155,10 @@ public sealed partial class SimulationWorkspaceUseCase
                     request.CircleSegmentCount),
                 SimulationScenarioKind.CopperPathSweep);
             var snapshot = BuildScenarioSnapshot(session, scenario);
-            var audit = snapshot.SafetyAudit;
-            steps.Add(new CopperPillarPathReplayStep(
-                StepIndex: index,
-                CenterX: position.X,
-                CenterY: position.Y,
-                MaxAfterValue: audit.MaxAfterValue,
-                EmsViolationCount: audit.TotalViolationCount,
-                WorstRegularPadId: audit.MaxAfterRegularPadId,
-                WorstIcIndex: audit.MaxAfterIcIndex,
-                WorstDiffIndex: audit.MaxAfterDiffIndex,
-                NetFlowResidualCount: audit.TotalNetFlowResidualCount,
-                TargetCoverageRiskCount: audit.TotalTargetCoverageRiskCount,
-                StatusText: SimulationSafetyTextProjector.BuildReplayStatusText(
-                    snapshot.SimulationResult.IsSupported,
-                    audit.HasViolations,
-                    audit.HasPhysicalAuditRisks),
-                Diagnostics: snapshot.Diagnostics)
-            {
-                IsSupported = snapshot.SimulationResult.IsSupported,
-                HasGlobalFlowResidual = audit.HasGlobalFlowResidual,
-            });
+            steps.Add(CopperPillarPathReplayProjection.BuildStep(
+                index, position, snapshot.ReviewSnapshot, snapshot.SafetyAudit));
         }
 
         return new CopperPillarPathReplayResult(steps);
     }
-
-    private static Point2 Interpolate(Point2 start, Point2 end, int index, int stepCount)
-    {
-        if (stepCount <= 1)
-        {
-            return start;
-        }
-
-        var ratio = index / (stepCount - 1d);
-        return new Point2(
-            start.X + ((end.X - start.X) * ratio),
-            start.Y + ((end.Y - start.Y) * ratio));
-    }
-
 }

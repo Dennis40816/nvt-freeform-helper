@@ -60,20 +60,8 @@ public static class SimulationSafetyTextProjector
     public static string BuildReplayStatusText(
         bool isSupported,
         bool hasEmsViolations,
-        bool hasPhysicalAuditRisks)
-    {
-        if (!isSupported)
-        {
-            return "unsupported";
-        }
-
-        if (hasEmsViolations)
-        {
-            return "EMS risk";
-        }
-
-        return hasPhysicalAuditRisks ? "audit warning" : "EMS OK";
-    }
+        bool hasPhysicalAuditRisks) =>
+        CopperPillarPathReplayProjection.BuildStatusText(isSupported, hasEmsViolations, hasPhysicalAuditRisks);
 
     public static string FormatCountBadge(int count) =>
         count > 99 ? "99+" : Math.Max(0, count).ToString(CultureInfo.InvariantCulture);

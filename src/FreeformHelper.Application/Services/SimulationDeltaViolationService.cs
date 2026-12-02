@@ -1,15 +1,13 @@
-using FreeformHelper.Application.Services;
+namespace FreeformHelper.Application.Services;
 
-namespace FreeformHelper.UI.Services;
-
-internal readonly record struct SimulationDeltaViolation(
+public readonly record struct SimulationDeltaViolation(
     int RegularPadId,
     int IcIndex,
     int DiffIndex,
     double ExpectedDeltaValue,
     double ActualDeltaValue);
 
-internal static class SimulationDeltaViolationService
+public static class SimulationDeltaViolationService
 {
     private const double SignificantDeltaEpsilon = 1e-9;
 
