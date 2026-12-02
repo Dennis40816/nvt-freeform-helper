@@ -125,6 +125,13 @@
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
   </Style>
 
+  <Style Selector="controls|NumberScrubber.highlightStrokeWidthAdjust">
+    <Setter Property="Minimum" Value="{x:Static vm:CanvasStrokeFillState.HighlightStrokeWidthAdjustMin}"/>
+    <Setter Property="Maximum" Value="{x:Static vm:CanvasStrokeFillState.HighlightStrokeWidthAdjustMax}"/>
+    <Setter Property="SmallChange" Value="0.1"/>
+    <Setter Property="FormatString" Value="0.0#"/>
+  </Style>
+
   <Style Selector="controls|NumberScrubber.notchPreviewAutoPlayInterval">
     <Setter Property="Minimum" Value="{x:Static vm:NotchPreviewTiming.AutoPlayIntervalMinMs}"/>
     <Setter Property="Maximum" Value="{x:Static vm:NotchPreviewTiming.AutoPlayIntervalMaxMs}"/>

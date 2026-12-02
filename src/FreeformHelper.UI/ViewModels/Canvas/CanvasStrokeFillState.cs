@@ -5,6 +5,9 @@ namespace FreeformHelper.UI.ViewModels;
 /// <summary>Owns canvas stroke and fill preferences and their synchronous transitions on the UI thread.</summary>
 internal sealed class CanvasStrokeFillState
 {
+    public const decimal HighlightStrokeWidthAdjustMin = -2m;
+    public const decimal HighlightStrokeWidthAdjustMax = 4m;
+
     private readonly Func<bool> _isLoadingSettings;
     private readonly Func<bool> _isUndoSuppressed;
     private readonly Func<IDisposable> _enterUndoSuppression;
@@ -166,7 +169,7 @@ internal sealed class CanvasStrokeFillState
     private void ClampHighlightStrokeWidthAdjust(decimal value)
     {
         if (_isLoadingSettings()) return;
-        var clamped = Math.Clamp(value, -2.0m, 4.0m);
+        var clamped = Math.Clamp(value, HighlightStrokeWidthAdjustMin, HighlightStrokeWidthAdjustMax);
         if (clamped != value)
         {
             using (_enterUndoSuppression())

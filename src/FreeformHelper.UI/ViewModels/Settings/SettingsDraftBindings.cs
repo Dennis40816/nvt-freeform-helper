@@ -218,7 +218,7 @@ internal static class SettingsDraftBindings
                 static (owner, value) => { owner.GlobalFontSizePercent = value; }),
             Bind(draft, nameof(FreeformHelperViewModel.HighlightStrokeWidthAdjust), nameof(SettingsWindowViewModel.HighlightStrokeWidthAdjust),
                 static window => window.HighlightStrokeWidthAdjust, static owner => owner.HighlightStrokeWidthAdjust,
-                static (owner, value) => { owner.HighlightStrokeWidthAdjust = value; }, normalize: static value => Math.Clamp(value, -2m, 4m)),
+                static (owner, value) => { owner.HighlightStrokeWidthAdjust = value; }, normalize: static value => Math.Clamp(value, CanvasStrokeFillState.HighlightStrokeWidthAdjustMin, CanvasStrokeFillState.HighlightStrokeWidthAdjustMax)),
             Bind(draft, nameof(FreeformHelperViewModel.ActiveAreaPixelsX), nameof(ActiveAreaPixelsDraft.PixelsX),
                 static window => window.ActiveAreaPixels.PixelsX, static owner => owner.ActiveAreaPixelsX,
                 static (owner, value) => owner.ActiveAreaPixelsX = value, normalize: NormalizePixels, isPixel: true),
