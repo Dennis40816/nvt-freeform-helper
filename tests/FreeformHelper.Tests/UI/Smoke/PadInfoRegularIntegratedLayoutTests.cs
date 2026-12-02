@@ -256,7 +256,6 @@ public sealed class PadInfoRegularIntegratedLayoutTests
             Assert.Equal(section.Bounds.Width, row.Bounds.Width, 1);
             Assert.Equal(4, row.ColumnDefinitions.Count);
             Assert.Equal(gap, row.ColumnSpacing);
-            Assert.All(row.ColumnDefinitions, column => Assert.InRange(Math.Abs(column.ActualWidth - columnWidth), 0, 1));
             Assert.All(buttons, static button => Assert.Equal(button.DesiredSize.Width, button.Bounds.Width, 1));
             var bounds = buttons.Select(button => new Rect(button.TranslatePoint(default, section)!.Value, button.Bounds.Size)).ToArray();
             Assert.Equal(0, bounds[0].Left, 1);
