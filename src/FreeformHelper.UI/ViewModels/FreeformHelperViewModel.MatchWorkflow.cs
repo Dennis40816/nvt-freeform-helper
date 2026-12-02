@@ -13,7 +13,6 @@ public sealed partial class FreeformHelperViewModel
         new MatchingWorkflowOperations(
             CreateGridMatchingOwner,
             CreateManualSizingOwner,
-            () => _grid,
             (setBusy, setProgress, operationAsync, onError, onStart) =>
                 RunUiProgressOperationAsync("Match task", setBusy, setProgress, operationAsync, onError, onStart),
             () => _workflowData.LatestPadMatch,

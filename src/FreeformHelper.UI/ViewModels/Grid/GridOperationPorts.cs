@@ -92,16 +92,9 @@ internal readonly record struct GridSelectionPorts(
     Action ClearSelection,
     Action RefreshSummary);
 
-internal readonly record struct GridStartupPorts(
-    Func<bool> InitialGridBuiltMarked,
-    Action MarkInitialGridBuilt,
-    Action<string, string> MarkPerformance,
-    Func<bool> FitAfterNextBuild,
-    Action ConsumeFit);
-
 internal readonly record struct GridMatchingPorts(
     GridStatePorts State, GridEffectPorts Effects, GridWorkflowPorts Workflow, GridMatchPorts Match);
 
 internal readonly record struct GridRebuildPorts(
     GridStatePorts State, GridEffectPorts Effects, GridWorkflowPorts Workflow,
-    GridBuildPorts Build, GridSelectionPorts Selection, GridStartupPorts Startup);
+    GridBuildPorts Build, GridSelectionPorts Selection, Action<string, string> MarkPerformance);

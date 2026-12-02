@@ -12,7 +12,6 @@ namespace FreeformHelper.UI.Interaction;
 internal readonly record struct MatchingWorkflowOperations(
     Func<GridMatchingOwner> CreateWorkflow,
     Func<ManualSizingOwner> CreateManualSizing,
-    Func<RegularGrid?> ReadGrid,
     Func<Action<bool>, Action<double>, Func<Action<double>, Task>, Action<Exception>, Action, Task> RunMatchAsync,
     Func<PadMatchResult> ReadLatestPadMatch,
     Func<CadPadSet, RegularGrid, MatchingSettings, PadMatchResult, IReadOnlyDictionary<int, FreeformType>> BuildFreeformAssignments,
