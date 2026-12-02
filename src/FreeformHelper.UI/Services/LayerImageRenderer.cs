@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
@@ -155,7 +156,7 @@ public static class LayerImageRenderer
         int paddingYPixels,
         double strokeWidthPixels)
     {
-        var vertices = NormalizeVertices(pad.Polygon.Vertices);
+        var vertices = DxfExportWriter.NormalizeVertices(pad.Polygon.Vertices);
         if (vertices.Count < 3)
         {
             return;
@@ -186,22 +187,6 @@ public static class LayerImageRenderer
 
         path.Close();
         canvas.DrawPath(path, strokePaint);
-    }
-
-    private static List<Point2> NormalizeVertices(IReadOnlyList<Point2> source)
-    {
-        var vertices = source.ToList();
-        if (vertices.Count < 2)
-        {
-            return vertices;
-        }
-
-        if (vertices[0].DistanceTo(vertices[^1]) < BoundsEpsilon)
-        {
-            vertices.RemoveAt(vertices.Count - 1);
-        }
-
-        return vertices;
     }
 
     private static SKPoint WorldToPixel(
