@@ -92,6 +92,37 @@ public sealed class ShortWorkflowPanelTests
         Assert.False(autoPlay.IsEffectivelyEnabled);
     }
 
+    [AvaloniaFact]
+    public void PlaybackIntervalKeepsItsEffectiveNumericContractInBothHosts()
+    {
+        using var scope = new SettingsDraftTestScope();
+        var vm = scope.Owner;
+        vm.NotchPreviewAutoPlayEnabled = false;
+        vm.NotchPreviewAutoPlayIntervalMs = 3000m;
+        var view = new FreeformHelperView { DataContext = vm };
+        var host = Show(view, 1920, 1080);
+        vm.IsStep3Expanded = true;
+        HeadlessUiPump.Drain(host);
+        var step = Assert.Single(view.GetVisualDescendants().OfType<RightWorkflowStep3View>());
+        var sideInterval = Scrubber(step, 5000m);
+        var settings = new SettingsWindow { DataContext = vm.CreateSettingsWindowViewModel() };
+        HeadlessSessionGuardAttribute.CloseAtTestEnd(settings);
+        settings.Show();
+        settings.NavigateToSection(SettingsWindowSection.Step3NotchCompensation);
+        HeadlessUiPump.Drain(settings);
+        var label = Assert.Single(settings.GetVisualDescendants().OfType<Nvt.Core.Avalonia.Primitives.InfoLabel>(),
+            static label => label.Text == "Interval (ms)");
+        var field = Assert.IsType<StackPanel>(label.Parent);
+        var settingsInterval = Assert.Single(field.Children.OfType<NumberScrubber>());
+
+        Assert.All(new[] { sideInterval, settingsInterval }, static interval =>
+            Assert.Equal((3000m, 200m, 5000m, 100m, "0"),
+                (interval.Value, interval.Minimum, interval.Maximum, interval.SmallChange, interval.FormatString)));
+        Assert.Equal(3000m, vm.NotchPreviewAutoPlayIntervalMs);
+        Assert.False(sideInterval.IsEffectivelyEnabled);
+        Assert.True(settingsInterval.IsEffectivelyEnabled);
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
