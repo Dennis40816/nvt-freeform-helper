@@ -100,7 +100,18 @@ public sealed class NotchPreviewExecutionBehaviorTests
                     SuppressUndo: () => throw new NotSupportedException(),
                     SetStage: _ => { },
                     RunBackground: (_, _) => { },
-                    ReportFailure: _ => { }));
+                    ReportFailure: _ => { }),
+                new NotchDetailOperations(
+                    HasDialogHandler: () => throw new NotSupportedException(),
+                    ReadHasDocuments: () => throw new NotSupportedException(),
+                    ReadSelectedCadId: () => throw new NotSupportedException(),
+                    FindCad: _ => throw new NotSupportedException(),
+                    BuildDetail: _ => throw new NotSupportedException(),
+                    CaptureExplanation: (_, _) => throw new NotSupportedException(),
+                    OpenDialogAsync: _ => throw new NotSupportedException(),
+                    RunUiOperationAsync: (_, _, _) => throw new NotSupportedException(),
+                    SetStatus: _ => throw new NotSupportedException(),
+                    Logger: NLog.LogManager.GetCurrentClassLogger()));
             var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
             Workspace.NotchCanvasPreviewItems.Add(1, 1, 1, true, [polygon], [polygon], [polygon], [polygon]);
         }
