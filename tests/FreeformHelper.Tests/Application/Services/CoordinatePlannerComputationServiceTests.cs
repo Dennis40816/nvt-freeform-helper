@@ -74,14 +74,10 @@ public sealed class CoordinatePlannerComputationServiceTests
             ShowCustomArray = true,
             CustomArrayColumnCount = 3,
             CustomArrayRowCount = 2,
-            CustomArrayTopLeftMachineX = 90d,
-            CustomArrayTopLeftMachineY = -30d,
-            CustomArrayTopRightMachineX = 154d,
-            CustomArrayTopRightMachineY = 18d,
-            CustomArrayBottomRightMachineX = 154d,
-            CustomArrayBottomRightMachineY = 58d,
-            CustomArrayBottomLeftMachineX = 90d,
-            CustomArrayBottomLeftMachineY = 10d,
+            CustomArrayTopLeftMachine = new Point2(90d, -30d),
+            CustomArrayTopRightMachine = new Point2(154d, 18d),
+            CustomArrayBottomRightMachine = new Point2(154d, 58d),
+            CustomArrayBottomLeftMachine = new Point2(90d, 10d),
             CustomPoints =
             [
                 new CoordinateCustomPointRequest(" ", "Ignored", 0d, 0d),
@@ -253,14 +249,10 @@ public sealed class CoordinatePlannerComputationServiceTests
             ShowCustomArray: false,
             CustomArrayColumnCount: 0,
             CustomArrayRowCount: 0,
-            CustomArrayTopLeftMachineX: 100d,
-            CustomArrayTopLeftMachineY: 200d,
-            CustomArrayTopRightMachineX: 300d,
-            CustomArrayTopRightMachineY: 200d,
-            CustomArrayBottomRightMachineX: 300d,
-            CustomArrayBottomRightMachineY: 300d,
-            CustomArrayBottomLeftMachineX: 100d,
-            CustomArrayBottomLeftMachineY: 300d);
+            CustomArrayTopLeftMachine: new Point2(100d, 200d),
+            CustomArrayTopRightMachine: new Point2(300d, 200d),
+            CustomArrayBottomRightMachine: new Point2(300d, 300d),
+            CustomArrayBottomLeftMachine: new Point2(100d, 300d));
 
         var snapshot = CoordinatePlannerComputationService.BuildSnapshot(grid, request);
 
@@ -334,14 +326,10 @@ public sealed class CoordinatePlannerComputationServiceTests
             ShowCustomArray: true,
             CustomArrayColumnCount: 3,
             CustomArrayRowCount: 2,
-            CustomArrayTopLeftMachineX: 100d,
-            CustomArrayTopLeftMachineY: 200d,
-            CustomArrayTopRightMachineX: 300d,
-            CustomArrayTopRightMachineY: 200d,
-            CustomArrayBottomRightMachineX: 300d,
-            CustomArrayBottomRightMachineY: 300d,
-            CustomArrayBottomLeftMachineX: 100d,
-            CustomArrayBottomLeftMachineY: 300d);
+            CustomArrayTopLeftMachine: new Point2(100d, 200d),
+            CustomArrayTopRightMachine: new Point2(300d, 200d),
+            CustomArrayBottomRightMachine: new Point2(300d, 300d),
+            CustomArrayBottomLeftMachine: new Point2(100d, 300d));
 
         var snapshot = CoordinatePlannerComputationService.BuildSnapshot(grid, request);
 
@@ -394,14 +382,10 @@ public sealed class CoordinatePlannerComputationServiceTests
             ShowCustomArray: false,
             CustomArrayColumnCount: 0,
             CustomArrayRowCount: 0,
-            CustomArrayTopLeftMachineX: 0d,
-            CustomArrayTopLeftMachineY: 0d,
-            CustomArrayTopRightMachineX: 100d,
-            CustomArrayTopRightMachineY: 0d,
-            CustomArrayBottomRightMachineX: 100d,
-            CustomArrayBottomRightMachineY: 200d,
-            CustomArrayBottomLeftMachineX: 0d,
-            CustomArrayBottomLeftMachineY: 200d);
+            CustomArrayTopLeftMachine: new Point2(0d, 0d),
+            CustomArrayTopRightMachine: new Point2(100d, 0d),
+            CustomArrayBottomRightMachine: new Point2(100d, 200d),
+            CustomArrayBottomLeftMachine: new Point2(0d, 200d));
 
         var snapshot = CoordinatePlannerComputationService.BuildSnapshot(activeAreaBounds, guideBounds, request);
 
@@ -583,14 +567,10 @@ public sealed class CoordinatePlannerComputationServiceTests
             ShowCustomArray: false,
             CustomArrayColumnCount: 0,
             CustomArrayRowCount: 0,
-            CustomArrayTopLeftMachineX: 0d,
-            CustomArrayTopLeftMachineY: 0d,
-            CustomArrayTopRightMachineX: 100d,
-            CustomArrayTopRightMachineY: 0d,
-            CustomArrayBottomRightMachineX: 100d,
-            CustomArrayBottomRightMachineY: 100d,
-            CustomArrayBottomLeftMachineX: 0d,
-            CustomArrayBottomLeftMachineY: 100d,
+            CustomArrayTopLeftMachine: new Point2(0d, 0d),
+            CustomArrayTopRightMachine: new Point2(100d, 0d),
+            CustomArrayBottomRightMachine: new Point2(100d, 100d),
+            CustomArrayBottomLeftMachine: new Point2(0d, 100d),
             HorizontalGuideMode: horizontalMode,
             VerticalGuideMode: verticalMode,
             HorizontalGuidePitch: horizontalPitch,
