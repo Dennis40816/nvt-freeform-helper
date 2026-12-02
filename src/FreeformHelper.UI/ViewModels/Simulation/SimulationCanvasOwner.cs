@@ -13,7 +13,7 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
     private readonly Func<IReadOnlyList<NotchApplySimulationDiffCell>, int?, NotchApplySimulationCanvasViewMode, TProjection> _project;
     private readonly Func<TProjection, IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> _readCells;
     private readonly Func<TProjection, IReadOnlyList<NotchApplySimulationAaDisplayCell>> _readOverlay;
-    private readonly Func<TProjection, (double Minimum, double Maximum, double MaximumAbsDelta, double AutoNegativeClampAbs, double AutoPositiveClamp)> _readRange;
+    private readonly Func<TProjection, SimulationScaleRange> _readRange;
     private readonly Func<NotchApplySimulationResult?> _readResult;
     private readonly Action _ensureSelectionWithinArea;
     private readonly Action _refreshViolations;
@@ -34,7 +34,7 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
         Func<IReadOnlyList<NotchApplySimulationDiffCell>, int?, NotchApplySimulationCanvasViewMode, TProjection> project,
         Func<TProjection, IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> cells,
         Func<TProjection, IReadOnlyList<NotchApplySimulationAaDisplayCell>> overlay,
-        Func<TProjection, (double Minimum, double Maximum, double MaximumAbsDelta, double AutoNegativeClampAbs, double AutoPositiveClamp)> range,
+        Func<TProjection, SimulationScaleRange> range,
         Func<NotchApplySimulationResult?> readResult,
         Action ensureSelectionWithinArea, Action refreshViolations, Action refreshSelection, Action refreshCommands,
         Action<string> propertyChanging, Action<string> propertyChanged)
@@ -65,7 +65,7 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
     public IReadOnlyList<NotchApplySimulationAreaOption> AreaOptions { get; }
     public IReadOnlyDictionary<int, NotchApplySimulationDiffCell> CellsByRegularPadId => _readCells(_projection);
     private NotchApplySimulationResult? Result => _readResult();
-    private (double Minimum, double Maximum, double MaximumAbsDelta, double AutoNegativeClampAbs, double AutoPositiveClamp) LegendRange => _readRange(_projection);
+    private SimulationScaleRange LegendRange => _readRange(_projection);
 
     public NotchApplySimulationCanvasViewOption SelectedCanvasViewOption
     {

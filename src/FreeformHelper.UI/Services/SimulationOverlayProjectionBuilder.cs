@@ -8,7 +8,7 @@ internal sealed class SimulationOverlayProjection
     public SimulationOverlayProjection(
         IReadOnlyList<NotchApplySimulationAaDisplayCell> overlayItems,
         IReadOnlyDictionary<int, NotchApplySimulationDiffCell> cellsByRegularPadId,
-        SimulationLegendRange legendRange)
+        SimulationScaleRange legendRange)
     {
         OverlayItems = overlayItems;
         CellsByRegularPadId = cellsByRegularPadId;
@@ -17,7 +17,7 @@ internal sealed class SimulationOverlayProjection
 
     public IReadOnlyList<NotchApplySimulationAaDisplayCell> OverlayItems { get; }
     public IReadOnlyDictionary<int, NotchApplySimulationDiffCell> CellsByRegularPadId { get; }
-    public SimulationLegendRange LegendRange { get; }
+    public SimulationScaleRange LegendRange { get; }
 }
 
 internal static class SimulationOverlayProjectionBuilder
@@ -80,23 +80,7 @@ internal static class SimulationOverlayProjectionBuilder
         return new SimulationOverlayProjection(
             overlayItems,
             cellsByRegularPadId,
-            BuildLegendRange(overlayItems));
-    }
-
-    private static SimulationLegendRange BuildLegendRange(List<NotchApplySimulationAaDisplayCell> overlayItems)
-    {
-        if (overlayItems.Count == 0)
-        {
-            return new SimulationLegendRange(0d, 0d, 0d, 0d, 0d);
-        }
-
-        var autoScaleRange = Controls.SimulationColorScaleResolver.ComputeAutoScaleRange(
-            overlayItems.Select(static item => item.DisplayValue));
-        return new SimulationLegendRange(
-            autoScaleRange.Minimum,
-            autoScaleRange.Maximum,
-            overlayItems.Max(static item => Math.Abs(item.DeltaValue)),
-            autoScaleRange.NegativeClampAbs,
-            autoScaleRange.PositiveClamp);
+            Controls.SimulationColorScaleResolver.ComputeScaleRange(
+                overlayItems, static item => item.DisplayValue, static item => item.DeltaValue));
     }
 }

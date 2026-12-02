@@ -14,9 +14,7 @@ public sealed partial class SimulationWorkspaceViewModel
         SimulationOverlayProjectionBuilder.Build,
         static projection => projection.CellsByRegularPadId,
         static projection => projection.OverlayItems,
-        static projection => (projection.LegendRange.Minimum, projection.LegendRange.Maximum,
-            projection.LegendRange.MaximumAbsDelta, projection.LegendRange.AutoNegativeClampAbs,
-            projection.LegendRange.AutoPositiveClamp),
+        static projection => projection.LegendRange,
         () => _snapshot?.SimulationResult, () => _selection.EnsureSelectedRegularWithinArea(),
         () => _selection.RefreshDiffViolationState(), RefreshSelectionPresentation, RefreshCommandState,
         name => OnPropertyChanging(name), name => OnPropertyChanged(name));

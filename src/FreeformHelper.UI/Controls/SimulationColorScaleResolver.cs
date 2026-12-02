@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using FreeformHelper.Application.Services;
 
 namespace FreeformHelper.UI.Controls;
 
@@ -35,6 +36,25 @@ internal static class SimulationColorScaleResolver
             maximum,
             ComputePercentile(negativeAbs, AutoClampPercentile),
             ComputePercentile(positive, AutoClampPercentile));
+    }
+
+    public static SimulationScaleRange ComputeScaleRange<TItem>(
+        IReadOnlyList<TItem>? items,
+        Func<TItem, double> displayValueOf,
+        Func<TItem, double> deltaValueOf)
+    {
+        if (items is not { Count: > 0 })
+        {
+            return default;
+        }
+
+        var autoScaleRange = ComputeAutoScaleRange(items.Select(displayValueOf));
+        return new SimulationScaleRange(
+            autoScaleRange.Minimum,
+            autoScaleRange.Maximum,
+            items.Max(item => Math.Abs(deltaValueOf(item))),
+            autoScaleRange.NegativeClampAbs,
+            autoScaleRange.PositiveClamp);
     }
 
     public static Color ResolvePositiveColor(
