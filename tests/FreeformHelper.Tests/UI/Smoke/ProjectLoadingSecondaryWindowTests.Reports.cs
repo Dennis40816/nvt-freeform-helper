@@ -22,7 +22,7 @@ public sealed partial class ProjectLoadingSecondaryWindowTests
         var issue = new DxfRegularMappingIssue(DxfRegularMappingIssueKind.LowConfidence, "synthetic",
             CadPadId: 10, RegularPadIndex: 200, DiffIndex: 8);
         var report = new DxfRegularMappingReport(1, 1, 1, 0, 0, 1, 0, true, "synthetic", 1, false, [issue], [issue]);
-        Func<int, bool> clearOverride = cadId => FreeformHelperViewModelPrivateAccess.ClearMappingOverrideFromReport(vm, cadId);
+        Func<int, bool> clearOverride = cadId => vm.DxfWorkspace.IndexMapping.ClearMappingOverrideFromReport(cadId);
         var callbacks = 0;
         var reportVm = new IndexMappingReportViewModel("synthetic", report,
             locateTarget: (_, _) => { callbacks++; return true; },

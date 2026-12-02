@@ -74,12 +74,6 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         ClearNotchCanvasPreview();
     }
 
-    private void ClearStep4ResultCore()
-    {
-        MappingDiagnosticsResult = MappingDiagnosticsResult.CreateNotRun();
-        IndexMappingProgress = 0;
-    }
-
     private void ClearStep5ResultCore()
     {
         ClearStep5ProjectedResultCore();
@@ -121,7 +115,7 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     }
     void IMatchingWorkspace.ClearStep2Result() => ClearStep2ResultCore();
     void INotchWorkspace.ClearStep3Result() => ClearStep3ResultCore();
-    void IDxfWorkspace.ClearStep4Result() => ClearStep4ResultCore();
+    void IDxfWorkspace.ClearStep4Result() => DxfWorkspace.ClearStep4Result();
     void INotchWorkspace.ClearStep5Result() => ClearStep5ResultCore();
     void INotchWorkspace.RefreshStep3Preview() => RefreshNotchCanvasPreview(showStatus: true);
     Task IMatchingWorkspace.MatchAsync() => Matching.MatchAsync();

@@ -20,7 +20,8 @@ public sealed partial class FreeformHelperViewModel
             summary => _logger.Info(System.Globalization.CultureInfo.InvariantCulture, "{0}", summary),
             ex => SetStatusError("Auto detect failed", ex),
             () => ClearWorkflowStep(WorkflowStepId.Step1Match),
-            () => ClearWorkflowStep(WorkflowStepId.Step2Freeform)));
+            () => ClearWorkflowStep(WorkflowStepId.Step2Freeform),
+            PushUndo));
 
     private GridMatchingOwner CreateGridMatchingOwner() => new(
         new GridMatchingPorts(CreateGridStatePorts(), CreateGridEffectPorts(), CreateGridWorkflowPorts(),
