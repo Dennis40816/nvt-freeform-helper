@@ -44,3 +44,21 @@
 - [ ] No deadline. `NotchExportWorkflow` (lines 88 to 92) checks readiness again after the dialog closes, but it does not compare the table version. Check whether a table that changed while the dialog was open can be exported.
 - [ ] No deadline. The test `ProgressCommand_ResetNotificationThrows_FinallyCompletesProgressAndClearsBusy(Match)` in `OperationProgressLifecycleBehaviorTests.cs` failed once in a run with no code change near it. No log was kept. The next time it fails, keep the assertion message and the run link, then find the timing dependence or record it as a known flaky test.
 - [ ] No deadline. The index mapping report keeps its subscription when its window closes. Check that the subscription is dropped on close.
+
+# Follow-ups from the main roadmap audit (2026-12-03)
+
+- [ ] No deadline. Restore named-control initialization in `RightWorkflowSettingsTabView`.
+  Its handwritten `InitializeComponent` only calls `AvaloniaXamlLoader.Load`.
+  Named fields such as `Step2Block` stay null, so the expansion handler returns before `BringIntoView`.
+  Found by reading code. Not reproduced in the running application.
+  Source: [RightWorkflowSettingsTabView.axaml.cs](src/FreeformHelper.UI/Views/RightWorkflowSections/RightWorkflowSettingsTabView.axaml.cs#L37) and its [expansion handler](src/FreeformHelper.UI/Views/RightWorkflowSections/RightWorkflowSettingsTabView.axaml.cs#L66).
+- [ ] No deadline. Reuse the DXF regular-source validation in the hint refresh.
+  `RefreshDxfRegularSourceHint` repeats the missing-DXF, missing-layer, visible-pad and X*Y checks in `GridSourceRules.SelectDxfLayer`.
+  The mismatch text already uses the shared builder.
+  Keep the existing messages while sharing the source facts.
+  Source: [FreeformHelperViewModel.Operations.LayerSelection.Options.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerSelection.Options.cs#L59) and [GridSourceRules.cs](src/FreeformHelper.Application/Services/GridSourceRules.cs#L11).
+- [ ] No deadline. Investigate a loaded project becoming unsaved during background Notch table prewarm.
+  Simulation prewarm reaches `PrepareNotchGenerationInputs`, which calls `ApplyUiToSettings` with `markUnsaved: true`.
+  The settings-loading guard only protects an active load, so a later prewarm can set `HasUnsavedChanges`.
+  Found by reading code. Not reproduced in the running application.
+  Source: [ShellViewModel.Workspaces.cs](src/FreeformHelper.UI/ViewModels/ShellViewModel.Workspaces.cs#L191), [FreeformHelperViewModel.NotchTableGeneration.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.NotchTableGeneration.cs#L52), [FreeformHelperViewModel.Settings.Sync.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Settings.Sync.cs#L215) and [the dirty-state guard](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerSelection.cs#L25).
