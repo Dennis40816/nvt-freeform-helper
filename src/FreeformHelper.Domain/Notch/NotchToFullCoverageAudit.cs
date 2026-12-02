@@ -9,16 +9,20 @@ public sealed record NotchToFullCoverageAudit(
     int CoveredTargetDiffCount,
     IReadOnlyList<NotchToFullCoverageGap> MissingGaps)
 {
+    /// <summary>A shared audit with no expected targets or gaps, shown as coverage not applicable.</summary>
     public static NotchToFullCoverageAudit Empty { get; } = new(
         BucketCount: 0,
         ExpectedTargetDiffCount: 0,
         CoveredTargetDiffCount: 0,
         MissingGaps: Array.Empty<NotchToFullCoverageGap>());
 
+    /// <summary>The number of missing targets, counted separately for each IC and source diff bucket.</summary>
     public int MissingTargetDiffCount => MissingGaps.Count;
 
+    /// <summary>Whether any ToFull target is expected. False makes coverage status not applicable.</summary>
     public bool HasExpectations => ExpectedTargetDiffCount > 0;
 
+    /// <summary>Whether the gap list is nonempty. Selects the missing-coverage status and detail list.</summary>
     public bool HasMissingCoverage => MissingTargetDiffCount > 0;
 }
 

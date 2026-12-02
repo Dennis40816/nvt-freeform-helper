@@ -257,8 +257,11 @@ public sealed class DxfLayerCatalogReader
 /// </summary>
 public sealed class DxfLayerCatalog
 {
+    /// <summary>A shared catalog with no layers or name entries.</summary>
     public static DxfLayerCatalog Empty { get; } = new(Array.Empty<DxfLayerCatalogItem>());
 
+    /// <summary>Keeps the supplied layers and builds an ordinal, case-insensitive name lookup.</summary>
+    /// <param name="layers">Layers in caller order. Null uses an empty list; the first duplicate name wins in the lookup.</param>
     public DxfLayerCatalog(IReadOnlyList<DxfLayerCatalogItem> layers)
     {
         Layers = layers ?? Array.Empty<DxfLayerCatalogItem>();
@@ -267,10 +270,16 @@ public sealed class DxfLayerCatalog
             .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Layers in the supplied order, including duplicate names. Empty means no layer entries.</summary>
     public IReadOnlyList<DxfLayerCatalogItem> Layers { get; }
 
+    /// <summary>The first layer for each name, matched with ordinal, case-insensitive comparison.</summary>
     public IReadOnlyDictionary<string, DxfLayerCatalogItem> ByName { get; }
 
+    /// <summary>Looks up a layer using ordinal, case-insensitive name matching.</summary>
+    /// <param name="layerName">The non-null layer name to find.</param>
+    /// <param name="item">The first matching entry, or null when the name is absent.</param>
+    /// <returns>True when the catalog contains the name.</returns>
     public bool TryGetLayer(string layerName, out DxfLayerCatalogItem item)
     {
         return ByName.TryGetValue(layerName, out item!);
@@ -282,6 +291,11 @@ public sealed class DxfLayerCatalog
 /// </summary>
 public sealed class DxfLayerCatalogItem
 {
+    /// <summary>Records a layer name, its declaration, and the content found on it.</summary>
+    /// <param name="name">The DXF layer name, stored unchanged.</param>
+    /// <param name="isDefinedInLayerTable">Whether the LAYER table declares this name, even if it has no entities.</param>
+    /// <param name="contentKinds">Combined flags for the entity types and DXF sections found on the layer.</param>
+    /// <param name="entityCount">The parsed entity count, excluding BLOCK and ENDBLK markers.</param>
     public DxfLayerCatalogItem(
         string name,
         bool isDefinedInLayerTable,
@@ -294,20 +308,28 @@ public sealed class DxfLayerCatalogItem
         EntityCount = entityCount;
     }
 
+    /// <summary>The DXF layer name used for lookup and the layer toggle label.</summary>
     public string Name { get; }
 
+    /// <summary>Whether the LAYER table declares this name. Such a layer may contain no entities.</summary>
     public bool IsDefinedInLayerTable { get; }
 
+    /// <summary>Combined entity-type and section flags. None means no entity content was recorded.</summary>
     public DxfLayerContentKind ContentKinds { get; }
 
+    /// <summary>The count of entities read from ENTITIES and BLOCKS, excluding BLOCK and ENDBLK markers.</summary>
     public int EntityCount { get; }
 
+    /// <summary>Whether LWPOLYLINE or POLYLINE content was found. Used by the Polyline layer filter.</summary>
     public bool HasPolylineContent => (ContentKinds & DxfLayerContentKind.Polyline) != 0;
 
+    /// <summary>Whether TEXT, MTEXT, ATTDEF, or ATTRIB content was found. Used by the Text layer filter.</summary>
     public bool HasTextContent => (ContentKinds & DxfLayerContentKind.Text) != 0;
 
+    /// <summary>Whether any entity was found in BLOCKS. Used by the Block layer filter.</summary>
     public bool HasBlockSectionContent => (ContentKinds & DxfLayerContentKind.BlockSection) != 0;
 
+    /// <summary>Whether any entity was found in ENTITIES. Such layers are selected by default.</summary>
     public bool HasEntitySectionContent => (ContentKinds & DxfLayerContentKind.EntitySection) != 0;
 }
 
@@ -317,11 +339,18 @@ public sealed class DxfLayerCatalogItem
 [Flags]
 public enum DxfLayerContentKind
 {
+    /// <summary>No entity content or section has been recorded for the layer.</summary>
     None = 0,
+    /// <summary>The layer contains LWPOLYLINE or POLYLINE entities.</summary>
     Polyline = 1 << 0,
+    /// <summary>The layer contains TEXT, MTEXT, ATTDEF, or ATTRIB entities.</summary>
     Text = 1 << 1,
+    /// <summary>The layer has entities in BLOCKS, excluding BLOCK and ENDBLK markers.</summary>
     BlockSection = 1 << 2,
+    /// <summary>The layer contains INSERT entities that refer to blocks.</summary>
     Insert = 1 << 3,
+    /// <summary>The layer contains entities outside the polyline, text, and INSERT categories.</summary>
     Other = 1 << 4,
+    /// <summary>The layer has entities in ENTITIES.</summary>
     EntitySection = 1 << 5,
 }

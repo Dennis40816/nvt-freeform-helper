@@ -6,6 +6,7 @@ namespace FreeformHelper.Infrastructure.Project;
 /// </summary>
 public static class ProjectSchema
 {
+    /// <summary>The default schema tag for new project documents and missing tags filled during migration.</summary>
     public const string CurrentVersion = "2";
 }
 

@@ -8,6 +8,12 @@ namespace FreeformHelper.Infrastructure.Project;
 /// </summary>
 public static class ProjectFileMigrator
 {
+    /// <summary>
+    /// Fills missing sections and normalizes retired settings on the supplied document.
+    /// Converting the retired computation mode also sets its migration notice.
+    /// </summary>
+    /// <param name="file">The non-null document to update before settings validation.</param>
+    /// <returns>The same document instance, with migrations applied.</returns>
     public static ProjectFile MigrateInPlace(ProjectFile file)
     {
         ArgumentNullException.ThrowIfNull(file);

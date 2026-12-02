@@ -5,6 +5,7 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Infrastructure.Project;
 
+/// <summary>The JSON project document containing settings, source data, and saved pad edits.</summary>
 public sealed class ProjectFile
 {
     private Dictionary<int, FreeformType> _freeformOverrides = new();
@@ -19,81 +20,144 @@ public sealed class ProjectFile
     private Dictionary<int, int> _cadOutputFwDiffIndexAnchorCadPadByIc = new();
     private Dictionary<string, JsonElement>? _extensionData;
 
+    /// <summary>
+    /// A notice set when migration converts the retired computation mode.
+    /// Shown and logged after project load and replay; null means no notice. It is not saved.
+    /// </summary>
     [JsonIgnore]
     public string? MigrationNotice { get; internal set; }
 
+    /// <summary>The stored schema tag. Migration fills a blank value with <see cref="ProjectSchema.CurrentVersion"/>.</summary>
     public string SchemaVersion { get; set; } = ProjectSchema.CurrentVersion;
 
+    /// <summary>The UTC save timestamp, refreshed by <see cref="JsonProjectStore.SaveAsync"/> before writing.</summary>
     public DateTimeOffset SavedAt { get; set; } = TimeProvider.System.GetUtcNow();
 
+    /// <summary>The DXF source path tried before embedded data on load. Null or blank skips the path attempt.</summary>
     public string? LastDxfPath { get; set; }
 
+    /// <summary>The file name saved with embedded DXF bytes. Null means no name was saved.</summary>
     public string? EmbeddedDxfName { get; set; }
 
+    /// <summary>
+    /// DXF file bytes used when the source path cannot be loaded.
+    /// Null or empty means no embedded DXF can be loaded.
+    /// </summary>
     public byte[]? EmbeddedDxf { get; set; }
 
+    /// <summary>
+    /// The source label for embedded visibility-mask bytes.
+    /// Null or blank uses the mask source file name or a default label when loaded.
+    /// </summary>
     public string? EmbeddedRegularVisibilityMaskName { get; set; }
 
+    /// <summary>
+    /// Visibility-mask CSV bytes used before the mask source path.
+    /// Null uses the path; an empty array is treated as an unavailable embedded mask.
+    /// </summary>
     public byte[]? EmbeddedRegularVisibilityMask { get; set; }
 
+    /// <summary>Inputs for grid, matching, and notch computation. Migration replaces null with default settings.</summary>
     public ProjectSettings Settings { get; set; } = new();
 
+    /// <summary>Saved UI preferences, including display and import state. Migration replaces null with defaults.</summary>
     public ProjectUiSnapshot UiSnapshot { get; set; } = new();
 
+    /// <summary>
+    /// Saved freeform types keyed by zero-based regular pad index.
+    /// Values are None, XWay, YWay, or XYWay; None preserves an explicit cleared tag.
+    /// Null becomes empty, so no saved tags are applied.
+    /// </summary>
     public Dictionary<int, FreeformType> FreeformOverrides
     {
         get => _freeformOverrides;
         set => _freeformOverrides = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// User-entered numeric values keyed by CAD pad ID. No physical unit is defined here.
+    /// Missing entries read as zero in the editor. Null becomes an empty dictionary.
+    /// </summary>
     public Dictionary<int, double> CadPadCustomValues
     {
         get => _cadPadCustomValues;
         set => _cadPadCustomValues = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// CAD pad IDs hidden by saved edits, including merge sources.
+    /// Null becomes empty; no explicit hidden IDs are then restored from this set.
+    /// </summary>
     public HashSet<int> HiddenCadPadIds
     {
         get => _hiddenCadPadIds;
         set => _hiddenCadPadIds = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Duplicate CAD pad IDs restored to visibility instead of being hidden automatically.
+    /// Null becomes empty, so no duplicate visibility exceptions are restored.
+    /// </summary>
     public HashSet<int> VisibleDuplicateCadPadIds
     {
         get => _visibleDuplicateCadPadIds;
         set => _visibleDuplicateCadPadIds = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Replacement layer names keyed by CAD pad ID. Replay ignores blank names.
+    /// Null becomes empty, so no layer overrides are applied.
+    /// </summary>
     public Dictionary<int, string> DxfCadLayerOverrides
     {
         get => _dxfCadLayerOverrides;
         set => _dxfCadLayerOverrides = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Replacement geometry keyed by CAD pad ID. Replay requires at least three vertices per override.
+    /// Null becomes empty, so no geometry overrides are applied.
+    /// </summary>
     public Dictionary<int, ProjectCadGeometrySnapshot> DxfCadGeometryOverrides
     {
         get => _dxfCadGeometryOverrides;
         set => _dxfCadGeometryOverrides = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Merged groups replayed by group ID after layer and geometry edits.
+    /// Null becomes empty, so no saved merges are replayed.
+    /// </summary>
     public List<ProjectDxfCombinedCadGroup> DxfCombinedCadGroups
     {
         get => _dxfCombinedCadGroups;
         set => _dxfCombinedCadGroups = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Manual CAD-to-regular matches keyed by CAD pad ID, with zero-based regular pad IDs as values.
+    /// Null becomes empty, leaving matching without manual overrides.
+    /// </summary>
     public Dictionary<int, int> DxfRegularMappingOverrides
     {
         get => _dxfRegularMappingOverrides;
         set => _dxfRegularMappingOverrides = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Manual output diff indices keyed by CAD pad ID. Indices are nonnegative and zero-based within each IC.
+    /// Null becomes empty, leaving output indexing without manual overrides.
+    /// </summary>
     public Dictionary<int, int> CadOutputFwDiffIndexOverrides
     {
         get => _cadOutputFwDiffIndexOverrides;
         set => _cadOutputFwDiffIndexOverrides = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Load-only alias for <see cref="CadOutputFwDiffIndexOverrides"/>.
+    /// A non-null value is copied only while the current map is empty; the getter returns null and is omitted on save.
+    /// </summary>
     [JsonPropertyName("dxfVisibleIndexOverrides")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? DxfVisibleIndexOverrides
@@ -108,8 +172,16 @@ public sealed class ProjectFile
         }
     }
 
+    /// <summary>
+    /// Legacy single CAD anchor selection, migrated to the per-IC map once its IC is known.
+    /// Null means no legacy anchor is pending.
+    /// </summary>
     public int? CadOutputFwDiffIndexAnchorCadPadId { get; set; }
 
+    /// <summary>
+    /// Load-only alias for <see cref="CadOutputFwDiffIndexAnchorCadPadId"/>.
+    /// Sets the anchor only when it has no value; the getter returns null and is omitted on save.
+    /// </summary>
     [JsonPropertyName("dxfVisibleIndexAnchorCadPadId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? DxfVisibleIndexAnchorCadPadId
@@ -124,12 +196,20 @@ public sealed class ProjectFile
         }
     }
 
+    /// <summary>
+    /// Saved anchor CAD pad IDs keyed by zero-based IC index, used for anchor selections and canvas hints.
+    /// Null becomes empty, meaning no per-IC anchors are saved.
+    /// </summary>
     public Dictionary<int, int> CadOutputFwDiffIndexAnchorCadPadByIc
     {
         get => _cadOutputFwDiffIndexAnchorCadPadByIc;
         set => _cadOutputFwDiffIndexAnchorCadPadByIc = CopyOrEmpty(value);
     }
 
+    /// <summary>
+    /// Load-only alias for <see cref="CadOutputFwDiffIndexAnchorCadPadByIc"/>.
+    /// A non-null value is copied only while the current map is empty; the getter returns null and is omitted on save.
+    /// </summary>
     [JsonPropertyName("dxfVisibleIndexAnchorCadPadByIc")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, int>? DxfVisibleIndexAnchorCadPadByIc
@@ -144,6 +224,10 @@ public sealed class ProjectFile
         }
     }
 
+    /// <summary>
+    /// Unrecognized JSON properties kept for a later save.
+    /// Null or empty means no extra properties; assignment copies the dictionary.
+    /// </summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? ExtensionData
     {
