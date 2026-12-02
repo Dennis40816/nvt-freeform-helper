@@ -17,4 +17,5 @@ internal readonly record struct MatchingWorkflowOperations(
     Action<string> ReportFreeformSuccess,
     Action<Exception> ReportFreeformError,
     Action ClearStep1Result,
-    Action ClearStep2Result);
+    Action ClearStep2Result,
+    Action<Action, string> PushUndo);

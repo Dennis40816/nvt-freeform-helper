@@ -50,8 +50,8 @@ public sealed partial class FreeformHelperViewModel
     private readonly CalculationAndPreviewState _calculationAndPreview = new();
     private GridAndMatchSettings _gridAndMatch
     {
-        get => _calculationAndPreview.GridAndMatch;
-        set => _calculationAndPreview.GridAndMatch = value;
+        get => Matching.GridAndMatch;
+        set => Matching.GridAndMatch = value;
     }
 
     /// <summary>
@@ -375,72 +375,27 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public decimal MatchThreshold
     {
-        get => _gridAndMatch.MatchThreshold;
-        set
-        {
-            if (_gridAndMatch.MatchThreshold == value)
-            {
-                return;
-            }
-
-            OnMatchThresholdChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { MatchThreshold = value };
-            OnPropertyChanged();
-        }
+        get => Matching.MatchThreshold;
+        set => Matching.MatchThreshold = value;
     }
-
-    partial void OnMatchThresholdChanging(decimal value);
 
     /// <summary>
     /// Gets or sets the directional spread threshold used for freeform auto-detection.
     /// </summary>
     public decimal FreeformAxisThreshold
     {
-        get => _gridAndMatch.FreeformAxisThreshold;
-        set
-        {
-            if (_gridAndMatch.FreeformAxisThreshold == value)
-            {
-                return;
-            }
-
-            OnFreeformAxisThresholdChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { FreeformAxisThreshold = value };
-            OnFreeformAxisThresholdChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.FreeformAxisThreshold;
+        set => Matching.FreeformAxisThreshold = value;
     }
-
-    partial void OnFreeformAxisThresholdChanging(decimal value);
-
-    partial void OnFreeformAxisThresholdChanged(decimal value);
 
     /// <summary>
     /// Gets or sets a value indicating whether auto-detect can classify XYWay.
     /// </summary>
     public bool EnableAutoDetectXy
     {
-        get => _gridAndMatch.EnableAutoDetectXy;
-        set
-        {
-            if (_gridAndMatch.EnableAutoDetectXy == value)
-            {
-                return;
-            }
-
-            OnEnableAutoDetectXyChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { EnableAutoDetectXy = value };
-            OnEnableAutoDetectXyChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.EnableAutoDetectXy;
+        set => Matching.EnableAutoDetectXy = value;
     }
-
-    partial void OnEnableAutoDetectXyChanging(bool value);
-
-    partial void OnEnableAutoDetectXyChanged(bool value);
 
     /// <summary>
     /// Gets or sets a value indicating whether freeform auto-detect should keep one-side
@@ -448,31 +403,19 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public bool EnableFreeformEdgeSpecialization
     {
-        get => _gridAndMatch.EnableFreeformEdgeSpecialization;
-        set
-        {
-            if (_gridAndMatch.EnableFreeformEdgeSpecialization == value)
-            {
-                return;
-            }
-
-            OnEnableFreeformEdgeSpecializationChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { EnableFreeformEdgeSpecialization = value };
-            OnEnableFreeformEdgeSpecializationChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.EnableFreeformEdgeSpecialization;
+        set => Matching.EnableFreeformEdgeSpecialization = value;
     }
-
-    partial void OnEnableFreeformEdgeSpecializationChanging(bool value);
-
-    partial void OnEnableFreeformEdgeSpecializationChanged(bool value);
 
     /// <summary>
     /// Gets or sets a value indicating whether project load should auto-run Step 2
     /// freeform auto-detect after Step 1 is restored.
     /// </summary>
-    [ObservableProperty] private bool _autoReplayStep2AfterProjectLoad = true;
+    public bool AutoReplayStep2AfterProjectLoad
+    {
+        get => Matching.AutoReplayStep2AfterProjectLoad;
+        set => Matching.AutoReplayStep2AfterProjectLoad = value;
+    }
     /// <summary>
     /// Gets or sets a value indicating whether loading a project should re-apply
     /// app-level visual preferences (view snapshot whitelist) on top of project UI view.
@@ -673,10 +616,6 @@ public sealed partial class FreeformHelperViewModel
     partial void OnGridPaddingPercentChanging(decimal value) => TrackUndo(GridPaddingPercent, value, v => GridPaddingPercent = v, "Grid padding");
     partial void OnActiveAreaWidthChanging(decimal value) => TrackUndo(ActiveAreaWidth, value, v => ActiveAreaWidth = v, "AA width");
     partial void OnActiveAreaHeightChanging(decimal value) => TrackUndo(ActiveAreaHeight, value, v => ActiveAreaHeight = v, "AA height");
-    partial void OnMatchThresholdChanging(decimal value) => TrackUndo(MatchThreshold, value, v => MatchThreshold = v, "Match threshold");
-    partial void OnFreeformAxisThresholdChanging(decimal value) => TrackUndo(FreeformAxisThreshold, value, v => FreeformAxisThreshold = v, "Freeform TH");
-    partial void OnEnableAutoDetectXyChanging(bool value) => TrackUndo(EnableAutoDetectXy, value, v => EnableAutoDetectXy = v, "Auto XY detect");
-    partial void OnEnableFreeformEdgeSpecializationChanging(bool value) => TrackUndo(EnableFreeformEdgeSpecialization, value, v => EnableFreeformEdgeSpecialization = v, "Edge freeform");
 
     private static List<ScanOrderOption> BuildScanOrderOptions() =>
         new List<ScanOrderOption>

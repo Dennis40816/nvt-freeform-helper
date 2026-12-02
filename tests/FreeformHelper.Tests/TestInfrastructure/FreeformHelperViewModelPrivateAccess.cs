@@ -54,9 +54,6 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadLoadOverlayScope")]
     private static extern ref LoadingScopeCoordinator CadLoadOverlayScope(BackgroundOperationsViewModel viewModel);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ClearMappingOverrideFromReport")]
-    public static extern bool ClearMappingOverrideFromReport(FreeformHelperViewModel viewModel, int cadId);
-
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildDxfOptions")]
     public static extern DxfImportOptions BuildDxfOptions(FreeformHelperViewModel viewModel);
 
