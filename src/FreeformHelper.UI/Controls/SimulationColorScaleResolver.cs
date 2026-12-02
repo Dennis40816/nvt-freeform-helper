@@ -5,38 +5,9 @@ namespace FreeformHelper.UI.Controls;
 
 internal static class SimulationColorScaleResolver
 {
-    private const double AutoClampPercentile = 0.85d;
     private const double PositiveGreenBand = 0.18d;
     private const double PositiveWarmPivot = 0.58d;
     private const double NegativeGreenBand = 0.32d;
-
-    internal readonly record struct AutoScaleRange(
-        double Minimum,
-        double Maximum,
-        double NegativeClampAbs,
-        double PositiveClamp);
-
-    public static AutoScaleRange ComputeAutoScaleRange(IEnumerable<double> values)
-    {
-        ArgumentNullException.ThrowIfNull(values);
-
-        var materialized = values.ToArray();
-        if (materialized.Length == 0)
-        {
-            return new AutoScaleRange(0d, 0d, 0d, 0d);
-        }
-
-        var minimum = materialized.Min();
-        var maximum = materialized.Max();
-        var positive = materialized.Where(static value => value > 1e-9).OrderBy(static value => value).ToArray();
-        var negativeAbs = materialized.Where(static value => value < -1e-9).Select(static value => Math.Abs(value)).OrderBy(static value => value).ToArray();
-
-        return new AutoScaleRange(
-            minimum,
-            maximum,
-            ComputePercentile(negativeAbs, AutoClampPercentile),
-            ComputePercentile(positive, AutoClampPercentile));
-    }
 
     public static SimulationScaleRange ComputeScaleRange<TItem>(
         IReadOnlyList<TItem>? items,
@@ -48,13 +19,10 @@ internal static class SimulationColorScaleResolver
             return default;
         }
 
-        var autoScaleRange = ComputeAutoScaleRange(items.Select(displayValueOf));
         return new SimulationScaleRange(
-            autoScaleRange.Minimum,
-            autoScaleRange.Maximum,
-            items.Max(item => Math.Abs(deltaValueOf(item))),
-            autoScaleRange.NegativeClampAbs,
-            autoScaleRange.PositiveClamp);
+            items.Min(displayValueOf),
+            items.Max(displayValueOf),
+            items.Max(item => Math.Abs(deltaValueOf(item))));
     }
 
     public static Color ResolvePositiveColor(
@@ -158,28 +126,4 @@ internal static class SimulationColorScaleResolver
             (byte)Math.Round(from.B + ((to.B - from.B) * amount)));
     }
 
-    private static double ComputePercentile(double[] values, double percentile)
-    {
-        if (values.Length == 0)
-        {
-            return 0d;
-        }
-
-        if (values.Length == 1)
-        {
-            return values[0];
-        }
-
-        var clampedPercentile = Math.Clamp(percentile, 0d, 1d);
-        var position = (values.Length - 1) * clampedPercentile;
-        var lowerIndex = (int)Math.Floor(position);
-        var upperIndex = (int)Math.Ceiling(position);
-        if (lowerIndex == upperIndex)
-        {
-            return values[lowerIndex];
-        }
-
-        var weight = position - lowerIndex;
-        return values[lowerIndex] + ((values[upperIndex] - values[lowerIndex]) * weight);
-    }
 }

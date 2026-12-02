@@ -11,12 +11,12 @@ namespace FreeformHelper.Tests;
 public sealed class SimulationScaleRangeCharacterizationTests
 {
     [Theory]
-    [InlineData(NotchApplySimulationCanvasViewMode.Before, -100d, 100d, 88d)]
-    [InlineData(NotchApplySimulationCanvasViewMode.After, -400d, 400d, 349d)]
-    [InlineData(NotchApplySimulationCanvasViewMode.Delta, -300d, 300d, 261d)]
-    [InlineData(NotchApplySimulationCanvasViewMode.ChangedOnly, -300d, 300d, 261d)]
+    [InlineData(NotchApplySimulationCanvasViewMode.Before, -100d, 100d)]
+    [InlineData(NotchApplySimulationCanvasViewMode.After, -400d, 400d)]
+    [InlineData(NotchApplySimulationCanvasViewMode.Delta, -300d, 300d)]
+    [InlineData(NotchApplySimulationCanvasViewMode.ChangedOnly, -300d, 300d)]
     public void LegendAndCanvasUseTheSameDisplayRangeAndAbsoluteDelta(
-        NotchApplySimulationCanvasViewMode viewMode, double minimum, double maximum, double clamp)
+        NotchApplySimulationCanvasViewMode viewMode, double minimum, double maximum)
     {
         NotchApplySimulationDiffCell[] cells =
         [
@@ -29,7 +29,7 @@ public sealed class SimulationScaleRangeCharacterizationTests
 
         var projection = SimulationOverlayProjectionBuilder.Build(cells, null, viewMode);
 
-        AssertRanges(projection, (minimum, maximum, 300d, clamp, clamp), useNullOverlay: false);
+        AssertRanges(projection, (minimum, maximum, 300d), useNullOverlay: false);
     }
 
     [Theory]
@@ -39,15 +39,15 @@ public sealed class SimulationScaleRangeCharacterizationTests
     {
         var projection = SimulationOverlayProjectionBuilder.Build([], null, NotchApplySimulationCanvasViewMode.Before);
 
-        AssertRanges(projection, (0d, 0d, 0d, 0d, 0d), useNullOverlay);
+        AssertRanges(projection, (0d, 0d, 0d), useNullOverlay);
     }
 
     private static void AssertRanges(
         SimulationOverlayProjection projection,
-        (double Minimum, double Maximum, double MaximumAbsDelta, double AutoNegativeClampAbs, double AutoPositiveClamp) expected,
+        (double Minimum, double Maximum, double MaximumAbsDelta) expected,
         bool useNullOverlay)
     {
-        var (minimum, maximum, maximumAbsDelta, autoNegativeClampAbs, autoPositiveClamp) =
+        var (minimum, maximum, maximumAbsDelta) =
             PadCanvasOverlayData.ReplaceSimulationOverlay(
                 new Dictionary<int, NotchApplySimulationAaDisplayCell>(),
                 useNullOverlay ? null : projection.OverlayItems,
@@ -56,8 +56,7 @@ public sealed class SimulationScaleRangeCharacterizationTests
                 static item => item.DeltaValue);
         var legend = projection.LegendRange;
 
-        Assert.Equal(expected, (legend.Minimum, legend.Maximum, legend.MaximumAbsDelta,
-            legend.AutoNegativeClampAbs, legend.AutoPositiveClamp));
-        Assert.Equal(expected, (minimum, maximum, maximumAbsDelta, autoNegativeClampAbs, autoPositiveClamp));
+        Assert.Equal(expected, (legend.Minimum, legend.Maximum, legend.MaximumAbsDelta));
+        Assert.Equal(expected, (minimum, maximum, maximumAbsDelta));
     }
 }

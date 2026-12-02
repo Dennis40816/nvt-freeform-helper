@@ -243,32 +243,6 @@
   <SolidColorBrush x:Key="BrushCoordinatePlannerArray" Color="{DynamicResource ColorCoordinatePlannerArray}"/>
   <SolidColorBrush x:Key="BrushCoordinatePlannerLabelBackground" Color="{DynamicResource ColorCoordinatePlannerLabelBackground}"/>
   <SolidColorBrush x:Key="BrushCoordinatePlannerLabelForeground" Color="{DynamicResource ColorCoordinatePlannerLabelForeground}"/>
-  <LinearGradientBrush x:Key="BrushSimulationScaleSequential"
-                       StartPoint="0,0.5"
-                       EndPoint="1,0.5">
-    <GradientStop Offset="0"
-                  Color="{DynamicResource ColorSimulationScaleZero}"/>
-    <GradientStop Offset="0.58"
-                  Color="{DynamicResource ColorSimulationScaleMid}"/>
-    <GradientStop Offset="0.82"
-                  Color="{DynamicResource ColorSimulationScaleWarm}"/>
-    <GradientStop Offset="1"
-                  Color="{DynamicResource ColorSimulationScaleHigh}"/>
-  </LinearGradientBrush>
-  <LinearGradientBrush x:Key="BrushSimulationScaleDiverging"
-                       StartPoint="0,0.5"
-                       EndPoint="1,0.5">
-    <GradientStop Offset="0"
-                  Color="{DynamicResource ColorSimulationScaleLow}"/>
-    <GradientStop Offset="0.5"
-                  Color="{DynamicResource ColorSimulationScaleZero}"/>
-    <GradientStop Offset="0.78"
-                  Color="{DynamicResource ColorSimulationScaleMid}"/>
-    <GradientStop Offset="0.9"
-                  Color="{DynamicResource ColorSimulationScaleWarm}"/>
-    <GradientStop Offset="1"
-                  Color="{DynamicResource ColorSimulationScaleHigh}"/>
-  </LinearGradientBrush>
   <SolidColorBrush x:Key="BrushTransparent" Color="Transparent"/>
 
   <SolidColorBrush x:Key="BrushPadInfoPanelBackground" Color="{DynamicResource ColorPadInfoPanelBackground}"/>
