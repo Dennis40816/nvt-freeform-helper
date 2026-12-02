@@ -250,7 +250,7 @@
       "kind": "file",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "axamlCodeBehindLines": 344
+        "axamlCodeBehindLines": 338
       },
       "owner": "NFH",
       "locations": [
@@ -386,26 +386,6 @@
       "owner": "NFH",
       "path": "src/FreeformHelper.Application/FreeformHelper.Application.csproj",
       "project": "FreeformHelper.Application",
-      "count": 1,
-      "rule": "suppressions",
-      "symbol": "NoWarn:1591"
-    },
-    {
-      "syntaxHash": "1815d28b376e0ae3fab7869b60b08daadbdd8e45f6356b6dd946b6001fca0b0c",
-      "member": "MSBuild",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.Domain/FreeformHelper.Domain.csproj",
-      "project": "FreeformHelper.Domain",
-      "count": 1,
-      "rule": "suppressions",
-      "symbol": "NoWarn:1591"
-    },
-    {
-      "syntaxHash": "1815d28b376e0ae3fab7869b60b08daadbdd8e45f6356b6dd946b6001fca0b0c",
-      "member": "MSBuild",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.Infrastructure/FreeformHelper.Infrastructure.csproj",
-      "project": "FreeformHelper.Infrastructure",
       "count": 1,
       "rule": "suppressions",
       "symbol": "NoWarn:1591"
