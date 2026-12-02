@@ -2,7 +2,7 @@
 
 using FreeformHelper.Application.Services;
 
-namespace FreeformHelper.UI.ViewModels;
+namespace FreeformHelper.UI.Presentation;
 
 /// <summary>Gates current Notch generation updates for one progress reporter.</summary>
 internal sealed class NotchProgressGate

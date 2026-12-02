@@ -2,7 +2,8 @@
 
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Interaction;
+using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;

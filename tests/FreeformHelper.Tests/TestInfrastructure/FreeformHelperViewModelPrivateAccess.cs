@@ -15,7 +15,7 @@ namespace FreeformHelper.Tests.TestInfrastructure;
 /// <summary>Typed access to private state of <see cref="FreeformHelperViewModel"/>.</summary>
 internal static class FreeformHelperViewModelPrivateAccess
 {
-    private const string NotchTableGenerationTaskType = "System.Threading.Tasks.Task`1[[FreeformHelper.UI.ViewModels.FreeformHelperViewModel+NotchTableGenerationResult, FreeformHelper.UI]]";
+    private const string NotchTableGenerationTaskType = "System.Threading.Tasks.Task`1[[FreeformHelper.UI.Interaction.NotchTableGenerationResult, FreeformHelper.UI]]";
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "OnWorkflowStepCompleted")]
     public static extern void CompleteWorkflowStep(FreeformHelperViewModel viewModel, WorkflowStepId step,
@@ -92,7 +92,7 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyViewSnapshot")]
     public static extern void ApplyViewSnapshot(FreeformHelperViewModel viewModel, UiViewSnapshot snapshot);
 
-    // The real return type is Task<NotchTableGenerationResult?>, a private nested record, so it is named by string and returned as object.
+    // The real return type is Task<NotchTableGenerationResult?>, an internal interaction record, so it is named by string and returned as object.
     // The object is always a Task; callers read its result by public property name.
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GenerateCurrentNotchTableAsync")]
     [return: UnsafeAccessorType(NotchTableGenerationTaskType)]

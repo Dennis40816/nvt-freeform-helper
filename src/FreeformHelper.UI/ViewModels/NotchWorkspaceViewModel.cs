@@ -5,7 +5,7 @@ using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
-/// <summary>Owns Notch validation, canvas preview and detail presentation, actions and workspace commands.</summary>
+/// <summary>Owns Notch validation, preview, detail and generation presentation, actions and workspace commands.</summary>
 public sealed partial class NotchWorkspaceViewModel : ObservableObject
 {
     private readonly NotchValidationOperations _validationOperations;

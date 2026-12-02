@@ -47,6 +47,8 @@ Each decision node must clearly answer:
   - `EvaluateCadRowEligibility(...)`
 - `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.NotchTableGeneration.cs`
   - `GenerateCurrentNotchTableAsync(...)`
+- `src/FreeformHelper.UI/Services/NotchGenerationService.cs`
+  - `GenerateAsync(...)`
 - `src/FreeformHelper.Application/Services/NotchCadOutputFwDiffProjectionService.cs`
   - `Project(...)`
 - `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerFiltering.cs`
