@@ -4,7 +4,6 @@ using System.Reflection;
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Infrastructure.Project;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
