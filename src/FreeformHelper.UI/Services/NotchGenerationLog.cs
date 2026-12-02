@@ -4,7 +4,7 @@ using System.Globalization;
 using FreeformHelper.Domain.Notch;
 using NLog;
 
-namespace FreeformHelper.UI.ViewModels;
+namespace FreeformHelper.UI.Services;
 
 internal static class NotchGenerationLog
 {

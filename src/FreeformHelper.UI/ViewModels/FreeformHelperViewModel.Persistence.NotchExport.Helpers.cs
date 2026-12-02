@@ -3,6 +3,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Presentation;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -84,39 +85,6 @@ public sealed partial class FreeformHelperViewModel
             successStatusBuilder: (cadCount, regularCount) =>
                 $"Notch row focused: CAD={cadCount}, REG={regularCount}.",
             minZoomOverride: NotchExportPreviewFocusMinZoom);
-    }
-
-    private Progress<NotchGenerationProgress> CreateStep5GenerationProgressReporter(
-        string operationLabel,
-        long finalProjectionRevision,
-        int sourceRevision,
-        Action<string>? progressTextReporter = null)
-    {
-        var gate = new NotchProgressGate(
-            TimeProvider.System,
-            () => IsNotchFinalProjectionCurrent(finalProjectionRevision, sourceRevision),
-            120);
-
-        return new Progress<NotchGenerationProgress>(progress =>
-        {
-            if (!gate.ShouldPublish(progress))
-            {
-                return;
-            }
-
-            ReportStep5GenerationProgress(operationLabel, progress, progressTextReporter);
-        });
-    }
-
-    private void ReportStep5GenerationProgress(
-        string operationLabel,
-        NotchGenerationProgress progress,
-        Action<string>? progressTextReporter = null)
-    {
-        NotchExportProgress = Math.Clamp(NotchExportText.ComputeGenerationPhaseFraction(progress), 0.0, 1.0);
-        var message = NotchExportText.BuildStep5GenerationProgressText(operationLabel, progress);
-        NotchExportProgressText = message;
-        progressTextReporter?.Invoke(message);
     }
 
     private static ProjectSettings CreateExportSettingsSnapshot(ProjectSettings source)
