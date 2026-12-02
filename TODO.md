@@ -37,3 +37,10 @@
 
 - [x] Dev tab: release builds hide it, development builds show it. A development build has a pre-release suffix in its version (`X.Y.Z-g.N`, see the version rules in `ROADMAP.md`), and an unknown version counts as development. This is the default of owner question Q147 (inventory F8, PC chat Q40) until the owner decides. `ShellViewModel.IsDevPageAvailable` is a required property: the app start passes `AppBuildChannel.IsDevelopmentBuild` and every test says which value it wants
 - [x] The How To Use text (`HowToUseView.axaml`, "Top tabs: Freeform Helper, How To Use, Dev.") still lists the Dev tab, so a release build describes a tab the user cannot see. Fix it in a separate PR together with the other stale texts
+
+# Duplicates and gaps found while moving rules out of the UI project (2026-12-02)
+
+- [ ] No deadline. `PadMatcher` and `RegularPadOwnerShares` compute the same coverage ratio from the same raw values and compare it with different thresholds. Decide whether one coverage result should feed both. `NotchRowExplanationProjector.BuildCell` sums `SourceArea / RegularArea` per IC or diff after the reachability and threshold rules, so it may be a different business result. Check that first, and share only the geometry evidence if it is. Refs [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64)
+- [ ] No deadline. `NotchExportWorkflow` (lines 88 to 92) checks readiness again after the dialog closes, but it does not compare the table version. Check whether a table that changed while the dialog was open can be exported.
+- [ ] No deadline. The test `ProgressCommand_ResetNotificationThrows_FinallyCompletesProgressAndClearsBusy(Match)` in `OperationProgressLifecycleBehaviorTests.cs` failed once in a run with no code change near it. No log was kept. The next time it fails, keep the assertion message and the run link, then find the timing dependence or record it as a known flaky test.
+- [ ] No deadline. The index mapping report keeps its subscription when its window closes. Check that the subscription is dropped on close.
