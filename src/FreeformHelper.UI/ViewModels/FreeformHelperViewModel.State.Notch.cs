@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -377,16 +375,33 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets or sets selected file type used by Step 5 export.
     /// </summary>
-    [ObservableProperty] private NotchExportFileTypeOption _selectedNotchExportFileTypeOption;
+    public NotchExportFileTypeOption SelectedNotchExportFileTypeOption
+    {
+        get => NotchWorkspace.SelectedNotchExportFileTypeOption;
+        set => NotchWorkspace.SelectedNotchExportFileTypeOption = value;
+    }
+
+    partial void OnSelectedNotchExportFileTypeOptionChanged(NotchExportFileTypeOption value);
+
     /// <summary>
     /// Gets or sets selected C-export profile used by Step 5 C initializer export.
     /// </summary>
-    [ObservableProperty] private NotchExportProfileOption _selectedNotchExportProfileOption;
+    public NotchExportProfileOption SelectedNotchExportProfileOption
+    {
+        get => NotchWorkspace.SelectedNotchExportProfileOption;
+        set => NotchWorkspace.SelectedNotchExportProfileOption = value;
+    }
+
+    partial void OnSelectedNotchExportProfileOptionChanged(NotchExportProfileOption value);
 
     /// <summary>
     /// Gets or sets the latest notch export summary (Step 5 result).
     /// </summary>
-    [ObservableProperty] private string _notchExportSummary = "Notch export: not run.";
+    public string NotchExportSummary
+    {
+        get => NotchWorkspace.NotchExportSummary;
+        set => NotchWorkspace.NotchExportSummary = value;
+    }
     /// <summary>Gets or sets whether a Notch operation is running.</summary>
     public bool IsNotchExporting
     {
@@ -512,12 +527,12 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets a read-only list of notch export file-type options.
     /// </summary>
-    public IReadOnlyList<NotchExportFileTypeOption> NotchExportFileTypeOptions { get; }
+    public IReadOnlyList<NotchExportFileTypeOption> NotchExportFileTypeOptions => NotchWorkspace.NotchExportFileTypeOptions;
 
     /// <summary>
     /// Gets a read-only list of notch C-export profile options.
     /// </summary>
-    public IReadOnlyList<NotchExportProfileOption> NotchExportProfileOptions { get; }
+    public IReadOnlyList<NotchExportProfileOption> NotchExportProfileOptions => NotchWorkspace.NotchExportProfileOptions;
 
     /// <summary>
     /// Gets a read-only list of Step3 compensation model options.
@@ -553,18 +568,4 @@ public sealed partial class FreeformHelperViewModel
     partial void OnNotchThresholdPercentChanging(decimal value) => TrackUndo(NotchThresholdPercent, value, v => NotchThresholdPercent = v, "Min share");
     partial void OnLinkNotchThresholdsChanging(bool value) => TrackUndo(LinkNotchThresholds, value, v => LinkNotchThresholds = v, "Link Min share");
 
-    private static List<NotchExportFileTypeOption> BuildNotchExportFileTypeOptions() =>
-        new List<NotchExportFileTypeOption>
-        {
-            new(NotchExportFileType.Csv, "CSV review (.csv)", "csv"),
-            new(NotchExportFileType.Cv21, "C v2.1 (.c)", "c", NotchAlgorithmVersion.V21),
-            new(NotchExportFileType.Cv22, "C v2.2 (.c)", "c", NotchAlgorithmVersion.V22),
-        };
-
-    private static List<NotchExportProfileOption> BuildNotchExportProfileOptions() =>
-        new List<NotchExportProfileOption>
-        {
-            new(NotchExportProfile.Release, "Release (minimal FW)"),
-            new(NotchExportProfile.Debug, "Debug (trace + sim mask)"),
-        };
 }
