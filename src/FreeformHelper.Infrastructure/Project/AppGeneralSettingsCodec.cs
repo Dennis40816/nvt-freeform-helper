@@ -7,6 +7,11 @@ namespace FreeformHelper.Infrastructure.Project;
 /// <summary>Recognizes app settings documents and converts legacy preferences without performing I/O.</summary>
 public static class AppGeneralSettingsCodec
 {
+    /// <summary>Reads current app preferences or extracts view and import preferences from a legacy UI snapshot.</summary>
+    /// <param name="json">JSON text. Null, whitespace, or the JSON null value returns null.</param>
+    /// <param name="jsonOptions">Options passed to the JSON deserializer.</param>
+    /// <returns>The preferences with missing sections replaced by defaults, or null when no document is present.</returns>
+    /// <exception cref="JsonException">The text is invalid JSON or cannot be read as a settings document.</exception>
     public static AppGeneralSettingsDocument? ParseDocument(string? json, JsonSerializerOptions jsonOptions)
     {
         if (string.IsNullOrWhiteSpace(json))
