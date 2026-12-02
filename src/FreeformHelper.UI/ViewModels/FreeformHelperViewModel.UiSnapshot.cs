@@ -117,7 +117,7 @@ public sealed partial class FreeformHelperViewModel
             ShowNotchToRegularLabels = snapshot.ShowNotchToRegularLabels;
             GlobalFontSizePercent = (decimal)Math.Clamp(snapshot.GlobalFontSizePercent, 80.0, 140.0);
             NotchPreviewVisualizationStep = (decimal)Math.Clamp(snapshot.NotchPreviewVisualizationStep, 1.0, 3.0);
-            NotchPreviewAutoPlayIntervalMs = (decimal)Math.Clamp(snapshot.NotchPreviewAutoPlayIntervalMs, 200.0, 5000.0);
+            NotchPreviewAutoPlayIntervalMs = (decimal)Math.Clamp(snapshot.NotchPreviewAutoPlayIntervalMs, (double)NotchPreviewTiming.AutoPlayIntervalMinMs, (double)NotchPreviewTiming.AutoPlayIntervalMaxMs);
             NotchPreviewAutoPlayEnabled = snapshot.NotchPreviewAutoPlayEnabled;
             if (NotchExportFileTypeMetadata.TryParseStoredValue(snapshot.NotchExportFileType, out var exportFileType))
             {

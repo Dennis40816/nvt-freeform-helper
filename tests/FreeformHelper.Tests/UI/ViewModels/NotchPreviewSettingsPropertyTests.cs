@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.ViewModelPropertyTestHarness;
@@ -103,6 +104,26 @@ public sealed class NotchPreviewSettingsPropertyTests
             saved => WriteValues(saved, _settings.Select(setting => (setting.Name, RoundTripValue(setting)))),
             vm => AssertValues(vm, _settings
                 .Select(setting => (setting.Name, RoundTripValue(setting)))));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(100d, 200d)]
+    [InlineData(9000d, 5000d)]
+    [InlineData(725.5d, 725.5d)]
+    public async Task LoadProjectClampsSavedPlaybackIntervalWithoutRoundingAsync(double saved, double expected)
+    {
+        using var files = new LoadingModeTestScope();
+        var path = files.PathFor("project.json");
+        var project = new ProjectFile();
+        project.UiSnapshot.View.NotchPreviewAutoPlayIntervalMs = saved;
+        project.UiSnapshot.View.NotchPreviewAutoPlayEnabled = false;
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+        var vm = files.CreateViewModel();
+
+        var result = await vm.LoadProjectFromPathAsync(path);
+
+        Assert.True(result.IsLoaded);
+        Assert.Equal((decimal)expected, vm.NotchPreviewAutoPlayIntervalMs);
     }
 
     private static object RoundTripValue(Setting setting) => setting.NewValue;

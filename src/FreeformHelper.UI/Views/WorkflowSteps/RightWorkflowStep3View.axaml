@@ -77,7 +77,7 @@
           <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="{StaticResource Space8}"
                 ToolTip.Tip="Auto play interval; applies to canvas stage playback only.">
             <SelectableTextBlock Text="every" Classes="stepNote" VerticalAlignment="Center"/>
-            <controls:NumberScrubber Minimum="200" Maximum="5000" SmallChange="100" FormatString="0"
+            <controls:NumberScrubber Classes="notchPreviewAutoPlayInterval"
                                      Grid.Column="1" Width="{StaticResource ButtonMinWidthSm}"
                                      IsEnabled="{Binding CanControlNotchPreviewStage}"
                                      Value="{Binding NotchPreviewAutoPlayIntervalMs, Mode=TwoWay}"/>

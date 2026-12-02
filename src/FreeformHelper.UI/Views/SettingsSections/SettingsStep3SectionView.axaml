@@ -160,10 +160,7 @@
                       Grid.Column="1"
                       Classes="panelFormField">
             <corePrimitives:InfoLabel Text="Interval (ms)" Tip="Delay between Step 3 preview layers during auto play."/>
-            <controls:NumberScrubber Minimum="200"
-                                     Maximum="5000"
-                                     SmallChange="100"
-                                     FormatString="0"
+            <controls:NumberScrubber Classes="notchPreviewAutoPlayInterval"
                                      Value="{Binding NotchPreviewAutoPlayIntervalMs, Mode=TwoWay}"/>
           </StackPanel>
           <StackPanel Grid.Row="1"
