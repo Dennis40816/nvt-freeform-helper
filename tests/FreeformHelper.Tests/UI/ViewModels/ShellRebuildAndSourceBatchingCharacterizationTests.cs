@@ -40,6 +40,109 @@ public sealed class ShellRebuildAndSourceBatchingCharacterizationTests
     }
 
     [AvaloniaFact]
+    public async Task Rebuild_QueuedSizingRequestsOneFollowUpFitAndThenConsumesItAsync()
+    {
+        using var files = new OperationProgressLifecycleTestScope();
+        var vm = await files.CreateLoadedAsync();
+        var host = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = host;
+        var publications = 0;
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(vm.RegularPads)) publications++;
+        };
+        using var request = LoadingModeTestScope.OnNextChange(vm, nameof(vm.RegularPads), () =>
+        {
+            Assert.False(vm.WaitForGridRebuildIdleAsync().IsCompleted);
+            Assert.Equal(0, host.FitToContentCount);
+            vm.ApplySizingToCells([0], [0], 12m, null);
+        });
+
+        vm.SelectedScanOrder = vm.ScanOrderOptions.First(option => option.Value != vm.SelectedScanOrder).Value;
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.True(request.WasInvoked);
+        Assert.Equal(2, publications);
+        Assert.Equal(12d, Assert.Single(vm.RegularPads, static pad => pad.Col == 0).Bounds.Width, 5);
+        Assert.Equal(1, host.FitToContentCount);
+        vm.SelectedScanOrder = vm.ScanOrderOptions.First(option => option.Value != vm.SelectedScanOrder).Value;
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(3, publications);
+        Assert.Equal(1, host.FitToContentCount);
+    }
+
+    [AvaloniaFact]
+    public async Task Rebuild_FailureRetainsFitAndSelectionPreservationUntilTheNextSuccessfulPublicationAsync()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        var vm = await files.CreateLoadedAsync();
+        var host = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = host;
+        var previousPads = vm.RegularPads;
+        var selected = vm.RegularPads[1].Index;
+        vm.ApplyCanvasSelection([], [selected]);
+        vm.CanvasHintText = "previous hint";
+        using var failure = LoadingModeTestScope.OnNextChangeThrowingExpectedException(vm, nameof(vm.CanvasHintText),
+            new InvalidOperationException("Synthetic grid notification failure."));
+
+        vm.ApplySizingToCells([0], [0], 12m, null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.True(failure.WasInvoked);
+        Assert.Contains("Rebuild grid failed", vm.StatusText, StringComparison.Ordinal);
+        Assert.False(vm.IsModalLoadingSpinnerVisible);
+        Assert.Same(previousPads, vm.RegularPads);
+        Assert.Equal(selected, Assert.Single(vm.SelectedRegularPadIndices));
+        Assert.Equal(0, host.FitToContentCount);
+        vm.SelectedScanOrder = vm.ScanOrderOptions.First(option => option.Value != vm.SelectedScanOrder).Value;
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.NotSame(previousPads, vm.RegularPads);
+        Assert.Equal(12d, Assert.Single(vm.RegularPads, static pad => pad.Col == 0).Bounds.Width, 5);
+        Assert.Equal(selected, Assert.Single(vm.SelectedRegularPadIndices));
+        Assert.Equal(1, host.FitToContentCount);
+        Assert.Equal("Ready.", vm.StatusText);
+        vm.ApplyCanvasSelection([], [vm.RegularPads[0].Index]);
+        Assert.NotEmpty(vm.SelectedRegularPadIndices);
+        vm.SelectedScanOrder = vm.ScanOrderOptions.First(option => option.Value != vm.SelectedScanOrder).Value;
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Empty(vm.SelectedRegularPadIndices);
+        Assert.Equal(1, host.FitToContentCount);
+        Assert.False(vm.IsModalLoadingSpinnerVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task InitialGrid_RepeatedRequestsPublishAndFitOnceAfterYieldingAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = files.CreateViewModel();
+        var host = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = host;
+        var published = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var publications = 0;
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(vm.RegularPads)) return;
+            publications++;
+            published.TrySetResult();
+        };
+
+        vm.EnsureInitialGrid();
+        vm.EnsureInitialGrid();
+        Assert.Empty(vm.RegularPads);
+        await published.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.NotEmpty(vm.RegularPads);
+        Assert.Equal(1, publications);
+        Assert.Equal(1, host.FitToContentCount);
+        vm.EnsureInitialGrid();
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(1, publications);
+        Assert.Equal(1, host.FitToContentCount);
+    }
+
+    [AvaloniaFact]
     public async Task LoadProject_BatchesRestoredSourcesIntoOneNotificationWithFinalSessionRevisionAsync()
     {
         using var culture = TestCulture.UseEnUs();

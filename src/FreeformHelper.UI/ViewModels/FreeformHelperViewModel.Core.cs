@@ -93,12 +93,10 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     private readonly CadEditWorkflow _cadEditWorkflow;
     private readonly CadEditReplay _cadEditReplay;
     private CadPadSet? _cad { get => CadDocument.Cad; set => CadDocument.Cad = value; }
-    private RegularGrid? _grid; // The generated regular grid data.
+    private RegularGrid? _grid => Matching.Grid; // Compatibility getter for shared session readers.
     private readonly WorkflowDataState _workflowData = new(); // Holds the latest pad match result and the cached workflow data snapshot built from it.
 
     private int _workflowDataSnapshotRevision = 1;
-    private readonly GridStartupState _gridStartup = new(); // Holds the one-time startup flags and the fit request of the grid build.
-    private readonly GridRebuildUseCase _gridRebuildUseCase;
     private readonly SelectionCoordinator _selectionCoordinator;
     private readonly CadLoadUseCase _cadLoadUseCase;
     private readonly CadLoadWorkflowService _cadLoadWorkflowService;
@@ -253,7 +251,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _generalCommands = CreateGeneralCommands(); // Finish command registration in the original order.
         StartupPerfTracker.Mark("workspace.vm-commands-initialized");
         InteractionState.SelectionChanged += OnInteractionSelectionChanged;
-        _gridRebuildUseCase = new GridRebuildUseCase(RequestFitAfterNextRebuild, RebuildGridAsync);
+        Matching.RebuildOperations = CreateGridRebuildOperations();
         _selectionCoordinator = new SelectionCoordinator(InteractionState);
         _cadLoadUseCase = new CadLoadUseCase(_dxfImportService);
         _cadLoadWorkflowService = new CadLoadWorkflowService(_cadLoadUseCase);
@@ -289,75 +287,19 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         return new RegularMaskViewModel(presentation => new RegularMaskWorkflow(presentation, effects, _logger));
     }
 
-    private void RequestFitAfterNextRebuild()
-    {
-        _gridStartup.FitAfterNextBuild = true;
-    }
-
     /// <summary>
     /// Ensures an initial grid is built when the application starts if no CAD data
     /// or existing grid is present. This is typically for displaying an empty grid initially.
     /// </summary>
-    public void EnsureInitialGrid()
-    {
-        // If CAD data is already loaded or a grid already exists, no initial grid is needed.
-        if (_cad is not null || RegularPads.Count > 0 || _gridStartup.InitialBuildRequested)
-        {
-            return;
-        }
+    public void EnsureInitialGrid() => Matching.EnsureInitialGrid();
 
-        _gridStartup.InitialBuildRequested = true;
-        _ = RequestInitialGridBuildAsync();
-    }
-
-    internal Task WaitForGridRebuildIdleAsync()
-    {
-        return _gridRebuildUseCase.WaitForIdleAsync();
-    }
-
-    private async Task RequestInitialGridBuildAsync()
-    {
-        try
-        {
-            // Yield once so explicit test/setup assignments (CAD/grid) can settle first.
-            await Task.Yield();
-            if (_cad is not null || _grid is not null || CadPads.Count > 0 || RegularPads.Count > 0)
-            {
-                return;
-            }
-
-            await TriggerGridRebuildAsync(requestFit: true);
-        }
-        finally
-        {
-            _gridStartup.InitialBuildRequested = false;
-        }
-    }
+    internal Task WaitForGridRebuildIdleAsync() => Matching.WaitForGridRebuildIdleAsync();
 
     /// <summary>
     /// Ensures that the canvas content is fitted to view upon initial load,
     /// or schedules it if the canvas host is not yet available.
     /// </summary>
-    public void EnsureInitialFit()
-    {
-        var action = InitialCanvasFitPolicy.Decide(CanvasHost is not null, CadPads.Count > 0, RegularPads.Count > 0);
-        if (action == InitialFitAction.None)
-        {
-            return; // Cannot fit if canvas host is not available.
-        }
-
-        // If there's data to display, fit it immediately.
-        if (action == InitialFitAction.FitNow)
-        {
-            CanvasHost?.FitToContent();
-        }
-        else
-        {
-            // If no data, but potentially will have data after a grid rebuild,
-            // schedule a fit after the next rebuild.
-            _gridStartup.FitAfterNextBuild = true;
-        }
-    }
+    public void EnsureInitialFit() => Matching.EnsureInitialFit(CanvasHost is not null);
 
     /// <summary>Gets the pad match and workflow snapshot holder for tests.</summary>
     internal WorkflowDataState WorkflowDataForTests => _workflowData;

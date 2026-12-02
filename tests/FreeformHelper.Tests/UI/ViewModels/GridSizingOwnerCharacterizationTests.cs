@@ -366,6 +366,98 @@ public sealed class GridSizingOwnerCharacterizationTests
     }
 
     [Fact]
+    public void GridStorage_ReplacementAndHintNotificationsKeepTheRootSenderAndOldValues()
+    {
+        var vm = new FreeformHelperViewModel { CanvasHintText = "previous hint" };
+        vm.RegularPads.Add(TestGeometryFactory.CreateRegularPad(0, 0, 1, 0, 0, 1, 1));
+        var original = vm.RegularPads;
+        var events = new List<(string Event, bool OriginalPads, string Hint, bool HasHint)>();
+        void Record(object? sender, string name)
+        {
+            Assert.Same(vm, sender);
+            events.Add((name, ReferenceEquals(original, vm.RegularPads), vm.CanvasHintText, vm.HasCanvasHint));
+        }
+        vm.PropertyChanging += (sender, args) => Record(sender, $"changing:{args.PropertyName}");
+        vm.PropertyChanged += (sender, args) => Record(sender, $"changed:{args.PropertyName}");
+
+        vm.RegularPads = original;
+        vm.CanvasHintText = "previous hint";
+        Assert.Empty(events);
+        vm.RegularPads = [];
+        vm.CanvasHintText = "";
+        vm.CanvasHintText = "next hint";
+
+        Assert.Equal([
+            ("changing:RegularPads", true, "previous hint", true),
+            ("changed:RegularPads", false, "previous hint", true),
+            ("changing:CanvasHintText", false, "previous hint", true),
+            ("changed:HasCanvasHint", false, "", false),
+            ("changed:CanvasHintText", false, "", false),
+            ("changing:CanvasHintText", false, "", false),
+            ("changed:HasCanvasHint", false, "next hint", true),
+            ("changed:CanvasHintText", false, "next hint", true),
+        ], events);
+        Assert.Empty(vm.RegularPads);
+        events.Clear();
+        var replacement = vm.RegularPads;
+        vm.RegularPads = replacement;
+        vm.CanvasHintText = "another hint";
+        Assert.Equal(["changing:CanvasHintText", "changed:CanvasHintText"], events.Select(static item => item.Event));
+    }
+
+    [Avalonia.Headless.XUnit.AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GridPublication_RefreshesMaskAndIndexesOnlyForSuccessfulBuildsAsync(bool empty)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        var vm = await files.CreateExportReadyAsync();
+        var path = Path.ChangeExtension(files.ExportPath, ".csv");
+        TestFiles.WriteText(path, "Xch:\"2\",Ych:\"1\"\ntimestamp(0:0:0),DiffData,0,10\n");
+        vm.PickOpenRegularVisibilityMaskPathAsync = () => Task.FromResult<string?>(path);
+        await vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
+        var previousCadPads = vm.CadPads;
+        var cadId = Assert.Single(vm.CadPads).Id;
+        Assert.True(vm.TryGetCadOutputFwDiffIndex(cadId, out var previousIndex));
+        Assert.Equal(1, previousIndex);
+        Assert.NotEmpty(vm.MatchLinksForCanvas);
+        Assert.True(vm.HasFreeformAutoDetectRows);
+        Assert.True(vm.RegularMask.Workflow.Mask.HasLoadedMask);
+        Assert.Equal(1, Assert.Single(vm.RegularMask.Workflow.Mask.ActiveRegularPadIds));
+        vm.CanvasHintText = "previous hint";
+        vm.ApplyCanvasSelection([], [vm.RegularPads[1].Index]);
+        TestFiles.WriteText(path, "Xch:\"2\",Ych:\"1\"\ntimestamp(0:0:0),DiffData,10,0\n");
+        var publications = new List<(int Pads, bool MaskLoaded, int Index, int Selected)>();
+        vm.SimulationWorkspaceSourceChanged += (_, _) =>
+        {
+            Assert.True(vm.TryGetCadOutputFwDiffIndex(cadId, out var index));
+            publications.Add((vm.RegularPads.Count, vm.RegularMask.Workflow.Mask.HasLoadedMask,
+                index, vm.SelectedRegularPadIndices.Count));
+        };
+
+        if (empty) vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
+        else vm.GridPaddingPercent += 1m;
+        await vm.WaitForGridRebuildIdleAsync();
+
+        (int Pads, bool MaskLoaded, int Index, int Selected)[] expected = empty
+            ? [(2, true, 1, 1), (0, false, 1, 1), (0, false, 1, 1), (0, false, 1, 0)]
+            : [(2, true, 1, 1), (2, true, 1, 1), (2, true, 1, 1)];
+        Assert.Equal(expected, publications);
+        Assert.Equal(empty, ReferenceEquals(previousCadPads, vm.CadPads));
+        if (empty) Assert.Empty(vm.RegularMask.Workflow.Mask.ActiveRegularPadIds);
+        else Assert.Equal(0, Assert.Single(vm.RegularMask.Workflow.Mask.ActiveRegularPadIds));
+        Assert.Empty(vm.MatchLinksForCanvas);
+        Assert.Empty(vm.FreeformAutoDetectRows);
+        Assert.Equal(FreeformAutoDetectResult.NotRunSummary, vm.FreeformAutoDetectResult.Summary);
+        if (empty) Assert.Empty(vm.SelectedRegularPadIndices);
+        else Assert.Equal(vm.RegularPads[1].Index, Assert.Single(vm.SelectedRegularPadIndices));
+        Assert.True(vm.RegularMask.IsEnabled);
+        Assert.Equal(empty, vm.HasCanvasHint);
+        Assert.NotEqual("previous hint", vm.CanvasHintText);
+    }
+
+    [Fact]
     public void PitchSummaries_UseActualPositiveSizesWithToleranceAndNominalFallback()
     {
         using var culture = TestCulture.UseEnUs();
