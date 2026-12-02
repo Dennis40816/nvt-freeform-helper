@@ -1,9 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -118,12 +116,7 @@ public sealed class SimulationWorkspacePlaybackBehaviorTests
 
     private static async Task<SimulationWorkspaceViewModel> CreateLoadedWorkspaceAsync()
     {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid([10, 11]);
-        var session = new SimulationWorkspaceSession(
-            grid, new NotchTable([]), 65535, SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
-        var vm = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session);
+        var vm = SimulationWorkspaceTestData.CreateEmptyWorkspace([10, 11]);
         var path = TestFiles.WriteTempCsv(
             """
             LogVer:"1.0",Xch:"2",Ych:"1",

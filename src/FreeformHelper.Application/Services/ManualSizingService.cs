@@ -1,6 +1,6 @@
 using FreeformHelper.Application.Settings;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
 /// Provides services for managing manual sizing adjustments of the regular grid.
@@ -64,10 +64,10 @@ public static partial class ManualSizingService
         // Ensure main column widths/overrides and row heights/overrides lists are correctly sized.
         // Also ensure jagged lists for row-local width overrides and column-local height overrides are correctly sized.
         grid.ReplaceSizingCollections(
-            Resize(grid.ColumnWidths, cols, 0.0),
-            Resize(grid.RowHeights, rows, 0.0),
-            Resize(grid.ColumnOverrides, cols, false),
-            Resize(grid.RowOverrides, rows, false),
+            RegularGridBuilder.Resize(grid.ColumnWidths, cols, 0.0),
+            RegularGridBuilder.Resize(grid.RowHeights, rows, 0.0),
+            RegularGridBuilder.Resize(grid.ColumnOverrides, cols, false),
+            RegularGridBuilder.Resize(grid.RowOverrides, rows, false),
             EnsureJagged(grid.RowWidthOverrides, rows, cols, 0.0),
             EnsureJagged(grid.RowWidthOverrideFlags, rows, cols, false),
             EnsureJagged(grid.ColumnHeightOverrides, cols, rows, 0.0),

@@ -1,7 +1,7 @@
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 public static partial class ManualSizingService
 {
@@ -140,7 +140,7 @@ public static partial class ManualSizingService
             }
 
             // The cells of this row that are not fixed share the remaining width equally.
-            var composed = ComposeRowWidths(grid, r);
+            var composed = RegularGridBuilder.GetRowWidths(grid, r, Math.Max(1, grid.XChannels));
             ClearFreeSizes(composed, rowFlags);
             // autoFlags indicates which cells should automatically adjust their size.
             var autoFlags = BuildAutoFlags(rowFlags, composed.Count);
@@ -218,7 +218,7 @@ public static partial class ManualSizingService
             }
 
             // The cells of this column that are not fixed share the remaining height equally.
-            var composed = ComposeColumnHeights(grid, c);
+            var composed = RegularGridBuilder.GetColumnHeights(grid, c, Math.Max(1, grid.YChannels));
             ClearFreeSizes(composed, colFlags);
             var autoFlags = BuildAutoFlags(colFlags, composed.Count);
             if (!TryDistributeSizes(composed, autoFlags, columnTarget.height, out var err))
@@ -292,7 +292,7 @@ public static partial class ManualSizingService
             }
 
             // Compose the effective widths for this row and redistribute.
-            var composed = ComposeRowWidths(grid, r);
+            var composed = RegularGridBuilder.GetRowWidths(grid, r, Math.Max(1, grid.XChannels));
             var autoFlags = BuildAutoFlags(rowFlags, composed.Count);
             if (!TryDistributeSizes(composed, autoFlags, target.width, out var err))
             {
@@ -366,7 +366,7 @@ public static partial class ManualSizingService
             }
 
             // Compose the effective heights for this column and redistribute.
-            var composed = ComposeColumnHeights(grid, c);
+            var composed = RegularGridBuilder.GetColumnHeights(grid, c, Math.Max(1, grid.YChannels));
             var autoFlags = BuildAutoFlags(colFlags, composed.Count);
             if (!TryDistributeSizes(composed, autoFlags, target.height, out var err))
             {

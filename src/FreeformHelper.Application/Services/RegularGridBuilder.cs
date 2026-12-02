@@ -182,7 +182,7 @@ public sealed class RegularGridBuilder
     /// <summary>
     /// Gets the effective column widths for a specific row, applying any row-specific overrides.
     /// </summary>
-    private static List<double> GetRowWidths(GridSettings settings, int row, int cols)
+    internal static List<double> GetRowWidths(GridSettings settings, int row, int cols)
     {
         var baseWidths = Resize(settings.ColumnWidths, cols, 0.0);
         if (settings.RowWidthOverrides.Count > row)
@@ -205,7 +205,7 @@ public sealed class RegularGridBuilder
     /// <summary>
     /// Gets the effective row heights for a specific column, applying any column-specific overrides.
     /// </summary>
-    private static List<double> GetColumnHeights(GridSettings settings, int col, int rows)
+    internal static List<double> GetColumnHeights(GridSettings settings, int col, int rows)
     {
         var baseHeights = Resize(settings.RowHeights, rows, 0.0);
         if (settings.ColumnHeightOverrides.Count > col)
@@ -243,7 +243,7 @@ public sealed class RegularGridBuilder
     /// <summary>
     /// Resizes a list to a specified count, filling new elements with a default value.
     /// </summary>
-    private static List<T> Resize<T>(List<T> list, int count, T fill)
+    internal static List<T> Resize<T>(List<T> list, int count, T fill)
     {
         var resized = new List<T>(count);
         for (var i = 0; i < count; i++)

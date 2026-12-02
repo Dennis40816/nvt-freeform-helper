@@ -2,7 +2,6 @@
 
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -25,11 +24,9 @@ public sealed class SimulationWorkspaceInt16WrapWarningTests
                 NotchAlgorithmVersion.V21, 0, 11, 1, 101,
                 [11, 100, 200, 20, 1, 128, 65535, 0, 0], "second unity Q7 term"),
         ]);
-        var session = new SimulationWorkspaceSession(
-            grid, table, 65535, SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
+        var session = SimulationWorkspaceTestData.CreateSession(grid, table);
         var vm = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session)
+            SimulationWorkspaceTestData.CreateUseCase(), session)
         {
             GlobalValue = 32767d,
         };

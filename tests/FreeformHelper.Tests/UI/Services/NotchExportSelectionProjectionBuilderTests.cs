@@ -1,4 +1,5 @@
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -11,7 +12,6 @@ public sealed class NotchExportSelectionProjectionBuilderTests
     private static readonly int[] _cadOutputFwDiffIndices = [8, 9];
     private static readonly string[] _expectedDiffFilterValues = ["10", "9"];
     private static readonly string[] _expectedStatusFilterValues = ["Linked"];
-    private static readonly int[] _legacyRowPayload = [20, 1, 2];
 
     [Fact]
     public void Build_ProjectsVisibleRowsGroupsAndWorkspaceLinks_FromSingleScope()
@@ -87,56 +87,8 @@ public sealed class NotchExportSelectionProjectionBuilderTests
 
     private static List<NotchExportRowItemViewModel> BuildProjectionRows()
     {
-        var rows = new NotchTableRow[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 8,
-                regularPadIndex: 100,
-                cadPadId: 200,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 8,
-                    CombinePercent: 100,
-                    TargetDiffIndex1: 65535,
-                    TargetRatioPercent1: 0,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "noop"),
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 9,
-                regularPadIndex: 101,
-                cadPadId: 201,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 9,
-                    CombinePercent: 95,
-                    TargetDiffIndex1: 10,
-                    TargetRatioPercent1: 5,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "linked-a"),
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 102,
-                cadPadId: 202,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 10,
-                    CombinePercent: 90,
-                    TargetDiffIndex1: 11,
-                    TargetRatioPercent1: 10,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "linked-b"),
-            new NotchTableRow(NotchAlgorithmVersion.V21, 1, 20, 300, 400, _legacyRowPayload, "legacy"),
-        };
-        var table = new NotchTable(rows);
-
-        return table.Rows
-            .Select((row, index) => new NotchExportRowItemViewModel(index, row))
-            .ToList();
+        var rows = NotchExportSelectionTestData.BuildColumnFilterProjectionTable().Rows
+            .Append(NotchExportSelectionTestData.CreateLegacyRow(regularPadIndex: 300)).ToArray();
+        return NotchExportSelectionTestData.CreateRowItems(new NotchTable(rows));
     }
 }

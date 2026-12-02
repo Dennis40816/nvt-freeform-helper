@@ -1,7 +1,6 @@
 using System.Globalization;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels.Sizing;
 
 namespace FreeformHelper.UI.ViewModels;

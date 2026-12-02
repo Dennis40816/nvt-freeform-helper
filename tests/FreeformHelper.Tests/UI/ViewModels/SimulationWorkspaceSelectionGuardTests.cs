@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -94,13 +93,10 @@ public sealed class SimulationWorkspaceSelectionGuardTests
     private static SimulationWorkspaceViewModel CreateWorkspace()
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid([10, 11], icIndexSelector: static col => col);
-        var table = new NotchTable(
-        [
-            new NotchTableRow(0, 10, 0, 313, new NotchV22Node(10, 50, 65535, 0, 65535, 0, 0), "half gain"),
-        ]);
+        var table = SimulationWorkspaceTestData.CreateHalfGainTable();
         var session = new SimulationWorkspaceSession(
             grid, table, 65535, SourceRevision: 1, ActiveRegularPadIds: new HashSet<int> { 0 });
         return new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session);
+            SimulationWorkspaceTestData.CreateUseCase(), session);
     }
 }

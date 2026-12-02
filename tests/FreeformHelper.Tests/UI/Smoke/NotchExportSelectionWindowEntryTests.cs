@@ -3,8 +3,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -39,7 +37,7 @@ public sealed class NotchExportSelectionWindowEntryTests
             await HeadlessUiPump.FlushQueueAsync();
             Assert.True(viewModel.HasSelection);
 
-            await ClickAsync(FindContentButton(window, "Cancel"));
+            await ClickAsync(NotchExportSelectionInteractionFixture.FindButton(window, "Cancel"));
 
             Assert.Null(await result.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
             Assert.False(Assert.Single(completions));
@@ -50,7 +48,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            CloseWindows(owner);
+            NotchExportSelectionInteractionFixture.CloseWindows(owner);
             await helper.WaitForGridRebuildIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         }
     }
@@ -79,7 +77,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            CloseWindows(window);
+            NotchExportSelectionInteractionFixture.CloseWindows(window);
         }
     }
 
@@ -113,7 +111,7 @@ public sealed class NotchExportSelectionWindowEntryTests
             Assert.Equal(title, dialog.FindControl<SelectableTextBlock>("TitleText")?.Text);
             Assert.Equal(message, dialog.FindControl<SelectableTextBlock>("MessageText")?.Text);
 
-            await ClickAsync(FindContentButton(dialog, "OK"));
+            await ClickAsync(NotchExportSelectionInteractionFixture.FindButton(dialog, "OK"));
 
             Assert.False(dialog.IsVisible);
             Assert.Empty(window.OwnedWindows);
@@ -125,7 +123,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            CloseWindows(window);
+            NotchExportSelectionInteractionFixture.CloseWindows(window);
         }
     }
 
@@ -166,7 +164,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            CloseWindows(window);
+            NotchExportSelectionInteractionFixture.CloseWindows(window);
         }
     }
 
@@ -185,7 +183,7 @@ public sealed class NotchExportSelectionWindowEntryTests
             window.Show();
             await HeadlessUiPump.FlushQueueAsync();
 
-            await ClickAsync(FindTooltipButton(window, "Filter helper"));
+            await ClickAsync(NotchExportSelectionInteractionFixture.FindTooltipButton(window, "Filter helper"));
 
             var builder = Assert.Single(window.OwnedWindows.OfType<NotchExportFilterBuilderWindow>());
             Assert.Same(window, builder.Owner);
@@ -194,7 +192,7 @@ public sealed class NotchExportSelectionWindowEntryTests
             Assert.Equal("ic=1", fuzzy.Text);
             fuzzy.Text = "discard this edit";
 
-            await ClickAsync(FindContentButton(builder, "Cancel"));
+            await ClickAsync(NotchExportSelectionInteractionFixture.FindButton(builder, "Cancel"));
 
             Assert.False(builder.IsVisible);
             Assert.Empty(window.OwnedWindows);
@@ -207,7 +205,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            CloseWindows(window);
+            NotchExportSelectionInteractionFixture.CloseWindows(window);
         }
     }
 
@@ -221,31 +219,10 @@ public sealed class NotchExportSelectionWindowEntryTests
         return new NotchExportSelectionViewModel(new NotchTable(rows)) { UiEvents = probe.Runner };
     }
 
-    private static Button FindContentButton(Window window, string content) =>
-        Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => button.Content is string text && text == content);
-
-    private static Button FindTooltipButton(Window window, string tooltip) =>
-        Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => ToolTip.GetTip(button) switch
-        {
-            TextBlock text => text.Text == tooltip,
-            string text => text == tooltip,
-            _ => false,
-        });
-
     private static async Task ClickAsync(Button button)
     {
         Assert.True(button.IsEffectivelyEnabled);
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        UiEventProbe.Click(button);
         await HeadlessUiPump.FlushQueueAsync();
-    }
-
-    private static void CloseWindows(Window window)
-    {
-        foreach (var child in window.OwnedWindows.ToArray())
-        {
-            CloseWindows(child);
-        }
-
-        window.Close();
     }
 }
