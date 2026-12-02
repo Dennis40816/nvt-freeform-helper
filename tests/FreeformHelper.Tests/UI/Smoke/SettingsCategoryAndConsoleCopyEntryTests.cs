@@ -40,14 +40,14 @@ public sealed class SettingsCategoryAndConsoleCopyEntryTests
             var originalThreshold = vm.MatchThreshold;
             draft.MatchThreshold = originalThreshold + 0.03m;
             var otherLayers = CaptureOtherLayers(vm);
-            var otherCategories = CaptureOtherCategories(draft);
+            var otherCategories = CaptureOtherCategories(vm.DxfEdit);
 
-            GetPolylineCategory(draft).EnableCommand.Execute(null);
+            GetPolylineCategory(vm.DxfEdit).EnableCommand.Execute(null);
             await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
 
-            AssertPolylineSelection(vm, draft, true);
+            AssertPolylineSelection(vm, vm.DxfEdit, true);
             Assert.Equal(otherLayers, CaptureOtherLayers(vm));
-            Assert.Equal(otherCategories, CaptureOtherCategories(draft));
+            Assert.Equal(otherCategories, CaptureOtherCategories(vm.DxfEdit));
             Assert.Equal(originalThreshold + 0.03m, draft.MatchThreshold);
             Assert.Equal(originalThreshold, vm.MatchThreshold);
             Assert.True(vm.HasUnsavedChanges);
@@ -75,33 +75,33 @@ public sealed class SettingsCategoryAndConsoleCopyEntryTests
             var originalThreshold = vm.MatchThreshold;
             draft.MatchThreshold = originalThreshold + 0.03m;
             var otherLayers = CaptureOtherLayers(vm);
-            var otherCategories = CaptureOtherCategories(draft);
+            var otherCategories = CaptureOtherCategories(vm.DxfEdit);
             var closeRequests = 0;
             draft.RequestClose += () => closeRequests++;
 
-            GetPolylineCategory(draft).DisableCommand.Execute(null);
+            GetPolylineCategory(vm.DxfEdit).DisableCommand.Execute(null);
             await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
 
-            AssertPolylineSelection(vm, draft, false);
+            AssertPolylineSelection(vm, vm.DxfEdit, false);
             Assert.Equal(originalThreshold, vm.MatchThreshold);
             Assert.Equal(originalThreshold + 0.03m, draft.MatchThreshold);
-            // Category commands act on the owner immediately; Cancel only discards ordinary draft fields.
+            // DXF category actions are independent of the open Settings draft.
             draft.CancelCommand.Execute(null);
 
             Assert.Equal(1, closeRequests);
-            AssertPolylineSelection(vm, vm.CreateSettingsWindowViewModel(), false);
+            AssertPolylineSelection(vm, vm.DxfEdit, false);
             Assert.Equal(originalThreshold, vm.MatchThreshold);
             Assert.Equal(otherLayers, CaptureOtherLayers(vm));
-            Assert.Equal(otherCategories, CaptureOtherCategories(draft));
+            Assert.Equal(otherCategories, CaptureOtherCategories(vm.DxfEdit));
 
             vm.SelectAllLayers();
             await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
             var savedDraft = vm.CreateSettingsWindowViewModel();
             savedDraft.MatchThreshold = originalThreshold + 0.03m;
             savedDraft.RequestClose += () => closeRequests++;
-            GetPolylineCategory(savedDraft).DisableCommand.Execute(null);
+            GetPolylineCategory(vm.DxfEdit).DisableCommand.Execute(null);
             await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
-            AssertPolylineSelection(vm, savedDraft, false);
+            AssertPolylineSelection(vm, vm.DxfEdit, false);
             Assert.Equal(originalThreshold, vm.MatchThreshold);
 
             savedDraft.SaveCommand.Execute(null);
@@ -109,9 +109,9 @@ public sealed class SettingsCategoryAndConsoleCopyEntryTests
 
             Assert.Equal(2, closeRequests);
             Assert.Equal(savedDraft.MatchThreshold, vm.MatchThreshold);
-            AssertPolylineSelection(vm, vm.CreateSettingsWindowViewModel(), false);
+            AssertPolylineSelection(vm, vm.DxfEdit, false);
             Assert.Equal(otherLayers, CaptureOtherLayers(vm));
-            Assert.Equal(otherCategories, CaptureOtherCategories(savedDraft));
+            Assert.Equal(otherCategories, CaptureOtherCategories(vm.DxfEdit));
         }
         finally
         {
@@ -184,15 +184,15 @@ public sealed class SettingsCategoryAndConsoleCopyEntryTests
         await vm.OpenDxfCommand.ExecuteAsync(null);
         await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
         Assert.Equal(4, vm.LayerToggles.Count);
-        Assert.Equal(3, vm.CreateSettingsWindowViewModel().LayerCategoryRows.Count);
+        Assert.Equal(3, vm.DxfEdit.LayerCategoryRows.Count);
     }
 
-    private static SettingsWindowViewModel.LayerCategoryRow GetPolylineCategory(SettingsWindowViewModel draft)
-        => Assert.Single(draft.LayerCategoryRows, static row => row.Category == FreeformHelperViewModel.DxfLayerCategory.Polyline);
+    private static DxfEditViewModel.LayerCategoryRow GetPolylineCategory(DxfEditViewModel layers)
+        => Assert.Single(layers.LayerCategoryRows, static row => row.Category == FreeformHelperViewModel.DxfLayerCategory.Polyline);
 
-    private static void AssertPolylineSelection(FreeformHelperViewModel vm, SettingsWindowViewModel draft, bool selected)
+    private static void AssertPolylineSelection(FreeformHelperViewModel vm, DxfEditViewModel layers, bool selected)
     {
-        var row = GetPolylineCategory(draft);
+        var row = GetPolylineCategory(layers);
         Assert.Equal(2, row.TotalCount);
         Assert.Equal(selected ? 2 : 0, row.SelectedCount);
         Assert.All(vm.LayerToggles.Where(static toggle => toggle.Name.StartsWith("poly-", StringComparison.Ordinal)),
@@ -205,8 +205,8 @@ public sealed class SettingsCategoryAndConsoleCopyEntryTests
             .Select(static toggle => (toggle.Name, toggle.IsSelected)).ToArray();
 
     private static (FreeformHelperViewModel.DxfLayerCategory Category, int Total, int Selected)[] CaptureOtherCategories(
-        SettingsWindowViewModel draft)
-        => draft.LayerCategoryRows.Where(static row => row.Category != FreeformHelperViewModel.DxfLayerCategory.Polyline)
+        DxfEditViewModel layers)
+        => layers.LayerCategoryRows.Where(static row => row.Category != FreeformHelperViewModel.DxfLayerCategory.Polyline)
             .OrderBy(static row => row.Category)
             .Select(static row => (row.Category, row.TotalCount, row.SelectedCount)).ToArray();
 }

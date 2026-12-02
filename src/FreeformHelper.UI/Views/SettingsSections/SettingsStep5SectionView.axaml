@@ -34,13 +34,14 @@
                   Classes="settingsFieldTile">
             <StackPanel Spacing="{StaticResource Space10}">
               <corePrimitives:InfoLabel Text="Export versions"
-                                          Tip="Choose which notch table versions are emitted during export."/>
+                                          Tip="Choose export versions. Keep at least one enabled."/>
               <Grid ColumnDefinitions="1*,Auto"
                     ColumnSpacing="{StaticResource Space10}">
                 <SelectableTextBlock Grid.Column="0"
                                      Text="V2.1 (per target)"/>
                 <ToggleSwitch Grid.Column="1"
                               IsChecked="{Binding EnableV21, Mode=TwoWay}"
+                              IsEnabled="{Binding CanToggleV21}"
                               OnContent=""
                               OffContent=""
                               MinWidth="{StaticResource ViewMenuSwitchMinWidth}"/>
@@ -51,6 +52,7 @@
                                      Text="V2.2 (per source)"/>
                 <ToggleSwitch Grid.Column="1"
                               IsChecked="{Binding EnableV22, Mode=TwoWay}"
+                              IsEnabled="{Binding CanToggleV22}"
                               OnContent=""
                               OffContent=""
                               MinWidth="{StaticResource ViewMenuSwitchMinWidth}"/>

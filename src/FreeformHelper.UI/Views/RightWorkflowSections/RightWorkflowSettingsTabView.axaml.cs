@@ -51,9 +51,7 @@ public sealed partial class RightWorkflowSettingsTabView : UserControl
     {
         if (e.PropertyName is not nameof(FreeformHelperViewModel.IsStep2Expanded)
             and not nameof(FreeformHelperViewModel.IsStep3Expanded)
-            and not nameof(FreeformHelperViewModel.IsStep4Expanded)
-            and not nameof(FreeformHelperViewModel.IsStep5Expanded)
-            and not nameof(FreeformHelperViewModel.IsStep6Expanded))
+            and not nameof(FreeformHelperViewModel.IsStep5Expanded))
         {
             return;
         }
@@ -67,9 +65,7 @@ public sealed partial class RightWorkflowSettingsTabView : UserControl
         {
             nameof(FreeformHelperViewModel.IsStep2Expanded) when vm.IsStep2Expanded => Step2Block as Control,
             nameof(FreeformHelperViewModel.IsStep3Expanded) when vm.IsStep3Expanded => Step3Block as Control,
-            nameof(FreeformHelperViewModel.IsStep4Expanded) when vm.IsStep4Expanded => Step4Block as Control,
             nameof(FreeformHelperViewModel.IsStep5Expanded) when vm.IsStep5Expanded => Step5Block as Control,
-            nameof(FreeformHelperViewModel.IsStep6Expanded) when vm.IsStep6Expanded => Step6Block,
             _ => null
         };
         if (block is null)

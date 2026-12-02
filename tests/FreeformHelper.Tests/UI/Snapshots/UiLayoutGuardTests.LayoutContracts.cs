@@ -139,9 +139,10 @@ public sealed partial class UiLayoutGuardTests
 
         var settingsStep3Section = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "SettingsSections", "SettingsStep3SectionView.axaml"));
         Assert.Contains("IsChecked=\"{Binding ShowNotchToRegularLabels, Mode=TwoWay}\"", settingsStep3Section, StringComparison.Ordinal);
-        Assert.Contains("IsChecked=\"{Binding EnableToFullRuleEngine, Mode=TwoWay}\"", settingsStep3Section, StringComparison.Ordinal);
-        Assert.Contains("IsChecked=\"{Binding EnableToFullRuleTrace, Mode=TwoWay}\"", settingsStep3Section, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding ToFullRuleEngineSummary}\"", settingsStep3Section, StringComparison.Ordinal);
+        var settingsDiagnostics = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "SettingsSections", "SettingsStep4SectionView.axaml"));
+        Assert.Contains("IsChecked=\"{Binding EnableToFullRuleEngine, Mode=TwoWay}\"", settingsDiagnostics, StringComparison.Ordinal);
+        Assert.Contains("IsChecked=\"{Binding EnableToFullRuleTrace, Mode=TwoWay}\"", settingsDiagnostics, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding ToFullRuleEngineSummary}\"", settingsDiagnostics, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -337,15 +338,15 @@ public sealed partial class UiLayoutGuardTests
         Assert.DoesNotContain("Value=\"{Binding CascadeNum, Mode=TwoWay}\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.DoesNotContain("ComboBox Classes=\"regularLayerSelector\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding IsRightPanelSettingsTab}\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Contains("Title=\"DIRECT details\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Contains("Title=\"IN details\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Contains("Title=\"OUT details\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Contains("IsExpanded=\"False\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding NotchValidationDirectItems}\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding NotchValidationIncomingItems}\"", rightWorkflowSettings, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding NotchValidationOutgoingItems}\"", rightWorkflowSettings, StringComparison.Ordinal);
-
         var rightWorkflowInspector = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "RightWorkflowSections", "RightWorkflowInspectorView.axaml"));
+        Assert.Contains("Title=\"DIRECT details\"", rightWorkflowInspector, StringComparison.Ordinal);
+        Assert.Contains("Title=\"IN details\"", rightWorkflowInspector, StringComparison.Ordinal);
+        Assert.Contains("Title=\"OUT details\"", rightWorkflowInspector, StringComparison.Ordinal);
+        Assert.Contains("IsExpanded=\"False\"", rightWorkflowInspector, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{Binding NotchValidationDirectItems}\"", rightWorkflowInspector, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{Binding NotchValidationIncomingItems}\"", rightWorkflowInspector, StringComparison.Ordinal);
+        Assert.Contains("ItemsSource=\"{Binding NotchValidationOutgoingItems}\"", rightWorkflowInspector, StringComparison.Ordinal);
+
         Assert.Contains("IsVisible=\"{Binding IsRightPanelInspectorTab}\"", rightWorkflowInspector, StringComparison.Ordinal);
     }
 
@@ -358,7 +359,8 @@ public sealed partial class UiLayoutGuardTests
 
         var step3View = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "WorkflowSteps", "RightWorkflowStep3View.axaml"));
         Assert.Contains("Text=\"{Binding NotchPreviewStageSummary}\"", step3View, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding NotchToFullRuleEngineSummary}\"", step3View, StringComparison.Ordinal);
+        var step4View = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "WorkflowSteps", "RightWorkflowStep4View.axaml"));
+        Assert.Contains("Text=\"{Binding NotchToFullRuleEngineSummary}\"", step4View, StringComparison.Ordinal);
         Assert.Contains("IsEnabled=\"{Binding CanControlNotchPreviewStage}\"", step3View, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"{Binding NotchTargetCoverageCapHelpText}\"", step3View, StringComparison.Ordinal);
         Assert.DoesNotContain("Tip=\"{Binding NotchTargetCoverageCapHelpText}\"", settingsStep3Section, StringComparison.Ordinal);

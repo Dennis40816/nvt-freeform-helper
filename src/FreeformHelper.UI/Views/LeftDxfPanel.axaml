@@ -119,6 +119,48 @@
                 </MultiBinding>
               </SelectableTextBlock.IsVisible>
             </SelectableTextBlock>
+            <Border Classes="settingsSectionBlock"
+                    IsVisible="{Binding DxfEdit.HasLayerCategoryRows}">
+              <StackPanel Spacing="{StaticResource Space12}">
+                <SelectableTextBlock Classes="settingsSectionTitle"
+                                     Text="Layer categories"
+                                     ToolTip.Tip="Batch toggle DXF layers by parsed content category."/>
+                <ItemsControl ItemsSource="{Binding DxfEdit.LayerCategoryRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Classes="settingsFieldTile"
+                              Margin="{StaticResource InsetBottom6}">
+                        <Grid RowDefinitions="Auto,Auto"
+                              ColumnDefinitions="*,Auto,Auto">
+                          <StackPanel Grid.Row="0"
+                                      Grid.Column="0"
+                                      Grid.RowSpan="2"
+                                      Spacing="{StaticResource Space2}">
+                            <SelectableTextBlock Text="{Binding Display}"
+                                                 FontWeight="SemiBold"/>
+                            <SelectableTextBlock Text="{Binding Description}"
+                                                 Classes="stepNote"
+                                                 TextWrapping="Wrap"/>
+                            <SelectableTextBlock Text="{Binding Summary}"
+                                                 Classes="stepNote"
+                                                 TextWrapping="Wrap"/>
+                          </StackPanel>
+                          <Button Classes="actionNeutral" Grid.Row="0"
+                                  Grid.Column="1"
+                                  Margin="{StaticResource InsetRight8}"
+                                  Content="On"
+                                  Command="{Binding EnableCommand}"/>
+                          <Button Classes="actionNeutral" Grid.Row="0"
+                                  Grid.Column="2"
+                                  Content="Off"
+                                  Command="{Binding DisableCommand}"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
       <StackPanel Spacing="{StaticResource Space6}">
         <StackPanel Orientation="Horizontal"
                     Spacing="{StaticResource Space8}">

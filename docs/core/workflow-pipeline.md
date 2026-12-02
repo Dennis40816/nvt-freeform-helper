@@ -1,12 +1,14 @@
 # Workflow Pipeline (Non-Notch Architecture)
-Last updated: 2026-08-08
+Last updated: 2026-12-02
 
 ## Purpose
 - Centralize Step dependencies, downstream invalidation cleanup, and automatic replay rules after Load Project.
 - Reduce scattered conditional branches in the ViewModel so that future AI agents/people can trace the flow through a single rule table.
 
 ## Current Single Source
-- `src/FreeformHelper.UI/Services/WorkflowPipelineService.cs`
+- `src/FreeformHelper.UI/Services/WorkflowPipelineService.cs`: progression, expansion and replay policy.
+- `src/FreeformHelper.UI/Services/WorkflowDispatchCoordinator.cs`: execution, clearing and revisioned result state.
+- `src/FreeformHelper.Application/Services/WorkflowStepGateService.cs`: prerequisites.
 
 ## Rule One: Downstream Invalidation
 - Step1 changes: clear Step2~Step5
@@ -17,26 +19,27 @@ Last updated: 2026-08-08
 ## Rule Two: Step Expansion Focus on the Right
 - `BuildExpansionState(activeStep)` determines that only the current step is expanded and the others are collapsed.
 - The VM no longer manually defines multiple sets of `IsStepXExpanded = ...`.
+- The numbered Settings-tab flow contains Step1/2/3/5. Mapping and validation live beneath the plain Diagnostics heading in Inspector. Expanding either diagnostic block selects Inspector and scrolls that block into view; it does not execute diagnostics.
 
 ## Rule Two Supplement: Main Flow After Success
 - Expand Step2 after Step1 succeeds.
 - Expand Step3 after Step2 succeeds, because Step3 currently includes compensation guards that affect Simulation / Step5 C export.
-- Expand Step4 after Step3 succeeds.
+- Expand Step5 directly after Step3 succeeds.
 - Expand Step5 after Step4 succeeds.
 - Step4 remains optional diagnostics; Step3 is not merely a debug step and cannot simply be skipped in the main flow.
 
-This describes current g1 production behavior, not the final operator-flow contract. `WorkflowStepGateService` already allows Step5 to be independent of Step4, so the R13.305 target is to expand Step5 directly after Step3 succeeds; Step4 mapping diagnostics and Step6 validation move to an unnumbered Diagnostics/Inspector entry. That UI move must wait until the R13.301/R13.302 draft/typed invalidation owner is stable; this documentation calibration must not pretend it has already been implemented.
+`WorkflowStepGateService` allows Step5 independently of Step4. The existing internal Step4/Step6 identifiers and Runtime CLI contracts are unchanged; their unnumbered presentation does not make either diagnostic action an export prerequisite.
 
 ## Rule Three: Single Entry for Step Execution/Clearing
 - The VM provides unified entries:
   - `RunWorkflowStepAsync(WorkflowStepId)` (currently supports Step1~Step4)
   - `ClearWorkflowStep(WorkflowStepId)` (supports Step1~Step5)
-- Runtime CLI delegates through `RunWorkflowStepAsync`; the right-side UI commands still call each Step handler directly. Both share the same underlying handlers and pipeline policy, but do not yet share a single execution entry, and `RunWorkflowStepAsync` is still a switch. Clear actions already share `ClearWorkflowStep`.
+- `RunWorkflowStepAsync` delegates to `WorkflowDispatchCoordinator`, whose switch calls the existing workspace action ports. Direct UI commands and replay use those same workspace owners and publish through the same revisioned execution state. Clear actions delegate to the coordinator through `ClearWorkflowStep`.
 - Benefits:
   - Consistent behavior (consistent state updates, step expansion, and clearing side effects)
   - Lower debugging costs caused by CLI/UI behavior differences
 
-Step1-4 readiness is projected from `WorkflowExecutionState`, owned by the workflow coordinator. Each accepted run captures project identity, input revision and execution revision. Successful empty results are Completed. Input changes mark the affected result and its dependents Stale; failed, cancelled and superseded runs do not publish current results. Publication rechecks the accepted revision after awaiting the calculation; only the publisher records Completed after committing its payload. Direct commands and project replay publish through the same owners. The existing nonempty-match export prerequisite is retained separately from execution completion. Step4 scoring invalidation, open-report currency and Step5 presentation remain R13.302 item 4.
+Step1-4 readiness is projected from `WorkflowExecutionState`, owned by the workflow coordinator. Each accepted run captures project identity, input revision and execution revision. Successful empty results are Completed. Input changes mark the affected result and its dependents Stale; failed, cancelled and superseded runs do not publish current results. Publication rechecks the accepted revision after awaiting the calculation; only the publisher records Completed after committing its payload. Direct commands and project replay publish through the same owners. The existing nonempty-match export prerequisite is retained separately from execution completion. Settings apply uses the R13.302 plan: mapping tuning immediately marks mapping diagnostics and any open report stale; export settings invalidate the Step5 projection. Diagnostics relocation adds no invalidation or calculation path.
 
 ## Rule Four: Load Project Auto Replay
 - Entry: `BuildProjectLoadReplayPlan(autoReplayStep2AfterLoad)`

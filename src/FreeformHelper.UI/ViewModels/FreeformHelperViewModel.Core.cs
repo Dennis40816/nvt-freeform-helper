@@ -150,7 +150,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var child = new DxfEditViewModel(
             CadDocument, actions, interaction,
             new CadEditPersistence(ids => _projectFile.HiddenCadPadIds = ids, ids => _projectFile.VisibleDuplicateCadPadIds = ids),
-            () => _projectEditingSession.IsProjectEditingEnabled);
+            () => _projectEditingSession.IsProjectEditingEnabled, GetDxfLayerCategoryStates, ApplyLayerCategorySelection);
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
         child.PropertyChanged += (_, args) =>
         {

@@ -10,7 +10,7 @@
       <panels:CollapsiblePanel.HeaderRight>
         <Button Tag="Step4IndexDiagnostics"
                 Classes="actionIconButton actionGhost workflowStepAction" Click="OpenSettingsButton_Click"
-                ToolTip.Tip="Open Settings at Step 4 section.">
+                ToolTip.Tip="Open Settings > Diagnostics.">
           <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Settings}"/>
         </Button>
       </panels:CollapsiblePanel.HeaderRight>
@@ -19,7 +19,7 @@
         <Button Classes="actionNeutral" Content="Analyze mapping"
                 Command="{Binding AnalyzeIndexMappingCommand}"
                 HorizontalAlignment="Stretch"
-                ToolTip.Tip="Step 4: analyze CAD↔Regular index mapping and open report window. Detailed issues open in a separate report window (copy supported)."/>
+                ToolTip.Tip="Analyze CAD–Regular mapping and open the report. Report text can be copied."/>
         <Border IsVisible="{Binding HasStep4DuplicateDiffGroups}">
           <StackPanel Spacing="{StaticResource Space8}">
             <SelectableTextBlock Text="{Binding Step4Index.DuplicateDiffSummary}"
@@ -52,7 +52,7 @@
         </Border>
         <Border Classes="workflowStepSubsection">
           <StackPanel Spacing="{StaticResource Space8}">
-            <SelectableTextBlock Text="Manual fix (changes indexes)"
+            <SelectableTextBlock Text="Manual index changes"
                                  FontWeight="SemiBold" TextWrapping="Wrap"
                                  ToolTip.Tip="Shift applies to selected CAD output pads."/>
             <Grid ColumnDefinitions="*,Auto"
@@ -72,7 +72,7 @@
                       ToolTip.Tip="Offset selected CAD Output FW Diff together. Empty gaps are allowed, but they will not become table anchors."/>
             </Grid>
             <SelectableTextBlock Classes="stepNote" TextWrapping="Wrap"
-                                 Text="Gap diffs stay empty. They can remain target-only and will not become anchor rows."/>
+                                 Text="Gaps stay empty and cannot anchor rows."/>
           </StackPanel>
         </Border>
 
@@ -90,6 +90,8 @@
             </StackPanel>
           </ToolTip.Tip>
         </SelectableTextBlock>
+        <SelectableTextBlock Classes="stepNote"
+                             Text="{Binding NotchToFullRuleEngineSummary}"/>
         <Separator/>
         <Button Classes="actionDanger" Content="Clear result"
                 HorizontalAlignment="Right" Command="{Binding ClearStep4ResultCommand}"

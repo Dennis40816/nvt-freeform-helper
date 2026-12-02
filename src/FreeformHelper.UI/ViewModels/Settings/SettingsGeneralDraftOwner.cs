@@ -1,7 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Collections.ObjectModel;
-
 namespace FreeformHelper.UI.ViewModels.Settings;
 
 /// <summary>Owns the settings general draft and its synchronous transitions. UI thread only.</summary>
@@ -10,8 +8,6 @@ internal sealed class SettingsGeneralDraftOwner
     private readonly Func<object?> _readDraftProjectIdentity;
     private readonly Action<string> _propertyChanging;
     private readonly Action<string> _propertyChanged;
-    private readonly Func<IReadOnlyList<DxfLayerCategoryState>> _readCategoryStates;
-    private readonly Action<FreeformHelperViewModel.DxfLayerCategory, bool> _applyCategory;
 
     private bool _importOnlyClosedPolylines;
     private bool _importBlockPolylines;
@@ -26,7 +22,6 @@ internal sealed class SettingsGeneralDraftOwner
     private bool _useLocalSizing;
     private decimal _globalFontSizePercent;
     private decimal _highlightStrokeWidthAdjust;
-    private ObservableCollection<SettingsWindowViewModel.LayerCategoryRow> _layerCategoryRows;
 
     internal readonly record struct Seed(
         bool ImportOnlyClosedPolylines,
@@ -41,14 +36,11 @@ internal sealed class SettingsGeneralDraftOwner
         LogLevelOption SelectedLogLevelOption,
         bool UseLocalSizing,
         decimal GlobalFontSizePercent,
-        decimal HighlightStrokeWidthAdjust,
-        ObservableCollection<SettingsWindowViewModel.LayerCategoryRow> LayerCategoryRows);
+        decimal HighlightStrokeWidthAdjust);
 
     public SettingsGeneralDraftOwner(
         Seed seed,
         Func<object?> readDraftProjectIdentity,
-        Func<IReadOnlyList<DxfLayerCategoryState>> readCategoryStates,
-        Action<FreeformHelperViewModel.DxfLayerCategory, bool> applyCategory,
         IReadOnlyList<LogLevelOption> logLevelOptions,
         Action<string> propertyChanging,
         Action<string> propertyChanged)
@@ -56,8 +48,6 @@ internal sealed class SettingsGeneralDraftOwner
         _readDraftProjectIdentity = readDraftProjectIdentity;
         _propertyChanging = propertyChanging;
         _propertyChanged = propertyChanged;
-        _readCategoryStates = readCategoryStates;
-        _applyCategory = applyCategory;
         LogLevelOptions = logLevelOptions;
 
         _importOnlyClosedPolylines = seed.ImportOnlyClosedPolylines;
@@ -73,7 +63,6 @@ internal sealed class SettingsGeneralDraftOwner
         _useLocalSizing = seed.UseLocalSizing;
         _globalFontSizePercent = seed.GlobalFontSizePercent;
         _highlightStrokeWidthAdjust = seed.HighlightStrokeWidthAdjust;
-        _layerCategoryRows = seed.LayerCategoryRows;
     }
 
     public object? ProjectIdentity => _readDraftProjectIdentity();
@@ -158,14 +147,6 @@ internal sealed class SettingsGeneralDraftOwner
         set => SetValue(ref _highlightStrokeWidthAdjust, value, nameof(HighlightStrokeWidthAdjust), OnHighlightStrokeWidthAdjustChanged);
     }
 
-    public ObservableCollection<SettingsWindowViewModel.LayerCategoryRow> LayerCategoryRows
-    {
-        get => _layerCategoryRows;
-        set => SetValue(ref _layerCategoryRows, value, nameof(LayerCategoryRows));
-    }
-
-    public bool HasLayerCategoryRows => LayerCategoryRows.Count > 0;
-
     private void OnHighlightStrokeWidthAdjustChanged(decimal value)
     {
         var clamped = Math.Clamp(value, -2m, 4m);
@@ -173,20 +154,6 @@ internal sealed class SettingsGeneralDraftOwner
         {
             HighlightStrokeWidthAdjust = clamped;
         }
-    }
-
-    public void RefreshLayerCategoryRows()
-    {
-        LayerCategoryRows = new ObservableCollection<SettingsWindowViewModel.LayerCategoryRow>(
-            _readCategoryStates()
-                .Select(state => new SettingsWindowViewModel.LayerCategoryRow(state, ApplyLayerCategorySelection)));
-        _propertyChanged(nameof(HasLayerCategoryRows));
-    }
-
-    private void ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory category, bool isSelected)
-    {
-        _applyCategory(category, isSelected);
-        RefreshLayerCategoryRows();
     }
 
     private void SetValue<T>(ref T field, T value, string propertyName, Action<T>? changed = null)

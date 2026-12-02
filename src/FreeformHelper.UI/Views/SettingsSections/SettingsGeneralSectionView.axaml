@@ -8,7 +8,7 @@
     <Border Classes="settingsSectionBlock">
       <StackPanel Spacing="{StaticResource Space12}">
         <Grid ColumnDefinitions="Auto,*,*,*"
-              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
               ColumnSpacing="{StaticResource Space12}"
               RowSpacing="{StaticResource Space12}">
           <SelectableTextBlock Grid.Row="0"
@@ -95,7 +95,7 @@
                       Grid.Column="1"
                       Classes="panelFormField settingsFieldTile"
                       VerticalAlignment="Bottom">
-            <corePrimitives:InfoLabel Text="AA pixels X" Tip="Optional. Panel pixel count across the AA width, for example 6480. Stored with the project. Nothing reads it yet. Leave 0 when unknown."/>
+            <corePrimitives:InfoLabel Text="AA pixels X" Tip="Optional. Panel pixel count across the AA width, for example 6480. Stored with the project. Layer image export uses it for the default image size. Leave 0 when unknown."/>
             <controls:NumberScrubber Minimum="0"
                                      Maximum="100000"
                                      SmallChange="1"
@@ -107,7 +107,7 @@
                       Grid.Column="2"
                       Classes="panelFormField settingsFieldTile"
                       VerticalAlignment="Bottom">
-            <corePrimitives:InfoLabel Text="AA pixels Y" Tip="Optional. Panel pixel count across the AA height, for example 848. Stored with the project. Nothing reads it yet. Leave 0 when unknown."/>
+            <corePrimitives:InfoLabel Text="AA pixels Y" Tip="Optional. Panel pixel count across the AA height, for example 848. Stored with the project. Layer image export uses it for the default image size. Leave 0 when unknown."/>
             <controls:NumberScrubber Minimum="0"
                                      Maximum="100000"
                                      SmallChange="1"
@@ -190,30 +190,8 @@
                                Grid.Column="0"
                                Classes="settingsSectionTitle"
                                Text="Advanced"
-                               ToolTip.Tip="Advanced mapping · adjust only for coordinate output or panel alignment."/>
+                               ToolTip.Tip="Panel alignment offsets."/>
           <StackPanel Grid.Row="5"
-                      Grid.Column="1"
-                      Classes="panelFormField settingsFieldTile"
-                      VerticalAlignment="Bottom">
-            <corePrimitives:InfoLabel Text="Coordinate pixel X" Tip="FW reported X-coordinate width used by Coordinate planning and export diagnostics; it does not change regular grid geometry or notch allocation."/>
-            <controls:NumberScrubber Minimum="1"
-                                     Maximum="{StaticResource NumericInputMaximum}"
-                                     SmallChange="1"
-                                     FormatString="0"
-                                     Value="{Binding CoordinatePixelWidth, Mode=TwoWay}"/>
-          </StackPanel>
-          <StackPanel Grid.Row="5"
-                      Grid.Column="2"
-                      Classes="panelFormField settingsFieldTile"
-                      VerticalAlignment="Bottom">
-            <corePrimitives:InfoLabel Text="Coordinate pixel Y" Tip="FW reported Y-coordinate height used by Coordinate planning and export diagnostics; it does not change regular grid geometry or notch allocation."/>
-            <controls:NumberScrubber Minimum="1"
-                                     Maximum="{StaticResource NumericInputMaximum}"
-                                     SmallChange="1"
-                                     FormatString="0"
-                                     Value="{Binding CoordinatePixelHeight, Mode=TwoWay}"/>
-          </StackPanel>
-          <StackPanel Grid.Row="6"
                       Grid.Column="1"
                       Classes="panelFormField settingsFieldTile"
                       VerticalAlignment="Bottom">
@@ -226,7 +204,7 @@
                                      IsEnabled="{Binding IsPanelAlignment}"
                                      Value="{Binding PanelBiasX, Mode=TwoWay}"/>
           </StackPanel>
-          <StackPanel Grid.Row="6"
+          <StackPanel Grid.Row="5"
                       Grid.Column="2"
                       Classes="panelFormField settingsFieldTile"
                       VerticalAlignment="Bottom">
@@ -426,47 +404,5 @@
       </StackPanel>
     </Border>
 
-    <Border Classes="settingsSectionBlock"
-            IsVisible="{Binding HasLayerCategoryRows}">
-      <StackPanel Spacing="{StaticResource Space12}">
-        <SelectableTextBlock Classes="settingsSectionTitle"
-                             Text="Layer categories"
-                             ToolTip.Tip="Batch toggle DXF layers by parsed content category."/>
-        <ItemsControl ItemsSource="{Binding LayerCategoryRows}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <Border Classes="settingsFieldTile"
-                      Margin="{StaticResource InsetBottom6}">
-                <Grid RowDefinitions="Auto,Auto"
-                      ColumnDefinitions="*,Auto,Auto">
-                  <StackPanel Grid.Row="0"
-                              Grid.Column="0"
-                              Grid.RowSpan="2"
-                              Spacing="{StaticResource Space2}">
-                    <SelectableTextBlock Text="{Binding Display}"
-                                         FontWeight="SemiBold"/>
-                    <SelectableTextBlock Text="{Binding Description}"
-                                         Classes="stepNote"
-                                         TextWrapping="Wrap"/>
-                    <SelectableTextBlock Text="{Binding Summary}"
-                                         Classes="stepNote"
-                                         TextWrapping="Wrap"/>
-                  </StackPanel>
-                  <Button Classes="actionNeutral" Grid.Row="0"
-                          Grid.Column="1"
-                          Margin="{StaticResource InsetRight8}"
-                          Content="On"
-                          Command="{Binding EnableCommand}"/>
-                  <Button Classes="actionNeutral" Grid.Row="0"
-                          Grid.Column="2"
-                          Content="Off"
-                          Command="{Binding DisableCommand}"/>
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-    </Border>
   </StackPanel>
 </UserControl>

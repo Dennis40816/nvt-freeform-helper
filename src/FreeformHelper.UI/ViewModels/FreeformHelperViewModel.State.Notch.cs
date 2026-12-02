@@ -30,6 +30,12 @@ public sealed partial class FreeformHelperViewModel
                 return;
             }
 
+            if (!_isLoadingSettings && !NotchSettings.HasEnabledVersion(value, EnableV22))
+            {
+                SetStatus("Keep at least one export version enabled.");
+                return;
+            }
+
             OnEnableV21Changing(value);
             OnPropertyChanging();
             _notchAlgorithm = _notchAlgorithm with { EnableV21 = value };
@@ -50,6 +56,12 @@ public sealed partial class FreeformHelperViewModel
         {
             if (_notchAlgorithm.EnableV22 == value)
             {
+                return;
+            }
+
+            if (!_isLoadingSettings && !NotchSettings.HasEnabledVersion(EnableV21, value))
+            {
+                SetStatus("Keep at least one export version enabled.");
                 return;
             }
 

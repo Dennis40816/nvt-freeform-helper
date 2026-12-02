@@ -29,8 +29,6 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.General, "Regular source", "SelectedRegularSourceModeOption"),
         (SettingsWindowSection.General, "Regular layer", "SelectedRegularSourceLayerOption"),
         (SettingsWindowSection.General, "Grid padding (%)", "GridPaddingPercent"),
-        (SettingsWindowSection.General, "Coordinate pixel X", "CoordinatePixelWidth"),
-        (SettingsWindowSection.General, "Coordinate pixel Y", "CoordinatePixelHeight"),
         (SettingsWindowSection.General, "Panel bias X", "PanelBiasX"),
         (SettingsWindowSection.General, "Panel bias Y", "PanelBiasY"),
         (SettingsWindowSection.General, "Only closed polylines", "ImportOnlyClosedPolylines"),
@@ -48,11 +46,9 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.Step2FreeformTagging, "Edge spill EN", "EnableFreeformEdgeSpecialization"),
         (SettingsWindowSection.Step2FreeformTagging, "Load auto-run Step 2", "AutoReplayStep2AfterProjectLoad"),
         (SettingsWindowSection.Step3NotchCompensation, "Allocation area", "SelectedNotchCompensationModelOption"),
-        (SettingsWindowSection.Step3NotchCompensation, "Area restore (derived)", "EnableToRegular"),
-        (SettingsWindowSection.Step3NotchCompensation, "Expand to empty (derived)", "EnableToFull"),
         (SettingsWindowSection.Step3NotchCompensation, "Min overlap (%)", "ToFullStrictOverlapPercent"),
-        (SettingsWindowSection.Step3NotchCompensation, "Use Expand to empty rules", "EnableToFullRuleEngine"),
-        (SettingsWindowSection.Step3NotchCompensation, "Expand reasons", "EnableToFullRuleTrace"),
+        (SettingsWindowSection.Step4IndexDiagnostics, "Use Expand to empty rules", "EnableToFullRuleEngine"),
+        (SettingsWindowSection.Step4IndexDiagnostics, "Expand reasons", "EnableToFullRuleTrace"),
         (SettingsWindowSection.Step3NotchCompensation, "Stage auto play", "NotchPreviewAutoPlayEnabled"),
         (SettingsWindowSection.Step3NotchCompensation, "Interval (ms)", "NotchPreviewAutoPlayIntervalMs"),
         (SettingsWindowSection.Step3NotchCompensation, "Show Area restore labels", "ShowNotchToRegularLabels"),
@@ -80,7 +76,7 @@ public sealed class SettingsFlatLayoutTests
     private static readonly (SettingsWindowSection Section, string Sentence)[] _movedText =
     [
         (SettingsWindowSection.General, "Core setup · most projects start here."),
-        (SettingsWindowSection.General, "Advanced mapping · adjust only for coordinate output or panel alignment."),
+        (SettingsWindowSection.General, "Panel alignment offsets."),
         (SettingsWindowSection.General, "DXF import scope and project-load behavior."),
         (SettingsWindowSection.General, "Workspace display scale and generated grid alignment."),
         (SettingsWindowSection.Step3NotchCompensation, "Single source of truth for Step 3 behavior."),
@@ -89,12 +85,12 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.Step3NotchCompensation, "Expand into free area; cap impossible expansion."),
         (SettingsWindowSection.Step3NotchCompensation, "Compute gates and diagnostic trace controls."),
         (SettingsWindowSection.Step3NotchCompensation, "Higher ignores smaller overlaps."),
-        (SettingsWindowSection.Step3NotchCompensation, "Adds diagnostics only; notch output is unchanged."),
+        (SettingsWindowSection.Step4IndexDiagnostics, "Adds diagnostics only; notch output is unchanged."),
         (SettingsWindowSection.Step3NotchCompensation, "Display-only diagnostics; generated notch rows are unchanged."),
         (SettingsWindowSection.Step3NotchCompensation, "Preview switches do not change computation."),
         (SettingsWindowSection.Step4IndexDiagnostics, "Geometry score weights for mapping diagnostics."),
         (SettingsWindowSection.Step4IndexDiagnostics, "CAD output FW diff numbering and visibility."),
-        (SettingsWindowSection.Step4IndexDiagnostics, "reserved for CSV-confirmed geometry seed."),
+        (SettingsWindowSection.Step4IndexDiagnostics, "Assign CAD Output FW Diff indices from geometry and overrides."),
         (SettingsWindowSection.Step5NotchExport, "Notch versions, output type, and C profile."),
         (SettingsWindowSection.Step5NotchExport, "Gate thresholds for v2.1 and v2.2 export."),
     ];
@@ -258,7 +254,7 @@ public sealed class SettingsFlatLayoutTests
             [SettingsWindowSection.Step2FreeformTagging] = ["Step 2 · Freeform", "Step 2 - Freeform tagging", "Freeform tagging"],
             [SettingsWindowSection.Step3NotchCompensation] =
                 ["Step 3 · Notch", "Step 3 - Notch compensation", "Notch compensation", "Current allocation area"],
-            [SettingsWindowSection.Step4IndexDiagnostics] = ["Step 4 · Index", "Step 4 - Index diagnostics", "Index diagnostics"],
+            [SettingsWindowSection.Step4IndexDiagnostics] = ["Diagnostics"],
             [SettingsWindowSection.Step5NotchExport] = ["Step 5 · Export", "Step 5 - Notch export", "Notch export"],
         };
 
@@ -398,7 +394,7 @@ public sealed class SettingsFlatLayoutTests
         {
             var toggle = Assert.IsType<ToggleSwitch>(input);
             Assert.Equal(Read(draft, property), toggle.IsChecked);
-            if (!toggle.IsEnabled && property is "EnableToRegular" or "EnableToFull")
+            if (!toggle.IsEnabled && property is "EnableV21" or "EnableV22")
             {
                 return;
             }
@@ -453,14 +449,14 @@ public sealed class SettingsFlatLayoutTests
                 ("Panel bias X", draft.IsPanelAlignment),
                 ("Panel bias Y", draft.IsPanelAlignment),
             },
-            SettingsStep3SectionView => new[]
+            SettingsStep4SectionView => new[]
             {
-                ("Area restore (derived)", false),
-                ("Expand to empty (derived)", false),
                 ("Expand reasons", draft.EnableToFullRuleEngine),
             },
             _ when view is SettingsStep5SectionView => new[]
             {
+                ("V2.1 (per target)", draft.CanToggleV21),
+                ("V2.2 (per source)", draft.CanToggleV22),
                 ("Min share v2.1 (Q7/128)", draft.EnableV21),
                 ("Min share v2.2 (%)", draft.EnableV22),
             },
