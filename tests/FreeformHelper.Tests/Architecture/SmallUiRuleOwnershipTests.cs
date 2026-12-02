@@ -100,4 +100,13 @@ public sealed class SmallUiRuleOwnershipTests
         Assert.NotEmpty(tagging.Find(@"\bManualFreeformTagging\s*\.\s*Apply\s*\("));
         Assert.Empty(tagging.Find(@"\b(?:ApplyFreeform|ToHashSet|if|switch|foreach|for|while)\s*\("));
     }
+
+    [Fact]
+    public void IndexAssignmentOwnerDoesNotOwnAutoRepairedSourceRules()
+    {
+        var sources = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs", "src/FreeformHelper.UI/ViewModels/Mapping");
+        var owner = Assert.Single(sources, static source =>
+            source.Path == "src/FreeformHelper.UI/ViewModels/Mapping/IndexAssignmentOwner.cs");
+        Assert.Empty(owner.Find(@"\bCadOutputFwDiffAssignmentDecisionSource\s*\.\s*AutoRepaired\b"));
+    }
 }
