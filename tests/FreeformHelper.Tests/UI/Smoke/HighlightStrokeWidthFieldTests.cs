@@ -28,10 +28,11 @@ public sealed class HighlightStrokeWidthFieldTests
         header.FindControl<ToggleButton>("ViewMenuButton")!.IsChecked = true;
         HeadlessUiPump.Drain(host);
         var popup = header.FindControl<Popup>("ViewMenuPopup")!;
-        Assert.Single(popup.Child!.GetVisualDescendants().OfType<HidePanelBlock>(),
+        var menu = Assert.IsAssignableFrom<Control>(popup.Child);
+        Assert.Single(menu.GetVisualDescendants().OfType<HidePanelBlock>(),
             static panel => panel.Title == "Line width").IsExpanded = true;
         HeadlessUiPump.Drain(host);
-        var headerWidth = Assert.Single(popup.Child.GetVisualDescendants().OfType<NumberScrubber>(),
+        var headerWidth = Assert.Single(menu.GetVisualDescendants().OfType<NumberScrubber>(),
             static input => input.Minimum == -2m);
         var settings = new SettingsWindow { DataContext = scope.Owner.CreateSettingsWindowViewModel() };
         HeadlessSessionGuardAttribute.CloseAtTestEnd(settings);
