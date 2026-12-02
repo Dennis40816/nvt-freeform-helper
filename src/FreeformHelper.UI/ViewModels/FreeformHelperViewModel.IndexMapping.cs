@@ -146,4 +146,30 @@ public sealed partial class FreeformHelperViewModel
 
     private void RebuildVisibleDxfIndexMap(IReadOnlyList<CadPad> ordered)
         => IndexMapping.Assignment.RebuildVisibleDxfIndexMap(ordered);
+
+    private readonly UiOperationProgressState _indexMappingState = new();
+
+    private void SetOperationBusy(UiOperationProgressState state, bool value, string propertyName)
+    {
+        if (state.Current.IsBusy == value)
+        {
+            return;
+        }
+
+        OnPropertyChanging(propertyName);
+        state.SetBusy(value);
+        OnPropertyChanged(propertyName);
+    }
+
+    private void SetOperationProgress(UiOperationProgressState state, double value, string propertyName)
+    {
+        if (EqualityComparer<double>.Default.Equals(state.Current.Progress, value))
+        {
+            return;
+        }
+
+        OnPropertyChanging(propertyName);
+        state.SetProgress(value);
+        OnPropertyChanged(propertyName);
+    }
 }

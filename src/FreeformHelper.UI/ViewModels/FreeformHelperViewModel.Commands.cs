@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
-using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -78,18 +77,14 @@ public sealed partial class FreeformHelperViewModel
     public IRelayCommand SetFreeformXYCommand => Matching.SetFreeformXYCommand;
 
     private readonly GeneralCommands _generalCommands;
-    private MatchingWorkspaceViewModel Matching => _generalCommands.Matching;
+    private MatchingWorkspaceViewModel Matching { get; }
 
     /// <summary>Creates the general commands once during construction.</summary>
     private GeneralCommands CreateGeneralCommands()
     {
         var openDxf = CreateEditingAsyncCommand(OpenDxfAsync);
         Func<Action, IRelayCommand> createCommand = execute => CreateEditingCommand(execute);
-        var matching = new MatchingWorkspaceViewModel(
-            new MatchingWorkspaceNotifications(OnPropertyChanging, OnPropertyChanged),
-            new MatchingCommandOperations(MatchAsync, AutoDetectFreeformsAsync,
-                () => ClearWorkflowStep(WorkflowStepId.Step1Match),
-                () => ClearWorkflowStep(WorkflowStepId.Step2Freeform), SetFreeformForSelection));
+        var matching = Matching;
         matching.InitializeMatchCommand(CreateEditingAsyncCommand);
         RegularMask.InitializeCommands(CreateEditingAsyncCommand, createCommand);
         matching.InitializeWorkflowCommands(CreateEditingAsyncCommand, createCommand);
@@ -99,8 +94,7 @@ public sealed partial class FreeformHelperViewModel
             ClearStep4ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step4IndexDiagnostics)),
             ClearStep5ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step5Export)),
             FitCommand: CreateEditingCommand(() => CanvasHost?.FitToContent()),
-            UndoCommand: CreateEditingCommand(Undo, () => CanUndo), // Undo command with a CanExecute condition.
-            Matching: matching);
+            UndoCommand: CreateEditingCommand(Undo, () => CanUndo)); // Undo command with a CanExecute condition.
         matching.InitializeTagCommands(createCommand);
         return commands;
     }

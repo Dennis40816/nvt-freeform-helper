@@ -14,12 +14,12 @@ public sealed partial class FreeformHelperViewModel
         await _gridRebuildUseCase.RequestAsync(requestFit);
     }
 
-    private Task RebuildGridAsync() => GridMatching.Rebuild.RebuildGridAsync();
+    private Task RebuildGridAsync() => Matching.Workflow.Rebuild.RebuildGridAsync();
 
     private void ClearPadMatchResult(bool clearRegularAssignments)
     {
         _workflowDispatch.MarkResultStaleFromStep(WorkflowStepId.Step1Match);
-        GridMatching.Rebuild.ClearPadMatchResult(clearRegularAssignments);
+        Matching.Workflow.Rebuild.ClearPadMatchResult(clearRegularAssignments);
     }
 
     private GridStatePorts CreateGridStatePorts() => new(
@@ -68,7 +68,7 @@ public sealed partial class FreeformHelperViewModel
             () => RegularMask.Workflow.ResetResult(grid: null),
             UpdateCadOutputFwDiffIndexing,
             RefreshDxfRegularSourceHint,
-            ResetFreeformAutoDetectStats,
+            Matching.ResetFreeformAutoDetectStats,
             links => MatchLinksForCanvas = links),
         new GridSelectionPorts(
             () => _selection.SuppressClearOnRebuild,

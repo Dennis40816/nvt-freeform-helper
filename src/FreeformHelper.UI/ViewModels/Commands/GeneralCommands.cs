@@ -11,5 +11,4 @@ internal sealed record GeneralCommands(
     IRelayCommand ClearStep4ResultCommand,
     IRelayCommand ClearStep5ResultCommand,
     IRelayCommand FitCommand,
-    IRelayCommand UndoCommand,
-    MatchingWorkspaceViewModel Matching);
+    IRelayCommand UndoCommand);

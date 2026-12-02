@@ -13,7 +13,6 @@ using FreeformHelper.UI.Logging;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.Services.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
-using FreeformHelper.UI.ViewModels.Grid;
 using FreeformHelper.UI.ViewModels.Project;
 using FreeformHelper.UI.ViewModels.Sizing;
 using NLog;
@@ -216,7 +215,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             new ProjectFile(), () => _cad is not null, () => _projectEditingSession.IsProjectEditingEnabled,
             load => _projectEditingSession.RunLoadAsync(load), OnPropertyChanging, OnPropertyChanged);
         _manualSizingOwner = new Lazy<ManualSizingOwner>(CreateManualSizingOwner, LazyThreadSafetyMode.None);
-        _gridMatchingOwner = new Lazy<GridMatchingOwner>(CreateGridMatchingOwner, LazyThreadSafetyMode.None);
+        Matching = CreateMatchingWorkspace();
         DxfWorkspace.DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
         _dxfLayerImagePreferenceState = new DxfLayerImagePreferenceState(MarkUnsaved, SchedulePersistAppGeneralSettings);
         _projectUiSnapshotMapper = new ProjectUiSnapshotMapper(CreateProjectSnapshotReaders());
