@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 
 namespace FreeformHelper.Domain.Geometry;
 
@@ -38,19 +39,7 @@ public sealed class Polygon2
     /// The sign indicates the orientation of the polygon's vertices (e.g., positive for counterclockwise, negative for clockwise).
     /// </summary>
     /// <returns>The signed area of the polygon.</returns>
-    public double SignedArea()
-    {
-        // The Shoelace formula (or surveyor's formula) is used to calculate the area of a simple polygon
-        // given the Cartesian coordinates of its vertices.
-        double sum = 0;
-        for (int i = 0; i < Vertices.Length; i++)
-        {
-            var a = Vertices[i];
-            var b = Vertices[(i + 1) % Vertices.Length]; // Connects the last vertex to the first
-            sum += a.X * b.Y - b.X * a.Y;
-        }
-        return 0.5 * sum;
-    }
+    public double SignedArea() => SignedArea(Vertices.AsSpan());
 
     /// <summary>
     /// Calculates the absolute area of the polygon.
@@ -136,20 +125,20 @@ public sealed class Polygon2
         // If the clipped polygon has fewer than 3 vertices, it means there's no actual area.
         if (clipped.Count < 3) return 0;
         // Calculate the area of the resulting clipped polygon.
-        return Math.Abs(SignedArea(clipped));
+        return Math.Abs(SignedArea(CollectionsMarshal.AsSpan(clipped)));
     }
 
     /// <summary>
-    /// Helper method to calculate the signed area of a list of points (representing a polygon).
-    /// This is a private overload of <see cref="SignedArea()"/> for use with dynamically generated point lists.
+    /// Helper method to calculate the signed area of a span of points (representing a polygon).
+    /// This private overload of <see cref="SignedArea()"/> serves both immutable vertices and clipped point lists.
     /// </summary>
-    private static double SignedArea(List<Point2> pts)
+    private static double SignedArea(ReadOnlySpan<Point2> pts)
     {
         double sum = 0;
-        for (int i = 0; i < pts.Count; i++)
+        for (int i = 0; i < pts.Length; i++)
         {
             var a = pts[i];
-            var b = pts[(i + 1) % pts.Count];
+            var b = pts[(i + 1) % pts.Length];
             sum += a.X * b.Y - b.X * a.Y;
         }
         return 0.5 * sum;
