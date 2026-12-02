@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Services;
+
 namespace FreeformHelper.UI.Interaction;
 
 // Keeps the displayed payload's revision, never a second result validity flag.
