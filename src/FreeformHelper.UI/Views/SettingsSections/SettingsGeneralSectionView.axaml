@@ -387,10 +387,7 @@
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
               <corePrimitives:InfoLabel Text="Highlight line width adjust" Tip="Extra stroke width for selected or highlighted pads on canvas."/>
-              <controls:NumberScrubber Minimum="-2"
-                                       Maximum="4"
-                                       SmallChange="0.1"
-                                       FormatString="0.0#"
+              <controls:NumberScrubber Classes="highlightStrokeWidthAdjust"
                                        Value="{Binding HighlightStrokeWidthAdjust, Mode=TwoWay}"/>
             </StackPanel>
           </Border>

@@ -168,7 +168,7 @@ internal sealed class SettingsGeneralDraftOwner
 
     private void OnHighlightStrokeWidthAdjustChanged(decimal value)
     {
-        var clamped = Math.Clamp(value, -2m, 4m);
+        var clamped = Math.Clamp(value, CanvasStrokeFillState.HighlightStrokeWidthAdjustMin, CanvasStrokeFillState.HighlightStrokeWidthAdjustMax);
         if (clamped != value)
         {
             HighlightStrokeWidthAdjust = clamped;
