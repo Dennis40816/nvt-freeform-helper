@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -54,7 +55,7 @@ public sealed class DxfDiffShiftServiceTests
         var overrides = new Dictionary<int, int> { [ids[0]] = 11, [999] = 50 };
         var expectedPrevious = new Dictionary<int, int>(overrides);
 
-        var result = DxfDiffShiftService.ApplyShift(ids, diffs, ics, 2, overrides);
+        var result = Shift(ids, diffs, ics, 2, overrides);
 
         Assert.True(result.Plan.IsSuccessful);
         Assert.Equal(2, result.ChangedCount);
@@ -65,7 +66,7 @@ public sealed class DxfDiffShiftServiceTests
         Assert.Empty(result.Plan.MissingCadPadIds);
         Assert.Equal("Shifted 2 CAD pad(s) by 2. Range 10-11 -> 12-13.", result.Plan.Message);
 
-        var repeated = DxfDiffShiftService.ApplyShift(ids, diffs, ics, 2, overrides);
+        var repeated = Shift(ids, diffs, ics, 2, overrides);
 
         Assert.True(repeated.Plan.IsSuccessful);
         Assert.Equal(0, repeated.ChangedCount);
@@ -82,7 +83,7 @@ public sealed class DxfDiffShiftServiceTests
         var ics = new Dictionary<int, int> { [101] = 0, [102] = 0 };
         var overrides = new Dictionary<int, int> { [101] = 10, [102] = 11 };
 
-        var result = DxfDiffShiftService.ApplyShift([101], diffs, ics, 1, overrides);
+        var result = Shift([101], diffs, ics, 1, overrides);
 
         Assert.False(result.Plan.IsSuccessful);
         Assert.Equal(0, result.ChangedCount);
@@ -91,4 +92,13 @@ public sealed class DxfDiffShiftServiceTests
             "CAD Output FW Diff offset blocked: duplicate diff after shift at IC 1, diff 11 -> CAD 101, 102.",
             result.Plan.Message);
     }
+
+    private static DxfDiffShiftApplicationResult Shift(
+        int[] selectedCadIds,
+        Dictionary<int, int> diffs,
+        Dictionary<int, int> ics,
+        int delta,
+        Dictionary<int, int> overrides) =>
+        DxfDiffShiftService.ApplyShift(
+            CadOutputFwDiffIndexShiftService.BuildShiftPlan(selectedCadIds, diffs, ics, delta), overrides);
 }
