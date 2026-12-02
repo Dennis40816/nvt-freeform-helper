@@ -57,8 +57,8 @@
   The mismatch text already uses the shared builder.
   Keep the existing messages while sharing the source facts.
   Source: [FreeformHelperViewModel.Operations.LayerSelection.Options.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerSelection.Options.cs#L59) and [GridSourceRules.cs](src/FreeformHelper.Application/Services/GridSourceRules.cs#L11).
-- [ ] No deadline. Investigate a loaded project becoming unsaved during background Notch table prewarm.
-  Simulation prewarm reaches `PrepareNotchGenerationInputs`, which calls `ApplyUiToSettings` with `markUnsaved: true`.
-  The settings-loading guard only protects an active load, so a later prewarm can set `HasUnsavedChanges`.
-  Found by reading code. Not reproduced in the running application.
+- [x] No deadline. Investigate a loaded project becoming unsaved during background Notch table prewarm.
+  Simulation prewarm reached `PrepareNotchGenerationInputs`, which called `ApplyUiToSettings` with `markUnsaved: true`.
+  Fixed: generation no longer marks the project unsaved, and a bounds source layer edit marks it by itself.
+  Covered by `LoadProject_BackgroundPrewarm_KeepsProjectClean`.
   Source: [ShellViewModel.Workspaces.cs](src/FreeformHelper.UI/ViewModels/ShellViewModel.Workspaces.cs#L191), [FreeformHelperViewModel.NotchTableGeneration.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.NotchTableGeneration.cs#L52), [FreeformHelperViewModel.Settings.Sync.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Settings.Sync.cs#L215) and [the dirty-state guard](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerSelection.cs#L25).
