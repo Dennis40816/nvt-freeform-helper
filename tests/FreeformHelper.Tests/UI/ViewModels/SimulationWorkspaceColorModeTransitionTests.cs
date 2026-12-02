@@ -20,7 +20,7 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
             grid, new NotchTable([]), 65535, SourceRevision: 1,
             ActiveRegularPadIds: new HashSet<int> { 0 });
         var vm = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session)
+            SimulationWorkspaceTestData.CreateUseCase(), session)
         {
             GlobalValue = -15d,
             ColorThresholdValue = 7.5d,
@@ -126,12 +126,7 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
         AssertLegend(vm, "TH color scale", "0", string.Empty, "TH 7.5");
         Assert.Equal(manualCells, vm.GetSimulationScenarioSnapshot()!.SimulationResult.Cells);
 
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            """);
+        var csvPath = SimulationWorkspaceTestData.WriteSingleFrameCsv();
         vm.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>([csvPath]);
 
         await vm.ImportCsvAsync();
@@ -173,11 +168,9 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
     private static SimulationWorkspaceViewModel CreateWorkspace(NotchTable table)
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid([10, 11], icIndexSelector: static col => col);
-        var session = new SimulationWorkspaceSession(
-            grid, table, 65535, SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
+        var session = SimulationWorkspaceTestData.CreateSession(grid, table);
         return new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session);
+            SimulationWorkspaceTestData.CreateUseCase(), session);
     }
 
     private static void AssertLegend(

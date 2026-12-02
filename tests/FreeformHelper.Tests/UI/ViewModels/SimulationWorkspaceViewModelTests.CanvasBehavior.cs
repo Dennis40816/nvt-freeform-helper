@@ -2,7 +2,6 @@
 
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -15,7 +14,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), BuildSession())
+            SimulationWorkspaceTestData.CreateUseCase(), BuildSession())
         {
             GlobalValue = 100d,
         };
@@ -43,7 +42,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), BuildSession())
+            SimulationWorkspaceTestData.CreateUseCase(), BuildSession())
         {
             CopperDiameter = 0.5d,
         };
@@ -77,7 +76,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), BuildSession())
+            SimulationWorkspaceTestData.CreateUseCase(), BuildSession())
         {
             GlobalValue = 100d,
         };

@@ -19,7 +19,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
             grid, new NotchTable([]), NullDiffValue, SourceRevision: 1,
             ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session);
+            SimulationWorkspaceTestData.CreateUseCase(), session);
 
         viewModel.ApplyManualPresetCommand.Execute("100");
 
@@ -41,7 +41,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), BuildSession())
+            SimulationWorkspaceTestData.CreateUseCase(), BuildSession())
         {
             GlobalValue = 100d,
         };
@@ -82,7 +82,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), BuildSession())
+            SimulationWorkspaceTestData.CreateUseCase(), BuildSession())
         {
             GlobalValue = 100d,
             ColorThresholdValue = 7.5d,

@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -12,14 +11,12 @@ namespace FreeformHelper.Tests;
 public sealed partial class SimulationWorkspaceViewModelTests
 {
     private const int NullDiffValue = 65535;
-    private static readonly int[] _simulationDiffIndices = { 10, 11 };
-    private static readonly int[] _duplicateDiffIndices = { 10, 10 };
 
     [Fact]
     public async Task ConstructorOffUiThreadAllowsPlaybackCommandsWithoutCsvAsync()
     {
         var viewModel = await Task.Run(() => new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession()));
 
         viewModel.TogglePlaybackCommand.Execute(null);
@@ -37,7 +34,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public void Collections_ExposeReadOnlyFacade()
     {
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession());
 
         Assert.IsType<ReadOnlyObservableCollection<NotchApplySimulationSourceFileItemViewModel>>(viewModel.CsvFiles);
@@ -52,14 +49,9 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public async Task ImportCsvAsync_WhenPickerReturnsCsv_PopulatesCsvProjectionAndOverlay()
     {
         var session = BuildSession();
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            """);
+        var csvPath = SimulationWorkspaceTestData.WriteSingleFrameCsv();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>(new[] { csvPath }),
@@ -84,14 +76,9 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public async Task ScenarioSnapshot_WhenSourceChanges_TracksManualCsvAndCopperSources()
     {
         var session = BuildSession();
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            """);
+        var csvPath = SimulationWorkspaceTestData.WriteSingleFrameCsv();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>(new[] { csvPath }),
@@ -116,14 +103,9 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public async Task SummaryTexts_WhenDisplaySettingsChange_TrackSimulationSnapshot()
     {
         var session = BuildSession();
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            """);
+        var csvPath = SimulationWorkspaceTestData.WriteSingleFrameCsv();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>(new[] { csvPath }),
@@ -149,7 +131,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         viewModel.SelectRegularPad(0);
@@ -166,7 +148,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         viewModel.SelectRegularPad(0);
@@ -182,7 +164,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         Assert.Contains("regular/FW memory", viewModel.InputContractTitleText, StringComparison.OrdinalIgnoreCase);
@@ -202,7 +184,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         viewModel.SelectRegularPad(0);
@@ -223,7 +205,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 100d,
@@ -242,7 +224,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         viewModel.SelectRegularPad(1);
@@ -260,7 +242,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 100d,
@@ -280,7 +262,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 100d,
@@ -299,7 +281,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         Assert.True(viewModel.CanRandomizeVisibleValues);
@@ -316,7 +298,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSessionWithDuplicateDiff();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         viewModel.RandomizeVisibleValuesCommand.Execute(null);
@@ -331,7 +313,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         viewModel.SelectedInputSourceOption = viewModel.SourceOptions.Single(option => option.Value == SimulationInputSourceMode.Copper);
@@ -360,7 +342,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session);
 
         viewModel.SelectedInputSourceOption = viewModel.SourceOptions.Single(option => option.Value == SimulationInputSourceMode.Copper);
@@ -381,7 +363,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             CopperDiameter = 0.5d,
@@ -411,7 +393,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public void ReplayCopperPath_WhenPhysicalAuditWarningExists_AggregateUsesSameStatus()
     {
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession())
         {
             CopperDiameter = 0.5d,
@@ -450,7 +432,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
         var copied = string.Empty;
         var exports = new List<SimulationWorkspaceViewModel.SimulationTextExportRequest>();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             RequestSetClipboardTextAsync = text =>
@@ -491,7 +473,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 100d,
@@ -508,7 +490,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSessionWithDuplicateDiffDeltaMismatch();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 100d,
@@ -530,7 +512,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 1000d,
@@ -565,7 +547,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 1000d,
@@ -584,7 +566,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 100d,
@@ -607,7 +589,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         var session = BuildSession();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             GlobalValue = 0d,
@@ -627,16 +609,9 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public async Task PlaybackCommands_WhenCsvLoaded_AdvanceAndClampFrames()
     {
         var session = BuildSession();
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            timestamp(mm:ss:nnn):"09:14:265",Frame index:"1",Break point index:"0",DiffData:
-            200,80
-            """);
+        var csvPath = SimulationWorkspaceTestData.WriteTwoFrameCsv();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             session)
         {
             PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>(new[] { csvPath }),
@@ -658,86 +633,12 @@ public sealed partial class SimulationWorkspaceViewModelTests
         Assert.Equal(0, viewModel.SelectedFrameSliderIndex);
     }
 
-    private static SimulationWorkspaceSession BuildSession()
-    {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(
-            _simulationDiffIndices,
-            icIndexSelector: static col => col);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample")
-        });
+    private static SimulationWorkspaceSession BuildSession() =>
+        SimulationWorkspaceTestData.CreateSampleSession();
 
-        return new SimulationWorkspaceSession(
-            grid,
-            table,
-            NullDiffValue,
-            SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-            CadPadsForCopperProjection: new[]
-            {
-                TestGeometryFactory.CreateCadPad(100, "SENSOR", 0d, 0d, 1d, 1d),
-                TestGeometryFactory.CreateCadPad(101, "SENSOR", 1d, 0d, 2d, 1d),
-            },
-            CadOutputFwDiffIndexByCadId: new Dictionary<int, int>
-            {
-                [100] = 10,
-                [101] = 11,
-            },
-            CadIcIndexByCadId: new Dictionary<int, int>
-            {
-                [100] = 0,
-                [101] = 1,
-            });
-    }
+    private static SimulationWorkspaceSession BuildSessionWithDuplicateDiff() =>
+        SimulationWorkspaceTestData.CreateDuplicateDiffSession(100, "duplicate-diff-snapshot");
 
-    private static SimulationWorkspaceSession BuildSessionWithDuplicateDiff()
-    {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(_duplicateDiffIndices);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 100, NullDiffValue, 0, NullDiffValue, 0, 0),
-                comment: "duplicate-diff-snapshot")
-        });
-
-        return new SimulationWorkspaceSession(
-            grid,
-            table,
-            NullDiffValue,
-            SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
-    }
-
-    private static SimulationWorkspaceSession BuildSessionWithDuplicateDiffDeltaMismatch()
-    {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(_duplicateDiffIndices);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 50, NullDiffValue, 0, NullDiffValue, 0, 0),
-                comment: "duplicate-diff-delta-mismatch")
-        });
-
-        return new SimulationWorkspaceSession(
-            grid,
-            table,
-            NullDiffValue,
-            SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
-    }
+    private static SimulationWorkspaceSession BuildSessionWithDuplicateDiffDeltaMismatch() =>
+        SimulationWorkspaceTestData.CreateDuplicateDiffSession(50, "duplicate-diff-delta-mismatch");
 }

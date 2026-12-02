@@ -5,10 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
@@ -288,21 +286,7 @@ public sealed class SimulationWorkspaceViewInteractionTests
     private static SimulationWorkspaceViewModel CreateWorkspace(Func<int, int>? icIndexSelector = null)
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid(_diffIndices, icIndexSelector: icIndexSelector);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(icIndex: 0, diffIndex: 10, regularPadIndex: 0, cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, 65535, 0, 0), comment: "sample"),
-        });
-        return new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
-            new SimulationWorkspaceSession(grid, table, 65535, SourceRevision: 0,
-                ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-                CadPadsForCopperProjection: new[]
-                {
-                    TestGeometryFactory.CreateCadPad(100, "SENSOR", 0, 0, 1, 1),
-                    TestGeometryFactory.CreateCadPad(101, "SENSOR", 1, 0, 2, 1),
-                },
-                CadOutputFwDiffIndexByCadId: new Dictionary<int, int> { [100] = 10, [101] = 11 },
-                CadIcIndexByCadId: new Dictionary<int, int> { [100] = 0, [101] = 0 }));
+        return SimulationWorkspaceTestData.CreateViewModel(SimulationWorkspaceTestData.CreateCopperSession(
+            grid, SimulationWorkspaceTestData.CreateSampleTable(), sourceRevision: 0));
     }
 }

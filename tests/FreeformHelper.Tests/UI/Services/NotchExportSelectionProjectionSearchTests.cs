@@ -158,17 +158,8 @@ public sealed class NotchExportSelectionProjectionSearchTests
         Assert.Same(rows[2], Assert.Single(noCad.VisibleRows));
     }
 
-    private static NotchExportSelectionFilterState CreateFilter(string query)
-    {
-        return new NotchExportSelectionFilterState(
-            SelectedVersion: null,
-            NotchExportRowDisplayMode.AllRows,
-            "All",
-            NotchExportSortMode.RowId,
-            query,
-            ShowSelectedOnly: false,
-            new Dictionary<NotchExportColumnFilterField, HashSet<string>>());
-    }
+    private static NotchExportSelectionFilterState CreateFilter(string query) =>
+        NotchExportSelectionTestData.CreateFilter(query);
 
     private static NotchExportSelectionProjectionSnapshot Build(
         IReadOnlyList<NotchExportRowItemViewModel> rows,
@@ -179,14 +170,9 @@ public sealed class NotchExportSelectionProjectionSearchTests
 
     private static NotchExportRowItemViewModel[] CreateRows()
     {
-        NotchTableRow[] rows =
-        [
-            new(1, 30, 100, 210, new NotchV22Node(30, 80, 31, 10, 32, 10, 0), "edge transfer"),
-            new(0, 20, 101, 211, new NotchV22Node(20, 95, 21, 5, 65535, 0, 0), "center transfer note= =raw marker"),
-            new(1, 31, 102, null, new NotchV22Node(31, 90, 32, 10, 65535, 0, 0), "orphan transfer raw marker"),
-            new(NotchAlgorithmVersion.V21, 0, 20, 103, 212, [20, 128, 65535, 0, 0, 65535, 0, 0, 0], "R=99% legacy transfer"),
-            new(0, 22, 104, 213, new NotchV22Node(22, 100, 65535, 0, 65535, 0, 0), "keep anchor"),
-        ];
-        return rows.Select(static (row, index) => new NotchExportRowItemViewModel(index, row)).ToArray();
+        return NotchExportSelectionTestData.CreateProjectionRows(
+            new NotchTableRow(NotchAlgorithmVersion.V21, 0, 20, 103, 212,
+                [20, 128, 65535, 0, 0, 65535, 0, 0, 0], "R=99% legacy transfer"),
+            centerComment: "center transfer note= =raw marker", orphanComment: "orphan transfer raw marker");
     }
 }

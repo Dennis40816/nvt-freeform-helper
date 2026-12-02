@@ -2,7 +2,6 @@
 
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -15,7 +14,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), BuildSession());
+            SimulationWorkspaceTestData.CreateUseCase(), BuildSession());
         viewModel.SelectRegularPad(0);
         viewModel.SelectedInputSourceOption = viewModel.SourceOptions.Single(
             option => option.Value == SimulationInputSourceMode.Csv);
@@ -26,14 +25,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
         Assert.False(viewModel.ShowSelectedOverrideEditor);
         Assert.Contains("projected onto the regular grid", viewModel.InputContractDetailText, StringComparison.Ordinal);
 
-        var path = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            timestamp(mm:ss:nnn):"09:14:265",Frame index:"1",Break point index:"0",DiffData:
-            200,80
-            """);
+        var path = SimulationWorkspaceTestData.WriteTwoFrameCsv();
         viewModel.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>([path]);
 
         await viewModel.ImportCsvCommand.ExecuteAsync(null);
@@ -56,7 +48,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), BuildSession());
+            SimulationWorkspaceTestData.CreateUseCase(), BuildSession());
         viewModel.SelectedInputSourceOption = viewModel.SourceOptions.Single(
             option => option.Value == SimulationInputSourceMode.Copper);
         viewModel.SelectedCopperContactModelOption = viewModel.CopperContactModelOptions.Single(

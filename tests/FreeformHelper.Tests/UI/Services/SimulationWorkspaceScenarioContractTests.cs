@@ -60,15 +60,7 @@ public sealed class SimulationWorkspaceScenarioContractTests
     private static SimulationWorkspaceSession CreateSession()
     {
         var grid = TestGeometryFactory.CreateRegularGrid(
-            rows: 1, cols: 1, diffIndexSelector: static (_, _) => 10);
-        return new SimulationWorkspaceSession(
-            grid,
-            new NotchTable(Array.Empty<NotchTableRow>()),
-            NullDiffValue: 65535,
-            SourceRevision: 1,
-            ActiveRegularPadIds: new HashSet<int> { 0 },
-            CadPadsForCopperProjection: new[] { TestGeometryFactory.CreateCadPad(100, "SENSOR", 0d, 0d, 1d, 1d) },
-            CadOutputFwDiffIndexByCadId: new Dictionary<int, int> { [100] = 10 },
-            CadIcIndexByCadId: new Dictionary<int, int> { [100] = 0 });
+            rows: 1, cols: 1, diffIndexSelector: static (_, col) => 10 + col);
+        return SimulationWorkspaceTestData.CreateCopperSession(grid, new NotchTable(Array.Empty<NotchTableRow>()));
     }
 }

@@ -58,17 +58,8 @@ public sealed class NotchExportSelectionProjectionRecoveryTests
         Assert.Equal([0, 1], snapshot.IcGroups.Select(static group => group.IcIndex));
     }
 
-    private static NotchExportSelectionFilterState CreateFilter()
-    {
-        return new NotchExportSelectionFilterState(
-            SelectedVersion: null,
-            NotchExportRowDisplayMode.AllRows,
-            "All",
-            NotchExportSortMode.RowId,
-            string.Empty,
-            ShowSelectedOnly: false,
-            new Dictionary<NotchExportColumnFilterField, HashSet<string>>());
-    }
+    private static NotchExportSelectionFilterState CreateFilter() =>
+        NotchExportSelectionTestData.CreateFilter();
 
     private static NotchExportRowItemViewModel[] CreateRows()
     {

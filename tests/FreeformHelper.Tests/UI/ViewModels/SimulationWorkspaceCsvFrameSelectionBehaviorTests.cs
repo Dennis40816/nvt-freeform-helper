@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -61,13 +59,6 @@ public sealed class SimulationWorkspaceCsvFrameSelectionBehaviorTests
         Assert.Equal("100", vm.SelectedBeforeText);
     }
 
-    private static SimulationWorkspaceViewModel CreateWorkspace(IReadOnlyList<int> diffIndices)
-    {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(diffIndices);
-        var session = new SimulationWorkspaceSession(
-            grid, new NotchTable([]), 65535, SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
-        return new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session);
-    }
+    private static SimulationWorkspaceViewModel CreateWorkspace(IReadOnlyList<int> diffIndices) =>
+        SimulationWorkspaceTestData.CreateEmptyWorkspace(diffIndices);
 }

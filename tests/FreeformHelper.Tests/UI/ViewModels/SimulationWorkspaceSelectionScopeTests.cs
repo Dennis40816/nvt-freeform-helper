@@ -23,7 +23,7 @@ public sealed class SimulationWorkspaceSelectionScopeTests
             grid, new NotchTable([]), NullDiffValue: 65535, SourceRevision: 1,
             ActiveRegularPadIds: new HashSet<int> { 0, 2 });
         var vm = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session)
+            SimulationWorkspaceTestData.CreateUseCase(), session)
         {
             GlobalValue = 1000d,
         };
@@ -68,7 +68,7 @@ public sealed class SimulationWorkspaceSelectionScopeTests
             grid, table, NullDiffValue: 65535, SourceRevision: 1,
             ActiveRegularPadIds: new HashSet<int> { 0, 1, 2 });
         var vm = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session)
+            SimulationWorkspaceTestData.CreateUseCase(), session)
         {
             GlobalValue = 100d,
         };
