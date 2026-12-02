@@ -9,6 +9,7 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Workspaces;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -138,6 +139,102 @@ public sealed class WorkspaceContractsCharacterizationTests
         Assert.Equal(step > 3, ui.GetWorkflowStateSnapshot().HasStep3Result);
         Assert.Equal(step == 5, ui.GetWorkflowStateSnapshot().HasStep4Result);
         Assert.Equal("Notch export: not run.", ui.NotchExportSummary);
+    }
+
+    [AvaloniaFact]
+    public async Task ClearStep1PublishesEmptyPreviewBeforeRemovingMatchesAsync()
+    {
+        using var project = new SyntheticWorkflowProjectScope();
+        var vm = await PrepareResultsAsync(project);
+        Assert.NotEmpty(vm.NotchCanvasPreviewItems);
+        Assert.NotEmpty(vm.MatchLinksForCanvas);
+        Assert.Contains(vm.RegularPads, static pad => pad.MatchedCadPadId.HasValue);
+        var notifications = new List<string>();
+        void Observe(object? sender, PropertyChangedEventArgs args)
+        {
+            switch (args.PropertyName)
+            {
+                case nameof(vm.NotchCanvasPreviewItems):
+                    Assert.Empty(vm.NotchCanvasPreviewItems);
+                    Assert.NotEmpty(vm.MatchLinksForCanvas);
+                    notifications.Add("preview");
+                    break;
+                case nameof(vm.MatchLinksForCanvas):
+                    Assert.Empty(vm.NotchCanvasPreviewItems);
+                    Assert.Empty(vm.MatchLinksForCanvas);
+                    notifications.Add("matches");
+                    break;
+            }
+        }
+        vm.PropertyChanged += Observe;
+        try
+        {
+            ((IMatchingWorkspace)vm).ClearStep1Result();
+            Assert.Equal(["preview", "matches"], notifications);
+            Assert.All(vm.RegularPads, static pad => Assert.Null(pad.MatchedCadPadId));
+        }
+        finally
+        {
+            vm.PropertyChanged -= Observe;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ClearStep2PublishesClearedTagsCacheAndOverridesBeforeStatsSourceAndCanvasAsync()
+    {
+        using var project = new SyntheticWorkflowProjectScope();
+        var vm = await PrepareResultsAsync(project);
+        var regular = Assert.Single(vm.RegularPads, static pad => pad.Freeform == FreeformType.XWay);
+        var before = Assert.IsType<RegularPadInspectorSnapshot>(vm.BuildRegularPadInspectorSnapshot(regular.RegularPadId)?.Regular);
+        Assert.NotEqual("None", before.FreeformSource);
+        Assert.NotEmpty(vm.ProjectSession.Document.FreeformOverrides);
+        Assert.True(vm.HasFreeformAutoDetectRows);
+        var sourceRevision = vm.SimulationWorkspaceSourceRevision;
+        var notifications = new List<string>();
+        void ObserveChanging(object? sender, PropertyChangingEventArgs args)
+        {
+            if (args.PropertyName != nameof(vm.FreeformAutoDetectResult)) return;
+            // These mutations have no notifications; the first publication must already expose all three.
+            Assert.All(vm.RegularPads, static pad => Assert.Equal(FreeformType.None, pad.Freeform));
+            var current = Assert.IsType<RegularPadInspectorSnapshot>(vm.BuildRegularPadInspectorSnapshot(regular.RegularPadId)?.Regular);
+            Assert.NotSame(before.RuleTrace, current.RuleTrace);
+            Assert.Equal("None", current.FreeformSource);
+            Assert.Empty(vm.ProjectSession.Document.FreeformOverrides);
+            Assert.True(vm.HasFreeformAutoDetectRows);
+            Assert.Equal(sourceRevision, vm.SimulationWorkspaceSourceRevision);
+            notifications.Add("statistics-changing");
+        }
+        void ObserveChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName != nameof(vm.FreeformAutoDetectResult)) return;
+            Assert.False(vm.HasFreeformAutoDetectRows);
+            Assert.Equal(sourceRevision, vm.SimulationWorkspaceSourceRevision);
+            notifications.Add("statistics");
+        }
+        void ObserveSource(object? sender, EventArgs args)
+        {
+            Assert.False(vm.HasFreeformAutoDetectRows);
+            Assert.Equal(sourceRevision + 1, vm.SimulationWorkspaceSourceRevision);
+            notifications.Add("source");
+        }
+        vm.PropertyChanging += ObserveChanging;
+        vm.PropertyChanged += ObserveChanged;
+        vm.SimulationWorkspaceSourceChanged += ObserveSource;
+        vm.CanvasHost = new SelectionLayerCanvasProbe { Invalidated = () => notifications.Add("canvas") };
+        try
+        {
+            ((IMatchingWorkspace)vm).ClearStep2Result();
+            Assert.Equal(["statistics-changing", "statistics", "source", "canvas"], notifications);
+            Assert.NotEmpty(vm.MatchLinksForCanvas);
+            Assert.Equal(FreeformAutoDetectResult.NotRunSummary, vm.FreeformAutoDetectResult.Summary);
+        }
+        finally
+        {
+            vm.PropertyChanging -= ObserveChanging;
+            vm.PropertyChanged -= ObserveChanged;
+            vm.SimulationWorkspaceSourceChanged -= ObserveSource;
+            vm.CanvasHost = null;
+        }
     }
 
     [AvaloniaFact]
@@ -283,6 +380,11 @@ public sealed class WorkspaceContractsCharacterizationTests
             actual.NotchCanvasPreviewItems.Select(static item => (item.CadPadId, item.ToRegularRatio, item.ToFullRatio)));
         Assert.Equal(expected.DxfRegularMappingSummary, actual.DxfRegularMappingSummary);
         Assert.Equal(expected.NotchExportSummary, actual.NotchExportSummary);
+        Assert.Equal(expected.FreeformAutoDetectSummary, actual.FreeformAutoDetectSummary);
+        Assert.Equal(expected.FreeformAutoDetectRows.Select(static row => (row.Type, row.Count, row.Total)),
+            actual.FreeformAutoDetectRows.Select(static row => (row.Type, row.Count, row.Total)));
+        Assert.Equal(expected.ProjectSession.Document.FreeformOverrides.OrderBy(static entry => entry.Key),
+            actual.ProjectSession.Document.FreeformOverrides.OrderBy(static entry => entry.Key));
         Assert.Equal(expected.SelectedCadPadIds, actual.SelectedCadPadIds);
         Assert.Equal(expected.SelectedRegularPadIndices, actual.SelectedRegularPadIndices);
         Assert.Equal(expected.HasUnsavedChanges, actual.HasUnsavedChanges);

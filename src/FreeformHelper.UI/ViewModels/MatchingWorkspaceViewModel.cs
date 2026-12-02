@@ -7,7 +7,7 @@ using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
-/// <summary>Owns matching progress, freeform results, canvas overlap links and workspace commands.</summary>
+/// <summary>Owns matching progress, mask and sizing lifetimes, freeform results, canvas links and commands.</summary>
 internal sealed partial class MatchingWorkspaceViewModel
 {
     private readonly MatchingWorkspaceNotifications _notifications;
@@ -18,12 +18,19 @@ internal sealed partial class MatchingWorkspaceViewModel
     private (IAsyncRelayCommand Detect, IRelayCommand ClearStep1, IRelayCommand ClearStep2)? _workflowCommands;
     private (IRelayCommand None, IRelayCommand X, IRelayCommand Y, IRelayCommand XY)? _tagCommands;
 
-    internal MatchingWorkspaceViewModel(MatchingWorkspaceNotifications notifications, MatchingWorkflowOperations operations)
+    internal MatchingWorkspaceViewModel(
+        MatchingWorkspaceNotifications notifications, MatchingWorkflowOperations operations,
+        MatchingSettingsOperations settingsOperations, SettingsSuppressionScopes settingsSuppression)
     {
         _notifications = notifications;
         _operations = operations;
+        SettingsState = new SettingsStateViewModel(notifications, settingsOperations, settingsSuppression);
         _workflow = new(operations.CreateWorkflow, LazyThreadSafetyMode.None);
+        _manualSizingOwner = new(operations.CreateManualSizing, LazyThreadSafetyMode.None);
     }
+
+    // Composition assigns the mask after the shared status reporter is ready.
+    internal RegularMaskViewModel RegularMask { get; set; } = null!;
 
     public IAsyncRelayCommand MatchCommand =>
         _matchCommand ?? throw new InvalidOperationException("Match command has not been initialized.");

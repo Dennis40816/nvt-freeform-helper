@@ -61,6 +61,7 @@ internal readonly record struct GridMatchPorts(
     Func<CadPadSet, RegularGrid, MatchingSettings, Task<IReadOnlyDictionary<int, FreeformType>>> BuildAssignmentsAsync,
     Action<RegularGrid, IReadOnlyDictionary<int, FreeformType>> ApplyAssignments,
     Action<RegularGrid> ApplyOverrides,
+    Action ClearFreeformOverrides,
     Func<RegularGrid, IReadOnlyCollection<int>, FreeformType, int> ApplyManual,
     Action<IEnumerable<RegularPad>, FreeformType> SyncOverrides,
     Action<IReadOnlyList<CadPad>> RebuildIndexes,
