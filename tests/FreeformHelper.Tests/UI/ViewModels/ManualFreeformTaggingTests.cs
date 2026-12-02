@@ -351,7 +351,7 @@ public sealed class ManualFreeformTaggingTests
         var buttons = AssignmentButtons(host);
         Assert.Equal(["None", "X", "Y", "XY"], buttons.Select(static button => button.Content));
         Assert.Equal(["Mark selection as none.", "Mark selection as X-way.", "Mark selection as Y-way.", "Mark selection as XY-way."],
-            buttons.Select(static button => ToolTip.GetTip(button)));
+            buttons.Select(static button => Assert.IsType<TextBlock>(ToolTip.GetTip(button)).Text));
         Assert.Equal(["None", "X", "Y", "XY"], buttons.Select(static button => new ButtonAutomationPeer(button).GetName()));
         Assert.All(buttons, static button => Assert.Contains("actionNeutral", button.Classes));
         Assert.True(buttons[0].Focus());

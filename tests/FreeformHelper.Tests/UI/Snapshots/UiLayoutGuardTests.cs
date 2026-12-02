@@ -166,20 +166,29 @@ public sealed partial class UiLayoutGuardTests
         HeadlessUiPump.Drain(window);
         var commands = new[] { vm.SetFreeformNoneCommand, vm.SetFreeformXCommand, vm.SetFreeformYCommand, vm.SetFreeformXYCommand };
         var buttons = step2.GetVisualDescendants().OfType<Button>().Where(button => commands.Contains(button.Command)).ToArray();
-        Assert.Equal(4, buttons.Length);
+        Assert.Equal(commands, buttons.Select(static button => button.Command));
         Assert.All(buttons, static button =>
         {
             Assert.True(button.IsEffectivelyVisible);
             Assert.Contains("actionNeutral", button.Classes);
             Assert.DoesNotContain("actionPrimary", button.Classes);
             Assert.DoesNotContain("actionTextButton", button.Classes);
+            Assert.Equal(button.DesiredSize.Width, button.Bounds.Width, 1);
         });
-        var bounds = buttons.Select(button => new Rect(button.TranslatePoint(default, step2)!.Value, button.Bounds.Size)).ToArray();
-        Assert.All(bounds, bound => Assert.InRange(Math.Abs(bound.Width - bounds[0].Width), 0, 1));
-        Assert.All(bounds.Zip(bounds.Skip(1)), pair =>
+        var row = Assert.IsType<Grid>(buttons[0].Parent);
+        var section = row.GetVisualAncestors().OfType<StackPanel>().First();
+        var gap = Assert.IsType<double>(row.FindResource("Space6"));
+        var columnWidth = (section.Bounds.Width - (3 * gap)) / 4;
+        Assert.Equal(section.Bounds.Width, row.Bounds.Width, 1);
+        Assert.Equal(4, row.ColumnDefinitions.Count);
+        Assert.Equal(gap, row.ColumnSpacing);
+        Assert.All(row.ColumnDefinitions, column => Assert.InRange(Math.Abs(column.ActualWidth - columnWidth), 0, 1));
+        var bounds = buttons.Select(button => new Rect(button.TranslatePoint(default, section)!.Value, button.Bounds.Size)).ToArray();
+        Assert.Equal(0, bounds[0].Left, 1);
+        Assert.All(bounds.Skip(1), (bound, index) =>
         {
-            Assert.Equal(pair.First.Top, pair.Second.Top);
-            Assert.Equal(6, pair.Second.Left - pair.First.Right, 1);
+            Assert.InRange(Math.Abs(bound.Left - ((index + 1) * (columnWidth + gap))), 0, 1);
+            Assert.Equal(bounds[0].Top, bound.Top);
         });
     }
 
