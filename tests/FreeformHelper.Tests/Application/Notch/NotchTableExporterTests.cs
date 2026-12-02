@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
@@ -7,6 +6,7 @@ using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using Nvt.Core.Processes;
+using Nvt.Core.TestSupport;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -342,28 +342,14 @@ public sealed partial class NotchTableExporterTests
 
     internal static bool IsGccAvailable()
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "gcc",
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        startInfo.ArgumentList.Add("--version");
-
         try
         {
-            using var process = ProcessLaunchGate.Start(startInfo);
-            if (process is null)
-            {
-                return false;
-            }
-
-            process.WaitForExit(5000);
-            return process.ExitCode == 0;
+            var result = TaskBlock.UntilComplete(new SystemExternalProcessRunner().RunAsync(
+                new ExternalProcessStartInfo("gcc", ".", ["--version"], TimeSpan.FromSeconds(5)),
+                CancellationToken.None).AsTask());
+            return !result.TimedOut && result.ExitCode == 0 && result.Cleanup == ExternalProcessCleanup.Complete;
         }
-        catch (Win32Exception)
+        catch (ExternalProcessStartFailedException)
         {
             return false;
         }
