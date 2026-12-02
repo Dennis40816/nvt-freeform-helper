@@ -52,26 +52,10 @@
         </panels:CollapsiblePanel>
         <SelectableTextBlock Text="Manual override · selected Regular" FontWeight="SemiBold"/>
         <SelectableTextBlock Classes="stepNote" Text="{Binding ManualOverrideHint}" TextWrapping="Wrap"/>
-        <Grid Classes="panelActionRow"
-              ColumnDefinitions="*,*,*,*"
-              ColumnSpacing="{StaticResource Space6}">
-          <Button Classes="actionNeutral" Grid.Column="0"
-                  Content="None"
-                  Command="{Binding SetFreeformNoneCommand}"
-                  ToolTip.Tip="Mark selection as none."/>
-          <Button Classes="actionNeutral" Grid.Column="1"
-                  Content="X"
-                  Command="{Binding SetFreeformXCommand}"
-                  ToolTip.Tip="Mark selection as X-way."/>
-          <Button Classes="actionNeutral" Grid.Column="2"
-                  Content="Y"
-                  Command="{Binding SetFreeformYCommand}"
-                  ToolTip.Tip="Mark selection as Y-way."/>
-          <Button Classes="actionNeutral" Grid.Column="3"
-                  Content="XY"
-                  Command="{Binding SetFreeformXYCommand}"
-                  ToolTip.Tip="Mark selection as XY-way."/>
-        </Grid>
+        <controls:FreeformAssignmentButtons NoneCommand="{Binding SetFreeformNoneCommand}"
+                                            XCommand="{Binding SetFreeformXCommand}"
+                                            YCommand="{Binding SetFreeformYCommand}"
+                                            XYCommand="{Binding SetFreeformXYCommand}"/>
         <Separator/>
         <Button Classes="actionDanger" Content="Clear result"
                 HorizontalAlignment="Right" Command="{Binding ClearStep2ResultCommand}"

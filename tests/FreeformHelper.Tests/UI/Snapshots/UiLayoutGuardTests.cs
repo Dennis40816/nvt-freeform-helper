@@ -1,7 +1,12 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Views.WorkflowSteps;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -129,7 +134,7 @@ public sealed partial class UiLayoutGuardTests
         Assert.Matches(@"<ToolTip\.Tip>[\s\S]*?Text=""Review export safety""[\s\S]*?Text=""\{Binding NotchExportSafetyPolicySummary\}""", step5View);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void WorkflowStepTextActions_UseDefaultButtonStyle()
     {
         var repoRoot = TestPaths.RepoRoot;
@@ -138,10 +143,6 @@ public sealed partial class UiLayoutGuardTests
         {
             (Path.Combine(stepsRoot, "RightWorkflowStep1View.axaml"), "ImportRegularVisibilityMaskCommand"),
             (Path.Combine(stepsRoot, "RightWorkflowStep1View.axaml"), "ClearRegularVisibilityMaskCommand"),
-            (Path.Combine(stepsRoot, "RightWorkflowStep2View.axaml"), "SetFreeformNoneCommand"),
-            (Path.Combine(stepsRoot, "RightWorkflowStep2View.axaml"), "SetFreeformXCommand"),
-            (Path.Combine(stepsRoot, "RightWorkflowStep2View.axaml"), "SetFreeformYCommand"),
-            (Path.Combine(stepsRoot, "RightWorkflowStep2View.axaml"), "SetFreeformXYCommand"),
             (Path.Combine(stepsRoot, "RightWorkflowStep4View.axaml"), "SelectStep4DuplicateDiffGroupCommand"),
             (Path.Combine(stepsRoot, "RightWorkflowStep4View.axaml"), "OffsetSelectedCadOutputFwDiffIndicesCommand"),
             (Path.Combine(stepsRoot, "RightWorkflowStep4View.axaml"), "AnalyzeIndexMappingCommand"),
@@ -155,8 +156,31 @@ public sealed partial class UiLayoutGuardTests
             Assert.DoesNotContain("actionPrimary", button, StringComparison.Ordinal);
         }
 
-        var step2View = TestFiles.ReadContent(Path.Combine(stepsRoot, "RightWorkflowStep2View.axaml"));
-        Assert.Contains("ColumnSpacing=\"{StaticResource Space6}\"", step2View, StringComparison.Ordinal);
+        HeadlessAppBootstrap.EnsureInitialized();
+        var vm = new FreeformHelperViewModel();
+        var step2 = new RightWorkflowStep2View { DataContext = vm };
+        var window = new Window { Content = step2, Width = 360, Height = 400 };
+        HeadlessSessionGuardAttribute.CloseAtTestEnd(window);
+        window.Show();
+        vm.IsStep2Expanded = true;
+        HeadlessUiPump.Drain(window);
+        var commands = new[] { vm.SetFreeformNoneCommand, vm.SetFreeformXCommand, vm.SetFreeformYCommand, vm.SetFreeformXYCommand };
+        var buttons = step2.GetVisualDescendants().OfType<Button>().Where(button => commands.Contains(button.Command)).ToArray();
+        Assert.Equal(4, buttons.Length);
+        Assert.All(buttons, static button =>
+        {
+            Assert.True(button.IsEffectivelyVisible);
+            Assert.Contains("actionNeutral", button.Classes);
+            Assert.DoesNotContain("actionPrimary", button.Classes);
+            Assert.DoesNotContain("actionTextButton", button.Classes);
+        });
+        var bounds = buttons.Select(button => new Rect(button.TranslatePoint(default, step2)!.Value, button.Bounds.Size)).ToArray();
+        Assert.All(bounds, bound => Assert.InRange(Math.Abs(bound.Width - bounds[0].Width), 0, 1));
+        Assert.All(bounds.Zip(bounds.Skip(1)), pair =>
+        {
+            Assert.Equal(pair.First.Top, pair.Second.Top);
+            Assert.Equal(6, pair.Second.Left - pair.First.Right, 1);
+        });
     }
 
     [Fact]
