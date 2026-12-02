@@ -76,6 +76,70 @@ public sealed class LayerSourceSelectionPropertyTests
         await AssertUndoAsync(setting.Name, setting.NewValue, setting.HasUndo);
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(SettingIndexes))]
+    public async Task LoadProject_SuppressesLayerSelectionSideEffects(int index)
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        var saved = files.CreateViewModel();
+        saved.ShowCad = false;
+        Assert.True(await saved.SaveProjectAsync());
+        var vm = files.CreateViewModel();
+        var setting = _settings[index];
+        using var edit = LoadingModeTestScope.OnNextChange(vm, nameof(vm.ShowCad), () =>
+        {
+            AssertChangeNotifications(vm, setting.Name, setting.NewValue, _settings.Select(item => item.Name));
+            Assert.False(vm.HasUnsavedChanges);
+            Assert.False(vm.CanUndo);
+        });
+
+        var result = await vm.LoadProjectFromPathAsync(files.PathFor("project.json"));
+
+        Assert.True(result.IsLoaded, result.Message);
+        Assert.True(edit.WasInvoked);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.False(vm.CanUndo);
+    }
+
+    [AvaloniaFact]
+    public async Task SaveLoad_WithCad_RestoresSelectedLayersAndRebuildsPresentationWithoutAddingUndo()
+    {
+        using var files = new LoadingModeTestScope();
+        var saved = await DxfCharacterizationWorkspace.OpenAsync(files);
+        using var savedLifetime = new SettingsDraftTestScope(saved);
+        saved.SelectedBoundLayerOption = saved.BoundLayerOptions.Single(option => option.Name == "alpha");
+        saved.SelectedRegularSourceLayerOption = saved.RegularSourceLayerOptions.Single(option => option.Name == "beta");
+        await saved.WaitForGridRebuildIdleAsync();
+        saved.BoundLayerOptionSummary = "saved summary";
+        saved.DxfRegularSourceHint = "saved hint";
+        Assert.True(saved.HasCadLayers);
+        Assert.True(await saved.SaveProjectAsync());
+        var first = await ReadWithoutSavedAtAsync(files.PathFor("project.json"));
+        var vm = files.CreateViewModel();
+        using var loadedLifetime = new SettingsDraftTestScope(vm);
+        WriteValues(vm, _settings.Select(setting => (setting.Name, setting.NewValue)));
+        vm.ActiveAreaWidth = 110m;
+        vm.ActiveAreaWidth = 120m;
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.DxfRegularSourceHint = "hint before load";
+        vm.HasUnsavedChanges = false;
+        Assert.True(vm.CanUndo);
+
+        var result = await vm.LoadProjectFromPathAsync(files.PathFor("project.json"));
+
+        Assert.True(result.IsLoaded, result.Message);
+        AssertRestoredLayers(vm);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(vm.CanUndo);
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.Equal(first, await ReadWithoutSavedAtAsync(files.PathFor("project.json")));
+        Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        AssertRestoredLayers(vm);
+        vm.Undo();
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(110m, vm.ActiveAreaWidth);
+    }
+
     [AvaloniaFact]
     public async Task SaveLoadSave_ChangedValues_WritesTheSameProjectFileExceptTheSaveTime()
     {
@@ -85,7 +149,7 @@ public sealed class LayerSourceSelectionPropertyTests
                 .Select(setting => (setting.Name, RoundTripValue(setting)))));
     }
 
-    // The project file does not store the layer source selection, so the round trip keeps their start values.
+    // Without CAD the project file does not store the layer source selection, so this round trip keeps the start values.
     private static object RoundTripValue(Setting setting) =>
         setting.Name switch
         {
@@ -96,4 +160,13 @@ public sealed class LayerSourceSelectionPropertyTests
             nameof(FreeformHelperViewModel.DxfRegularSourceHint) => "",
             _ => setting.NewValue,
         };
+
+    private static void AssertRestoredLayers(FreeformHelperViewModel vm)
+    {
+        Assert.True(vm.HasCadLayers);
+        Assert.Equal("alpha", vm.SelectedBoundLayerOption.Name);
+        Assert.Equal("beta", vm.SelectedRegularSourceLayerOption.Name);
+        Assert.Equal("Hidden bounds layer is still valid.", vm.BoundLayerOptionSummary);
+        Assert.Equal("", vm.DxfRegularSourceHint);
+    }
 }

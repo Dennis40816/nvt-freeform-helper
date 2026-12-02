@@ -5,7 +5,7 @@ using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
-/// <summary>Owns the grid and layer settings; the shell remains the synchronous notification source.</summary>
+/// <summary>Owns the grid settings; the shell remains the synchronous notification source.</summary>
 internal sealed partial class SettingsStateViewModel
 {
     private readonly MatchingWorkspaceNotifications _notifications;
@@ -14,7 +14,6 @@ internal sealed partial class SettingsStateViewModel
 
     // UI thread only after construction. Moved from the shell, with the same record defaults.
     private GridBuildOptions _gridBuild;
-    private LayerSourceSelection _layerSource;
 
     internal SettingsStateViewModel(
         MatchingWorkspaceNotifications notifications, MatchingSettingsOperations operations, SettingsSuppressionScopes suppression)
@@ -23,7 +22,6 @@ internal sealed partial class SettingsStateViewModel
         _operations = operations;
         _suppression = suppression;
         _gridBuild = GridBuildOptions.Initial;
-        _layerSource = LayerSourceSelection.Initial;
     }
 
     internal bool IsLoadingSettings => _suppression.IsSettingsLoadingActive;
@@ -381,103 +379,6 @@ internal sealed partial class SettingsStateViewModel
             _gridBuild = _gridBuild with { SelectedScanOrder = value };
             OnSelectedScanOrderChanged();
             _notifications.Changed(nameof(SelectedScanOrder));
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets helper text for DXF regular-source validation and suggested IC/grid settings.
-    /// </summary>
-    public string DxfRegularSourceHint
-    {
-        get => _layerSource.DxfRegularSourceHint;
-        set
-        {
-            if (_layerSource.DxfRegularSourceHint == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(DxfRegularSourceHint));
-            _layerSource = _layerSource with { DxfRegularSourceHint = value };
-            _notifications.Changed(nameof(DxfRegularSourceHint));
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the currently selected layer option for DXF regular source mode.
-    /// </summary>
-    public RegularSourceLayerOption SelectedRegularSourceLayerOption
-    {
-        get => _layerSource.SelectedRegularSourceLayerOption;
-        set
-        {
-            if (_layerSource.SelectedRegularSourceLayerOption == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(SelectedRegularSourceLayerOption));
-            _layerSource = _layerSource with { SelectedRegularSourceLayerOption = value };
-            _notifications.Changed(nameof(SelectedRegularSourceLayerOption));
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the helper text shown under bounds layer selector,
-    /// including truncation hint when available layers exceed dropdown cap.
-    /// </summary>
-    public string BoundLayerOptionSummary
-    {
-        get => _layerSource.BoundLayerOptionSummary;
-        set
-        {
-            if (_layerSource.BoundLayerOptionSummary == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(BoundLayerOptionSummary));
-            _layerSource = _layerSource with { BoundLayerOptionSummary = value };
-            _notifications.Changed(nameof(BoundLayerOptionSummary));
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the currently selected layer option for bounding the grid.
-    /// </summary>
-    public BoundLayerOption SelectedBoundLayerOption
-    {
-        get => _layerSource.SelectedBoundLayerOption;
-        set
-        {
-            if (_layerSource.SelectedBoundLayerOption == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(SelectedBoundLayerOption));
-            _layerSource = _layerSource with { SelectedBoundLayerOption = value };
-            _notifications.Changed(nameof(SelectedBoundLayerOption));
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets a value indicating whether any CAD layers are available.
-    /// Used to hide the layer section when no DXF is loaded.
-    /// </summary>
-    public bool HasCadLayers
-    {
-        get => _layerSource.HasCadLayers;
-        set
-        {
-            if (_layerSource.HasCadLayers == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(HasCadLayers));
-            _layerSource = _layerSource with { HasCadLayers = value };
-            _notifications.Changed(nameof(HasCadLayers));
         }
     }
 

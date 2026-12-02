@@ -149,8 +149,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public string DxfRegularSourceHint
     {
-        get => SettingsState.DxfRegularSourceHint;
-        set => SettingsState.DxfRegularSourceHint = value;
+        get => DxfWorkspace.DxfRegularSourceHint;
+        set => DxfWorkspace.DxfRegularSourceHint = value;
     }
 
     /// <summary>
@@ -158,8 +158,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public RegularSourceLayerOption SelectedRegularSourceLayerOption
     {
-        get => SettingsState.SelectedRegularSourceLayerOption;
-        set => SettingsState.SelectedRegularSourceLayerOption = value;
+        get => DxfWorkspace.SelectedRegularSourceLayerOption;
+        set => DxfWorkspace.SelectedRegularSourceLayerOption = value;
     }
 
     /// <summary>
@@ -168,8 +168,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public string BoundLayerOptionSummary
     {
-        get => SettingsState.BoundLayerOptionSummary;
-        set => SettingsState.BoundLayerOptionSummary = value;
+        get => DxfWorkspace.BoundLayerOptionSummary;
+        set => DxfWorkspace.BoundLayerOptionSummary = value;
     }
 
     /// <summary>
@@ -177,8 +177,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public BoundLayerOption SelectedBoundLayerOption
     {
-        get => SettingsState.SelectedBoundLayerOption;
-        set => SettingsState.SelectedBoundLayerOption = value;
+        get => DxfWorkspace.SelectedBoundLayerOption;
+        set => DxfWorkspace.SelectedBoundLayerOption = value;
     }
 
     /// <summary>
@@ -187,8 +187,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public bool HasCadLayers
     {
-        get => SettingsState.HasCadLayers;
-        set => SettingsState.HasCadLayers = value;
+        get => DxfWorkspace.HasCadLayers;
+        set => DxfWorkspace.HasCadLayers = value;
     }
 
     /// <summary>
