@@ -16,6 +16,7 @@ internal sealed class SimulationSelectionOwner
     private readonly Dictionary<(int IcIndex, int DiffIndex), int[]> _regularPadIdsByIcDiff;
     private readonly IReadOnlySet<int> _activeRegularPadIds;
     private readonly Func<NotchApplySimulationResult?> _readResult;
+    private readonly Func<IReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow>?> _readFlowByDiff;
     private readonly Func<IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> _readVisibleCells;
     private readonly Func<NotchApplySimulationAreaOption> _readArea;
     private readonly Action<NotchApplySimulationAreaOption> _setArea;
@@ -56,6 +57,7 @@ internal sealed class SimulationSelectionOwner
         Dictionary<(int IcIndex, int DiffIndex), int[]> padsByIcDiff, IReadOnlySet<int> activeRegularPadIds,
         IReadOnlyList<NotchApplySimulationAreaOption> areaOptions,
         Func<NotchApplySimulationResult?> readResult,
+        Func<IReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow>?> readFlowByDiff,
         Func<IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> readVisibleCells,
         Func<NotchApplySimulationAreaOption> readArea, Action<NotchApplySimulationAreaOption> setArea,
         Func<SimulationInputSourceMode> readSourceMode, Func<bool> hasCsvData, Func<bool> hasSelectedOverride,
@@ -78,6 +80,7 @@ internal sealed class SimulationSelectionOwner
         _activeRegularPadIds = activeRegularPadIds;
         AreaOptions = areaOptions;
         _readResult = readResult;
+        _readFlowByDiff = readFlowByDiff;
         _readVisibleCells = readVisibleCells;
         _readArea = readArea;
         _setArea = setArea;
@@ -474,7 +477,7 @@ internal sealed class SimulationSelectionOwner
                 return "-";
             }
 
-            var flow = BuildSelectedDiffFlow(cell);
+            var flow = BuildSelectedDiffFlow(cell).Flow;
             return $"NetFlow {_formatSignedSafetyValue(flow.NetFlow)} · source {_formatSignedSafetyValue(flow.SourceDelta)} · target {_formatSignedSafetyValue(flow.TargetDelta)}";
         }
     }
@@ -502,12 +505,12 @@ internal sealed class SimulationSelectionOwner
             }
 
             var flow = BuildSelectedDiffFlow(cell);
-            if (flow.Lines.Count == 0)
+            if (flow.Legs.Count == 0)
             {
                 return "No notch source/target leg touches this selected FW diff.";
             }
 
-            return $"{flow.Lines.Count.ToString(CultureInfo.InvariantCulture)} source/target leg(s) touch this selected FW diff.";
+            return $"{flow.Legs.Count.ToString(CultureInfo.InvariantCulture)} source/target leg(s) touch this selected FW diff.";
         }
     }
 
@@ -520,7 +523,7 @@ internal sealed class SimulationSelectionOwner
                 return false;
             }
 
-            return BuildSelectedDiffFlow(cell).Lines.Count > 0;
+            return BuildSelectedDiffFlow(cell).Legs.Count > 0;
         }
     }
 
@@ -602,16 +605,16 @@ internal sealed class SimulationSelectionOwner
 
     private SelectedDiffFlow BuildSelectedDiffFlow(NotchApplySimulationDiffCell cell)
     {
-        if (Result is null)
+        var result = Result;
+        var flowByDiff = _readFlowByDiff();
+        if (result is null || flowByDiff is null)
         {
             return SelectedDiffFlow.Empty;
         }
 
-        var sourceDelta = 0d;
-        var targetDelta = 0d;
-        var lines = new List<string>();
+        flowByDiff.TryGetValue(new NotchDiffKey(cell.IcIndex, cell.DiffIndex), out var flow);
         var legs = new List<SimulationSelectedFlowLegViewModel>();
-        foreach (var action in Result.Actions)
+        foreach (var action in result.Actions)
         {
             if (action.IcIndex != cell.IcIndex)
             {
@@ -622,9 +625,6 @@ internal sealed class SimulationSelectionOwner
             if (action.AnchorDiffIndex == cell.DiffIndex)
             {
                 var delta = action.SourceAfterValue - action.SourceBeforeValue;
-                sourceDelta += delta;
-                lines.Add(
-                    $"Source leg: anchor FW Diff {action.AnchorDiffIndex} retain {action.SourceRetainedPercent}% => {_formatSignedSafetyValue(delta)} · {sourceRowsText}");
                 legs.Add(new SimulationSelectedFlowLegViewModel(
                     "Source retain",
                     $"FW Diff {action.AnchorDiffIndex} keeps {action.SourceRetainedPercent}%",
@@ -640,9 +640,6 @@ internal sealed class SimulationSelectionOwner
                     continue;
                 }
 
-                targetDelta += leg.DeltaValue;
-                lines.Add(
-                    $"Target leg: from FW Diff {action.AnchorDiffIndex} ratio {leg.RatioPercent}% => {_formatSignedSafetyValue(leg.DeltaValue)} · {sourceRowsText}");
                 legs.Add(new SimulationSelectedFlowLegViewModel(
                     "Target receive",
                     $"From FW Diff {action.AnchorDiffIndex} at {leg.RatioPercent}%",
@@ -652,7 +649,7 @@ internal sealed class SimulationSelectionOwner
             }
         }
 
-        return new SelectedDiffFlow(sourceDelta, targetDelta, sourceDelta + targetDelta, lines, legs);
+        return new SelectedDiffFlow(flow, legs);
     }
 
     private void SelectSimulationRiskDiff(SimulationSafetyRiskDiffViewModel? item)
@@ -674,18 +671,10 @@ internal sealed class SimulationSelectionOwner
     }
 
     private sealed record SelectedDiffFlow(
-        double SourceDelta,
-        double TargetDelta,
-        double NetFlow,
-        IReadOnlyList<string> Lines,
+        SimulationDiffFlow Flow,
         IReadOnlyList<SimulationSelectedFlowLegViewModel> Legs)
     {
-        public static SelectedDiffFlow Empty { get; } = new(
-            0d,
-            0d,
-            0d,
-            Array.Empty<string>(),
-            Array.Empty<SimulationSelectedFlowLegViewModel>());
+        public static SelectedDiffFlow Empty { get; } = new(default, Array.Empty<SimulationSelectedFlowLegViewModel>());
     }
 
     private void SetValue<T>(ref T field, T value, string name, Action? changed = null)
