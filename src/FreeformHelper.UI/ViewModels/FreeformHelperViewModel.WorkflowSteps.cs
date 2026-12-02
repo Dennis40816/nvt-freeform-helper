@@ -63,7 +63,7 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         }
 
         _projectFile.FreeformOverrides.Clear();
-        ResetFreeformAutoDetectStats();
+        Matching.ResetFreeformAutoDetectStats();
         NotifySimulationWorkspaceSourceChanged();
         CanvasHost?.Invalidate();
     }
@@ -99,9 +99,6 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         ClearNotchValidation();
     }
 
-    private string FreeformExecutionSummary => _workflowDispatch.Execution(WorkflowStepId.Step2Freeform)
-        .Present(FreeformAutoDetectResult.Summary, "Freeform stats");
-
     object IWorkflowDispatchPort.ProjectIdentity => _projectFile;
     void IWorkflowDispatchPort.NotifyWorkflowResultsChanged(WorkflowStepId step)
     {
@@ -120,15 +117,15 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     void IMatchingWorkspace.ClearStep1Result()
     {
         ClearNotchCanvasPreview();
-        GridMatching.Rebuild.ClearPadMatchResult(clearRegularAssignments: true);
+        Matching.Workflow.Rebuild.ClearPadMatchResult(clearRegularAssignments: true);
     }
     void IMatchingWorkspace.ClearStep2Result() => ClearStep2ResultCore();
     void INotchWorkspace.ClearStep3Result() => ClearStep3ResultCore();
     void IDxfWorkspace.ClearStep4Result() => ClearStep4ResultCore();
     void INotchWorkspace.ClearStep5Result() => ClearStep5ResultCore();
     void INotchWorkspace.RefreshStep3Preview() => RefreshNotchCanvasPreview(showStatus: true);
-    Task IMatchingWorkspace.MatchAsync() => MatchAsync();
-    Task IMatchingWorkspace.AutoDetectFreeformsAsync() => AutoDetectFreeformsAsync();
+    Task IMatchingWorkspace.MatchAsync() => Matching.MatchAsync();
+    Task IMatchingWorkspace.AutoDetectFreeformsAsync() => Matching.AutoDetectFreeformsAsync();
     Task IDxfWorkspace.AnalyzeIndexMappingAsync() => AnalyzeIndexMappingAsync();
 
     void IWorkflowDispatchPort.ApplyExpansion(WorkflowStepExpansionState expansion)

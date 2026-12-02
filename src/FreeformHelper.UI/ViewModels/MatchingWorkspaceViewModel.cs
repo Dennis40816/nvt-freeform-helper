@@ -7,15 +7,23 @@ using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
-/// <summary>Owns the canvas overlap links and commands for one matching workspace.</summary>
-internal sealed class MatchingWorkspaceViewModel(
-    MatchingWorkspaceNotifications notifications,
-    MatchingCommandOperations operations)
+/// <summary>Owns matching progress, freeform results, canvas overlap links and workspace commands.</summary>
+internal sealed partial class MatchingWorkspaceViewModel
 {
+    private readonly MatchingWorkspaceNotifications _notifications;
+    private readonly MatchingWorkflowOperations _operations;
+
     private IReadOnlyList<PadMatchLink> _matchLinksForCanvas = Array.Empty<PadMatchLink>();
     private IAsyncRelayCommand? _matchCommand;
     private (IAsyncRelayCommand Detect, IRelayCommand ClearStep1, IRelayCommand ClearStep2)? _workflowCommands;
     private (IRelayCommand None, IRelayCommand X, IRelayCommand Y, IRelayCommand XY)? _tagCommands;
+
+    internal MatchingWorkspaceViewModel(MatchingWorkspaceNotifications notifications, MatchingWorkflowOperations operations)
+    {
+        _notifications = notifications;
+        _operations = operations;
+        _workflow = new(operations.CreateWorkflow, LazyThreadSafetyMode.None);
+    }
 
     public IAsyncRelayCommand MatchCommand =>
         _matchCommand ?? throw new InvalidOperationException("Match command has not been initialized.");
@@ -37,7 +45,7 @@ internal sealed class MatchingWorkspaceViewModel(
     // Register in phases around the mask and shell commands, preserving registry notification order.
     internal void InitializeMatchCommand(Func<Func<Task>, IAsyncRelayCommand> createAsyncCommand)
     {
-        _matchCommand = createAsyncCommand(operations.MatchAsync);
+        _matchCommand = createAsyncCommand(MatchAsync);
     }
 
     internal void InitializeWorkflowCommands(
@@ -45,18 +53,18 @@ internal sealed class MatchingWorkspaceViewModel(
         Func<Action, IRelayCommand> createCommand)
     {
         _workflowCommands = (
-            createAsyncCommand(operations.AutoDetectFreeformsAsync),
-            createCommand(operations.ClearStep1Result),
-            createCommand(operations.ClearStep2Result));
+            createAsyncCommand(AutoDetectFreeformsAsync),
+            createCommand(_operations.ClearStep1Result),
+            createCommand(_operations.ClearStep2Result));
     }
 
     internal void InitializeTagCommands(Func<Action, IRelayCommand> createCommand)
     {
         _tagCommands = (
-            createCommand(() => operations.SetFreeformForSelection(FreeformType.None)),
-            createCommand(() => operations.SetFreeformForSelection(FreeformType.XWay)),
-            createCommand(() => operations.SetFreeformForSelection(FreeformType.YWay)),
-            createCommand(() => operations.SetFreeformForSelection(FreeformType.XYWay)));
+            createCommand(() => Workflow.SetFreeformForSelection(FreeformType.None)),
+            createCommand(() => Workflow.SetFreeformForSelection(FreeformType.XWay)),
+            createCommand(() => Workflow.SetFreeformForSelection(FreeformType.YWay)),
+            createCommand(() => Workflow.SetFreeformForSelection(FreeformType.XYWay)));
     }
 
     public IReadOnlyList<PadMatchLink> MatchLinksForCanvas
@@ -69,9 +77,9 @@ internal sealed class MatchingWorkspaceViewModel(
                 return;
             }
 
-            notifications.Changing(nameof(MatchLinksForCanvas));
+            _notifications.Changing(nameof(MatchLinksForCanvas));
             _matchLinksForCanvas = value;
-            notifications.Changed(nameof(MatchLinksForCanvas));
+            _notifications.Changed(nameof(MatchLinksForCanvas));
         }
     }
 }

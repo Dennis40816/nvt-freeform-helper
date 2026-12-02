@@ -315,14 +315,6 @@ internal sealed class GridMatchingOwner
             new ObservableCollection<FreeformAutoDetectStatRow>()));
     }
 
-    public void OnFreeformAutoDetectResultChanged(FreeformAutoDetectResult? oldValue, FreeformAutoDetectResult newValue)
-    {
-        ArgumentNullException.ThrowIfNull(oldValue);
-        RaiseWhenChanged(oldValue.Summary, newValue.Summary, "FreeformAutoDetectSummary");
-        RaiseWhenChanged(oldValue.Rows, newValue.Rows, "FreeformAutoDetectRows");
-        RaiseWhenChanged(oldValue.HasRows, newValue.HasRows, "HasFreeformAutoDetectRows");
-    }
-
     public void RefreshFreeformAutoDetectStats(string source)
     {
         if (_ports.State.Grid() is null || _ports.State.Grid()!.Pads.Count == 0)
@@ -343,13 +335,5 @@ internal sealed class GridMatchingOwner
         _ports.Match.SetStats(new FreeformAutoDetectResult(
             $"Freeform stats ({source}): total={stats.TotalCount}, tagged={stats.TaggedCount}, none={stats.NoneCount}.",
             rows));
-    }
-
-    private void RaiseWhenChanged<T>(T oldValue, T newValue, string propertyName)
-    {
-        if (!EqualityComparer<T>.Default.Equals(oldValue, newValue))
-        {
-            _ports.Effects.Changed(propertyName);
-        }
     }
 }
