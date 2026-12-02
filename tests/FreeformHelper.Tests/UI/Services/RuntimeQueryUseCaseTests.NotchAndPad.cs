@@ -97,10 +97,10 @@ public sealed partial class RuntimeQueryUseCaseTests
         var cad = CreateCadPad(274, 0, 0, cadMaxX, cadHeight);
         var regulars = new[]
         {
-            CreateRegularPad(4808, 0, 0, 0, 0, anchorMaxX, 10, 0, 83),
-            CreateRegularPad(4809, 0, 1, anchorMaxX, 0, emittedMaxX, 10, 0, 84),
-            CreateRegularPad(4810, 0, 2, emittedMaxX, 0, secondEmittedMaxX, 10, 0, 85),
-            CreateRegularPad(4811, 0, 3, secondEmittedMaxX, 0, gridMaxX, 10, 0, 86),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4808, row: 0, col: 0, minX: 0, minY: 0, maxX: anchorMaxX, maxY: 10, icIndex: 0, diffIndex: 83),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4809, row: 0, col: 1, minX: anchorMaxX, minY: 0, maxX: emittedMaxX, maxY: 10, icIndex: 0, diffIndex: 84),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4810, row: 0, col: 2, minX: emittedMaxX, minY: 0, maxX: secondEmittedMaxX, maxY: 10, icIndex: 0, diffIndex: 85),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4811, row: 0, col: 3, minX: secondEmittedMaxX, minY: 0, maxX: gridMaxX, maxY: 10, icIndex: 0, diffIndex: 86),
         };
         foreach (var regular in regulars)
         {
@@ -382,7 +382,7 @@ public sealed partial class RuntimeQueryUseCaseTests
         var vm = shell.FreeformHelper;
         var cad = CreateCadPad(id: 21, minX: 0, minY: 3, maxX: 3, maxY: 7);
         var blocker = CreateCadPad(id: 22, minX: 5, minY: 0, maxX: 10, maxY: 10);
-        var regular = CreateRegularPad(regularPadId: 104, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10);
+        var regular = TestGeometryFactory.CreateRegularPad(regularPadId: 104, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10);
         vm.CadPads.Add(cad);
         vm.CadPads.Add(blocker);
         vm.RegularPads.Add(regular);
@@ -462,7 +462,7 @@ public sealed partial class RuntimeQueryUseCaseTests
         var vm = shell.FreeformHelper;
         var target = CreateCadPad(id: 31, minX: 0, minY: 0, maxX: 5, maxY: 10);
         var minorOwner = CreateCadPad(id: 32, minX: 9.95, minY: 0, maxX: 10, maxY: 10);
-        var regular = CreateRegularPad(
+        var regular = TestGeometryFactory.CreateRegularPad(
             regularPadId: 200,
             row: 0,
             col: 0,
@@ -616,10 +616,10 @@ public sealed partial class RuntimeQueryUseCaseTests
         var cad = CreateCadPad(274, 0, 0, cadMaxX, cadHeight);
         var regulars = new[]
         {
-            CreateRegularPad(4808, 0, 0, 0, 0, anchorMaxX, 10, 0, 83),
-            CreateRegularPad(4809, 0, 1, anchorMaxX, 0, emittedMaxX, 10, 0, 84),
-            CreateRegularPad(4810, 0, 2, emittedMaxX, 0, secondEmittedMaxX, 10, 0, 85),
-            CreateRegularPad(4811, 0, 3, secondEmittedMaxX, 0, gridMaxX, 10, 0, 86),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4808, row: 0, col: 0, minX: 0, minY: 0, maxX: anchorMaxX, maxY: 10, icIndex: 0, diffIndex: 83),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4809, row: 0, col: 1, minX: anchorMaxX, minY: 0, maxX: emittedMaxX, maxY: 10, icIndex: 0, diffIndex: 84),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4810, row: 0, col: 2, minX: emittedMaxX, minY: 0, maxX: secondEmittedMaxX, maxY: 10, icIndex: 0, diffIndex: 85),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 4811, row: 0, col: 3, minX: secondEmittedMaxX, minY: 0, maxX: gridMaxX, maxY: 10, icIndex: 0, diffIndex: 86),
         };
         foreach (var regular in regulars)
         {

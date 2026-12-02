@@ -1,8 +1,8 @@
 using System.Globalization;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -35,7 +35,7 @@ public sealed class NotchValidationTraceServiceTests
         int nullDiff)
     {
         var bucket = NotchValidationUseCase.BuildBucket(table, nullDiff);
-        var regularPad = CreateRegularPad(regularPadId, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex, diffIndex);
+        var regularPad = TestGeometryFactory.CreateRegularPad(regularPadId: regularPadId, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: icIndex, diffIndex: diffIndex);
         return NotchValidationUseCase.BuildRegularReportFromBucket(regularPadId, regularPad, bucket);
     }
 
@@ -43,9 +43,9 @@ public sealed class NotchValidationTraceServiceTests
     {
         return new[]
         {
-            CreateRegularPad(100, 0, 0, 0, 0, 10, 10, icIndex: 0, diffIndex: 10),
-            CreateRegularPad(101, 0, 1, 10, 0, 20, 10, icIndex: 0, diffIndex: 12),
-            CreateRegularPad(102, 0, 2, 20, 0, 30, 10, icIndex: 0, diffIndex: 13),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 100, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 101, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 12),
+            TestGeometryFactory.CreateRegularPad(regularPadId: 102, row: 0, col: 2, minX: 20, minY: 0, maxX: 30, maxY: 10, icIndex: 0, diffIndex: 13),
         };
     }
 
@@ -135,31 +135,5 @@ public sealed class NotchValidationTraceServiceTests
                     row.NoteText,
                     v22);
             }));
-    }
-
-    private static RegularPad CreateRegularPad(
-        int regularPadId,
-        int row,
-        int col,
-        double minX,
-        double minY,
-        double maxX,
-        double maxY,
-        int icIndex,
-        int diffIndex)
-    {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-        var pad = new RegularPad(row, col, regularPadId, polygon)
-        {
-            IcIndex = icIndex,
-            DiffIndex = diffIndex
-        };
-        return pad;
     }
 }

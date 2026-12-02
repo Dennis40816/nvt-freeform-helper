@@ -134,8 +134,8 @@ public sealed class PadCanvasRenderPerfTests
     {
         return
         [
-            new CadPad(1, "CAD-1", "L1", CreateRectPolygon(0, 0, 10, 10)),
-            new CadPad(2, "CAD-2", "L1", CreateRectPolygon(12, 0, 22, 10)),
+            new CadPad(1, "CAD-1", "L1", TestGeometryFactory.CreateRect(0, 0, 10, 10)),
+            new CadPad(2, "CAD-2", "L1", TestGeometryFactory.CreateRect(12, 0, 22, 10)),
         ];
     }
 
@@ -143,19 +143,8 @@ public sealed class PadCanvasRenderPerfTests
     {
         return
         [
-            new RegularPad(0, 0, 0, CreateRectPolygon(0, 0, 10, 10)),
-            new RegularPad(0, 1, 1, CreateRectPolygon(10, 0, 20, 10)),
+            new RegularPad(0, 0, 0, TestGeometryFactory.CreateRect(0, 0, 10, 10)),
+            new RegularPad(0, 1, 1, TestGeometryFactory.CreateRect(10, 0, 20, 10)),
         ];
-    }
-
-    private static Polygon2 CreateRectPolygon(double minX, double minY, double maxX, double maxY)
-    {
-        return new Polygon2(
-            [
-                new Point2(minX, minY),
-                new Point2(maxX, minY),
-                new Point2(maxX, maxY),
-                new Point2(minX, maxY),
-            ]);
     }
 }

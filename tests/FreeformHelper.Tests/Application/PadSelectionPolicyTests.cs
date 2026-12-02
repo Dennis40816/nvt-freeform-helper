@@ -2,6 +2,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -51,8 +52,8 @@ public sealed class PadSelectionPolicyTests
     {
         RegularPad[] pads =
         [
-            new RegularPad(0, 0, 9, Rectangle(0, 0, 10, 10)),
-            new RegularPad(0, 1, 9, Rectangle(10, 0, 20, 10)),
+            new RegularPad(0, 0, 9, TestGeometryFactory.CreateRect(0, 0, 10, 10)),
+            new RegularPad(0, 1, 9, TestGeometryFactory.CreateRect(10, 0, 20, 10)),
         ];
 
         Assert.Equal([9, 9], PadSelectionPolicy.ResolveAxis(pads, PadSelectionPolicy.Axis.Row, 0));
@@ -79,12 +80,9 @@ public sealed class PadSelectionPolicyTests
 
     private static RegularPad[] CreatePads() =>
     [
-        new RegularPad(1, 1, 40, Rectangle(10, 10, 20, 20)) { IcIndex = 2 },
-        new RegularPad(0, 0, 30, Rectangle(0, 0, 10, 10)) { IcIndex = 1 },
-        new RegularPad(1, 0, 10, Rectangle(0, 10, 10, 20)) { IcIndex = 1 },
-        new RegularPad(0, 1, 20, Rectangle(10, 0, 20, 10)) { IcIndex = 2 },
+        new RegularPad(1, 1, 40, TestGeometryFactory.CreateRect(10, 10, 20, 20)) { IcIndex = 2 },
+        new RegularPad(0, 0, 30, TestGeometryFactory.CreateRect(0, 0, 10, 10)) { IcIndex = 1 },
+        new RegularPad(1, 0, 10, TestGeometryFactory.CreateRect(0, 10, 10, 20)) { IcIndex = 1 },
+        new RegularPad(0, 1, 20, TestGeometryFactory.CreateRect(10, 0, 20, 10)) { IcIndex = 2 },
     ];
-
-    private static Polygon2 Rectangle(double minX, double minY, double maxX, double maxY) => new(
-        [new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY)]);
 }

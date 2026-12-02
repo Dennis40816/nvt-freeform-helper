@@ -59,7 +59,7 @@ public sealed class PadCanvasSpatialCharacterizationTests
     public void CadWithZeroAreaBoundsHasNoHitOrSelection(
         double minX, double minY, double maxX, double maxY, double x, double y)
     {
-        var pad = new CadPad(21, "CAD-21", "L1", CreatePolygon(minX, minY, maxX, maxY));
+        var pad = new CadPad(21, "CAD-21", "L1", TestGeometryFactory.CreateRect(minX, minY, maxX, maxY));
         var canvas = CreateCanvas([], [pad]);
 
         var hit = Hit(canvas, new Point2(x, y), regularOnly: false);
@@ -101,8 +101,8 @@ public sealed class PadCanvasSpatialCharacterizationTests
     {
         var canvas = CreateCanvas(CreateGrid(),
             [
-                new CadPad(21, "CAD-21", "L1", CreatePolygon(0, 0, 20, 20)),
-                new CadPad(22, "CAD-22", "L1", CreatePolygon(9, 9, 11, 11)),
+                new CadPad(21, "CAD-21", "L1", TestGeometryFactory.CreateRect(0, 0, 20, 20)),
+                new CadPad(22, "CAD-22", "L1", TestGeometryFactory.CreateRect(9, 9, 11, 11)),
             ]);
         var world = new Point2(10, 10);
 
@@ -155,19 +155,10 @@ public sealed class PadCanvasSpatialCharacterizationTests
     {
         return
         [
-            new RegularPad(0, 0, 10, CreatePolygon(0, 0, 10, 10)),
-            new RegularPad(0, 1, 11, CreatePolygon(10, 0, 20, 10)),
-            new RegularPad(1, 0, 12, CreatePolygon(0, 10, 10 + boundaryOffset, 20)),
-            new RegularPad(1, 1, 13, CreatePolygon(10 + boundaryOffset, 10, 20, 20)),
+            new RegularPad(0, 0, 10, TestGeometryFactory.CreateRect(0, 0, 10, 10)),
+            new RegularPad(0, 1, 11, TestGeometryFactory.CreateRect(10, 0, 20, 10)),
+            new RegularPad(1, 0, 12, TestGeometryFactory.CreateRect(0, 10, 10 + boundaryOffset, 20)),
+            new RegularPad(1, 1, 13, TestGeometryFactory.CreateRect(10 + boundaryOffset, 10, 20, 20)),
         ];
-    }
-
-    private static Polygon2 CreatePolygon(double minX, double minY, double maxX, double maxY)
-    {
-        return new Polygon2(
-            [
-                new Point2(minX, minY), new Point2(maxX, minY),
-                new Point2(maxX, maxY), new Point2(minX, maxY),
-            ]);
     }
 }

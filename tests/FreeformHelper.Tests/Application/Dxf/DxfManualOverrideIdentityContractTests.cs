@@ -3,8 +3,8 @@ using System.Globalization;
 using System.Text.Json;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -98,8 +98,8 @@ public sealed class DxfManualOverrideIdentityContractTests
     [InlineData(int.MaxValue, int.MinValue)]
     public void Analyze_TypedAndLegacyOverrides_DoNotRejectIntegerIds(int cadId, int regularId)
     {
-        var left = Rectangle(0, 0, 1, 1);
-        var right = Rectangle(1, 0, 2, 1);
+        var left = TestGeometryFactory.CreateRect(0, 0, 1, 1);
+        var right = TestGeometryFactory.CreateRect(1, 0, 2, 1);
         var cad = new CadPadSet(new[] { new CadPad(10, "C10", "L1", left), new CadPad(cadId, "C", "L1", right) });
         var grid = new RegularGrid(1, 2, _twoCellEdges, _oneCellEdges, new[]
         {
@@ -369,8 +369,8 @@ public sealed class DxfManualOverrideIdentityContractTests
 
     private static (CadPadSet Cad, RegularGrid Grid, IndexMappingSettings Settings) CreateFixture()
     {
-        var left = Rectangle(0, 0, 1, 1);
-        var right = Rectangle(1, 0, 2, 1);
+        var left = TestGeometryFactory.CreateRect(0, 0, 1, 1);
+        var right = TestGeometryFactory.CreateRect(1, 0, 2, 1);
         var cad = new CadPadSet(new[] { new CadPad(10, "C10", "L1", right), new CadPad(2, "C2", "L1", left) });
         var grid = new RegularGrid(1, 2, _twoCellEdges, _oneCellEdges, new[]
         {
@@ -387,9 +387,4 @@ public sealed class DxfManualOverrideIdentityContractTests
         WeightCentroidDistance = 0,
         WeightAreaRatio = 0,
     };
-
-    private static Polygon2 Rectangle(double minX, double minY, double maxX, double maxY) => new(new[]
-    {
-        new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY),
-    });
 }

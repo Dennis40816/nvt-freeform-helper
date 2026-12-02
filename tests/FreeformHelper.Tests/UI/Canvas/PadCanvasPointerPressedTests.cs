@@ -185,12 +185,12 @@ public sealed class PadCanvasPointerPressedTests
     {
         var regularPads = new[]
         {
-            new RegularPad(0, 0, 0, Rectangle(0, 0, 10, 10)),
-            new RegularPad(0, 1, 1, Rectangle(10, 0, 20, 10)),
+            new RegularPad(0, 0, 0, TestGeometryFactory.CreateRect(0, 0, 10, 10)),
+            new RegularPad(0, 1, 1, TestGeometryFactory.CreateRect(10, 0, 20, 10)),
         };
         var cadPads = new[]
         {
-            new CadPad(20, "Small", "L1", Rectangle(30, 0, 40, 10)),
+            new CadPad(20, "Small", "L1", TestGeometryFactory.CreateRect(30, 0, 40, 10)),
         };
         var canvas = new PadCanvas { CadPads = cadPads, RegularPads = regularPads, Width = 200, Height = 120 };
         // Avalonia 12 resolves pointer positions through a TopLevel.
@@ -227,9 +227,4 @@ public sealed class PadCanvasPointerPressedTests
         canvas.RaiseEvent(args);
         return args.Handled;
     }
-
-    private static Polygon2 Rectangle(double minX, double minY, double maxX, double maxY) => new(new[]
-    {
-        new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY),
-    });
 }
