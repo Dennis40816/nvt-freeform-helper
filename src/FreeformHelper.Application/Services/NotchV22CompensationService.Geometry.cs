@@ -86,7 +86,7 @@ public sealed partial class NotchV22CompensationService
 
     private static Polygon2[] BuildCadOverlapPolygons(Polygon2 cadPolygon, Rect2 regularBounds)
     {
-        var clipped = ClipPolygonToRect(cadPolygon.Vertices, regularBounds);
+        var clipped = cadPolygon.ClipAgainstRect(regularBounds);
         if (clipped.Count < 3)
         {
             return Array.Empty<Polygon2>();
@@ -133,59 +133,6 @@ public sealed partial class NotchV22CompensationService
         target.AddRange(BuildCadOverlapPolygons(cadPolygon, regularBounds));
     }
 
-    private static List<Point2> ClipPolygonToRect(IReadOnlyList<Point2> subject, Rect2 rect)
-    {
-        var output = subject.ToList();
-        if (output.Count == 0)
-        {
-            return output;
-        }
-
-        output = ClipPolygonEdge(output, static (point, r) => point.X >= r.MinX, static (a, b, value) => IntersectVertical(a, b, value), rect.MinX, rect);
-        output = ClipPolygonEdge(output, static (point, r) => point.X <= r.MaxX, static (a, b, value) => IntersectVertical(a, b, value), rect.MaxX, rect);
-        output = ClipPolygonEdge(output, static (point, r) => point.Y >= r.MinY, static (a, b, value) => IntersectHorizontal(a, b, value), rect.MinY, rect);
-        output = ClipPolygonEdge(output, static (point, r) => point.Y <= r.MaxY, static (a, b, value) => IntersectHorizontal(a, b, value), rect.MaxY, rect);
-        return output;
-    }
-
-    private static List<Point2> ClipPolygonEdge(
-        List<Point2> input,
-        Func<Point2, Rect2, bool> inside,
-        Func<Point2, Point2, double, Point2> intersect,
-        double edgeValue,
-        Rect2 rect)
-    {
-        if (input.Count == 0)
-        {
-            return new List<Point2>();
-        }
-
-        var output = new List<Point2>(input.Count);
-        var start = input[^1];
-        foreach (var end in input)
-        {
-            var startInside = inside(start, rect);
-            var endInside = inside(end, rect);
-            if (endInside)
-            {
-                if (!startInside)
-                {
-                    output.Add(intersect(start, end, edgeValue));
-                }
-
-                output.Add(end);
-            }
-            else if (startInside)
-            {
-                output.Add(intersect(start, end, edgeValue));
-            }
-
-            start = end;
-        }
-
-        return output;
-    }
-
     private static List<Point2> NormalizePolygonVertices(List<Point2> points)
     {
         var normalized = new List<Point2>(points.Count);
@@ -226,30 +173,6 @@ public sealed partial class NotchV22CompensationService
         }
 
         return Math.Abs(polygon.Area() - (bounds.Width * bounds.Height)) <= AreaEpsilon;
-    }
-
-    private static Point2 IntersectVertical(Point2 start, Point2 end, double x)
-    {
-        var deltaX = end.X - start.X;
-        if (Math.Abs(deltaX) < AreaEpsilon)
-        {
-            return new Point2(x, start.Y);
-        }
-
-        var t = (x - start.X) / deltaX;
-        return new Point2(x, start.Y + ((end.Y - start.Y) * t));
-    }
-
-    private static Point2 IntersectHorizontal(Point2 start, Point2 end, double y)
-    {
-        var deltaY = end.Y - start.Y;
-        if (Math.Abs(deltaY) < AreaEpsilon)
-        {
-            return new Point2(start.X, y);
-        }
-
-        var t = (y - start.Y) / deltaY;
-        return new Point2(start.X + ((end.X - start.X) * t), y);
     }
 
     private static double DistanceSquared(Point2 a, Point2 b)
