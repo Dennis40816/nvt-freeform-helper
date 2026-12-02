@@ -167,8 +167,8 @@ public sealed partial class FreeformHelperViewModel
         };
         Func<Task<bool>> executeAsync = step switch
         {
-            WorkflowStepId.Step1Match => RestoreStep1MatchAfterProjectLoadAsync,
-            WorkflowStepId.Step2Freeform => RestoreStep2FreeformAfterProjectLoadAsync,
+            WorkflowStepId.Step1Match => Matching.RestoreStep1MatchAfterProjectLoadAsync,
+            WorkflowStepId.Step2Freeform => Matching.RestoreStep2FreeformAfterProjectLoadAsync,
             _ => () => Task.FromResult(false)
         };
         return new ProjectReplayAction(

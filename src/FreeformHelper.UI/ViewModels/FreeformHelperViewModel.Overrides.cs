@@ -5,10 +5,8 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private void SetFreeformForSelection(FreeformType type) => GridMatching.SetFreeformForSelection(type);
-
     internal void SetFreeformForPadIndices(IReadOnlyCollection<int> padIndices, FreeformType type) =>
-        GridMatching.SetFreeformForPadIndices(padIndices, type);
+        Matching.SetFreeformForPadIndices(padIndices, type);
 
     private void SyncManualFreeformOverrides(IEnumerable<RegularPad> pads, FreeformType type) =>
         PadOverrideService.SetManualFreeformOverrides(_projectFile, pads, type);

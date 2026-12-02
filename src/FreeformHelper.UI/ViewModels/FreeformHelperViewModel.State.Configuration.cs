@@ -483,19 +483,23 @@ public sealed partial class FreeformHelperViewModel
     /// value. The properties below forward to it and raise their change notification when their
     /// own value changed.
     /// </summary>
-    [ObservableProperty] private FreeformAutoDetectResult _freeformAutoDetectResult = FreeformAutoDetectResult.CreateNotRun();
+    public FreeformAutoDetectResult FreeformAutoDetectResult
+    {
+        get => Matching.FreeformAutoDetectResult;
+        set => Matching.FreeformAutoDetectResult = value;
+    }
     /// <summary>
     /// Gets the summary text for the latest freeform auto-detect statistics.
     /// </summary>
-    public string FreeformAutoDetectSummary => FreeformExecutionSummary;
+    public string FreeformAutoDetectSummary => Matching.FreeformAutoDetectSummary;
     /// <summary>
     /// Gets the rows shown in the freeform auto-detect statistics table.
     /// </summary>
-    public ObservableCollection<FreeformAutoDetectStatRow> FreeformAutoDetectRows => FreeformAutoDetectResult.Rows;
+    public ObservableCollection<FreeformAutoDetectStatRow> FreeformAutoDetectRows => Matching.FreeformAutoDetectRows;
     /// <summary>
     /// Gets a value indicating whether freeform auto-detect statistics are available.
     /// </summary>
-    public bool HasFreeformAutoDetectRows => FreeformAutoDetectResult.HasRows;
+    public bool HasFreeformAutoDetectRows => Matching.HasFreeformAutoDetectRows;
     // Index mapping settings
     /// <summary>
     /// Holds the index mapping numbers. The view model replaces the whole value. The properties
