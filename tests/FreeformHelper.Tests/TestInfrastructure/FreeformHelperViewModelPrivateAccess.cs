@@ -32,8 +32,10 @@ internal static class FreeformHelperViewModelPrivateAccess
     public static LayerCatalogStateService LayerCatalogState(FreeformHelperViewModel viewModel) =>
         (LayerCatalogStateService)viewModel.DxfWorkspace.CatalogSource;
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_grid")]
-    public static extern ref RegularGrid? Grid(FreeformHelperViewModel viewModel);
+    public static ref RegularGrid? Grid(FreeformHelperViewModel viewModel) => ref Matching(viewModel).Grid;
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Matching")]
+    private static extern MatchingWorkspaceViewModel Matching(FreeformHelperViewModel viewModel);
 
     public static ProjectFile ProjectFile(FreeformHelperViewModel viewModel) => viewModel.ProjectSession.Document;
 

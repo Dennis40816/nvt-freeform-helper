@@ -8,7 +8,7 @@ using FreeformHelper.Infrastructure.Project;
 
 namespace FreeformHelper.UI.ViewModels.Grid;
 
-internal sealed class GridRebuildOwner
+internal sealed partial class GridRebuildOwner
 {
     private readonly GridRebuildPorts _ports;
 
@@ -75,17 +75,17 @@ internal sealed class GridRebuildOwner
 
         _ports.Effects.SetStatus(statusText);
         _ports.Effects.Info("Grid built. Rows={0}, Cols={1}, Pads={2}.", grid.Rows, grid.Cols, grid.Pads.Count);
-        if (!_ports.Startup.InitialGridBuiltMarked() && !_ports.State.HasCad())
+        if (!_initialGridBuiltMarked && !_ports.State.HasCad())
         {
-            _ports.Startup.MarkPerformance("workspace.initial-grid-built", $"pads={grid.Pads.Count}");
-            _ports.Startup.MarkInitialGridBuilt();
+            _ports.MarkPerformance("workspace.initial-grid-built", $"pads={grid.Pads.Count}");
+            _initialGridBuiltMarked = true;
         }
 
         _ports.Effects.InvalidateCanvas();
-        if (_ports.Startup.FitAfterNextBuild())
+        if (_fitAfterNextBuild)
         {
             _ports.Effects.FitCanvas();
-            _ports.Startup.ConsumeFit();
+            _fitAfterNextBuild = false;
         }
         else if (!_ports.State.HasCad() && !hadRegularBefore)
         {

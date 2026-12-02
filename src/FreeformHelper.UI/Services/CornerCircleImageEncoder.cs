@@ -14,11 +14,7 @@ namespace FreeformHelper.UI.Services;
 public static class CornerCircleImageEncoder
 {
     /// <summary>Returns true when the path asks for a BMP file. Every other extension gives PNG.</summary>
-    public static bool IsBmpPath(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return string.Equals(Path.GetExtension(path), ".bmp", StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool IsBmpPath(string path) => PreviewImageWriter.IsBmpPath(path);
 
     /// <summary>Encodes the image as BMP when <paramref name="path"/> ends in .bmp, otherwise as PNG.</summary>
     public static void Encode(CornerCircleImage image, Stream output, string path)
