@@ -278,7 +278,7 @@ public sealed class ProjectSnapshotMappingCharacterizationTests
         await new JsonProjectStore().SaveAsync(path, CreateProject(), CancellationToken.None);
         var vm = CreateViewModel();
         vm.ApplyAppVisualPreferencesOnProjectLoad = enabled;
-        vm.AppGeneralPersistenceForTests.ViewSnapshot.DxfLayerImageLineWidthPixels = 4.5;
+        vm.AppGeneralPersistenceForTests.Snapshot.View.DxfLayerImageLineWidthPixels = 4.5;
 
         var result = await vm.LoadProjectFromPathAsync(path);
 
