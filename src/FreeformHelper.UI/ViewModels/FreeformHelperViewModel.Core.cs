@@ -189,9 +189,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         return child;
     }
 
-    private (NotchExportFileTypeOption FileType, NotchExportProfileOption Profile, NotchCompensationModelOption Model) FirstNotchOptions() =>
-        (NotchExportFileTypeOptions[0], NotchExportProfileOptions[0], NotchCompensationModelOptions[0]);
-
     private readonly ProjectEditingSession _projectEditingSession;
 
     internal FreeformHelperViewModel(AppGeneralSettingsStore? appGeneralSettingsStore, UiEventRunner? uiEvents)
@@ -231,10 +228,9 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         RegularSourceModeOptions = BuildRegularSourceModeOptions();
         LogLevelOptions = BuildLogLevelOptions();
         CadOutputFwDiffAutoModeOptions = BuildCadOutputFwDiffAutoModeOptions();
-        NotchExportFileTypeOptions = BuildNotchExportFileTypeOptions();
-        NotchExportProfileOptions = BuildNotchExportProfileOptions();
+        NotchWorkspace.InitializeExportOptions();
         NotchCompensationModelOptions = BuildNotchCompensationModelOptions();
-        (_selectedNotchExportFileTypeOption, _selectedNotchExportProfileOption, _selectedNotchCompensationModelOption) = FirstNotchOptions();
+        _selectedNotchCompensationModelOption = NotchCompensationModelOptions[0];
         _selectedLogLevelOption = ResolveInitialLogLevelOption();
         InitializeLayerSelectionOptions();
         StartupPerfTracker.Mark("workspace.vm-options-initialized");
@@ -268,7 +264,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _cadLoadUseCase = new CadLoadUseCase(_dxfImportService);
         _cadLoadWorkflowService = new CadLoadWorkflowService(_cadLoadUseCase);
         DxfWorkspace.CatalogSource = new LayerCatalogStateService(new DxfLayerCatalogReader());
-        (_projectPersistenceCoordinator, _notchExportWorkflow) = CreatePersistenceOwners();
+        _projectPersistenceCoordinator = CreateProjectPersistenceCoordinator();
+        NotchWorkspace.InitializeExportWorkflow();
         StartupPerfTracker.Mark("workspace.vm-usecases-initialized");
         _logger.Debug(CultureInfo.InvariantCulture, "FreeformHelperViewModel initialized.");
         StartupPerfTracker.Mark("workspace.vm-ctor-complete");

@@ -2,40 +2,14 @@ using System.Globalization;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Presentation;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private (string ExportKind, string Extension, Func<NotchTable, CadPadSet, RegularGrid, string> Serialize) ResolveDynamicNotchExportTarget()
-        => _notchExportWorkflow.ResolveDynamicNotchExportTarget();
-
     internal static string ResolveSuggestedNotchExportBaseName(string requestedBaseName, string extension, NotchTable table)
         => NotchExportText.ResolveSuggestedNotchExportBaseName(requestedBaseName, extension, table);
-
-    private void ApplyNotchExportTypeSelection(NotchExportFileTypeOption selectedOption, string exportKind)
-    {
-        if (string.IsNullOrWhiteSpace(selectedOption.Display))
-        {
-            return;
-        }
-
-        var resolved = NotchExportFileTypeOptions.FirstOrDefault(option => option.Value == selectedOption.Value);
-        if (string.IsNullOrWhiteSpace(resolved.Display))
-        {
-            return;
-        }
-
-        if (resolved.Equals(SelectedNotchExportFileTypeOption))
-        {
-            return;
-        }
-
-        SelectedNotchExportFileTypeOption = resolved;
-        _logger.Info(CultureInfo.InvariantCulture, "{0} export stage 3 switched file type to {1}.", exportKind, resolved.Display);
-    }
 
     private void ApplyNotchExportVersionSelection(NotchExportVersionOption selectedOption, string exportKind)
     {
