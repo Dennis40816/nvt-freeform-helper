@@ -8,11 +8,9 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
 {
     private IndexMappingDecisionRowViewModel(
-        bool isAggregateRow,
         IndexMappingDecisionFilterMode filterMode,
         int sortPriority,
         string categoryText,
-        string title,
         string subtitle,
         string currentDisplay,
         string rawDisplay,
@@ -37,16 +35,13 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
         int segmentMemberCount,
         double? decisionConfidence,
         string decisionModeText,
-        string decisionReasonCodeText,
         string decisionSourceText,
         IndexMappingReportIssueViewModel? issue,
         int? overrideRegularPadIndex)
     {
-        IsAggregateRow = isAggregateRow;
         FilterMode = filterMode;
         SortPriority = sortPriority;
         CategoryText = categoryText;
-        Title = title;
         Subtitle = subtitle;
         CurrentDisplay = currentDisplay;
         RawDisplay = rawDisplay;
@@ -71,7 +66,6 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
         SegmentMemberCount = segmentMemberCount;
         DecisionConfidence = decisionConfidence;
         DecisionModeText = decisionModeText;
-        DecisionReasonCodeText = decisionReasonCodeText;
         DecisionSourceText = decisionSourceText;
         Issue = issue;
         SetOverride(overrideRegularPadIndex);
@@ -82,11 +76,9 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(contract);
 
         return new IndexMappingDecisionRowViewModel(
-            contract.IsAggregateRow,
             contract.FilterMode,
             contract.SortPriority,
             contract.CategoryText,
-            contract.Title,
             contract.Subtitle,
             contract.CurrentDisplay,
             contract.RawDisplay,
@@ -111,18 +103,22 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
             contract.SegmentMemberCount,
             contract.DecisionConfidence,
             contract.DecisionModeText,
-            contract.DecisionReasonCodeText,
             contract.DecisionSourceText,
             contract.Issue,
             contract.OverrideRegularPadIndex);
     }
 
     public IndexMappingDecisionFilterMode FilterMode { get; }
-    public bool IsAggregateRow { get; }
+    public bool IsAggregateRow => FilterMode == IndexMappingDecisionFilterMode.CountMismatch ||
+        (!CadPadId.HasValue && !LocateRegularPadIndex.HasValue);
     public bool IsEntityRow => !IsAggregateRow;
     public int SortPriority { get; }
     public string CategoryText { get; }
-    public string Title { get; }
+    public string Title => CadPadId is int cadPadId
+        ? $"CAD {cadPadId}"
+        : LocateRegularPadIndex is int regularPadIndex
+            ? $"REG {regularPadIndex}"
+            : CategoryText;
     public string Subtitle { get; }
     public string CurrentDisplay { get; }
     public string RawDisplay { get; }
@@ -148,7 +144,7 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
     public int SegmentMemberCount { get; }
     public double? DecisionConfidence { get; }
     public string DecisionModeText { get; }
-    public string DecisionReasonCodeText { get; }
+    public string DecisionReasonCodeText => StatusDisplay;
     public string DecisionSourceText { get; }
     public IndexMappingReportIssueViewModel? Issue { get; }
     public bool HasCoverageText => CoverageText.Length > 0;
@@ -195,11 +191,9 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
     internal IndexMappingDecisionRowContract ToContract()
     {
         return new IndexMappingDecisionRowContract(
-            IsAggregateRow,
             FilterMode,
             SortPriority,
             CategoryText,
-            Title,
             Subtitle,
             CurrentDisplay,
             RawDisplay,
@@ -224,7 +218,6 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
             SegmentMemberCount,
             DecisionConfidence,
             DecisionModeText,
-            DecisionReasonCodeText,
             DecisionSourceText,
             Issue,
             OverrideRegularPadIndex);
@@ -236,8 +229,6 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
 
     public static IndexMappingDecisionRowViewModel FromIssue(IndexMappingReportIssueViewModel issue)
     {
-        var isAggregate = issue.Kind == DxfRegularMappingIssueKind.CountMismatch ||
-            (!issue.CadPadId.HasValue && !issue.RegularPadIndex.HasValue);
         var filterMode = issue.Kind switch
         {
             DxfRegularMappingIssueKind.CountMismatch => IndexMappingDecisionFilterMode.CountMismatch,
@@ -257,22 +248,15 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
             _ => 9,
         };
 
-        var title = issue.CadPadId is int cadPadId
-            ? $"CAD {cadPadId}"
-            : issue.RegularPadIndex is int regularPadIndex
-                ? $"REG {regularPadIndex}"
-                : issue.KindText;
         var subtitle = BuildIssueSubtitle(issue);
 
         var topCandidate = issue.TopCandidates.Count > 0 ? issue.TopCandidates[0] : null;
         var candidateLines = issue.TopCandidates.Select(candidate => candidate.Display).ToList();
 
         return new IndexMappingDecisionRowViewModel(
-            isAggregate,
             filterMode,
             sortPriority,
             issue.KindText,
-            title,
             subtitle,
             issue.DxfIndex is int currentDiff ? $"diff {currentDiff}" : "-",
             issue.DiffIndex is int rawDiff ? $"diff {rawDiff}" : topCandidate is not null ? $"diff {topCandidate.DiffIndex}" : "-",
@@ -303,7 +287,6 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
             segmentMemberCount: 0,
             decisionConfidence: null,
             decisionModeText: "n/a",
-            decisionReasonCodeText: issue.KindText,
             decisionSourceText: "n/a",
             issue,
             issue.OverrideRegularPadIndex);
@@ -351,11 +334,9 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
         }
 
         return new IndexMappingDecisionRowViewModel(
-            isAggregateRow: false,
             filterMode,
             sortPriority,
             row.StatusText,
-            $"CAD {row.CadPadId}",
             row.PrimaryAssignedDiffIndex is int currentDiff
                 ? $"Primary diff idx {currentDiff}."
                 : "Primary diff idx none.",
@@ -390,7 +371,6 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
             row.SegmentMemberCount,
             row.CsvConfirmedConfidence,
             row.ModeText,
-            row.ReasonCodeText,
             row.DecisionSourceText,
             issue: null,
             row.OverrideRegularPadIndex);
