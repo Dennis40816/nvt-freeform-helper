@@ -1,122 +1,14 @@
-using FreeformHelper.Application.Services;
-using Nvt.Core.Avalonia.Threading;
-
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    internal const string NotchPreviewAutoPlayWorkName = "notch-preview-auto-play";
+    internal const string NotchPreviewAutoPlayWorkName = NotchWorkspaceViewModel.NotchPreviewAutoPlayWorkName;
 
-    private CancellationTokenSource? _notchPreviewAutoPlayCts;
+    private void RestartNotchPreviewAutoPlayLoop() => NotchWorkspace.RestartNotchPreviewAutoPlayLoop();
 
-    private void RestartNotchPreviewAutoPlayLoop()
-    {
-        StopNotchPreviewAutoPlayLoop();
-        StartNotchPreviewAutoPlayLoop();
-    }
+    private void StartNotchPreviewAutoPlayLoop() => NotchWorkspace.StartNotchPreviewAutoPlayLoop();
 
-    private void StartNotchPreviewAutoPlayLoop()
-    {
-        if (!NotchPreviewAutoPlayEnabled || !IsNotchCanvasPreviewVisible || _notchPreviewAutoPlayCts is not null)
-        {
-            return;
-        }
+    private void AdvanceNotchPreviewStageOnce() => NotchWorkspace.AdvanceNotchPreviewStageOnce();
 
-        var cts = new CancellationTokenSource();
-        _notchPreviewAutoPlayCts = cts;
-        BackgroundWork.Run(NotchPreviewAutoPlayWorkName, () => RunNotchPreviewAutoPlayLoopAsync(cts, cts.Token));
-    }
-
-    private void AdvanceNotchPreviewStageOnce()
-    {
-        if (!NotchPreviewAutoPlayEnabled || !IsNotchCanvasPreviewVisible)
-        {
-            return;
-        }
-
-        var next = NotchPreviewTiming.NextAutoPlayStage((int)Math.Round((double)NotchPreviewVisualizationStep));
-        using (_undoSuppression.Enter())
-        {
-            NotchPreviewVisualizationStep = next;
-        }
-    }
-
-    private void ShiftNotchPreviewStage(int delta)
-    {
-        if (delta == 0)
-        {
-            return;
-        }
-
-        var next = NotchPreviewTiming.ShiftStage((int)Math.Round((double)NotchPreviewVisualizationStep), delta);
-
-        using (_undoSuppression.Enter())
-        {
-            NotchPreviewVisualizationStep = next;
-        }
-    }
-
-    private void StopNotchPreviewAutoPlayLoop()
-    {
-        var cts = Interlocked.Exchange(ref _notchPreviewAutoPlayCts, null);
-        if (cts is null)
-        {
-            return;
-        }
-
-        try
-        {
-            cts.Cancel();
-        }
-        finally
-        {
-            cts.Dispose();
-        }
-    }
-
-    private async Task RunNotchPreviewAutoPlayLoopAsync(CancellationTokenSource cts, CancellationToken cancellationToken)
-    {
-        try
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                var delayMs = NotchPreviewTiming.ClampAutoPlayIntervalMs(NotchPreviewAutoPlayIntervalMs);
-                await _notchPreviewTiming.DelayAsync(TimeSpan.FromMilliseconds(delayMs), cancellationToken).ConfigureAwait(false);
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                if (!UiThread.TryGetRunningDispatcher(out var dispatcher))
-                {
-                    break;
-                }
-
-                await dispatcher!.InvokeAsync(() =>
-                {
-                    if (!NotchPreviewAutoPlayEnabled || !IsNotchCanvasPreviewVisible)
-                    {
-                        return;
-                    }
-
-                    AdvanceNotchPreviewStageOnce();
-                });
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Loop canceled.
-        }
-        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-        {
-            _logger.Warn(ex, "Notch preview auto-play loop crashed.");
-        }
-        finally
-        {
-            if (ReferenceEquals(Interlocked.CompareExchange(ref _notchPreviewAutoPlayCts, null, cts), cts))
-            {
-                cts.Dispose();
-            }
-        }
-    }
+    private void StopNotchPreviewAutoPlayLoop() => NotchWorkspace.StopNotchPreviewAutoPlayLoop();
 }

@@ -8,7 +8,7 @@ public sealed partial class FreeformHelperViewModel
 {
     private SelectionPreviewRefreshOwner CreateSelectionPreviewRefreshOwner() => new(
         new LatestRequestGate(),
-        cancellationToken => _notchPreviewTiming.DelayAsync(
+        cancellationToken => NotchWorkspace.PreviewTiming.DelayAsync(
             TimeSpan.FromMilliseconds(NotchPreviewTiming.SelectionDeferredDelayMs), cancellationToken),
         DispatchSelectionPreviewAsync,
         () => _grid is not null && _selectedCadIds.Count > 0,
