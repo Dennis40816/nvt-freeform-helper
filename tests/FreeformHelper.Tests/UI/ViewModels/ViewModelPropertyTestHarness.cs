@@ -127,7 +127,7 @@ internal static class ViewModelPropertyTestHarness
         typeof(FreeformHelperViewModel).GetProperty(name)!.SetValue(vm, value);
 
     // The save time is the only member that differs between two saves of the same state.
-    private static async Task<string> ReadWithoutSavedAtAsync(string projectFilePath)
+    internal static async Task<string> ReadWithoutSavedAtAsync(string projectFilePath)
     {
         await using var stream = File.OpenRead(projectFilePath);
         var root = (await JsonNode.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken))!.AsObject();
@@ -140,19 +140,28 @@ internal static class ViewModelPropertyTestHarness
     {
         private readonly FreeformHelperViewModel _vm;
         private readonly Dictionary<string, object> _before;
-        private readonly ConcurrentQueue<string> _raised = new();
+        private readonly int _threadId = Environment.CurrentManagedThreadId;
+        private readonly ConcurrentQueue<(string Event, object? Sender, object Value, int ThreadId)> _raised = new();
 
         internal PropertyChangeObservation(FreeformHelperViewModel vm, IEnumerable<string> names)
         {
             _vm = vm;
             _before = names.ToDictionary(name => name, name => Read(vm, name));
-            vm.PropertyChanging += (_, args) => _raised.Enqueue("changing:" + args.PropertyName);
-            vm.PropertyChanged += (_, args) => _raised.Enqueue("changed:" + args.PropertyName);
+            vm.PropertyChanging += (sender, args) => Observe("changing:", sender, args.PropertyName);
+            vm.PropertyChanged += (sender, args) => Observe("changed:", sender, args.PropertyName);
+        }
+
+        private void Observe(string prefix, object? sender, string? name)
+        {
+            if (name is not null && _before.ContainsKey(name))
+            {
+                _raised.Enqueue((prefix + name, sender, Read(_vm, name), Environment.CurrentManagedThreadId));
+            }
         }
 
         internal void AssertChanged(string name, object newValue, IReadOnlyCollection<string> recalculated)
         {
-            var sequence = _raised.ToList();
+            var sequence = _raised.Select(entry => entry.Event).ToList();
             if (recalculated.Contains(name))
             {
                 // The grid recalculates these settings, so the setting can change more than once.
@@ -161,8 +170,10 @@ internal static class ViewModelPropertyTestHarness
             }
             else
             {
-                Assert.Equal(1, sequence.Count(entry => entry == "changing:" + name));
-                Assert.Equal(1, sequence.Count(entry => entry == "changed:" + name));
+                Assert.Equal(
+                    [("changing:" + name, (object?)_vm, _before[name], _threadId),
+                     ("changed:" + name, _vm, newValue, _threadId)],
+                    _raised.Where(entry => entry.Event == "changing:" + name || entry.Event == "changed:" + name));
             }
 
             Assert.True(sequence.IndexOf("changing:" + name) < sequence.IndexOf("changed:" + name));

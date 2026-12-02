@@ -1,5 +1,4 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
-using System.Collections.Concurrent;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -48,23 +47,7 @@ public sealed class IndexMappingTuningPropertyTests
     public void Set_NewValue_RaisesChangingAndChangedOnceAndKeepsTheOthers(string name)
     {
         var vm = new FreeformHelperViewModel();
-        var before = ReadAll(vm);
-        var raised = new ConcurrentQueue<string>();
-        vm.PropertyChanging += (_, args) => raised.Enqueue("changing:" + args.PropertyName);
-        vm.PropertyChanged += (_, args) => raised.Enqueue("changed:" + args.PropertyName);
-
-        Write(vm, name, Read(vm, name) + 0.125m);
-
-        Assert.Equal(1, raised.Count(entry => entry == "changing:" + name));
-        Assert.Equal(1, raised.Count(entry => entry == "changed:" + name));
-        Assert.True(raised.ToArray().ToList().IndexOf("changing:" + name) < raised.ToArray().ToList().IndexOf("changed:" + name));
-        var after = ReadAll(vm);
-        foreach (var other in _names.Where(other => other != name))
-        {
-            Assert.Equal(before[other], after[other]);
-        }
-
-        Assert.Equal(before[name] + 0.125m, after[name]);
+        AssertChangeNotifications(vm, name, Read(vm, name) + 0.125m, _names);
     }
 
     [Theory]
@@ -76,14 +59,16 @@ public sealed class IndexMappingTuningPropertyTests
 
     [Theory]
     [MemberData(nameof(PropertyNames))]
-    public void Set_NewValue_MarksTheProjectAsChanged(string name)
+    public void Set_NewValue_MarksTheProjectAsChangedWithoutUndo(string name)
     {
         var vm = new FreeformHelperViewModel();
         Assert.False(vm.HasUnsavedChanges);
+        Assert.False(vm.CanUndo);
 
         Write(vm, name, Read(vm, name) + 1m);
 
         Assert.True(vm.HasUnsavedChanges);
+        Assert.False(vm.CanUndo);
     }
 
     [AvaloniaFact]
@@ -95,19 +80,60 @@ public sealed class IndexMappingTuningPropertyTests
                 saved.MappingWeightIou = 0.41m;
                 saved.MappingWeightCentroidDistance = 0.32m;
                 saved.MappingWeightAreaRatio = 0.27m;
-                saved.MappingLowConfidenceThreshold = 0.55m;
+                saved.MappingLowConfidenceThreshold = 0.61m;
                 saved.MappingAmbiguousMargin = 0.07m;
                 saved.MappingCandidateNumber = 17m;
+                saved.MappingCandidatePaddingCells = 7m;
             },
             vm =>
             {
                 Assert.Equal(0.41m, vm.MappingWeightIou);
+                Assert.Equal(0.32m, vm.MappingWeightCentroidDistance);
+                Assert.Equal(0.27m, vm.MappingWeightAreaRatio);
+                Assert.Equal(0.61m, vm.MappingLowConfidenceThreshold);
+                Assert.Equal(0.07m, vm.MappingAmbiguousMargin);
                 Assert.Equal(17m, vm.MappingCandidateNumber);
+                Assert.Equal(2m, vm.MappingCandidatePaddingCells);
             });
     }
 
-    private static Dictionary<string, decimal> ReadAll(FreeformHelperViewModel vm) =>
-        _names.ToDictionary(name => name, name => Read(vm, name));
+    [AvaloniaFact]
+    public async Task LoadProject_SuppressesTuningSideEffectsAndKeepsExistingUndo()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        var saved = files.CreateViewModel();
+        saved.ShowCad = false;
+        saved.MappingWeightIou = 0.41m;
+        Assert.True(await saved.SaveProjectAsync());
+        var vm = files.CreateViewModel();
+        vm.ActiveAreaWidth = 110m;
+        vm.ActiveAreaWidth = 120m;
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.HasUnsavedChanges = false;
+        Assert.True(vm.CanUndo);
+        using var edit = LoadingModeTestScope.OnNextChange(vm, nameof(vm.ShowCad), () =>
+        {
+            foreach (var name in _names)
+            {
+                var next = Read(vm, name) + 0.125m;
+                AssertChangeNotifications(vm, name, next, _names);
+                Assert.False(vm.HasUnsavedChanges);
+                Assert.True(vm.CanUndo);
+            }
+        });
+
+        var result = await vm.LoadProjectFromPathAsync(files.PathFor("project.json"));
+
+        Assert.True(result.IsLoaded, result.Message);
+        Assert.True(edit.WasInvoked);
+        Assert.False(vm.HasUnsavedChanges);
+        vm.Undo();
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(110m, vm.ActiveAreaWidth);
+        vm.HasUnsavedChanges = false;
+        vm.MappingWeightIou += 0.125m;
+        Assert.True(vm.HasUnsavedChanges);
+    }
 
     private static decimal Read(FreeformHelperViewModel vm, string name) => name switch
     {

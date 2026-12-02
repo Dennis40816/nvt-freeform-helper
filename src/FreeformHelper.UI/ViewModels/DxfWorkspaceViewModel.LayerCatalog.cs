@@ -10,6 +10,105 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfWorkspaceViewModel
 {
+    private LayerSourceSelection _layerSource = LayerSourceSelection.Initial;
+
+    /// <summary>
+    /// Gets or sets helper text for DXF regular-source validation and suggested IC/grid settings.
+    /// </summary>
+    internal string DxfRegularSourceHint
+    {
+        get => _layerSource.DxfRegularSourceHint;
+        set
+        {
+            if (_layerSource.DxfRegularSourceHint == value)
+            {
+                return;
+            }
+
+            OnPropertyChanging(nameof(DxfRegularSourceHint));
+            _layerSource = _layerSource with { DxfRegularSourceHint = value };
+            OnPropertyChanged(nameof(DxfRegularSourceHint));
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the currently selected layer option for DXF regular source mode.
+    /// </summary>
+    internal RegularSourceLayerOption SelectedRegularSourceLayerOption
+    {
+        get => _layerSource.SelectedRegularSourceLayerOption;
+        set
+        {
+            if (_layerSource.SelectedRegularSourceLayerOption == value)
+            {
+                return;
+            }
+
+            OnPropertyChanging(nameof(SelectedRegularSourceLayerOption));
+            _layerSource = _layerSource with { SelectedRegularSourceLayerOption = value };
+            OnPropertyChanged(nameof(SelectedRegularSourceLayerOption));
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the helper text shown under bounds layer selector,
+    /// including truncation hint when available layers exceed dropdown cap.
+    /// </summary>
+    internal string BoundLayerOptionSummary
+    {
+        get => _layerSource.BoundLayerOptionSummary;
+        set
+        {
+            if (_layerSource.BoundLayerOptionSummary == value)
+            {
+                return;
+            }
+
+            OnPropertyChanging(nameof(BoundLayerOptionSummary));
+            _layerSource = _layerSource with { BoundLayerOptionSummary = value };
+            OnPropertyChanged(nameof(BoundLayerOptionSummary));
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the currently selected layer option for bounding the grid.
+    /// </summary>
+    internal BoundLayerOption SelectedBoundLayerOption
+    {
+        get => _layerSource.SelectedBoundLayerOption;
+        set
+        {
+            if (_layerSource.SelectedBoundLayerOption == value)
+            {
+                return;
+            }
+
+            OnPropertyChanging(nameof(SelectedBoundLayerOption));
+            _layerSource = _layerSource with { SelectedBoundLayerOption = value };
+            OnPropertyChanged(nameof(SelectedBoundLayerOption));
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether any CAD layers are available.
+    /// Used to hide the layer section when no DXF is loaded.
+    /// </summary>
+    internal bool HasCadLayers
+    {
+        get => _layerSource.HasCadLayers;
+        set
+        {
+            if (_layerSource.HasCadLayers == value)
+            {
+                return;
+            }
+
+            OnPropertyChanging(nameof(HasCadLayers));
+            _layerSource = _layerSource with { HasCadLayers = value };
+            OnPropertyChanged(nameof(HasCadLayers));
+        }
+    }
+
     /// <summary>Gets or sets the layer visibility toggles.</summary>
     [ObservableProperty] private ObservableCollection<LayerToggle> _layerToggles = new();
 
