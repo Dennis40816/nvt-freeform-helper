@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Threading;
-using FreeformHelper.Infrastructure.Project;
 
 namespace FreeformHelper.UI.Services;
 
@@ -16,7 +15,5 @@ internal interface IAppGeneralPersistenceState
 
     bool HasDeferredChanges { get; set; }
 
-    UiViewSnapshot ViewSnapshot { get; set; }
-
-    UiImportSnapshot ImportSnapshot { get; set; }
+    AppGeneralSettingsSnapshot Snapshot { get; set; }
 }

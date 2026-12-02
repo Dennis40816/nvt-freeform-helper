@@ -81,11 +81,8 @@ public sealed partial class FreeformHelperViewModel : IAppGeneralPersistenceHost
         /// <summary>Gets or sets a value indicating whether a change waited for the next successful project save.</summary>
         internal bool HasDeferredChanges { get; set; }
 
-        /// <summary>Gets or sets the view snapshot of the last loaded or saved app general settings.</summary>
-        internal UiViewSnapshot ViewSnapshot { get; set; } = new();
-
-        /// <summary>Gets or sets the import snapshot of the last loaded or saved app general settings.</summary>
-        internal UiImportSnapshot ImportSnapshot { get; set; } = new();
+        /// <summary>Gets or sets the view and import snapshots of the last loaded or saved app general settings.</summary>
+        internal AppGeneralSettingsSnapshot Snapshot { get; set; } = new(new(), new());
 
         DispatcherTimer? IAppGeneralPersistenceState.PersistTimer
         {
@@ -111,16 +108,10 @@ public sealed partial class FreeformHelperViewModel : IAppGeneralPersistenceHost
             set => HasDeferredChanges = value;
         }
 
-        UiViewSnapshot IAppGeneralPersistenceState.ViewSnapshot
+        AppGeneralSettingsSnapshot IAppGeneralPersistenceState.Snapshot
         {
-            get => ViewSnapshot;
-            set => ViewSnapshot = value;
-        }
-
-        UiImportSnapshot IAppGeneralPersistenceState.ImportSnapshot
-        {
-            get => ImportSnapshot;
-            set => ImportSnapshot = value;
+            get => Snapshot;
+            set => Snapshot = value;
         }
     }
 }

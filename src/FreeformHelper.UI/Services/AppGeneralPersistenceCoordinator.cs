@@ -97,8 +97,9 @@ internal sealed class AppGeneralPersistenceCoordinator
                 }
             };
             _host.SaveAppGeneralSettings(document);
-            _state.ViewSnapshot = CloneViewSnapshot(document.View);
-            _state.ImportSnapshot = CloneImportSnapshot(document.Import);
+            _state.Snapshot = new(
+                CloneViewSnapshot(document.View),
+                CloneImportSnapshot(document.Import));
             _state.HasDeferredChanges = false;
             _host.ReportAppGeneralSettingsPersisted();
         }
@@ -137,16 +138,17 @@ internal sealed class AppGeneralPersistenceCoordinator
             return;
         }
 
-        _state.ViewSnapshot = CloneViewSnapshot(document.View);
-        _state.ImportSnapshot = CloneImportSnapshot(document.Import);
+        _state.Snapshot = new(
+            CloneViewSnapshot(document.View),
+            CloneImportSnapshot(document.Import));
         using (_host.EnterSettingsLoading())
         {
             _host.ApplyAppVisualPreferencesOnProjectLoad = document.Behavior.ApplyVisualPreferencesOnProjectLoad;
         }
         _host.ReplaceProjectUiSnapshot(new ProjectUiSnapshot
         {
-            View = CloneViewSnapshot(_state.ViewSnapshot),
-            Import = CloneImportSnapshot(_state.ImportSnapshot)
+            View = CloneViewSnapshot(_state.Snapshot.View),
+            Import = CloneImportSnapshot(_state.Snapshot.Import)
         });
         _host.ReportAppGeneralSettingsLoaded();
     }
@@ -158,7 +160,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             return;
         }
 
-        _host.ApplyViewSnapshot(CloneViewSnapshot(_state.ViewSnapshot));
+        _host.ApplyViewSnapshot(CloneViewSnapshot(_state.Snapshot.View));
         _host.ReportAppVisualPreferencesApplied();
     }
 
