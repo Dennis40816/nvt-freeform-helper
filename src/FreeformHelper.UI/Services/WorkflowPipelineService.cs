@@ -1,3 +1,5 @@
+using FreeformHelper.Application.Services;
+
 namespace FreeformHelper.UI.Services;
 
 /// <summary>

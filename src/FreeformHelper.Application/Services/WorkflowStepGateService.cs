@@ -1,6 +1,4 @@
-using FreeformHelper.UI.Interaction;
-
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
 /// Centralized workflow step dependency rules.
@@ -9,7 +7,7 @@ namespace FreeformHelper.UI.Services;
 public sealed class WorkflowStepGateService
 {
     // An unexecuted optional Step 2 is still allowed. A previously published tag set must be current.
-    internal static WorkflowStepGateResult ValidateNotchTagSource(WorkflowExecutionResult step2)
+    public static WorkflowStepGateResult ValidateNotchTagSource(WorkflowExecutionResult step2)
         => !step2.HasPublishedResult || step2.IsCurrent
             ? WorkflowStepGateResult.Allowed()
             : WorkflowStepGateResult.Blocked("Step 5: run Step 2 (Auto-detect freeforms) again before using stale tags.");
@@ -119,14 +117,14 @@ public readonly record struct WorkflowStateSnapshot(
     bool HasStep3Result,
     bool HasStep4Result)
 {
-    internal bool CanExportMatch { get; init; } = true;
+    public bool CanExportMatch { get; init; } = true;
     /// <summary>A current Match run that also found links. A completed run can be empty.</summary>
     internal bool HasMatchLinks => HasStep1Result && CanExportMatch;
-    internal WorkflowExecutionResult Step1 { get; init; }
-    internal WorkflowExecutionResult Step2 { get; init; }
-    internal WorkflowExecutionResult Step3 { get; init; }
-    internal WorkflowExecutionResult Step4 { get; init; }
-    internal WorkflowExecutionResult Step5 { get; init; }
+    public WorkflowExecutionResult Step1 { get; init; }
+    public WorkflowExecutionResult Step2 { get; init; }
+    public WorkflowExecutionResult Step3 { get; init; }
+    public WorkflowExecutionResult Step4 { get; init; }
+    public WorkflowExecutionResult Step5 { get; init; }
 }
 
 public readonly record struct WorkflowStepGateResult(bool IsAllowed, string? Message)
