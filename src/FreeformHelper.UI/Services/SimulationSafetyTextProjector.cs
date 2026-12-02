@@ -182,11 +182,9 @@ public static class SimulationSafetyTextProjector
 
     public static string BuildExportHighRiskText(SimulationSafetyAuditResult? audit)
     {
-        return audit is { HasHighRiskDiffs: true }
-            ? string.Join(
-                Environment.NewLine,
-                audit.HighRiskDiffs.Select(item => FormatHighRiskDiffLine(item, audit.AfterCap)))
-            : "High-risk diffs: -";
+        return audit is null
+            ? "High-risk diffs: -"
+            : BuildHighRiskDiffListText(audit, "High-risk diffs: -");
     }
 
     public static string FormatCellEmsStatus(NotchApplySimulationDiffCell cell, double afterCap)
