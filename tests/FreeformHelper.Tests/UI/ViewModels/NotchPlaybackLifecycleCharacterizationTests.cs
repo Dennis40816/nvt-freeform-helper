@@ -3,6 +3,7 @@
 using System.Collections.ObjectModel;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.ViewModels;
@@ -39,7 +40,7 @@ public sealed class NotchPlaybackLifecycleCharacterizationTests
             }
 
             await loop.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            clock.Advance(TimeSpan.FromSeconds(1));
+            AdvanceOffUiThread(clock, TimeSpan.FromSeconds(1));
             await HeadlessUiPump.FlushQueueAsync();
 
             Assert.Equal(2m, vm.NotchPreviewVisualizationStep);
@@ -81,11 +82,12 @@ public sealed class NotchPlaybackLifecycleCharacterizationTests
             // A visibility sync must still see the new CTS after the old loop's finally block.
             vm.NotchCanvasPreviewItems = new ObservableCollection<NotchCanvasPreviewItem>(vm.NotchCanvasPreviewItems);
             Assert.Equal(2, work.StartedCount(FreeformHelperViewModel.NotchPreviewAutoPlayWorkName));
-            clock.Advance(TimeSpan.FromMilliseconds(299));
+            AdvanceOffUiThread(clock, TimeSpan.FromMilliseconds(299));
             await HeadlessUiPump.FlushQueueAsync();
             Assert.Equal(3m, vm.NotchPreviewVisualizationStep);
-            clock.Advance(TimeSpan.FromMilliseconds(1));
-            await HeadlessUiPump.WaitUntilAsync(() => vm.NotchPreviewVisualizationStep == 1m, "New loop did not survive old cleanup.");
+            AdvanceOffUiThread(clock, TimeSpan.FromMilliseconds(1));
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.Equal(1m, vm.NotchPreviewVisualizationStep);
             Assert.False(vm.CanUndo);
         }
         finally
@@ -137,7 +139,7 @@ public sealed class NotchPlaybackLifecycleCharacterizationTests
             Assert.Empty(preview);
             Assert.False(vm.IsNotchCanvasPreviewVisible);
 
-            clock.Advance(TimeSpan.FromSeconds(1));
+            AdvanceOffUiThread(clock, TimeSpan.FromSeconds(1));
             await HeadlessUiPump.FlushQueueAsync();
 
             Assert.Same(preview, vm.NotchCanvasPreviewItems);
@@ -177,22 +179,39 @@ public sealed class NotchPlaybackLifecycleCharacterizationTests
     private static void QueueTick(FreeformHelperViewModel vm, ManualTimeProvider clock)
     {
         Assert.Equal(2m, vm.NotchPreviewVisualizationStep);
-        clock.Advance(TimeSpan.FromMilliseconds(200));
-        // The delay continuation queues the tick from a pool thread. Keep the UI thread busy until it arrives, because
-        // pumping here would run it. The loop ends on the condition, and the iteration cap only prevents a hang.
-        for (var attempt = 0; attempt < MaxQueueAttempts && !HasQueuedTick(); attempt++)
-        {
-            Thread.Yield();
-        }
-
-        Assert.True(HasQueuedTick(), "The elapsed playback interval did not queue a UI tick.");
+        AdvanceOffUiThread(clock, TimeSpan.FromMilliseconds(200));
+        // The tick is queued before the advance returns, and the UI thread has not pumped since.
+        Assert.True(
+            HeadlessUiPump.RunningDispatcher.HasJobsWithPriority(DispatcherPriority.Default),
+            "The elapsed playback interval did not queue a UI tick.");
         Assert.Equal(2m, vm.NotchPreviewVisualizationStep);
     }
 
-    private const int MaxQueueAttempts = 50_000_000;
-
-    private static bool HasQueuedTick()
-        => HeadlessUiPump.RunningDispatcher.HasJobsWithPriority(DispatcherPriority.Default);
+    /// <summary>
+    /// Advances the manual clock on a pool thread, which has no synchronization context. The delay continuations then run inline
+    /// inside the advance, so the queued tick exists when this returns and the UI thread has not pumped it yet.
+    /// </summary>
+    private static void AdvanceOffUiThread(ManualTimeProvider clock, TimeSpan delta)
+    {
+        Exception? failure = null;
+        var advance = new Thread(() =>
+        {
+            try
+            {
+                clock.Advance(delta);
+            }
+            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+            {
+                failure = ex;
+            }
+        });
+        advance.Start();
+        advance.Join();
+        if (failure is not null)
+        {
+            throw new InvalidOperationException("The manual clock advance failed.", failure);
+        }
+    }
 
     private static void ClearUndo(FreeformHelperViewModel vm)
     {
