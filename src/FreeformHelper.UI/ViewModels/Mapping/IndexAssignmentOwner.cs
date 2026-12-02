@@ -14,7 +14,6 @@ internal sealed class IndexAssignmentOwner
     private readonly IndexAssignmentPorts _ports;
     private readonly IndexMappingEffects _effects;
     private readonly IndexMappingNotifications _notifications;
-    private readonly Step4DuplicateGroupsModel _step4DuplicateGroups = new();
     private Step4IndexState? _step4Index;
 
     public IndexAssignmentOwner(IndexAssignmentInputs inputs, IndexAssignmentPorts ports,
@@ -28,8 +27,8 @@ internal sealed class IndexAssignmentOwner
 
     public CadIndexMaps Maps { get; } = new();
     public Step4IndexState Step4Index => _step4Index ??= new Step4IndexState(OnStep4ShiftDeltaChanged);
-    public IReadOnlyList<Step4DuplicateDiffGroupViewModel> Step4DuplicateDiffGroups => _step4DuplicateGroups.Groups;
-    public bool HasStep4DuplicateDiffGroups => _step4DuplicateGroups.HasGroups;
+    public IReadOnlyList<Step4DuplicateDiffGroupViewModel> Step4DuplicateDiffGroups => Step4Index.DuplicateGroups.Groups;
+    public bool HasStep4DuplicateDiffGroups => Step4DuplicateDiffGroups.Count > 0;
 
     private Dictionary<int, int> _cadOutputFwDiffIndexByCadId => Maps.OutputFwDiffIndexByCadId;
     private Dictionary<int, int> _cadDisplayIndexByCadId => Maps.DisplayIndexByCadId;
@@ -505,8 +504,7 @@ internal sealed class IndexAssignmentOwner
             orderedPads,
             workflowSnapshot,
             _inputs.Grid());
-        _step4DuplicateGroups.Replace(result.Groups);
-        Step4Index.DuplicateDiffSummary = result.Summary;
+        Step4Index.ReplaceDuplicateGroups(result);
         _notifications.Changed(nameof(Step4DuplicateDiffGroups));
         _notifications.Changed(nameof(HasStep4DuplicateDiffGroups));
     }

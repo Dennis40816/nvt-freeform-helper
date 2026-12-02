@@ -9,6 +9,8 @@ public sealed partial class Step4IndexState : ObservableObject
 {
     private readonly Action _shiftDeltaChanged;
 
+    internal DxfDuplicateGroupBuildResult DuplicateGroups { get; private set; } = DxfDuplicateGroupBuildResult.Empty; // UI thread only.
+
     /// <summary>
     /// Initializes a new instance of the <see cref="Step4IndexState"/> class.
     /// </summary>
@@ -24,11 +26,24 @@ public sealed partial class Step4IndexState : ObservableObject
     [ObservableProperty] private decimal _shiftDelta = -1m;
 
     /// <summary>
-    /// Gets or sets the current duplicate diff summary for Step 4.
+    /// Gets the current duplicate diff summary for Step 4.
     /// </summary>
-    [ObservableProperty] private string _duplicateDiffSummary = "Duplicate CAD Output FW Diff: none.";
+    public string DuplicateDiffSummary => DuplicateGroups.Summary;
 
     [ObservableProperty] private string _assignmentCountText = "CAD Output FW Diff assignment";
+
+    internal void ReplaceDuplicateGroups(DxfDuplicateGroupBuildResult groups)
+    {
+        if (DuplicateDiffSummary == groups.Summary)
+        {
+            DuplicateGroups = groups;
+            return;
+        }
+
+        OnPropertyChanging(nameof(DuplicateDiffSummary));
+        DuplicateGroups = groups;
+        OnPropertyChanged(nameof(DuplicateDiffSummary));
+    }
 
     partial void OnShiftDeltaChanged(decimal value) => _shiftDeltaChanged();
 }

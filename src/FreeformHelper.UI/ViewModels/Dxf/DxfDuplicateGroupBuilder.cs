@@ -15,7 +15,7 @@ internal static class DxfDuplicateGroupBuilder
     {
         if (orderedPads.Count == 0 || workflowSnapshot.CadOutputFwDiffIndexByCadId.Count == 0)
         {
-            return new(Array.Empty<Step4DuplicateDiffGroupViewModel>(), "Duplicate CAD Output FW Diff: none.");
+            return DxfDuplicateGroupBuildResult.Empty;
         }
 
         var (rawSeedByCadId, maskedSeedByCadId) = BuildSeeds(orderedPads, workflowSnapshot, grid);
@@ -110,7 +110,7 @@ internal static class DxfDuplicateGroupBuilder
     {
         if (groups.Length == 0)
         {
-            return "Duplicate CAD Output FW Diff: none.";
+            return DxfDuplicateGroupBuildResult.Empty.Summary;
         }
 
         var impactedCadCount = groups.Sum(static group => group.CadPadIds.Count);
@@ -126,4 +126,8 @@ internal sealed record DxfDuplicateGroupInputs(
     IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> CadToRegularByCadId,
     IReadOnlySet<int>? ActiveRegularVisibilityMaskPadIds);
 
-internal sealed record DxfDuplicateGroupBuildResult(Step4DuplicateDiffGroupViewModel[] Groups, string Summary);
+internal sealed record DxfDuplicateGroupBuildResult(Step4DuplicateDiffGroupViewModel[] Groups, string Summary)
+{
+    public static DxfDuplicateGroupBuildResult Empty { get; } =
+        new(Array.Empty<Step4DuplicateDiffGroupViewModel>(), "Duplicate CAD Output FW Diff: none.");
+}
