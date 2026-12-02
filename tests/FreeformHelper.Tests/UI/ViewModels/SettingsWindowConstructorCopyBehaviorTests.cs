@@ -26,7 +26,7 @@ public sealed class SettingsWindowConstructorCopyBehaviorTests
     }
 
     [Fact]
-    public void Constructor_AfterTheOwnerChangedItsSettings_CopiesTheChangedValues()
+    public async Task Constructor_AfterTheOwnerChangedItsSettings_CopiesTheChangedValues()
     {
         var owner = new FreeformHelperViewModel();
         var shared = SharedProperties().ToArray();
@@ -49,6 +49,9 @@ public sealed class SettingsWindowConstructorCopyBehaviorTests
                 ownerProperty.SetValue(owner, (decimal)current! + 1m);
                 changed++;
             }
+
+            // A changed setting can start a grid rebuild that reads and publishes owner state on another thread.
+            await owner.WaitForGridRebuildIdleAsync().WaitAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.True(changed >= MinimumSharedSettings / 2, $"Only {changed} settings were changed.");
