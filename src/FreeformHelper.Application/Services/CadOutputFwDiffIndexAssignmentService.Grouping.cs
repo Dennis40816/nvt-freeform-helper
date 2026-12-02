@@ -5,6 +5,50 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
+    public static Dictionary<int, List<CadPad>> BuildPadsByIc(
+        IReadOnlyList<CadPad> orderedPads,
+        RegularGrid? grid,
+        GridSettings gridSettings,
+        out Dictionary<int, int> cadIcIndexByCadId)
+    {
+        cadIcIndexByCadId = new Dictionary<int, int>(orderedPads.Count);
+        if (grid is null || grid.Cols <= 0 || grid.XEdges.Count < 2)
+        {
+            foreach (var pad in orderedPads)
+            {
+                cadIcIndexByCadId[pad.Id] = 0;
+            }
+
+            return orderedPads.GroupBy(static _ => 0)
+                .ToDictionary(static group => group.Key, static group => group.ToList());
+        }
+
+        var perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
+        var rows = BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId);
+        return rows.ToDictionary(static pair => pair.Key,
+            static pair => pair.Value.SelectMany(static row => row.Pads).ToList());
+    }
+
+    public static (int? IcIndex, bool ClearLegacyAnchor) ResolveLegacyAnchor(
+        int? legacyAnchorCadId,
+        IReadOnlyDictionary<int, int> anchorsByIc,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId)
+    {
+        if (!legacyAnchorCadId.HasValue)
+        {
+            return (null, false);
+        }
+
+        if (anchorsByIc.Count > 0)
+        {
+            return (null, true);
+        }
+
+        return cadIcIndexByCadId.TryGetValue(legacyAnchorCadId.Value, out var icIndex)
+            ? (icIndex, true)
+            : ((int?)null, false);
+    }
+
     private static Dictionary<int, List<RowGroup>> BuildRowGroups(
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid grid,

@@ -45,6 +45,12 @@ internal static class DxfDiffShiftService
     {
         var plan = CadOutputFwDiffIndexShiftService.BuildShiftPlan(
             selectedCadIds, diffIndexByCadId, cadIcIndexByCadId, delta);
+        return ApplyShift(plan, overrides);
+    }
+
+    public static DxfDiffShiftApplicationResult ApplyShift(
+        CadOutputFwDiffIndexShiftResult plan, Dictionary<int, int> overrides)
+    {
         if (!plan.IsSuccessful)
         {
             return new(plan, new Dictionary<int, int>(), 0);

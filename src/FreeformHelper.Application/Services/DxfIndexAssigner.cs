@@ -9,6 +9,18 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed class DxfIndexAssigner
 {
+    public static Dictionary<int, int> BuildDisplayIndexMap(IReadOnlyList<CadPad> pads, RegularGrid? grid)
+    {
+        var ordered = OrderPads(pads, grid, ScanOrder.LeftToRight_TopToBottom);
+        var displayByCadId = new Dictionary<int, int>(ordered.Count);
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            displayByCadId[ordered[i].Id] = i + 1;
+        }
+
+        return displayByCadId;
+    }
+
     public static (int Row, int Col) ResolveGridCell(RegularGrid grid, Point2 centroid)
     {
         ArgumentNullException.ThrowIfNull(grid);
