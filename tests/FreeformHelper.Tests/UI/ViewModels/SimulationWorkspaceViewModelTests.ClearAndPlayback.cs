@@ -1,6 +1,5 @@
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -11,16 +10,9 @@ public sealed partial class SimulationWorkspaceViewModelTests
     [Fact]
     public async Task PlaybackAndClearCsvCommands_TogglePlaybackAndResetImportedFramesAsync()
     {
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            timestamp(mm:ss:nnn):"09:14:265",Frame index:"1",Break point index:"0",DiffData:
-            200,80
-            """);
+        var csvPath = SimulationWorkspaceTestData.WriteTwoFrameCsv();
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession())
         {
             PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>(new[] { csvPath }),
@@ -72,7 +64,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public void ClearSelectedOverrideCommand_RestoresOnlySelectedPadAndUpdatesCanExecute()
     {
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession())
         {
             GlobalValue = 10d,
@@ -107,7 +99,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public void ClearAllManualOverridesCommand_RestoresBothPadsToGlobalBaseline()
     {
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession())
         {
             GlobalValue = 10d,
@@ -138,7 +130,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public void UseCurrentCopperAsPathEndpointCommands_CaptureIndependentEndpoints()
     {
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession());
         Assert.False(viewModel.UseCurrentCopperAsPathStartCommand.CanExecute(null));
         Assert.False(viewModel.UseCurrentCopperAsPathEndCommand.CanExecute(null));
@@ -161,7 +153,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public void SelectCopperPathReplayRowCommand_SelectsRowAndMovesCopperToItsCenter()
     {
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession())
         {
             CopperDiameter = 0.5d,
@@ -187,7 +179,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
     public void FitCanvasCommand_RaisesOneFitRequest()
     {
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession());
         var fitRequests = 0;
         object? requestSender = null;

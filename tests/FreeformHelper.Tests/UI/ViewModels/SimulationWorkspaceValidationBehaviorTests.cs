@@ -2,7 +2,6 @@
 
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -108,11 +107,9 @@ public sealed class SimulationWorkspaceValidationBehaviorTests
             new NotchTableRow(0, 11, 1, null, new NotchV22Node(11, 100, 10, 10, 65535, 0, 0), "return flow"),
             new NotchTableRow(1, 10, 3, 99, new NotchV22Node(10, 100, 11, 80, 65535, 0, 0), "other IC"),
         ]);
-        var session = new SimulationWorkspaceSession(
-            grid, table, 65535, SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet());
+        var session = SimulationWorkspaceTestData.CreateSession(grid, table);
         return new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session)
+            SimulationWorkspaceTestData.CreateUseCase(), session)
         {
             GlobalValue = 100d,
         };

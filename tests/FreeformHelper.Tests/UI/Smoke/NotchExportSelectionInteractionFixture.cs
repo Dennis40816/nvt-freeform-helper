@@ -105,7 +105,7 @@ internal sealed class NotchExportSelectionInteractionFixture : IAsyncDisposable
         new(icIndex, diffIndex, 100 + diffIndex, 200 + diffIndex,
             new NotchV22Node(diffIndex, 95, diffIndex + 1, 5, 65535, 0, 0), "synthetic transfer");
 
-    private static void CloseWindows(Window window)
+    public static void CloseWindows(Window window)
     {
         foreach (var child in window.OwnedWindows.ToArray())
         {

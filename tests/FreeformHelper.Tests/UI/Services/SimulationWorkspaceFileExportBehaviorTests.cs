@@ -3,7 +3,6 @@
 using System.Text.Json;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -57,26 +56,11 @@ public sealed class SimulationWorkspaceFileExportBehaviorTests
     private static SimulationWorkspaceViewModel CreateWorkspace()
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid([10, 11]);
-        var table = new NotchTable(
-        [
-            new NotchTableRow(icIndex: 0, diffIndex: 10, regularPadIndex: 0, cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, 65535, 0, 0), comment: "sample"),
-        ]);
-        return new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
-            new SimulationWorkspaceSession(grid, table, 65535, SourceRevision: 0,
-                ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-                CadPadsForCopperProjection:
-                [
-                    TestGeometryFactory.CreateCadPad(100, "SENSOR", 0d, 0d, 1d, 1d),
-                    TestGeometryFactory.CreateCadPad(101, "SENSOR", 1d, 0d, 2d, 1d),
-                ],
-                CadOutputFwDiffIndexByCadId: new Dictionary<int, int> { [100] = 10, [101] = 11 },
-                CadIcIndexByCadId: new Dictionary<int, int> { [100] = 0, [101] = 0 }))
-        {
-            CopperDiameter = 0.5d,
-            CopperPeakValue = 400d,
-            CopperBaselineValue = 0d,
-        };
+        var viewModel = SimulationWorkspaceTestData.CreateViewModel(SimulationWorkspaceTestData.CreateCopperSession(
+            grid, SimulationWorkspaceTestData.CreateSampleTable(), sourceRevision: 0));
+        viewModel.CopperDiameter = 0.5d;
+        viewModel.CopperPeakValue = 400d;
+        viewModel.CopperBaselineValue = 0d;
+        return viewModel;
     }
 }

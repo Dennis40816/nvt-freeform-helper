@@ -17,13 +17,8 @@ public sealed class SimulationWorkspaceUseCaseTests
     public void BuildScenarioSnapshot_WhenSourcesVary_UsesSingleResultAndAuditModel()
     {
         var session = BuildSession();
-        var useCase = new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase());
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            """);
+        var useCase = SimulationWorkspaceTestData.CreateUseCase();
+        var csvPath = SimulationWorkspaceTestData.WriteSingleFrameCsv();
         var csvDataset = useCase.ImportCsvSources(new[] { csvPath }, session.FwDiffGrid);
         var copperRequest = new CopperPillarSimulationRequest(
             CenterX: 0.5d,
@@ -136,42 +131,6 @@ public sealed class SimulationWorkspaceUseCaseTests
             cell => Assert.Equal((11, 200d), (cell.DiffIndex, cell.AfterValue)));
     }
 
-    private static SimulationWorkspaceSession BuildSession()
-    {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(
-            _simulationDiffIndices,
-            icIndexSelector: static col => col);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample")
-        });
-
-        return new SimulationWorkspaceSession(
-            grid,
-            table,
-            NullDiffValue,
-            SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-            CadPadsForCopperProjection: new[]
-            {
-                TestGeometryFactory.CreateCadPad(100, "SENSOR", 0d, 0d, 1d, 1d),
-                TestGeometryFactory.CreateCadPad(101, "SENSOR", 1d, 0d, 2d, 1d),
-            },
-            CadOutputFwDiffIndexByCadId: new Dictionary<int, int>
-            {
-                [100] = 10,
-                [101] = 11,
-            },
-            CadIcIndexByCadId: new Dictionary<int, int>
-            {
-                [100] = 0,
-                [101] = 1,
-            });
-    }
+    private static SimulationWorkspaceSession BuildSession() =>
+        SimulationWorkspaceTestData.CreateSampleSession();
 }

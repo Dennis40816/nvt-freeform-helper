@@ -1,5 +1,3 @@
-using FreeformHelper.Domain.Notch;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -16,8 +14,6 @@ namespace FreeformHelper.Tests;
 /// </summary>
 public sealed class SimulationWorkspaceCsvFrameIndexCharacterizationTests
 {
-    private const int NullDiffValue = 65535;
-    private static readonly int[] _diffIndices = [10, 11];
 
     [Fact]
     public async Task FrameOptions_WithAnIncompatibleFrameInTheMiddle_ListOnlyTheCompatibleFramesWithTheirGlobalIndex()
@@ -48,18 +44,8 @@ public sealed class SimulationWorkspaceCsvFrameIndexCharacterizationTests
 
     private static async Task<SimulationWorkspaceViewModel> ImportFramesAsync()
     {
-        var compatibleFirst = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            """);
-        var incompatibleMiddle = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"3",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:265",Frame index:"0",Break point index:"0",DiffData:
-            7,7,7
-            """);
+        var compatibleFirst = SimulationWorkspaceTestData.WriteSingleFrameCsv();
+        var incompatibleMiddle = SimulationWorkspaceTestData.WriteIncompatibleFrameCsv();
         var compatibleLast = TestFiles.WriteTempCsv(
             """
             LogVer:"1.0",Xch:"2",Ych:"1",
@@ -68,7 +54,7 @@ public sealed class SimulationWorkspaceCsvFrameIndexCharacterizationTests
             """);
         var paths = new[] { compatibleFirst, incompatibleMiddle, compatibleLast };
         var viewModel = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession())
         {
             PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>(paths),
@@ -78,28 +64,6 @@ public sealed class SimulationWorkspaceCsvFrameIndexCharacterizationTests
         return viewModel;
     }
 
-    private static SimulationWorkspaceSession BuildSession()
-    {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(_diffIndices, icIndexSelector: static col => col);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample"),
-        });
-
-        return new SimulationWorkspaceSession(
-            grid,
-            table,
-            NullDiffValue,
-            SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-            CadPadsForCopperProjection: Array.Empty<CadPad>(),
-            CadOutputFwDiffIndexByCadId: new Dictionary<int, int>(),
-            CadIcIndexByCadId: new Dictionary<int, int>());
-    }
+    private static SimulationWorkspaceSession BuildSession() =>
+        SimulationWorkspaceTestData.CreateSampleSessionWithoutCopper();
 }

@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -140,17 +141,8 @@ public sealed class NotchExportSelectionProjectionBehaviorTests : IDisposable
         CultureInfo.CurrentCulture = _previousCulture;
     }
 
-    private static NotchExportSelectionFilterState CreateFilter()
-    {
-        return new NotchExportSelectionFilterState(
-            SelectedVersion: null,
-            NotchExportRowDisplayMode.AllRows,
-            "All",
-            NotchExportSortMode.RowId,
-            string.Empty,
-            ShowSelectedOnly: false,
-            new Dictionary<NotchExportColumnFilterField, HashSet<string>>());
-    }
+    private static NotchExportSelectionFilterState CreateFilter() =>
+        NotchExportSelectionTestData.CreateFilter();
 
     private static NotchExportSelectionProjectionSnapshot Build(
         IReadOnlyList<NotchExportRowItemViewModel> rows,
@@ -161,15 +153,11 @@ public sealed class NotchExportSelectionProjectionBehaviorTests : IDisposable
 
     private static NotchExportRowItemViewModel[] CreateRows()
     {
-        NotchTableRow[] rows =
-        [
-            new(1, 30, 100, 210, new NotchV22Node(30, 80, 31, 10, 32, 10, 0), "edge transfer"),
-            new(0, 20, 101, 211, new NotchV22Node(20, 95, 21, 5, 65535, 0, 0), "center transfer"),
-            new(1, 31, 102, null, new NotchV22Node(31, 90, 32, 10, 65535, 0, 0), "orphan transfer"),
-            new(NotchAlgorithmVersion.V21, 0, 20, 103, 212, [20, 99, 0, 65535, 0, 0, 65535, 0, 0], "R=99% legacy transfer"),
-            new(0, 22, 104, 213, new NotchV22Node(22, 100, 65535, 0, 65535, 0, 0), "keep anchor"),
-            new(1, 30, 105, 214, new NotchV22Node(30, 80, 33, 10, 34, 10, 0), "edge transfer reversed"),
-        ];
-        return rows.Select(static (row, index) => new NotchExportRowItemViewModel(index, row)).ToArray();
+        return NotchExportSelectionTestData.CreateProjectionRows(
+            new NotchTableRow(NotchAlgorithmVersion.V21, 0, 20, 103, 212,
+                [20, 99, 0, 65535, 0, 0, 65535, 0, 0], "R=99% legacy transfer"),
+            centerComment: "center transfer", orphanComment: "orphan transfer",
+            additionalRow: new NotchTableRow(1, 30, 105, 214,
+                new NotchV22Node(30, 80, 33, 10, 34, 10, 0), "edge transfer reversed"));
     }
 }

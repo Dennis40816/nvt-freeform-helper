@@ -1,5 +1,4 @@
 using FreeformHelper.Domain.Geometry;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -9,18 +8,11 @@ namespace FreeformHelper.Tests;
 
 public sealed class SimulationWorkspaceCommandTests
 {
-    private const int NullDiffValue = 65535;
-    private static readonly int[] _diffIndices = { 10, 11 };
 
     [Fact]
     public async Task ClearCsvCommand_WhenCopperSourceIsActive_ClearsCsvAndPreservesCopperValuesAsync()
     {
-        var csvPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            """);
+        var csvPath = SimulationWorkspaceTestData.WriteSingleFrameCsv();
         try
         {
             var viewModel = CreateViewModel();
@@ -59,14 +51,7 @@ public sealed class SimulationWorkspaceCommandTests
     {
         var viewModel = CreateViewModel();
         viewModel.GlobalValue = 40d;
-        var firstPath = TestFiles.WriteTempCsv(
-            """
-            LogVer:"1.0",Xch:"2",Ych:"1",
-            timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
-            100,50
-            timestamp(mm:ss:nnn):"09:14:265",Frame index:"1",Break point index:"0",DiffData:
-            200,80
-            """);
+        var firstPath = SimulationWorkspaceTestData.WriteTwoFrameCsv();
         var secondPath = TestFiles.WriteTempCsv(
             """
             LogVer:"1.0",Xch:"2",Ych:"1",
@@ -263,44 +248,10 @@ public sealed class SimulationWorkspaceCommandTests
     private static SimulationWorkspaceViewModel CreateViewModel()
     {
         return new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
+            SimulationWorkspaceTestData.CreateUseCase(),
             BuildSession());
     }
 
-    private static SimulationWorkspaceSession BuildSession()
-    {
-        var grid = TestGeometryFactory.CreateLinearRegularGrid(_diffIndices, icIndexSelector: static col => col);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample"),
-        });
-
-        return new SimulationWorkspaceSession(
-            grid,
-            table,
-            NullDiffValue,
-            SourceRevision: 1,
-            ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
-            CadPadsForCopperProjection: new[]
-            {
-                TestGeometryFactory.CreateCadPad(100, "SENSOR", 0d, 0d, 1d, 1d),
-                TestGeometryFactory.CreateCadPad(101, "SENSOR", 1d, 0d, 2d, 1d),
-            },
-            CadOutputFwDiffIndexByCadId: new Dictionary<int, int>
-            {
-                [100] = 10,
-                [101] = 11,
-            },
-            CadIcIndexByCadId: new Dictionary<int, int>
-            {
-                [100] = 0,
-                [101] = 1,
-            });
-    }
+    private static SimulationWorkspaceSession BuildSession() =>
+        SimulationWorkspaceTestData.CreateSampleSession();
 }

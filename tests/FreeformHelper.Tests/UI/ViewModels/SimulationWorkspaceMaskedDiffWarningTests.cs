@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -16,14 +15,11 @@ public sealed class SimulationWorkspaceMaskedDiffWarningTests
     {
         using var culture = TestCulture.UseEnUs();
         var grid = TestGeometryFactory.CreateLinearRegularGrid([10, 10, 11]);
-        var table = new NotchTable(
-        [
-            new NotchTableRow(0, 10, 0, 313, new NotchV22Node(10, 50, 65535, 0, 65535, 0, 0), "half gain"),
-        ]);
+        var table = SimulationWorkspaceTestData.CreateHalfGainTable();
         var session = new SimulationWorkspaceSession(
             grid, table, 65535, SourceRevision: 1, ActiveRegularPadIds: new HashSet<int> { 0 });
         var vm = new SimulationWorkspaceViewModel(
-            new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()), session)
+            SimulationWorkspaceTestData.CreateUseCase(), session)
         {
             GlobalValue = 100d,
         };

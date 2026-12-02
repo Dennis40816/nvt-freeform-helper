@@ -1,4 +1,5 @@
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -7,7 +8,6 @@ namespace FreeformHelper.Tests;
 
 public sealed class NotchExportSelectionSummaryProjectorTests
 {
-    private static readonly int[] _legacyRowPayload = [20, 1, 2];
 
     [Fact]
     public void Build_ProjectsScopedCountsAndTexts()
@@ -57,41 +57,11 @@ public sealed class NotchExportSelectionSummaryProjectorTests
 
     private static List<NotchExportRowItemViewModel> BuildRows()
     {
-        var table = new NotchTable(new[]
+        return NotchExportSelectionTestData.CreateRowItems(new NotchTable(new[]
         {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 8,
-                regularPadIndex: 100,
-                cadPadId: 200,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 8,
-                    CombinePercent: 100,
-                    TargetDiffIndex1: 65535,
-                    TargetRatioPercent1: 0,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "noop"),
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 9,
-                regularPadIndex: 101,
-                cadPadId: null,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 9,
-                    CombinePercent: 95,
-                    TargetDiffIndex1: 10,
-                    TargetRatioPercent1: 5,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "warn"),
-            new NotchTableRow(NotchAlgorithmVersion.V21, 1, 20, 120, 400, _legacyRowPayload, "legacy"),
-        });
-
-        return table.Rows
-            .Select((row, index) => new NotchExportRowItemViewModel(index, row))
-            .ToList();
+            NotchExportSelectionTestData.CreateNoOpRow(),
+            NotchExportSelectionTestData.CreateLinkedRow(cadPadId: null, comment: "warn"),
+            NotchExportSelectionTestData.CreateLegacyRow(),
+        }));
     }
 }

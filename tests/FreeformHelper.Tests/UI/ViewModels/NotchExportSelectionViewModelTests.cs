@@ -1,4 +1,5 @@
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.Tests.TestInfrastructure;
 
 namespace FreeformHelper.Tests;
 
@@ -23,34 +24,8 @@ public sealed partial class NotchExportSelectionViewModelTests
     {
         return new NotchTable(new[]
         {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 8,
-                regularPadIndex: 100,
-                cadPadId: 200,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 8,
-                    CombinePercent: 100,
-                    TargetDiffIndex1: 65535,
-                    TargetRatioPercent1: 0,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "noop"),
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 9,
-                regularPadIndex: 101,
-                cadPadId: 201,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 9,
-                    CombinePercent: 100,
-                    TargetDiffIndex1: 10,
-                    TargetRatioPercent1: 25,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "transfer"),
+            NotchExportSelectionTestData.CreateNoOpRow(),
+            NotchExportSelectionTestData.CreateLinkedRow(combinePercent: 100, ratioPercent: 25, comment: "transfer"),
         });
     }
 
@@ -89,52 +64,6 @@ public sealed partial class NotchExportSelectionViewModelTests
         });
     }
 
-    private static NotchTable BuildColumnFilterProjectionTable()
-    {
-        return new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 8,
-                regularPadIndex: 100,
-                cadPadId: 200,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 8,
-                    CombinePercent: 100,
-                    TargetDiffIndex1: 65535,
-                    TargetRatioPercent1: 0,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "noop"),
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 9,
-                regularPadIndex: 101,
-                cadPadId: 201,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 9,
-                    CombinePercent: 95,
-                    TargetDiffIndex1: 10,
-                    TargetRatioPercent1: 5,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "linked-a"),
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 102,
-                cadPadId: 202,
-                v22Node: new NotchV22Node(
-                    AnchorDiffIndex: 10,
-                    CombinePercent: 90,
-                    TargetDiffIndex1: 11,
-                    TargetRatioPercent1: 10,
-                    TargetDiffIndex2: 65535,
-                    TargetRatioPercent2: 0,
-                    Flags: 0),
-                comment: "linked-b"),
-        });
-    }
+    private static NotchTable BuildColumnFilterProjectionTable() =>
+        NotchExportSelectionTestData.BuildColumnFilterProjectionTable();
 }
