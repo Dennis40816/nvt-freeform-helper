@@ -45,7 +45,7 @@ public sealed class DiffFrameCsvFixtureTests
             var projection = DiffFrameGridProjectionService.ProjectFrame(
                 frame,
                 grid,
-                NotchApplySimulationReviewUseCase.CsvProjectionRowOrigin);
+                NotchApplySimulationReviewService.CsvProjectionRowOrigin);
             Assert.True(projection.IsCompatible, projection.Diagnostic);
 
             foreach (var cell in projection.Cells)
@@ -75,7 +75,7 @@ public sealed class DiffFrameCsvFixtureTests
         var useCase = new NotchApplySimulationReviewUseCase();
         var dataset = useCase.ImportSources(new[] { fixturePath }, session!.Grid);
         var version = session.Table.Rows.Select(static row => row.Version).Distinct().Single();
-        var snapshot = NotchApplySimulationReviewUseCase.BuildSnapshot(
+        var snapshot = NotchApplySimulationReviewService.BuildSnapshot(
             dataset,
             session.Grid,
             session.ActiveRegularPadIds,
@@ -104,7 +104,7 @@ public sealed class DiffFrameCsvFixtureTests
 
         var useCase = new NotchApplySimulationReviewUseCase();
         var dataset = useCase.ImportSources(new[] { fixturePath }, session!.Grid);
-        var snapshot = NotchApplySimulationReviewUseCase.BuildSnapshot(
+        var snapshot = NotchApplySimulationReviewService.BuildSnapshot(
             dataset,
             session.Grid,
             session.ActiveRegularPadIds,
@@ -129,7 +129,7 @@ public sealed class DiffFrameCsvFixtureTests
         var projection = DiffFrameGridProjectionService.ProjectFrame(
             file.Frames[0],
             grid,
-            NotchApplySimulationReviewUseCase.CsvProjectionRowOrigin);
+            NotchApplySimulationReviewService.CsvProjectionRowOrigin);
 
         Assert.True(projection.IsCompatible, projection.Diagnostic);
         var firstPositiveCell = projection.Cells.First(static cell => cell.Value > 0d);

@@ -36,7 +36,7 @@ public sealed class NotchApplySimulationReviewUseCaseTests
 
         var sourcePaths = new List<string> { csvPath };
         var dataset = useCase.ImportSources(sourcePaths, grid);
-        var snapshot = NotchApplySimulationReviewUseCase.BuildSnapshot(
+        var snapshot = NotchApplySimulationReviewService.BuildSnapshot(
             dataset,
             grid,
             grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),
@@ -84,7 +84,7 @@ public sealed class NotchApplySimulationReviewUseCaseTests
 
         var sourcePaths = new List<string> { csvPath };
         var dataset = useCase.ImportSources(sourcePaths, grid);
-        var snapshot = NotchApplySimulationReviewUseCase.BuildSnapshot(
+        var snapshot = NotchApplySimulationReviewService.BuildSnapshot(
             dataset,
             grid,
             grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(),

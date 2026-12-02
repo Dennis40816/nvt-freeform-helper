@@ -19,6 +19,10 @@ public sealed class SmallUiRuleOwnershipTests
             "CoordinatePlannerGuideInput", "CoordinatePlannerArrayInput", "CoordinatePlannerActiveAreaResolver",
             "CoordinatePlannerActiveAreaSourceKind", "CoordinatePlannerActiveAreaResolution",
             "ProjectOverrideSavePolicy",
+            "SimulationDeltaViolation", "SimulationDeltaViolationService", "SimulationDatasetBuilder",
+            "CopperPillarPathReplayProjection",
+            "NotchApplySimulationReviewService", "NotchApplySimulationImportedFile",
+            "NotchApplySimulationImportedFrame", "NotchApplySimulationImportedDataset", "NotchApplySimulationReviewSnapshot",
         ];
         foreach (var type in types)
         {
