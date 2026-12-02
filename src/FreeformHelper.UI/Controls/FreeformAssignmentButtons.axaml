@@ -8,25 +8,19 @@
   <Grid Classes="panelActionRow"
         ColumnDefinitions="*,*,*,*"
         ColumnSpacing="{StaticResource Space6}">
-    <Grid.Styles>
-      <Style Selector="Button.actionNeutral">
-        <Setter Property="HorizontalAlignment" Value="Stretch"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-      </Style>
-    </Grid.Styles>
-    <Button Classes="actionNeutral" Grid.Column="0"
+    <Button Classes="actionNeutral" Grid.Column="0" HorizontalAlignment="Stretch"
             Content="None"
             Command="{Binding NoneCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as none."/>
-    <Button Classes="actionNeutral" Grid.Column="1"
+    <Button Classes="actionNeutral" Grid.Column="1" HorizontalAlignment="Stretch"
             Content="X"
             Command="{Binding XCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as X-way."/>
-    <Button Classes="actionNeutral" Grid.Column="2"
+    <Button Classes="actionNeutral" Grid.Column="2" HorizontalAlignment="Stretch"
             Content="Y"
             Command="{Binding YCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as Y-way."/>
-    <Button Classes="actionNeutral" Grid.Column="3"
+    <Button Classes="actionNeutral" Grid.Column="3" HorizontalAlignment="Stretch"
             Content="XY"
             Command="{Binding XYCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as XY-way."/>
