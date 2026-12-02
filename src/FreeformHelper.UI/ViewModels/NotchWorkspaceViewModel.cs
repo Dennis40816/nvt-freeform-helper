@@ -11,15 +11,18 @@ public sealed partial class NotchWorkspaceViewModel : ObservableObject
     private readonly NotchValidationOperations _validationOperations;
     private readonly NotchValidationFocusOperation _focusValidation;
     private readonly NotchPreviewOperations _previewOperations;
+    private readonly NotchPreviewPlaybackOperations _playbackOperations;
 
     internal NotchWorkspaceViewModel(
         NotchValidationOperations validationOperations,
         NotchValidationFocusOperation focusValidation,
-        NotchPreviewOperations previewOperations)
+        NotchPreviewOperations previewOperations,
+        NotchPreviewPlaybackOperations playbackOperations)
     {
         _validationOperations = validationOperations;
         _focusValidation = focusValidation;
         _previewOperations = previewOperations;
+        _playbackOperations = playbackOperations;
     }
 
     internal NotchCommands Commands { get; set; } = null!;

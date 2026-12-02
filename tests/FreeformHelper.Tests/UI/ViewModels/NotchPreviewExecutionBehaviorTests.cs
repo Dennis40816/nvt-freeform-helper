@@ -91,7 +91,16 @@ public sealed class NotchPreviewExecutionBehaviorTests
                         Assert.Equal(WorkflowResultStatus.Completed, Execution.Current.Status);
                         Record("status");
                     },
-                    CompleteWorkflowStep: () => Record("step")));
+                    CompleteWorkflowStep: () => Record("step")),
+                new NotchPreviewPlaybackOperations(
+                    ReadAutoPlayEnabled: () => false,
+                    ReadPreviewVisible: () => true,
+                    ReadStage: () => 0,
+                    ReadIntervalMs: () => 100,
+                    SuppressUndo: () => throw new NotSupportedException(),
+                    SetStage: _ => { },
+                    RunBackground: (_, _) => { },
+                    ReportFailure: _ => { }));
             var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
             Workspace.NotchCanvasPreviewItems.Add(1, 1, 1, true, [polygon], [polygon], [polygon], [polygon]);
         }

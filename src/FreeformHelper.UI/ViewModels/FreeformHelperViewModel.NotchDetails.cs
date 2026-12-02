@@ -184,7 +184,12 @@ public sealed partial class FreeformHelperViewModel
                 TryBuildNotchValidationTrace, SetStatus),
             (cadIds, regularIds, notVisibleStatus, successStatusBuilder) =>
                 TryLocateSelection(cadIds, regularIds, true, notVisibleStatus, successStatusBuilder),
-            CreateNotchPreviewOperations());
+            CreateNotchPreviewOperations(),
+            new NotchPreviewPlaybackOperations(
+                () => NotchPreviewAutoPlayEnabled, () => IsNotchCanvasPreviewVisible,
+                () => NotchPreviewVisualizationStep, () => NotchPreviewAutoPlayIntervalMs,
+                () => _undoSuppression.Enter(), stage => NotchPreviewVisualizationStep = stage,
+                BackgroundWork.Run, ex => _logger.Warn(ex, "Notch preview auto-play loop crashed.")));
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
         child.PropertyChanged += (_, args) => OnPropertyChanged(args);
         return child;
@@ -200,8 +205,8 @@ public sealed partial class FreeformHelperViewModel
             AnalyzeNotchValidationCommand: CreateEditingCommand(AnalyzeNotchValidation),
             ClearNotchValidationCommand: CreateEditingCommand(ClearNotchValidation),
             FocusNotchValidationItemCommand: CreateEditingCommand<NotchValidationDisplayItem>(FocusNotchValidationItem),
-            PreviousNotchPreviewStageCommand: CreateEditingCommand(() => ShiftNotchPreviewStage(-1)),
-            NextNotchPreviewStageCommand: CreateEditingCommand(() => ShiftNotchPreviewStage(1)));
+            PreviousNotchPreviewStageCommand: CreateEditingCommand(() => NotchWorkspace.ShiftNotchPreviewStage(-1)),
+            NextNotchPreviewStageCommand: CreateEditingCommand(() => NotchWorkspace.ShiftNotchPreviewStage(1)));
     }
 
     private readonly NotchExportGenerationCacheService _notchExportGenerationCacheService = new();
@@ -209,8 +214,6 @@ public sealed partial class FreeformHelperViewModel
     private readonly NotchComputationSession _notchComputationSession = new();
 
     private readonly NotchValidationSession _notchValidationSession = new();
-
-    private readonly NotchPreviewTiming _notchPreviewTiming = new();
 
     private readonly NotchExportFingerprintRevisions _notchExportFingerprintRevisions = new();
 
@@ -220,7 +223,7 @@ public sealed partial class FreeformHelperViewModel
     internal NotchResultCacheState NotchCacheForTests => _notchCache;
 
     /// <summary>Gets the notch preview timing for tests.</summary>
-    internal NotchPreviewTiming NotchPreviewTimingForTests => _notchPreviewTiming;
+    internal NotchPreviewTiming NotchPreviewTimingForTests => NotchWorkspace.PreviewTiming;
 
     /// <summary>
     /// Holds the last generated notch table and the last preview visibility seen by playback, for the main view model.
