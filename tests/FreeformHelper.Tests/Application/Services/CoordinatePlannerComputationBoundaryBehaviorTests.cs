@@ -92,13 +92,9 @@ public sealed class CoordinatePlannerComputationBoundaryBehaviorTests
             ShowCustomArray: true,
             CustomArrayColumnCount: 2,
             CustomArrayRowCount: 2,
-            CustomArrayTopLeftMachineX: 10d,
-            CustomArrayTopLeftMachineY: 20d,
-            CustomArrayTopRightMachineX: 90d,
-            CustomArrayTopRightMachineY: 20d,
-            CustomArrayBottomRightMachineX: 70d,
-            CustomArrayBottomRightMachineY: 80d,
-            CustomArrayBottomLeftMachineX: 30d,
-            CustomArrayBottomLeftMachineY: 60d);
+            CustomArrayTopLeftMachine: new Point2(10d, 20d),
+            CustomArrayTopRightMachine: new Point2(90d, 20d),
+            CustomArrayBottomRightMachine: new Point2(70d, 80d),
+            CustomArrayBottomLeftMachine: new Point2(30d, 60d));
     }
 }

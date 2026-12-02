@@ -140,7 +140,8 @@ public sealed partial class FreeformHelperViewModel
                 () => NotchPreviewVisualizationStep, () => NotchPreviewAutoPlayIntervalMs,
                 () => _undoSuppression.Enter(), stage => NotchPreviewVisualizationStep = stage,
                 BackgroundWork.Run, ex => _logger.Warn(ex, "Notch preview auto-play loop crashed.")),
-            CreateNotchDetailOperations());
+            CreateNotchDetailOperations(),
+            CreateNotchExportOperations());
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
         child.PropertyChanged += (_, args) => OnPropertyChanged(args);
         return child;

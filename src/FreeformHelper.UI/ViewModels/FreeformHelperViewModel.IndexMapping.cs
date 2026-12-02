@@ -2,15 +2,14 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    // UI thread only. Construction is inert; all delegates read the current host state.
-    private IndexMappingOwner? _indexMapping;
-    private IndexMappingOwner IndexMapping => _indexMapping ??= CreateIndexMappingOwner();
+    private IndexMappingOwner IndexMapping => DxfWorkspace.IndexMapping;
 
     private IndexMappingOwner CreateIndexMappingOwner()
     {
@@ -32,10 +31,10 @@ public sealed partial class FreeformHelperViewModel
             summary => CadOutputFwDiffAssignmentSummary = summary,
             () => CadOutputFwDiffIndexAnchorCadId, value => CadOutputFwDiffIndexAnchorCadId = value,
             () => _settingsSuppression.EnterDxfIndexAnchorChange(), () => _undoSuppression.Enter());
-        var ports = new IndexMappingPorts(PrepareIndexMappingInputs, RunIndexMappingOperationAsync,
+        var ports = new IndexMappingPorts(PrepareIndexMappingInputs, DxfWorkspace.RunIndexMappingOperationAsync,
             () => ApplyUiToSettings(_projectFile.Settings),
             () => OnWorkflowStepChanged(WorkflowStepId.Step4IndexDiagnostics), AnalyzeIndexMappingReportAsync,
-            () => OpenIndexMappingReportAsync is not null, OpenMappingReportAsync,
+            () => OpenIndexMappingReportAsync is not null, DxfWorkspace.OpenMappingReportAsync,
             () => OnWorkflowStepCompleted(WorkflowStepId.Step4IndexDiagnostics,
                 invalidateDownstream: false, moveToNextStep: true));
         return new IndexMappingOwner(inputs, ports, effects, notifications,
@@ -47,14 +46,18 @@ public sealed partial class FreeformHelperViewModel
         => TryGetOperationCadAndGrid(BuildFilteredCadPadSet, "Step 4: import DXF and build grid first.",
             onCadUnavailable, out var cad, out var grid) ? new(cad, grid) : null;
 
-    private Task RunIndexMappingOperationAsync(Action onStart, Func<Action<double>, Task> operationAsync)
-        => RunUiProgressOperationAsync("DXF/Regular mapping analysis",
-            busy => IsAnalyzingIndexMapping = busy, progress => IndexMappingProgress = progress,
-            operationAsync, ex =>
-            {
-                SetStatusError("Mapping analyze failed", ex);
-                _logger.Error(ex, "Mapping analyze failed.");
-            }, onStart);
+    private DxfIndexingOperations CreateDxfIndexingOperations() => new(
+        CreateIndexMappingOwner,
+        (setBusy, setProgress, operationAsync, onStart) =>
+            RunUiProgressOperationAsync("DXF/Regular mapping analysis", setBusy, setProgress,
+                operationAsync, ex =>
+                {
+                    SetStatusError("Mapping analyze failed", ex);
+                    _logger.Error(ex, "Mapping analyze failed.");
+                }, onStart),
+        () => DxfRegularMappingSummary,
+        report => report.Editing.AttachProject(this),
+        report => OpenIndexMappingReportAsync!(report));
 
     private Task<DxfRegularMappingResult> AnalyzeIndexMappingReportAsync(
         CadPadSet cadVisible, RegularGrid grid, Action<double> reportProgress)
@@ -67,44 +70,7 @@ public sealed partial class FreeformHelperViewModel
             workflowSnapshot.CadOutputFwDiffAssignmentDecisionsByCadId, reportProgress));
     }
 
-    private Task OpenMappingReportAsync(DxfRegularMappingReport report)
-    {
-        var reportViewModel = CreateIndexMappingReportViewModel(report);
-        IndexMapping.TrackReportExecution(reportViewModel);
-        return OpenIndexMappingReportAsync!(reportViewModel);
-    }
-
-    private Task AnalyzeIndexMappingAsync() => IndexMapping.AnalyzeIndexMappingAsync();
-
-    private IndexMappingReportViewModel CreateIndexMappingReportViewModel(DxfRegularMappingReport report)
-    {
-        var reportViewModel = new IndexMappingReportViewModel(
-            DxfRegularMappingSummary,
-            report,
-            LocateMappingTargetFromReport,
-            ApplyMappingOverrideFromReport,
-            ApplyCadOutputFwDiffOverrideFromReport,
-            ClearMappingOverrideFromReport,
-            GetMappingOverrideRegularIndex,
-            IndexMapping.ReanalyzeAsync);
-        reportViewModel.Editing.AttachProject(this);
-        return reportViewModel;
-    }
-
-    private bool LocateMappingTargetFromReport(int? cadPadId, int? regularPadIndex)
-        => IndexMapping.LocateMappingTargetFromReport(cadPadId, regularPadIndex);
-
-    private bool ApplyMappingOverrideFromReport(int cadId, int regularIndex)
-        => IndexMapping.ApplyMappingOverrideFromReport(cadId, regularIndex);
-
-    private bool ClearMappingOverrideFromReport(int cadId)
-        => IndexMapping.ClearMappingOverrideFromReport(cadId);
-
-    private bool ApplyCadOutputFwDiffOverrideFromReport(int cadId, int diffIndex)
-        => IndexMapping.ApplyCadOutputFwDiffOverrideFromReport(cadId, diffIndex);
-
-    private int? GetMappingOverrideRegularIndex(int cadPadId)
-        => IndexMapping.GetMappingOverrideRegularIndex(cadPadId);
+    private Task AnalyzeIndexMappingAsync() => DxfWorkspace.AnalyzeIndexMappingAsync();
 
     /// <summary>Gets or sets the accepted DXF/Regular mapping diagnostics result.</summary>
     public MappingDiagnosticsResult MappingDiagnosticsResult
@@ -128,8 +94,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public bool IsAnalyzingIndexMapping
     {
-        get => _indexMappingState.Current.IsBusy;
-        set => SetOperationBusy(_indexMappingState, value, nameof(IsAnalyzingIndexMapping));
+        get => DxfWorkspace.IsAnalyzingIndexMapping;
+        set => DxfWorkspace.IsAnalyzingIndexMapping = value;
     }
 
     /// <summary>
@@ -137,8 +103,8 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public double IndexMappingProgress
     {
-        get => _indexMappingState.Current.Progress;
-        set => SetOperationProgress(_indexMappingState, value, nameof(IndexMappingProgress));
+        get => DxfWorkspace.IndexMappingProgress;
+        set => DxfWorkspace.IndexMappingProgress = value;
     }
 
     private void UpdateCadOutputFwDiffIndexing(IReadOnlyList<CadPad> visiblePads)
@@ -146,30 +112,4 @@ public sealed partial class FreeformHelperViewModel
 
     private void RebuildVisibleDxfIndexMap(IReadOnlyList<CadPad> ordered)
         => IndexMapping.Assignment.RebuildVisibleDxfIndexMap(ordered);
-
-    private readonly UiOperationProgressState _indexMappingState = new();
-
-    private void SetOperationBusy(UiOperationProgressState state, bool value, string propertyName)
-    {
-        if (state.Current.IsBusy == value)
-        {
-            return;
-        }
-
-        OnPropertyChanging(propertyName);
-        state.SetBusy(value);
-        OnPropertyChanged(propertyName);
-    }
-
-    private void SetOperationProgress(UiOperationProgressState state, double value, string propertyName)
-    {
-        if (EqualityComparer<double>.Default.Equals(state.Current.Progress, value))
-        {
-            return;
-        }
-
-        OnPropertyChanging(propertyName);
-        state.SetProgress(value);
-        OnPropertyChanged(propertyName);
-    }
 }

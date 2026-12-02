@@ -2,8 +2,9 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.UI.Interaction;
 
-namespace FreeformHelper.UI.ViewModels;
+namespace FreeformHelper.UI.Presentation;
 
 internal static class NotchExportText
 {

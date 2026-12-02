@@ -15,20 +15,6 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "stateMembers": 31
-      },
-      "owner": "NFH",
-      "locations": [
-        "src/FreeformHelper.Application/Services/CoordinatePlannerComputationService.cs"
-      ],
-      "contentHash": "59f8349e4d5150db1114a36c23d907b4ca7a3729886b5f66144145be9fb3b1ed",
-      "project": "FreeformHelper.Application",
-      "symbol": "FreeformHelper.Application.Services.CoordinatePlannerRequest"
-    },
-    {
-      "kind": "type",
-      "issue": "health-refactor/2026-10-31",
-      "ceilings": {
         "partialFiles": 9
       },
       "owner": "NFH",
@@ -65,9 +51,9 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "stateMembers": 57,
+        "stateMembers": 47,
         "partialFiles": 27,
-        "viewTypeLines": 4872
+        "viewTypeLines": 4849
       },
       "owner": "NFH",
       "locations": [
@@ -337,106 +323,6 @@
       "count": 1,
       "rule": "suppressions",
       "symbol": "SuppressMessage:CA1707:Identifiers should not contain underscores"
-    },
-    {
-      "syntaxHash": "2c2b0a8a597315b33c98860c5ebf5778715ce83429c47c8937ff76a85d58ab37",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_selectionPerfRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.Perf.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._selectionPerfRevision"
-    },
-    {
-      "syntaxHash": "55e0c87a1a7c66815120463a1578cf45d029fc993e36b9e93e076a7d734defbd",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_visibleDrawPerfRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.Perf.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._visibleDrawPerfRevision"
-    },
-    {
-      "syntaxHash": "0265f3ec7a62c9d52a46429618c6de66f3640ca5d8447c2adc80fa43573a33da",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_renderPerfRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.Perf.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._renderPerfRevision"
-    },
-    {
-      "syntaxHash": "3762e23d5fb37043ad43d4b67aa6f67596796d4f09c457aaa7fd22ab422c20fa",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_viewFrameRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.ViewRefresh.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._viewFrameRevision"
-    },
-    {
-      "syntaxHash": "0664236a7ef91c25f1e2532f4cd486e2e0af73c6be3578f5d4ab32602781ab61",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_visibleDrawQueryRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.VisibleDrawCache.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._visibleDrawQueryRevision"
-    },
-    {
-      "syntaxHash": "517a0ecdb905f6864da7da5aff690b61c882cdca10a76162799ddb04574ec46b",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_visibleDrawCadDataRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.VisibleDrawCache.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._visibleDrawCadDataRevision"
-    },
-    {
-      "syntaxHash": "34480cd28bbb7f9ee55ba84de4eb36122dcd456c0c1d4ce20261083b213a0db9",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_visibleDrawRegularDataRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.VisibleDrawCache.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._visibleDrawRegularDataRevision"
-    },
-    {
-      "syntaxHash": "762be7ffc0e6e7476e6df0e6d3084c7803c00f3d9a40ae6e9828a63b8ce4aa68",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_visibleDrawSelectionRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.VisibleDrawCache.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._visibleDrawSelectionRevision"
-    },
-    {
-      "syntaxHash": "7a27bd6776cc42535ce1b45c008158b1927e558903d1466e52d22eef0c7e2db1",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_visibleDrawHighlightRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.VisibleDrawCache.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._visibleDrawHighlightRevision"
-    },
-    {
-      "syntaxHash": "05653591d742d7fc9c391e9b4012f6946c1375029762ebd23515bb09e85962f3",
-      "member": "FreeformHelper.UI.Controls.PadCanvas.fields:_visibleDrawResourceRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/Controls/PadCanvas.VisibleDrawCache.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.Controls.PadCanvas._visibleDrawResourceRevision"
     },
     {
       "syntaxHash": "bd24d4d9589213bcb79c8983b5d8611e6a606194753163df413ea5461b5c6eb5",

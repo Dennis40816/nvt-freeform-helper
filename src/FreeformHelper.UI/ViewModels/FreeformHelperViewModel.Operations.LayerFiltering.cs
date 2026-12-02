@@ -29,10 +29,7 @@ public sealed partial class FreeformHelperViewModel
 
         try
         {
-            var result = FilterByLayerToggles(_cad);
-            var visible = result.VisiblePads
-                .Where(p => !CadDocument.IsEffectivelyHidden(p.Id))
-                .ToList();
+            var visible = DxfWorkspace.BuildVisibleCadPads(_cad, CadDocument.IsEffectivelyHidden);
             UpdateCadOutputFwDiffIndexing(visible);
             SyncHiddenCadIdsToProject();
             ClearPadMatchResult(clearRegularAssignments: true);
@@ -54,9 +51,6 @@ public sealed partial class FreeformHelperViewModel
             _logger.Error(ex, "Layer filter failed.");
         }
     }
-
-    private LayerFilterResult FilterByLayerToggles(CadPadSet cad) =>
-        LayerFilterUseCase.Filter(cad, LayerToggles.Select(static toggle => (toggle.Name, toggle.IsSelected)).ToArray());
 
     /// <summary>
     /// Gets or sets a value indicating whether CAD bounds should be recalculated from visible layers

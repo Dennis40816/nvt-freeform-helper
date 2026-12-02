@@ -5,6 +5,7 @@ using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Presentation;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 

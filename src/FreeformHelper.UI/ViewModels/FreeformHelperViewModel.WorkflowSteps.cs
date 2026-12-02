@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.Workspaces;
 
@@ -50,34 +49,10 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     internal WorkflowStepExecutionResult ClearWorkflowStep(WorkflowStepId step)
         => _workflowDispatch.ClearWorkflowStep(step);
 
-    private void ClearStep2ResultCore()
-    {
-        if (_grid is not null)
-        {
-            foreach (RegularPad regularPad in _grid.Pads)
-            {
-                regularPad.ApplyFreeform(FreeformType.None);
-            }
-
-            BumpNotchExportGridFingerprint();
-        }
-
-        _projectFile.FreeformOverrides.Clear();
-        Matching.ResetFreeformAutoDetectStats();
-        NotifySimulationWorkspaceSourceChanged();
-        CanvasHost?.Invalidate();
-    }
-
     private void ClearStep3ResultCore()
     {
         InvalidateNotchCompensationCache();
         ClearNotchCanvasPreview();
-    }
-
-    private void ClearStep4ResultCore()
-    {
-        MappingDiagnosticsResult = MappingDiagnosticsResult.CreateNotRun();
-        IndexMappingProgress = 0;
     }
 
     private void ClearStep5ResultCore()
@@ -114,14 +89,10 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     bool IWorkflowDispatchPort.CanAdvanceTo(WorkflowStepId step) => TryEnsureWorkflowStep(step, suppressStatus: true);
     void IWorkflowDispatchPort.SetStatus(string message) => SetStatus(message);
     void IWorkflowDispatchPort.InvalidateCanvas() => CanvasHost?.Invalidate();
-    void IMatchingWorkspace.ClearStep1Result()
-    {
-        ClearNotchCanvasPreview();
-        Matching.Workflow.Rebuild.ClearPadMatchResult(clearRegularAssignments: true);
-    }
-    void IMatchingWorkspace.ClearStep2Result() => ClearStep2ResultCore();
+    void IMatchingWorkspace.ClearStep1Result() => Matching.ClearStep1Result();
+    void IMatchingWorkspace.ClearStep2Result() => Matching.ClearStep2Result();
     void INotchWorkspace.ClearStep3Result() => ClearStep3ResultCore();
-    void IDxfWorkspace.ClearStep4Result() => ClearStep4ResultCore();
+    void IDxfWorkspace.ClearStep4Result() => DxfWorkspace.ClearStep4Result();
     void INotchWorkspace.ClearStep5Result() => ClearStep5ResultCore();
     void INotchWorkspace.RefreshStep3Preview() => RefreshNotchCanvasPreview(showStatus: true);
     Task IMatchingWorkspace.MatchAsync() => Matching.MatchAsync();

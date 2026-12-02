@@ -4,6 +4,24 @@ public static class CadOutputFwDiffIndexShiftService
 {
     private const int MaxDiffIndex = 1_000_000;
 
+    public static CadOutputFwDiffIndexShiftResult BuildSelectedShiftPlan(
+        IReadOnlyCollection<int> selectedCadIds,
+        IReadOnlyDictionary<int, int> currentCadOutputFwDiffByCadId,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId,
+        decimal shiftDelta,
+        out int delta)
+    {
+        var assignedCadIds = selectedCadIds.Where(currentCadOutputFwDiffByCadId.ContainsKey).ToArray();
+        delta = 0;
+        if (assignedCadIds.Length == 0)
+        {
+            return CadOutputFwDiffIndexShiftResult.Blocked("CAD Output FW Diff offset: select CAD output pads first.");
+        }
+
+        delta = (int)decimal.Truncate(shiftDelta);
+        return BuildShiftPlan(assignedCadIds, currentCadOutputFwDiffByCadId, cadIcIndexByCadId, delta);
+    }
+
     public static CadOutputFwDiffIndexShiftResult BuildShiftPlan(
         IReadOnlyCollection<int> selectedCadIds,
         IReadOnlyDictionary<int, int> currentCadOutputFwDiffByCadId,

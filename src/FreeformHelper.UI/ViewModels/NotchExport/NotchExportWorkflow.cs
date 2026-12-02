@@ -3,6 +3,8 @@ using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
+using FreeformHelper.UI.Presentation;
 
 namespace FreeformHelper.UI.ViewModels;
 

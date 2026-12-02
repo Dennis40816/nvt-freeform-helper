@@ -5,6 +5,21 @@ namespace FreeformHelper.Tests.Architecture;
 
 public sealed class SmallUiRuleOwnershipTests
 {
+    private static readonly string[] _indexDataRules =
+    [
+        @"\bScanOrder\s*\.\s*LeftToRight_TopToBottom\b",
+        @"\bdecimal\s*\.\s*Truncate\s*\(",
+        @"\bBuildSeedDetailsByCadId\s*\(",
+        @"\bResolveGridCell\s*\(",
+        @"\bResolvePerIcColumns\s*\(",
+        @"\bResolveIcIndexForColumn\s*\(",
+        @"\bRegularCoverage\s*\?\?",
+        @"\banchorsByIc\s*\.\s*Count\b",
+        @"\b_cadIcIndexByCadId\s*\.\s*TryGetValue\s*\(\s*legacyAnchorCadId",
+        @"\bordered\s*\.\s*Count\s*\(",
+        @"\bSelectedCadIds\s*\(\s*\)\s*\.\s*(?:Where|OrderBy)\s*\(",
+    ];
+
     [Fact]
     public void SharedRules_HaveOneOwnerInApplication()
     {
@@ -26,6 +41,9 @@ public sealed class SmallUiRuleOwnershipTests
             "NotchApplySimulationReviewService", "NotchApplySimulationImportedFile",
             "NotchApplySimulationImportedFrame", "NotchApplySimulationImportedDataset", "NotchApplySimulationReviewSnapshot",
             "SimulationImpactProjector", "NotchApplySimulationImpactItemViewModel", "SimulationDiffFlow",
+            "DxfIndexAssigner",
+            "CadBestMatchSeedService",
+            "CadOutputFwDiffIndexShiftService",
         ];
         foreach (var type in types)
         {
@@ -109,5 +127,40 @@ public sealed class SmallUiRuleOwnershipTests
         var owner = Assert.Single(sources, static source =>
             source.Path == "src/FreeformHelper.UI/ViewModels/Mapping/IndexAssignmentOwner.cs");
         Assert.Empty(owner.Find(@"\bCadOutputFwDiffAssignmentDecisionSource\s*\.\s*AutoRepaired\b"));
+    }
+
+    [Fact]
+    public void IndexAssignmentDataRulesStayInApplication()
+    {
+        var sources = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs");
+        var declarations = sources.SelectMany(source =>
+            source.Find(@"\bclass\s+CadOutputFwDiffIndexAssignmentService\b")).ToArray();
+        Assert.NotEmpty(declarations);
+        Assert.All(declarations, declaration =>
+            Assert.StartsWith("src/FreeformHelper.Application/", declaration, StringComparison.Ordinal));
+
+        var owner = Assert.Single(sources, static source =>
+            source.Path == "src/FreeformHelper.UI/ViewModels/Mapping/IndexAssignmentOwner.cs");
+        Assert.All(_indexDataRules, rule => Assert.Empty(owner.Find(rule)));
+    }
+
+    [Fact]
+    public void IndexDataOwnershipGuardRejectsUiRuleCopies()
+    {
+        var copy = new ArchitectureSource("src/FreeformHelper.UI/ViewModels/Mapping/IndexAssignmentOwner.cs", """
+            var order = ScanOrder.LeftToRight_TopToBottom;
+            var delta = decimal.Truncate(value);
+            var seeds = BuildSeedDetailsByCadId(pads);
+            var cell = ResolveGridCell(grid, point);
+            var columns = ResolvePerIcColumns(settings);
+            var ic = ResolveIcIndexForColumn(column, columns);
+            var coverage = seed.RegularCoverage ?? 0;
+            var hasAnchors = anchorsByIc.Count > 0;
+            var visible = _cadIcIndexByCadId.TryGetValue(legacyAnchorCadId.Value, out var anchorIc);
+            var unresolved = ordered.Count(pad => !assigned.ContainsKey(pad.Id));
+            var selected = SelectedCadIds().Where(assigned.ContainsKey);
+            """);
+
+        Assert.All(_indexDataRules, rule => Assert.NotEmpty(copy.Find(rule)));
     }
 }

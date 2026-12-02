@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -26,7 +27,7 @@ public sealed class CoordinatePlannerRequestBuilderTests
 
         var expected = new CoordinatePlannerRequest(
             -1.25d, 2.5d, 0.001d, 0.001d, 3, 1, 3, 0, 0d, false, true, 3, 0,
-            -1.25d, 2.5d, 30.5d, -4.5d, 50.5d, 60.5d, -7.5d, 80.5d,
+            new Point2(-1.25d, 2.5d), new Point2(30.5d, -4.5d), new Point2(50.5d, 60.5d), new Point2(-7.5d, 80.5d),
             CoordinateGuideGenerationMode.Pitch, CoordinateGuideGenerationMode.ExplicitPositions, 0d, 7.5d, 3.25d, 0d);
         Assert.Equal(expected, request with
         {
@@ -51,7 +52,7 @@ public sealed class CoordinatePlannerRequestBuilderTests
 
         Assert.Equal(new CoordinatePlannerRequest(
             1d, -2d, 100.5d, 50.25d, 721, 1281, 0, 0, 10.5d, true, false, 0, 0,
-            0d, 0d, 0d, 0d, 0d, 0d, 0d, 0d), request with
+            new Point2(0d, 0d), new Point2(0d, 0d), new Point2(0d, 0d), new Point2(0d, 0d)), request with
             {
                 HorizontalGuidePositions = null,
                 VerticalGuidePositions = null,
@@ -89,7 +90,8 @@ public sealed class CoordinatePlannerRequestBuilderTests
 
         Assert.Equal(new CoordinatePlannerRequest(
             0d, 0d, expectedWidth, expectedHeight, expectedPixelWidth, expectedPixelHeight, 5, 5, 0d, true, false, 5, 5,
-            0d, 0d, expectedWidth, 0d, expectedWidth, expectedHeight, 0d, expectedHeight), request);
+            new Point2(0d, 0d), new Point2(expectedWidth, 0d),
+            new Point2(expectedWidth, expectedHeight), new Point2(0d, expectedHeight)), request);
     }
 
     [Theory]
@@ -182,7 +184,8 @@ public sealed class CoordinatePlannerRequestBuilderTests
 
         Assert.Equal(new CoordinatePlannerRequest(
             converted, -converted, converted, converted, 1, 1, 0, 0, converted, true, true, 0, 0,
-            converted, -converted, converted, -converted, converted, -converted, converted, -converted,
+            new Point2(converted, -converted), new Point2(converted, -converted),
+            new Point2(converted, -converted), new Point2(converted, -converted),
             CoordinateGuideGenerationMode.Pitch, CoordinateGuideGenerationMode.Pitch,
             converted, converted, converted, converted), request with
             {
@@ -204,7 +207,8 @@ public sealed class CoordinatePlannerRequestBuilderTests
 
         Assert.Equal(new CoordinatePlannerRequest(
             0d, 0d, expectedWidth, expectedHeight, 1, 1, 5, 5, 0d, true, false, 5, 5,
-            0d, 0d, expectedWidth, 0d, expectedWidth, expectedHeight, 0d, expectedHeight), request);
+            new Point2(0d, 0d), new Point2(expectedWidth, 0d),
+            new Point2(expectedWidth, expectedHeight), new Point2(0d, expectedHeight)), request);
     }
 
     [Fact]
@@ -228,6 +232,24 @@ public sealed class CoordinatePlannerRequestBuilderTests
             missingInput == 1 ? null! : guide,
             missingInput == 2 ? null! : guide,
             missingInput == 3 ? null! : CreateArray(), [], []));
+    }
+
+    [Fact]
+    public void BuildPreservesEveryArrayCornerCoordinateThroughComputation()
+    {
+        var geometry = new CoordinatePlannerGeometryInput(0m, 0m, 100m, 100m, 1000m, 1000m, 0m, false);
+        var guide = new CoordinatePlannerGuideInput(0m, GuideGenerationMode.Count, 0m, 0m, string.Empty);
+        var array = new CoordinatePlannerArrayInput(
+            true, 2m, 2m, 11.25m, 22.5m, 83.75m, 34.125m, 75.625m, 96.875m, 17.0625m, 68.3125m);
+
+        var request = CoordinatePlannerRequestBuilder.Build(geometry, guide, guide, array, [], []);
+        var snapshot = CoordinatePlannerComputationService.BuildSnapshot(new Rect2(0d, 0d, 100d, 100d), request);
+
+        Assert.Equal(
+            [("array-tl", 11.25d, 22.5d), ("array-tr", 83.75d, 34.125d),
+                ("array-br", 75.625d, 96.875d), ("array-bl", 17.0625d, 68.3125d)],
+            snapshot.Points.Where(static point => point.Kind == CoordinatePlannerPointKind.CustomArrayCorner)
+                .Select(static point => (point.Key, point.MachineX, point.MachineY)));
     }
 
     private static CoordinatePlannerArrayInput CreateArray() => new(false, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m, 0m);

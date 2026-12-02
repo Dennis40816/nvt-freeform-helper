@@ -1,4 +1,5 @@
 using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using Xunit;
@@ -39,14 +40,10 @@ public sealed class CoordinatePlannerWorkspaceUseCaseTests
             ShowCustomArray: false,
             CustomArrayColumnCount: 0,
             CustomArrayRowCount: 0,
-            CustomArrayTopLeftMachineX: 0d,
-            CustomArrayTopLeftMachineY: 0d,
-            CustomArrayTopRightMachineX: 100d,
-            CustomArrayTopRightMachineY: 0d,
-            CustomArrayBottomRightMachineX: 100d,
-            CustomArrayBottomRightMachineY: 200d,
-            CustomArrayBottomLeftMachineX: 0d,
-            CustomArrayBottomLeftMachineY: 200d);
+            CustomArrayTopLeftMachine: new Point2(0d, 0d),
+            CustomArrayTopRightMachine: new Point2(100d, 0d),
+            CustomArrayBottomRightMachine: new Point2(100d, 200d),
+            CustomArrayBottomLeftMachine: new Point2(0d, 200d));
 
         var result = CoordinatePlannerWorkspaceUseCase.BuildSnapshot(session, request, "AA");
 
@@ -179,13 +176,9 @@ public sealed class CoordinatePlannerWorkspaceUseCaseTests
             ShowCustomArray: false,
             CustomArrayColumnCount: 0,
             CustomArrayRowCount: 0,
-            CustomArrayTopLeftMachineX: 0d,
-            CustomArrayTopLeftMachineY: 0d,
-            CustomArrayTopRightMachineX: 100d,
-            CustomArrayTopRightMachineY: 0d,
-            CustomArrayBottomRightMachineX: 100d,
-            CustomArrayBottomRightMachineY: 200d,
-            CustomArrayBottomLeftMachineX: 0d,
-            CustomArrayBottomLeftMachineY: 200d);
+            CustomArrayTopLeftMachine: new Point2(0d, 0d),
+            CustomArrayTopRightMachine: new Point2(100d, 0d),
+            CustomArrayBottomRightMachine: new Point2(100d, 200d),
+            CustomArrayBottomLeftMachine: new Point2(0d, 200d));
     }
 }

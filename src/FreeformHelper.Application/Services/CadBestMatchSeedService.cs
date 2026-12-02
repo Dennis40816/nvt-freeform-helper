@@ -39,14 +39,33 @@ public static class CadBestMatchSeedService
         IReadOnlyDictionary<int, int> cadIcIndexByCadId,
         IReadOnlySet<int>? activeRegularPadIds = null)
     {
-        return BuildSeedDetailsByCadId(
-                orderedCadPads,
-                cadToRegular,
-                regularPadById,
-                cadIcIndexByCadId,
-                activeRegularPadIds)
-            .ToDictionary(static pair => pair.Key, static pair => pair.Value.BestMatchFwDiffIndex);
+        return ProjectDiffByCadId(BuildSeedDetailsByCadId(
+            orderedCadPads, cadToRegular, regularPadById, cadIcIndexByCadId, activeRegularPadIds));
     }
+
+    public static Dictionary<int, int?> BuildCadStrictMatchDiffById(
+        IReadOnlyList<CadPad> orderedCadPads,
+        RegularGrid? grid,
+        IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId,
+        IReadOnlySet<int>? activeRegularPadIds,
+        out Dictionary<int, double> seedRegularCoverageByCadId)
+    {
+        seedRegularCoverageByCadId = new Dictionary<int, double>();
+        if (grid is null || cadToRegular.Count == 0)
+        {
+            return orderedCadPads.ToDictionary(static pad => pad.Id, static _ => (int?)null);
+        }
+
+        var seeds = BuildSeedDetailsByCadId(orderedCadPads, cadToRegular,
+            grid.Pads.ToDictionary(static pad => pad.RegularPadId), cadIcIndexByCadId, activeRegularPadIds);
+        seedRegularCoverageByCadId = seeds.ToDictionary(static pair => pair.Key,
+            static pair => pair.Value.RegularCoverage ?? 0);
+        return ProjectDiffByCadId(seeds);
+    }
+
+    private static Dictionary<int, int?> ProjectDiffByCadId(Dictionary<int, CadBestMatchSeed> seeds) =>
+        seeds.ToDictionary(static pair => pair.Key, static pair => pair.Value.BestMatchFwDiffIndex);
 
     internal static CadBestMatchSeed ResolveBestMatchSeed(
         CadPad cadPad,

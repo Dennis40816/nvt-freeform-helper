@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Domain.Notch;
-using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Services;
 using NLog;
 using NLog.Config;
 using NLog.Targets;

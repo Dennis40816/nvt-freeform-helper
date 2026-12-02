@@ -3,6 +3,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -16,6 +18,13 @@ public sealed partial class DxfWorkspaceViewModel
 
     /// <summary>Gets or sets the available DXF regular source layers.</summary>
     [ObservableProperty] private ObservableCollection<RegularSourceLayerOption> _regularSourceLayerOptions = new();
+
+    internal List<CadPad> BuildVisibleCadPads(CadPadSet cad, Func<int, bool> isEffectivelyHidden)
+    {
+        var result = LayerFilterUseCase.Filter(
+            cad, LayerToggles.Select(static toggle => (toggle.Name, toggle.IsSelected)).ToArray());
+        return result.VisiblePads.Where(pad => !isEffectivelyHidden(pad.Id)).ToList();
+    }
 
     internal void PublishLayerToggles(
         IEnumerable<(string Name, bool IsSelected)> states,

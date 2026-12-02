@@ -373,6 +373,69 @@ public sealed class PadCanvasCacheInvalidationTests
         Assert.True(result);
     }
 
+    [AvaloniaFact]
+    public void CadDataChangeRebuildsThenReusesVisibleCaches()
+    {
+        AssertChangeRebuildsThenReusesVisibleCaches(
+            canvas => canvas.CadPads = CreateCadPads(offsetX: 1), expectedQueryCacheHit: false);
+    }
+
+    [AvaloniaFact]
+    public void RegularDataChangeRebuildsThenReusesVisibleCaches()
+    {
+        AssertChangeRebuildsThenReusesVisibleCaches(
+            canvas => canvas.RegularPads = CreateRegularPads(offsetX: 1), expectedQueryCacheHit: false);
+    }
+
+    [AvaloniaFact]
+    public void SelectionChangeRebuildsThenReusesVisibleDrawList()
+    {
+        AssertChangeRebuildsThenReusesVisibleCaches(
+            canvas => canvas.SetSelection([1], [0]), expectedQueryCacheHit: true);
+    }
+
+    [AvaloniaFact]
+    public void HighlightChangeRebuildsThenReusesVisibleDrawList()
+    {
+        AssertChangeRebuildsThenReusesVisibleCaches(
+            canvas => canvas.HighlightedCadPadIds = [1], expectedQueryCacheHit: true);
+    }
+
+    [AvaloniaFact]
+    public void ResourceChangeRebuildsThenReusesVisibleDrawList()
+    {
+        AssertChangeRebuildsThenReusesVisibleCaches(
+            canvas => canvas.Resources["CanvasLowDetailRegularDecimationMaxStep"] = 2.0,
+            expectedQueryCacheHit: true);
+    }
+
+    private static void AssertChangeRebuildsThenReusesVisibleCaches(
+        Action<PadCanvas> change, bool expectedQueryCacheHit)
+    {
+        var canvas = new PadCanvas
+        {
+            CadPads = CreateCadPads(offsetX: 0),
+            RegularPads = CreateRegularPads(offsetX: 0),
+        };
+        var viewport = new Rect2(-5, -5, 30, 30);
+        InvokeBuildVisibleDrawLists(canvas, viewport, true, true, true, 0.3);
+        var initial = canvas.GetVisibleDrawPerfSnapshot();
+
+        change(canvas);
+        InvokeBuildVisibleDrawLists(canvas, viewport, true, true, true, 0.3);
+        var rebuilt = canvas.GetVisibleDrawPerfSnapshot();
+        InvokeBuildVisibleDrawLists(canvas, viewport, true, true, true, 0.3);
+        var reused = canvas.GetVisibleDrawPerfSnapshot();
+
+        Assert.Equal(1, initial.Revision);
+        Assert.Equal(initial.Revision + 1, rebuilt.Revision);
+        Assert.Equal(expectedQueryCacheHit, rebuilt.QueryCacheHit);
+        Assert.False(rebuilt.DrawListCacheHit);
+        Assert.Equal(rebuilt.Revision + 1, reused.Revision);
+        Assert.True(reused.QueryCacheHit);
+        Assert.True(reused.DrawListCacheHit);
+    }
+
     private static IReadOnlyList<CadPad> CreateCadPads(double offsetX)
     {
         return

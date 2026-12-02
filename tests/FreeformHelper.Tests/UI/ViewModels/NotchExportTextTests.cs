@@ -2,7 +2,7 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
-using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Presentation;
 using Xunit;
 
 namespace FreeformHelper.Tests;

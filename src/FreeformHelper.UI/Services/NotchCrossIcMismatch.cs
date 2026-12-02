@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 
-namespace FreeformHelper.UI.ViewModels;
+namespace FreeformHelper.UI.Services;
 
 internal static class NotchCrossIcMismatch
 {
@@ -45,8 +46,3 @@ internal static class NotchCrossIcMismatch
             SampleCadText: string.Join(", ", sample) + suffix);
     }
 }
-
-internal readonly record struct CrossIcMismatchSnapshot(
-    int CadCount,
-    int RegularCount,
-    string SampleCadText);

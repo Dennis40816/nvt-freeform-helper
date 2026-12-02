@@ -15,7 +15,7 @@ namespace FreeformHelper.Tests.TestInfrastructure;
 /// <summary>Typed access to private state of <see cref="FreeformHelperViewModel"/>.</summary>
 internal static class FreeformHelperViewModelPrivateAccess
 {
-    private const string NotchTableGenerationTaskType = "System.Threading.Tasks.Task`1[[FreeformHelper.UI.ViewModels.FreeformHelperViewModel+NotchTableGenerationResult, FreeformHelper.UI]]";
+    private const string NotchTableGenerationTaskType = "System.Threading.Tasks.Task`1[[FreeformHelper.UI.Interaction.NotchTableGenerationResult, FreeformHelper.UI]]";
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "OnWorkflowStepCompleted")]
     public static extern void CompleteWorkflowStep(FreeformHelperViewModel viewModel, WorkflowStepId step,
@@ -32,8 +32,10 @@ internal static class FreeformHelperViewModelPrivateAccess
     public static LayerCatalogStateService LayerCatalogState(FreeformHelperViewModel viewModel) =>
         (LayerCatalogStateService)viewModel.DxfWorkspace.CatalogSource;
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_grid")]
-    public static extern ref RegularGrid? Grid(FreeformHelperViewModel viewModel);
+    public static ref RegularGrid? Grid(FreeformHelperViewModel viewModel) => ref Matching(viewModel).Grid;
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Matching")]
+    private static extern MatchingWorkspaceViewModel Matching(FreeformHelperViewModel viewModel);
 
     public static ProjectFile ProjectFile(FreeformHelperViewModel viewModel) => viewModel.ProjectSession.Document;
 
@@ -53,9 +55,6 @@ internal static class FreeformHelperViewModelPrivateAccess
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadLoadOverlayScope")]
     private static extern ref LoadingScopeCoordinator CadLoadOverlayScope(BackgroundOperationsViewModel viewModel);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ClearMappingOverrideFromReport")]
-    public static extern bool ClearMappingOverrideFromReport(FreeformHelperViewModel viewModel, int cadId);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildDxfOptions")]
     public static extern DxfImportOptions BuildDxfOptions(FreeformHelperViewModel viewModel);
@@ -92,7 +91,7 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyViewSnapshot")]
     public static extern void ApplyViewSnapshot(FreeformHelperViewModel viewModel, UiViewSnapshot snapshot);
 
-    // The real return type is Task<NotchTableGenerationResult?>, a private nested record, so it is named by string and returned as object.
+    // The real return type is Task<NotchTableGenerationResult?>, an internal interaction record, so it is named by string and returned as object.
     // The object is always a Task; callers read its result by public property name.
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GenerateCurrentNotchTableAsync")]
     [return: UnsafeAccessorType(NotchTableGenerationTaskType)]

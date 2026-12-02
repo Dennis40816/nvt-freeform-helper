@@ -91,7 +91,7 @@ public sealed partial class FreeformHelperViewModel
             }
 
             RegularLineWidth = (decimal)snapshot.RegularLineWidth;
-            HighlightStrokeWidthAdjust = (decimal)Math.Clamp(snapshot.HighlightStrokeWidthAdjust, -2.0, 4.0);
+            HighlightStrokeWidthAdjust = (decimal)Math.Clamp(snapshot.HighlightStrokeWidthAdjust, (double)CanvasStrokeFillState.HighlightStrokeWidthAdjustMin, (double)CanvasStrokeFillState.HighlightStrokeWidthAdjustMax);
             RegularFillOpacity = (decimal)Math.Clamp(snapshot.RegularFillOpacity, 0.0, 1.0);
             RegularLineOpacity = snapshot.RegularLineOpacity <= 0
                 ? 1.0m

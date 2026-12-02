@@ -13,15 +13,15 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets a read-only list of <see cref="ScanOrderOption"/> objects for display in UI dropdowns.
     /// </summary>
-    public IReadOnlyList<ScanOrderOption> ScanOrderOptions { get; }
+    public IReadOnlyList<ScanOrderOption> ScanOrderOptions => SettingsState.ScanOrderOptions;
     /// <summary>
     /// Gets a read-only list of <see cref="GridAlignmentOption"/> objects for display in UI dropdowns.
     /// </summary>
-    public IReadOnlyList<GridAlignmentOption> GridAlignmentOptions { get; }
+    public IReadOnlyList<GridAlignmentOption> GridAlignmentOptions => SettingsState.GridAlignmentOptions;
     /// <summary>
     /// Gets a read-only list of <see cref="RegularSourceModeOption"/> objects for display in UI dropdowns.
     /// </summary>
-    public IReadOnlyList<RegularSourceModeOption> RegularSourceModeOptions { get; }
+    public IReadOnlyList<RegularSourceModeOption> RegularSourceModeOptions => SettingsState.RegularSourceModeOptions;
     /// <summary>
     /// Gets a read-only list of <see cref="LogLevelOption"/> objects for display in UI dropdowns.
     /// </summary>
@@ -50,8 +50,8 @@ public sealed partial class FreeformHelperViewModel
     private readonly CalculationAndPreviewState _calculationAndPreview = new();
     private GridAndMatchSettings _gridAndMatch
     {
-        get => _calculationAndPreview.GridAndMatch;
-        set => _calculationAndPreview.GridAndMatch = value;
+        get => Matching.GridAndMatch;
+        set => Matching.GridAndMatch = value;
     }
 
     /// <summary>
@@ -59,75 +59,27 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public decimal XChannels
     {
-        get => _gridAndMatch.XChannels;
-        set
-        {
-            if (_gridAndMatch.XChannels == value)
-            {
-                return;
-            }
-
-            OnXChannelsChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { XChannels = value };
-            OnXChannelsChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.XChannels;
+        set => Matching.XChannels = value;
     }
-
-    partial void OnXChannelsChanging(decimal value);
-
-    partial void OnXChannelsChanged(decimal value);
 
     /// <summary>
     /// Gets or sets the number of Y channels (rows) in the grid.
     /// </summary>
     public decimal YChannels
     {
-        get => _gridAndMatch.YChannels;
-        set
-        {
-            if (_gridAndMatch.YChannels == value)
-            {
-                return;
-            }
-
-            OnYChannelsChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { YChannels = value };
-            OnYChannelsChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.YChannels;
+        set => Matching.YChannels = value;
     }
-
-    partial void OnYChannelsChanging(decimal value);
-
-    partial void OnYChannelsChanged(decimal value);
 
     /// <summary>
     /// Gets or sets the number of cascaded ICs.
     /// </summary>
     public decimal CascadeNum
     {
-        get => _gridAndMatch.CascadeNum;
-        set
-        {
-            if (_gridAndMatch.CascadeNum == value)
-            {
-                return;
-            }
-
-            OnCascadeNumChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { CascadeNum = value };
-            OnCascadeNumChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.CascadeNum;
+        set => Matching.CascadeNum = value;
     }
-
-    partial void OnCascadeNumChanging(decimal value);
-
-    partial void OnCascadeNumChanged(decimal value);
 
     /// <summary>
     /// Gets or sets the default coordinate-planner pixel width.
@@ -178,63 +130,24 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public ScanOrderOption SelectedScanOrderOption
     {
-        get => ScanOrderOptions.FirstOrDefault(option => option.Value == SelectedScanOrder);
-        set
-        {
-            if (_settingsSuppression.IsScanOrderSelectionSyncActive || value.Value == SelectedScanOrder)
-            {
-                return;
-            }
-
-            using (_settingsSuppression.EnterScanOrderSelectionSync())
-            {
-                SelectedScanOrder = value.Value;
-            }
-
-            OnPropertyChanged(nameof(SelectedScanOrderOption));
-        }
+        get => SettingsState.SelectedScanOrderOption;
+        set => SettingsState.SelectedScanOrderOption = value;
     }
     /// <summary>
     /// Gets or sets the currently selected <see cref="GridAlignmentOption"/> object.
     /// </summary>
     public GridAlignmentOption SelectedGridAlignmentOption
     {
-        get => GridAlignmentOptions.FirstOrDefault(option => option.Value == GridAlignmentMode);
-        set
-        {
-            if (_settingsSuppression.IsGridAlignmentSelectionSyncActive || value.Value == GridAlignmentMode)
-            {
-                return;
-            }
-
-            using (_settingsSuppression.EnterGridAlignmentSelectionSync())
-            {
-                GridAlignmentMode = value.Value;
-            }
-
-            OnPropertyChanged(nameof(SelectedGridAlignmentOption));
-        }
+        get => SettingsState.SelectedGridAlignmentOption;
+        set => SettingsState.SelectedGridAlignmentOption = value;
     }
     /// <summary>
     /// Gets or sets the currently selected <see cref="RegularSourceModeOption"/> object.
     /// </summary>
     public RegularSourceModeOption SelectedRegularSourceModeOption
     {
-        get => RegularSourceModeOptions.FirstOrDefault(option => option.Value == RegularSourceMode);
-        set
-        {
-            if (_settingsSuppression.IsRegularSourceModeSelectionSyncActive || value.Value == RegularSourceMode)
-            {
-                return;
-            }
-
-            using (_settingsSuppression.EnterRegularSourceModeSelectionSync())
-            {
-                RegularSourceMode = value.Value;
-            }
-
-            OnPropertyChanged(nameof(SelectedRegularSourceModeOption));
-        }
+        get => SettingsState.SelectedRegularSourceModeOption;
+        set => SettingsState.SelectedRegularSourceModeOption = value;
     }
     /// <summary>
     /// Gets or sets the currently selected application log level option.
@@ -255,119 +168,45 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public decimal GridPaddingPercent
     {
-        get => _gridAndMatch.GridPaddingPercent;
-        set
-        {
-            if (_gridAndMatch.GridPaddingPercent == value)
-            {
-                return;
-            }
-
-            OnGridPaddingPercentChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { GridPaddingPercent = value };
-            OnGridPaddingPercentChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.GridPaddingPercent;
+        set => Matching.GridPaddingPercent = value;
     }
-
-    partial void OnGridPaddingPercentChanging(decimal value);
-
-    partial void OnGridPaddingPercentChanged(decimal value);
 
     /// <summary>
     /// Gets or sets the active area width.
     /// </summary>
     public decimal ActiveAreaWidth
     {
-        get => _gridAndMatch.ActiveAreaWidth;
-        set
-        {
-            if (_gridAndMatch.ActiveAreaWidth == value)
-            {
-                return;
-            }
-
-            OnActiveAreaWidthChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { ActiveAreaWidth = value };
-            OnActiveAreaWidthChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.ActiveAreaWidth;
+        set => Matching.ActiveAreaWidth = value;
     }
-
-    partial void OnActiveAreaWidthChanging(decimal value);
-
-    partial void OnActiveAreaWidthChanged(decimal value);
 
     /// <summary>
     /// Gets or sets the active area height.
     /// </summary>
     public decimal ActiveAreaHeight
     {
-        get => _gridAndMatch.ActiveAreaHeight;
-        set
-        {
-            if (_gridAndMatch.ActiveAreaHeight == value)
-            {
-                return;
-            }
-
-            OnActiveAreaHeightChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { ActiveAreaHeight = value };
-            OnActiveAreaHeightChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.ActiveAreaHeight;
+        set => Matching.ActiveAreaHeight = value;
     }
-
-    partial void OnActiveAreaHeightChanging(decimal value);
-
-    partial void OnActiveAreaHeightChanged(decimal value);
 
     /// <summary>
     /// Gets or sets the panel bias X.
     /// </summary>
     public decimal PanelBiasX
     {
-        get => _gridAndMatch.PanelBiasX;
-        set
-        {
-            if (_gridAndMatch.PanelBiasX == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { PanelBiasX = value };
-            OnPanelBiasXChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.PanelBiasX;
+        set => Matching.PanelBiasX = value;
     }
-
-    partial void OnPanelBiasXChanged(decimal value);
 
     /// <summary>
     /// Gets or sets the panel bias Y.
     /// </summary>
     public decimal PanelBiasY
     {
-        get => _gridAndMatch.PanelBiasY;
-        set
-        {
-            if (_gridAndMatch.PanelBiasY == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { PanelBiasY = value };
-            OnPanelBiasYChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.PanelBiasY;
+        set => Matching.PanelBiasY = value;
     }
-
-    partial void OnPanelBiasYChanged(decimal value);
 
     // Matching settings
     /// <summary>
@@ -375,72 +214,27 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public decimal MatchThreshold
     {
-        get => _gridAndMatch.MatchThreshold;
-        set
-        {
-            if (_gridAndMatch.MatchThreshold == value)
-            {
-                return;
-            }
-
-            OnMatchThresholdChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { MatchThreshold = value };
-            OnPropertyChanged();
-        }
+        get => Matching.MatchThreshold;
+        set => Matching.MatchThreshold = value;
     }
-
-    partial void OnMatchThresholdChanging(decimal value);
 
     /// <summary>
     /// Gets or sets the directional spread threshold used for freeform auto-detection.
     /// </summary>
     public decimal FreeformAxisThreshold
     {
-        get => _gridAndMatch.FreeformAxisThreshold;
-        set
-        {
-            if (_gridAndMatch.FreeformAxisThreshold == value)
-            {
-                return;
-            }
-
-            OnFreeformAxisThresholdChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { FreeformAxisThreshold = value };
-            OnFreeformAxisThresholdChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.FreeformAxisThreshold;
+        set => Matching.FreeformAxisThreshold = value;
     }
-
-    partial void OnFreeformAxisThresholdChanging(decimal value);
-
-    partial void OnFreeformAxisThresholdChanged(decimal value);
 
     /// <summary>
     /// Gets or sets a value indicating whether auto-detect can classify XYWay.
     /// </summary>
     public bool EnableAutoDetectXy
     {
-        get => _gridAndMatch.EnableAutoDetectXy;
-        set
-        {
-            if (_gridAndMatch.EnableAutoDetectXy == value)
-            {
-                return;
-            }
-
-            OnEnableAutoDetectXyChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { EnableAutoDetectXy = value };
-            OnEnableAutoDetectXyChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.EnableAutoDetectXy;
+        set => Matching.EnableAutoDetectXy = value;
     }
-
-    partial void OnEnableAutoDetectXyChanging(bool value);
-
-    partial void OnEnableAutoDetectXyChanged(bool value);
 
     /// <summary>
     /// Gets or sets a value indicating whether freeform auto-detect should keep one-side
@@ -448,31 +242,19 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public bool EnableFreeformEdgeSpecialization
     {
-        get => _gridAndMatch.EnableFreeformEdgeSpecialization;
-        set
-        {
-            if (_gridAndMatch.EnableFreeformEdgeSpecialization == value)
-            {
-                return;
-            }
-
-            OnEnableFreeformEdgeSpecializationChanging(value);
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { EnableFreeformEdgeSpecialization = value };
-            OnEnableFreeformEdgeSpecializationChanged(value);
-            OnPropertyChanged();
-        }
+        get => Matching.EnableFreeformEdgeSpecialization;
+        set => Matching.EnableFreeformEdgeSpecialization = value;
     }
-
-    partial void OnEnableFreeformEdgeSpecializationChanging(bool value);
-
-    partial void OnEnableFreeformEdgeSpecializationChanged(bool value);
 
     /// <summary>
     /// Gets or sets a value indicating whether project load should auto-run Step 2
     /// freeform auto-detect after Step 1 is restored.
     /// </summary>
-    [ObservableProperty] private bool _autoReplayStep2AfterProjectLoad = true;
+    public bool AutoReplayStep2AfterProjectLoad
+    {
+        get => Matching.AutoReplayStep2AfterProjectLoad;
+        set => Matching.AutoReplayStep2AfterProjectLoad = value;
+    }
     /// <summary>
     /// Gets or sets a value indicating whether loading a project should re-apply
     /// app-level visual preferences (view snapshot whitelist) on top of project UI view.
@@ -587,52 +369,6 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     [ObservableProperty] private ObservableCollection<int> _cadOutputFwDiffIndexAnchorCadIdsForCanvas = new();
 
-    // Sizing scopes for manual adjustments.
-
-    /// <summary>
-    /// Partial method invoked when <see cref="UseLocalSizing"/> property changes.
-    /// Synchronizes <see cref="IsWidthRowLocal"/> and <see cref="IsHeightColumnLocal"/>
-    /// and triggers a grid rebuild.
-    /// </summary>
-    /// <param name="value">The new value of <see cref="UseLocalSizing"/>.</param>
-    partial void OnUseLocalSizingChanged(bool value)
-    {
-        if (_settingsSuppression.IsScopeSyncActive) return;
-        using (_settingsSuppression.EnterScopeSync())
-        {
-            IsWidthRowLocal = value;
-            IsHeightColumnLocal = value;
-        }
-    }
-
-    /// <summary>
-    /// Partial method invoked when <see cref="IsWidthRowLocal"/> property changes.
-    /// Synchronizes <see cref="UseLocalSizing"/> and triggers a grid rebuild.
-    /// </summary>
-    /// <param name="value">The new value of <see cref="IsWidthRowLocal"/>.</param>
-    partial void OnIsWidthRowLocalChanged(bool value)
-    {
-        if (_settingsSuppression.IsScopeSyncActive) return;
-        using (_settingsSuppression.EnterScopeSync())
-        {
-            UseLocalSizing = value && IsHeightColumnLocal;
-        }
-    }
-
-    /// <summary>
-    /// Partial method invoked when <see cref="IsHeightColumnLocal"/> property changes.
-    /// Synchronizes <see cref="UseLocalSizing"/> and triggers a grid rebuild.
-    /// </summary>
-    /// <param name="value">The new value of <see cref="IsHeightColumnLocal"/>.</param>
-    partial void OnIsHeightColumnLocalChanged(bool value)
-    {
-        if (_settingsSuppression.IsScopeSyncActive) return;
-        using (_settingsSuppression.EnterScopeSync())
-        {
-            UseLocalSizing = IsWidthRowLocal && value;
-        }
-    }
-
     partial void OnGlobalFontSizePercentChanged(decimal value)
     {
         var clamped = Math.Clamp(value, GlobalFontSizePercentMin, GlobalFontSizePercentMax);
@@ -666,40 +402,6 @@ public sealed partial class FreeformHelperViewModel
 
         return initialLogLevel;
     }
-
-    partial void OnXChannelsChanging(decimal value) => TrackUndo(XChannels, value, v => XChannels = v, "X channels");
-    partial void OnYChannelsChanging(decimal value) => TrackUndo(YChannels, value, v => YChannels = v, "Y channels");
-    partial void OnCascadeNumChanging(decimal value) => TrackUndo(CascadeNum, value, v => CascadeNum = v, "Cascade count");
-    partial void OnGridPaddingPercentChanging(decimal value) => TrackUndo(GridPaddingPercent, value, v => GridPaddingPercent = v, "Grid padding");
-    partial void OnActiveAreaWidthChanging(decimal value) => TrackUndo(ActiveAreaWidth, value, v => ActiveAreaWidth = v, "AA width");
-    partial void OnActiveAreaHeightChanging(decimal value) => TrackUndo(ActiveAreaHeight, value, v => ActiveAreaHeight = v, "AA height");
-    partial void OnMatchThresholdChanging(decimal value) => TrackUndo(MatchThreshold, value, v => MatchThreshold = v, "Match threshold");
-    partial void OnFreeformAxisThresholdChanging(decimal value) => TrackUndo(FreeformAxisThreshold, value, v => FreeformAxisThreshold = v, "Freeform TH");
-    partial void OnEnableAutoDetectXyChanging(bool value) => TrackUndo(EnableAutoDetectXy, value, v => EnableAutoDetectXy = v, "Auto XY detect");
-    partial void OnEnableFreeformEdgeSpecializationChanging(bool value) => TrackUndo(EnableFreeformEdgeSpecialization, value, v => EnableFreeformEdgeSpecialization = v, "Edge freeform");
-
-    private static List<ScanOrderOption> BuildScanOrderOptions() =>
-        new List<ScanOrderOption>
-        {
-            new(ScanOrder.LeftToRight_TopToBottom, "L->R, T->B"),
-            new(ScanOrder.RightToLeft_TopToBottom, "R->L, T->B"),
-            new(ScanOrder.LeftToRight_BottomToTop, "L->R, B->T"),
-            new(ScanOrder.RightToLeft_BottomToTop, "R->L, B->T"),
-        };
-
-    private static List<GridAlignmentOption> BuildGridAlignmentOptions() =>
-        new List<GridAlignmentOption>
-        {
-            new(GridAlignmentMode.FromPanelAa, "Use panel AA"),
-            new(GridAlignmentMode.FromCadBounds, "Use DXF bounds"),
-        };
-
-    private static List<RegularSourceModeOption> BuildRegularSourceModeOptions() =>
-        new List<RegularSourceModeOption>
-        {
-            new(RegularSourceMode.GeneratedGrid, "Generated grid"),
-            new(RegularSourceMode.FromDxfLayer, "DXF layer pads"),
-        };
 
     private static List<LogLevelOption> BuildLogLevelOptions() =>
         LoggingBootstrapper.SupportedMinimumLevels

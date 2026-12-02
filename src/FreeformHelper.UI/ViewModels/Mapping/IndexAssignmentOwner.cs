@@ -209,14 +209,13 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        var displayOrdered = DxfIndexAssigner.OrderPads(ordered, _inputs.Grid(), ScanOrder.LeftToRight_TopToBottom);
-        for (var i = 0; i < displayOrdered.Count; i++)
+        foreach (var pair in DxfIndexAssigner.BuildDisplayIndexMap(ordered, _inputs.Grid()))
         {
-            _cadDisplayIndexByCadId[displayOrdered[i].Id] = i + 1;
+            _cadDisplayIndexByCadId[pair.Key] = pair.Value;
         }
 
         var padsByIc = BuildPadsByIc(ordered);
-        MigrateLegacyAnchorToPerIc(padsByIc);
+        MigrateLegacyAnchorToPerIc();
         var autoMode = _inputs.AutoMode();
         var strictMatchDiffByCadId = BuildCadStrictMatchDiffById(ordered, out var seedRegularCoverageByCadId);
 
@@ -314,72 +313,38 @@ internal sealed class IndexAssignmentOwner
     }
 
     private Dictionary<int, int?> BuildCadStrictMatchDiffById(IReadOnlyList<CadPad> ordered,
-        out Dictionary<int, double> seedRegularCoverageByCadId)
-    {
-        var grid = _inputs.Grid();
-        seedRegularCoverageByCadId = new Dictionary<int, double>();
-        if (grid is null || _inputs.MatchLinks().Count == 0)
-        {
-            return ordered.ToDictionary(static pad => pad.Id, static _ => (int?)null);
-        }
-
-        var seeds = CadBestMatchSeedService.BuildSeedDetailsByCadId(
-            ordered,
-            _inputs.MatchLinks(),
-            grid.Pads.ToDictionary(pad => pad.RegularPadId),
-            _cadIcIndexByCadId,
-            _inputs.ActiveMask());
-        seedRegularCoverageByCadId = seeds.ToDictionary(static pair => pair.Key,
-            static pair => pair.Value.RegularCoverage ?? 0);
-        return seeds.ToDictionary(static pair => pair.Key, static pair => pair.Value.BestMatchFwDiffIndex);
-    }
+        out Dictionary<int, double> seedRegularCoverageByCadId) =>
+        CadBestMatchSeedService.BuildCadStrictMatchDiffById(ordered, _inputs.Grid(), _inputs.MatchLinks(),
+            _cadIcIndexByCadId, _inputs.ActiveMask(), out seedRegularCoverageByCadId);
 
     private Dictionary<int, List<CadPad>> BuildPadsByIc(IReadOnlyList<CadPad> ordered)
     {
-        var groups = new Dictionary<int, List<CadPad>>();
-        foreach (var pad in ordered)
+        var groups = CadOutputFwDiffIndexAssignmentService.BuildPadsByIc(
+            ordered, _inputs.Grid(), _inputs.Project().Settings.Grid, out var icByCadId);
+        foreach (var pair in icByCadId)
         {
-            var ic = DxfIcResolver.Resolve(_inputs.Grid(), _inputs.Project().Settings.Grid, pad);
-            _cadIcIndexByCadId[pad.Id] = ic;
-            if (!groups.TryGetValue(ic, out var list))
-            {
-                list = new List<CadPad>();
-                groups[ic] = list;
-            }
-
-            list.Add(pad);
+            _cadIcIndexByCadId[pair.Key] = pair.Value;
         }
 
         return groups;
     }
 
-    private void MigrateLegacyAnchorToPerIc(Dictionary<int, List<CadPad>> padsByIc)
+    private void MigrateLegacyAnchorToPerIc()
     {
-        var legacyAnchorCadId = _inputs.Project().CadOutputFwDiffIndexAnchorCadPadId;
-        if (!legacyAnchorCadId.HasValue)
+        var project = _inputs.Project();
+        var legacyAnchorCadId = project.CadOutputFwDiffIndexAnchorCadPadId;
+        var anchorsByIc = project.CadOutputFwDiffIndexAnchorCadPadByIc;
+        var (icIndex, clearLegacyAnchor) = CadOutputFwDiffIndexAssignmentService.ResolveLegacyAnchor(
+            legacyAnchorCadId, anchorsByIc, _cadIcIndexByCadId);
+        if (icIndex.HasValue)
         {
-            return;
+            anchorsByIc[icIndex.Value] = legacyAnchorCadId!.Value;
         }
 
-        var anchorsByIc = _inputs.Project().CadOutputFwDiffIndexAnchorCadPadByIc;
-        if (anchorsByIc.Count > 0)
+        if (clearLegacyAnchor)
         {
-            _inputs.Project().CadOutputFwDiffIndexAnchorCadPadId = null;
-            return;
+            project.CadOutputFwDiffIndexAnchorCadPadId = null;
         }
-
-        if (!_cadIcIndexByCadId.TryGetValue(legacyAnchorCadId.Value, out var icIndex))
-        {
-            return;
-        }
-
-        if (!padsByIc.TryGetValue(icIndex, out var pads) || pads.All(p => p.Id != legacyAnchorCadId.Value))
-        {
-            return;
-        }
-
-        anchorsByIc[icIndex] = legacyAnchorCadId.Value;
-        _inputs.Project().CadOutputFwDiffIndexAnchorCadPadId = null;
     }
 
     private void RefreshCadOutputFwDiffVisualHints(
@@ -399,8 +364,7 @@ internal sealed class IndexAssignmentOwner
         _ports.SetOverrideHints(new ObservableCollection<int>(hints.OverrideCadIds));
         _ports.SetAnchorHints(new ObservableCollection<int>(hints.AnchorCadIdsForCanvas));
         _ports.SetAssignmentSummary(hints.Summary);
-        // Count from the current map: CSV repair can assign pads after the assignment result was built.
-        var unassigned = ordered.Count(pad => !_cadOutputFwDiffIndexByCadId.ContainsKey(pad.Id));
+        var unassigned = CadOutputFwDiffIndexAssignmentService.CountUnassigned(ordered, _cadOutputFwDiffIndexByCadId);
         Step4Index.AssignmentCountText = hints.AssignmentCountText + (unassigned > 0 ? $" · {unassigned} unresolved" : string.Empty);
     }
 
@@ -534,24 +498,10 @@ internal sealed class IndexAssignmentOwner
     public void OffsetSelectedCadOutputFwDiffIndices()
     {
         var workflowSnapshot = _ports.ReadSnapshot();
-        var selectedCadIds = _inputs.SelectedCadIds()
-            .Where(id => workflowSnapshot.CadOutputFwDiffIndexByCadId.ContainsKey(id))
-            .OrderBy(static id => id)
-            .ToList();
-        if (selectedCadIds.Count == 0)
-        {
-            _effects.Status("CAD Output FW Diff offset: select CAD output pads first.");
-            return;
-        }
-
-        var delta = (int)decimal.Truncate(Step4Index.ShiftDelta);
-        var result = DxfDiffShiftService.ApplyShift(
-            selectedCadIds,
-            workflowSnapshot.CadOutputFwDiffIndexByCadId,
-            workflowSnapshot.CadIcIndexByCadId,
-            delta,
-            _inputs.Project().CadOutputFwDiffIndexOverrides);
-        var plan = result.Plan;
+        var plan = CadOutputFwDiffIndexShiftService.BuildSelectedShiftPlan(
+            _inputs.SelectedCadIds(), workflowSnapshot.CadOutputFwDiffIndexByCadId,
+            workflowSnapshot.CadIcIndexByCadId, Step4Index.ShiftDelta, out var delta);
+        var result = DxfDiffShiftService.ApplyShift(plan, _inputs.Project().CadOutputFwDiffIndexOverrides);
         if (!plan.IsSuccessful)
         {
             _effects.Status(plan.Message);

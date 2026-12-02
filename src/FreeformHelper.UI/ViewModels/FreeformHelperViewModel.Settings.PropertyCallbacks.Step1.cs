@@ -7,65 +7,6 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    partial void OnActiveAreaWidthChanged(decimal value)
-    {
-        if (_isLoadingSettings) return;
-        OnPropertyChanged(nameof(PitchSizeX)); // Update dependent property.
-        OnPropertyChanged(nameof(PitchSizeXSummary)); // Update dependent property.
-    }
-
-    partial void OnActiveAreaHeightChanged(decimal value)
-    {
-        if (_isLoadingSettings) return;
-        OnPropertyChanged(nameof(PitchSizeY)); // Update dependent property.
-        OnPropertyChanged(nameof(PitchSizeYSummary)); // Update dependent property.
-    }
-
-    partial void OnSelectedScanOrderChanged(ScanOrder value)
-    {
-        if (_settingsSuppression.IsScanOrderSelectionSyncActive) return;
-
-        using (_settingsSuppression.EnterScanOrderSelectionSync())
-        {
-            OnPropertyChanged(nameof(SelectedScanOrderOption));
-        }
-
-    }
-
-    partial void OnRegularSourceModeChanged(RegularSourceMode value)
-    {
-        if (_settingsSuppression.IsRegularSourceModeSelectionSyncActive) return;
-
-        using (_settingsSuppression.EnterRegularSourceModeSelectionSync())
-        {
-            OnPropertyChanged(nameof(SelectedRegularSourceModeOption));
-        }
-
-    }
-
-    partial void OnGridAlignmentModeChanged(GridAlignmentMode value)
-    {
-        if (_settingsSuppression.IsGridAlignmentSelectionSyncActive) return;
-
-        using (_settingsSuppression.EnterGridAlignmentSelectionSync())
-        {
-            OnPropertyChanged(nameof(SelectedGridAlignmentOption));
-        }
-
-    }
-
-    partial void OnXChannelsChanged(decimal value)
-    {
-        OnPropertyChanged(nameof(PitchSizeX));
-        OnPropertyChanged(nameof(PitchSizeXSummary));
-    }
-
-    partial void OnYChannelsChanged(decimal value)
-    {
-        OnPropertyChanged(nameof(PitchSizeY));
-        OnPropertyChanged(nameof(PitchSizeYSummary));
-    }
-
     partial void OnCoordinatePixelWidthChanged(decimal value)
     {
         if (_isLoadingSettings)
@@ -140,8 +81,6 @@ public sealed partial class FreeformHelperViewModel
         set => SettingsState.MaxAreaBuckets = value;
     }
 
-    partial void OnMaxAreaBucketsChanging(decimal value);
-
     /// <summary>
     /// Gets or sets the area bucket tolerance for coloring pads by area.
     /// </summary>
@@ -150,8 +89,6 @@ public sealed partial class FreeformHelperViewModel
         get => SettingsState.AreaBucketTolerance;
         set => SettingsState.AreaBucketTolerance = value;
     }
-
-    partial void OnAreaBucketToleranceChanging(decimal value);
 
     /// <summary>
     /// Gets or sets a value indicating whether height adjustment is column-local.
@@ -162,8 +99,6 @@ public sealed partial class FreeformHelperViewModel
         set => SettingsState.IsHeightColumnLocal = value;
     }
 
-    partial void OnIsHeightColumnLocalChanged(bool value);
-
     /// <summary>
     /// Gets or sets a value indicating whether width adjustment is row-local.
     /// </summary>
@@ -172,8 +107,6 @@ public sealed partial class FreeformHelperViewModel
         get => SettingsState.IsWidthRowLocal;
         set => SettingsState.IsWidthRowLocal = value;
     }
-
-    partial void OnIsWidthRowLocalChanged(bool value);
 
     /// <summary>
     /// Gets or sets a value indicating whether local sizing (row-local width, column-local height) is enabled.
@@ -184,8 +117,6 @@ public sealed partial class FreeformHelperViewModel
         set => SettingsState.UseLocalSizing = value;
     }
 
-    partial void OnUseLocalSizingChanged(bool value);
-
     /// <summary>
     /// Gets or sets the currently selected <see cref="RegularSourceMode"/> enumeration value.
     /// </summary>
@@ -194,8 +125,6 @@ public sealed partial class FreeformHelperViewModel
         get => SettingsState.RegularSourceMode;
         set => SettingsState.RegularSourceMode = value;
     }
-
-    partial void OnRegularSourceModeChanged(RegularSourceMode value);
 
     /// <summary>
     /// Gets or sets the currently selected <see cref="GridAlignmentMode"/> enumeration value.
@@ -206,10 +135,6 @@ public sealed partial class FreeformHelperViewModel
         set => SettingsState.GridAlignmentMode = value;
     }
 
-    partial void OnGridAlignmentModeChanging(GridAlignmentMode value);
-
-    partial void OnGridAlignmentModeChanged(GridAlignmentMode value);
-
     /// <summary>
     /// Gets or sets the currently selected <see cref="ScanOrder"/> enumeration value.
     /// </summary>
@@ -218,10 +143,6 @@ public sealed partial class FreeformHelperViewModel
         get => SettingsState.SelectedScanOrder;
         set => SettingsState.SelectedScanOrder = value;
     }
-
-    partial void OnSelectedScanOrderChanging(ScanOrder value);
-
-    partial void OnSelectedScanOrderChanged(ScanOrder value);
 
     /// <summary>
     /// Gets or sets helper text for DXF regular-source validation and suggested IC/grid settings.
@@ -241,8 +162,6 @@ public sealed partial class FreeformHelperViewModel
         set => SettingsState.SelectedRegularSourceLayerOption = value;
     }
 
-    partial void OnSelectedRegularSourceLayerOptionChanged(RegularSourceLayerOption value);
-
     /// <summary>
     /// Gets or sets the helper text shown under bounds layer selector,
     /// including truncation hint when available layers exceed dropdown cap.
@@ -261,8 +180,6 @@ public sealed partial class FreeformHelperViewModel
         get => SettingsState.SelectedBoundLayerOption;
         set => SettingsState.SelectedBoundLayerOption = value;
     }
-
-    partial void OnSelectedBoundLayerOptionChanged(BoundLayerOption value);
 
     /// <summary>
     /// Gets or sets a value indicating whether any CAD layers are available.
@@ -328,9 +245,4 @@ public sealed partial class FreeformHelperViewModel
             ? null
             : (int)Math.Min(Math.Round(value), FreeformHelper.Application.Services.ActiveAreaPixelPitch.MaxPixels);
     }
-
-    partial void OnAreaBucketToleranceChanging(decimal value) => TrackUndo(AreaBucketTolerance, value, v => AreaBucketTolerance = v, "Area bucket tolerance");
-    partial void OnMaxAreaBucketsChanging(decimal value) => TrackUndo(MaxAreaBuckets, value, v => MaxAreaBuckets = v, "Max area buckets");
-    partial void OnSelectedScanOrderChanging(ScanOrder value) => TrackUndo(SelectedScanOrder, value, v => SelectedScanOrder = v, "Scan order");
-    partial void OnGridAlignmentModeChanging(GridAlignmentMode value) => TrackUndo(GridAlignmentMode, value, v => GridAlignmentMode = v, "Alignment mode");
 }
