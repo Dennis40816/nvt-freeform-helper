@@ -37,21 +37,7 @@ public sealed class PadOverrideService
     /// <param name="grid">The <see cref="RegularGrid"/> to apply the overrides to.</param>
     public static void ApplyFreeformOverrides(ProjectFile file, RegularGrid grid)
     {
-        // If there are no overrides in the file, or the dictionary is empty, do nothing.
-        if (file.FreeformOverrides is null || file.FreeformOverrides.Count == 0)
-        {
-            return;
-        }
-
-        // Iterate through all regular pads in the grid.
-        foreach (var pad in grid.Pads)
-        {
-            // If an override exists for this pad's index, apply it.
-            if (file.FreeformOverrides.TryGetValue(pad.Index, out var type))
-            {
-                pad.ApplyFreeform(type);
-            }
-        }
+        GridBuildService.ApplyFreeformOverrides(file.FreeformOverrides, grid);
     }
 
     public static void SetManualFreeformOverrides(ProjectFile file, IEnumerable<RegularPad> pads, FreeformType type)

@@ -1,8 +1,9 @@
-using FreeformHelper.Application.Services;
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 
-namespace FreeformHelper.UI.Services;
+namespace FreeformHelper.Application.Services;
 
 /// <summary>
 /// Provides a service layer for building <see cref="RegularGrid"/> objects.
@@ -48,5 +49,22 @@ public sealed class GridBuildService
         var grid = DxfRegularLayerGridBuilder.BuildFromLayer(layerPads, settings);
         DiffIndexMapper.ApplyMapping(grid, settings);
         return grid;
+    }
+
+    /// <summary>Restores saved freeform types by regular pad index after building and mapping the grid.</summary>
+    public static void ApplyFreeformOverrides(IReadOnlyDictionary<int, FreeformType>? overrides, RegularGrid grid)
+    {
+        if (overrides is null || overrides.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var pad in grid.Pads)
+        {
+            if (overrides.TryGetValue(pad.Index, out var type))
+            {
+                pad.ApplyFreeform(type);
+            }
+        }
     }
 }
