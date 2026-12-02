@@ -103,14 +103,10 @@ public sealed class CoordinateArtifactServiceTests
                 ShowCustomArray: false,
                 CustomArrayColumnCount: 0,
                 CustomArrayRowCount: 0,
-                CustomArrayTopLeftMachineX: 0d,
-                CustomArrayTopLeftMachineY: 0d,
-                CustomArrayTopRightMachineX: 100d,
-                CustomArrayTopRightMachineY: 0d,
-                CustomArrayBottomRightMachineX: 100d,
-                CustomArrayBottomRightMachineY: 100d,
-                CustomArrayBottomLeftMachineX: 0d,
-                CustomArrayBottomLeftMachineY: 100d,
+                CustomArrayTopLeftMachine: new Point2(0d, 0d),
+                CustomArrayTopRightMachine: new Point2(100d, 0d),
+                CustomArrayBottomRightMachine: new Point2(100d, 100d),
+                CustomArrayBottomLeftMachine: new Point2(0d, 100d),
                 CustomPoints: [new CoordinateCustomPointRequest("1", "Probe A", 25d, 30d)],
                 CustomPaths: [new CoordinateCustomPathRequest("1", "Edge sweep", 10d, 20d, 90d, 20d, 3)]));
 
@@ -162,13 +158,9 @@ public sealed class CoordinateArtifactServiceTests
                 ShowCustomArray: false,
                 CustomArrayColumnCount: 0,
                 CustomArrayRowCount: 0,
-                CustomArrayTopLeftMachineX: 0d,
-                CustomArrayTopLeftMachineY: 0d,
-                CustomArrayTopRightMachineX: 100d,
-                CustomArrayTopRightMachineY: 0d,
-                CustomArrayBottomRightMachineX: 100d,
-                CustomArrayBottomRightMachineY: 50d,
-                CustomArrayBottomLeftMachineX: 0d,
-                CustomArrayBottomLeftMachineY: 50d));
+                CustomArrayTopLeftMachine: new Point2(0d, 0d),
+                CustomArrayTopRightMachine: new Point2(100d, 0d),
+                CustomArrayBottomRightMachine: new Point2(100d, 50d),
+                CustomArrayBottomLeftMachine: new Point2(0d, 50d)));
     }
 }

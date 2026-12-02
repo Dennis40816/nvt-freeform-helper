@@ -87,13 +87,9 @@ public sealed class CoordinatePlannerUnavailableGuideBehaviorTests
             ShowCustomArray: false,
             CustomArrayColumnCount: 0,
             CustomArrayRowCount: 0,
-            CustomArrayTopLeftMachineX: 100d,
-            CustomArrayTopLeftMachineY: 200d,
-            CustomArrayTopRightMachineX: 200d,
-            CustomArrayTopRightMachineY: 200d,
-            CustomArrayBottomRightMachineX: 200d,
-            CustomArrayBottomRightMachineY: 280d,
-            CustomArrayBottomLeftMachineX: 100d,
-            CustomArrayBottomLeftMachineY: 280d);
+            CustomArrayTopLeftMachine: new Point2(100d, 200d),
+            CustomArrayTopRightMachine: new Point2(200d, 200d),
+            CustomArrayBottomRightMachine: new Point2(200d, 280d),
+            CustomArrayBottomLeftMachine: new Point2(100d, 280d));
     }
 }
