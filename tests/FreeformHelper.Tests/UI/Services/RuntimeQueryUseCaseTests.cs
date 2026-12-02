@@ -35,19 +35,10 @@ public sealed partial class RuntimeQueryUseCaseTests
             yEdges: _validationGridYEdges,
             pads: new[]
             {
-                CreateRegularPad(regularPadId: 0, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10),
-                CreateRegularPad(regularPadId: 1, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 11),
+                TestGeometryFactory.CreateRegularPad(regularPadId: 0, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10),
+                TestGeometryFactory.CreateRegularPad(regularPadId: 1, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 11),
             });
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, nullDiffValue, 0, 0),
-                comment: "sample")
-        });
+        var table = SimulationWorkspaceTestData.CreateSampleTable();
 
         return new SimulationWorkspaceSession(
             grid,
@@ -142,40 +133,14 @@ public sealed partial class RuntimeQueryUseCaseTests
 
     private static RegularGrid BuildValidationGrid()
     {
-        var pad100 = CreateRegularPad(regularPadId: 100, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10);
-        var pad101 = CreateRegularPad(regularPadId: 101, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 12);
+        var pad100 = TestGeometryFactory.CreateRegularPad(regularPadId: 100, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10);
+        var pad101 = TestGeometryFactory.CreateRegularPad(regularPadId: 101, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 12);
         return new RegularGrid(
             rows: 1,
             cols: 2,
             xEdges: _validationGridXEdges,
             yEdges: _validationGridYEdges,
             pads: new[] { pad100, pad101 });
-    }
-
-    private static RegularPad CreateRegularPad(
-        int regularPadId,
-        int row,
-        int col,
-        double minX,
-        double minY,
-        double maxX,
-        double maxY,
-        int icIndex,
-        int diffIndex)
-    {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-        var pad = new RegularPad(row, col, regularPadId, polygon)
-        {
-            IcIndex = icIndex,
-            DiffIndex = diffIndex
-        };
-        return pad;
     }
 
     private static CadPad CreateCadPad(int id, double minX, double minY, double maxX, double maxY)

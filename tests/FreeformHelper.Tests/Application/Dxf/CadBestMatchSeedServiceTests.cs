@@ -1,6 +1,6 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -10,7 +10,7 @@ public sealed class CadBestMatchSeedServiceTests
     [Fact]
     public void BestMatchIdentity_PreservesEligibleLinkAndNullableIdentity()
     {
-        var cad = new CadPad(900, "CAD", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(900, "CAD", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var regulars = new Dictionary<int, RegularPad>
         {
             [42] = BuildRegular(42, 7, 2),
@@ -42,7 +42,7 @@ public sealed class CadBestMatchSeedServiceTests
     [Fact]
     public void BuildSeedByCadId_SkipsInactiveRegularAndFallsBackToNextBestActiveRegular()
     {
-        var cad = new CadPad(101, "CAD101", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(101, "CAD101", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -75,7 +75,7 @@ public sealed class CadBestMatchSeedServiceTests
     [Fact]
     public void BuildSeedByCadId_ReturnsNullWhenAllMatchedRegularsAreMaskedOut()
     {
-        var cad = new CadPad(101, "CAD101", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(101, "CAD101", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -103,24 +103,13 @@ public sealed class CadBestMatchSeedServiceTests
         Assert.Null(result[101]);
     }
 
-    private static Polygon2 BuildRect(double minX, double minY, double maxX, double maxY)
-    {
-        return new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-    }
-
     private static RegularPad BuildRegular(int regularPadId, int diffIndex, int icIndex)
     {
         return new RegularPad(
             row: 0,
             col: 0,
             index: regularPadId,
-            polygon: BuildRect(0, 0, 1, 1))
+            polygon: TestGeometryFactory.CreateRect(0, 0, 1, 1))
         {
             DiffIndex = diffIndex,
             IcIndex = icIndex,

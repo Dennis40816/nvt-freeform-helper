@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Headless.XUnit;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -58,7 +57,7 @@ public sealed class WorkspaceViewsSmokeTests
                 new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
                 new SimulationWorkspaceSession(
                     grid,
-                    BuildSimulationTable(),
+                    SimulationWorkspaceTestData.CreateSampleTable(),
                     SimulationNullDiffValue,
                     SourceRevision: 0,
                     ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()))
@@ -84,21 +83,5 @@ public sealed class WorkspaceViewsSmokeTests
     private static RegularGrid BuildSimulationGrid()
     {
         return TestGeometryFactory.CreateLinearRegularGrid(_simulationDiffIndices);
-    }
-
-    private static NotchTable BuildSimulationTable()
-    {
-        var rows = new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, SimulationNullDiffValue, 0, 0),
-                comment: "sample")
-        };
-
-        return new NotchTable(rows);
     }
 }

@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -14,8 +15,8 @@ public sealed class NotchV22ResolvedResultServiceTests
     public void Build_UsesSingleStage3Source_ForRatioAllocationAndFinalOutline()
     {
         var grid = CreateGrid(_grid10x2, _grid10);
-        var cad = CreateCadRect(0, 0, 15, 5, id: 40);
-        var blocker = CreateCadRect(12, 0, 20, 5, id: 41);
+        var cad = TestGeometryFactory.CreateCadPad(40, "PAD", 0, 0, 15, 5, name: "C40");
+        var blocker = TestGeometryFactory.CreateCadPad(41, "PAD", 12, 0, 20, 5, name: "C41");
         var allCadPads = new[] { cad, blocker };
         var compensation = NotchV22CompensationService.Compute(
             cad,
@@ -46,8 +47,8 @@ public sealed class NotchV22ResolvedResultServiceTests
     public void Build_UsesResolvedStageModel_ForSharedReachableExpansion()
     {
         var grid = CreateGrid(_grid10, _grid10);
-        var cad = CreateCadRect(0, 3, 3, 7, id: 10);
-        var blocker = CreateCadRect(5, 0, 10, 10, id: 11);
+        var cad = TestGeometryFactory.CreateCadPad(10, "PAD", 0, 3, 3, 7, name: "C10");
+        var blocker = TestGeometryFactory.CreateCadPad(11, "PAD", 5, 0, 10, 10, name: "C11");
         var allCadPads = new[] { cad, blocker };
         var compensation = NotchV22CompensationService.Compute(
             cad,
@@ -116,18 +117,5 @@ public sealed class NotchV22ResolvedResultServiceTests
         }
 
         return edges;
-    }
-
-    private static CadPad CreateCadRect(double minX, double minY, double maxX, double maxY, int id = 1)
-    {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-
-        return new CadPad(id, $"C{id}", "PAD", polygon);
     }
 }

@@ -81,7 +81,7 @@ public sealed class PadCanvasEngineCharacterizationTests
         var canvas = new PadCanvas
         {
             CadPads = [Cad(1, 0, 0, 10, 10)],
-            RegularPads = [new RegularPad(0, 0, 1, Rectangle(0, 0, 10, 10))],
+            RegularPads = [new RegularPad(0, 0, 1, TestGeometryFactory.CreateRect(0, 0, 10, 10))],
         };
         var viewport = new Rect2(-1, -1, 11, 11);
         canvas.SetSelection([2], [2]);
@@ -96,7 +96,7 @@ public sealed class PadCanvasEngineCharacterizationTests
         }
         else
         {
-            canvas.RegularPads = [new RegularPad(0, 0, 2, Rectangle(1, 1, 9, 9))];
+            canvas.RegularPads = [new RegularPad(0, 0, 2, TestGeometryFactory.CreateRect(1, 1, 9, 9))];
         }
 
         Build(canvas, viewport);
@@ -115,7 +115,7 @@ public sealed class PadCanvasEngineCharacterizationTests
         }
         else
         {
-            canvas.RegularPads = [new RegularPad(0, 0, 3, Rectangle(100, 100, 110, 110))];
+            canvas.RegularPads = [new RegularPad(0, 0, 3, TestGeometryFactory.CreateRect(100, 100, 110, 110))];
         }
 
         Build(canvas, viewport);
@@ -135,11 +135,11 @@ public sealed class PadCanvasEngineCharacterizationTests
             Cad(70, 0, 0, 20, 20), Cad(60, 30, 30, 31, 31),
         ],
         [
-            new RegularPad(1, 1, 40, Rectangle(10, 10, 20, 20)),
-            new RegularPad(0, 0, 30, Rectangle(0, 0, 10, 10)),
-            new RegularPad(1, 0, 10, Rectangle(0, 10, 10, 20)),
-            new RegularPad(0, 1, 20, Rectangle(10, 0, 20, 10)),
-            new RegularPad(2, 0, 50, Rectangle(0, 20, 10, 30)),
+            new RegularPad(1, 1, 40, TestGeometryFactory.CreateRect(10, 10, 20, 20)),
+            new RegularPad(0, 0, 30, TestGeometryFactory.CreateRect(0, 0, 10, 10)),
+            new RegularPad(1, 0, 10, TestGeometryFactory.CreateRect(0, 10, 10, 20)),
+            new RegularPad(0, 1, 20, TestGeometryFactory.CreateRect(10, 0, 20, 10)),
+            new RegularPad(2, 0, 50, TestGeometryFactory.CreateRect(0, 20, 10, 30)),
         ], indexed);
 
     private static PadCanvasQueryState QueryState(CadPad[] cad, RegularPad[] regular, bool indexed) =>
@@ -150,8 +150,5 @@ public sealed class PadCanvasEngineCharacterizationTests
         PadCanvasPrivateAccess.BuildVisibleDrawLists(canvas, viewport, true, true, false, 0.3);
 
     private static CadPad Cad(int id, double minX, double minY, double maxX, double maxY) =>
-        new(id, "CAD", "L1", Rectangle(minX, minY, maxX, maxY));
-
-    private static Polygon2 Rectangle(double minX, double minY, double maxX, double maxY) => new(
-        [new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY)]);
+        new(id, "CAD", "L1", TestGeometryFactory.CreateRect(minX, minY, maxX, maxY));
 }

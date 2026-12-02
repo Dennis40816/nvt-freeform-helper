@@ -1,4 +1,5 @@
 using System.Globalization;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Nvt.Core.LogConsole;
@@ -142,7 +143,7 @@ public sealed partial class RuntimeQueryUseCaseTests
     {
         using var culture = new NotchQueryCultureScope();
         using var shell = new ShellViewModel { IsDevPageAvailable = true };
-        shell.FreeformHelper.RegularPads.Add(CreateRegularPad(100, 0, 0, 0, 0, 10, 10, 0, 10));
+        shell.FreeformHelper.RegularPads.Add(TestGeometryFactory.CreateRegularPad(regularPadId: 100, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10));
         var useCase = new RuntimeQueryUseCase(shell);
         (IReadOnlyDictionary<string, string>? Args, string Message)[] cases =
         [

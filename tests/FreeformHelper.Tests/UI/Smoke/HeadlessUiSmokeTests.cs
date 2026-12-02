@@ -11,7 +11,6 @@ using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI;
@@ -546,7 +545,7 @@ public sealed class HeadlessUiSmokeTests
             new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
             new SimulationWorkspaceSession(
                 grid,
-                BuildSimulationTable(),
+                SimulationWorkspaceTestData.CreateSampleTable(),
                 SimulationNullDiffValue,
                 SourceRevision: shell.FreeformHelper.SimulationWorkspaceSourceRevision,
                 ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()));
@@ -670,20 +669,6 @@ public sealed class HeadlessUiSmokeTests
         }
 
         return visibleCount;
-    }
-
-    private static NotchTable BuildSimulationTable()
-    {
-        return new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, SimulationNullDiffValue, 0, 0),
-                comment: "sample")
-        });
     }
 
     private static RegularGrid BuildSimulationGrid()

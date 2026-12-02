@@ -247,8 +247,8 @@ public sealed partial class RuntimeQueryUseCaseTests
         var vm = shell.FreeformHelper;
         var cad = CreateCadPad(id: 40, minX: 0, minY: 0, maxX: 15, maxY: 5);
         var blocker = CreateCadPad(id: 41, minX: 12, minY: 0, maxX: 20, maxY: 5);
-        var regularLeft = CreateRegularPad(regularPadId: 100, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10);
-        var regularRight = CreateRegularPad(regularPadId: 101, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 20);
+        var regularLeft = TestGeometryFactory.CreateRegularPad(regularPadId: 100, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10);
+        var regularRight = TestGeometryFactory.CreateRegularPad(regularPadId: 101, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 20);
 
         vm.CadPads.Add(cad);
         vm.CadPads.Add(blocker);

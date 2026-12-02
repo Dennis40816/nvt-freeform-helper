@@ -5,6 +5,7 @@ using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -736,18 +737,8 @@ public sealed class NotchV22CompensationServiceTests
         return edges;
     }
 
-    private static CadPad CreateCadRect(double minX, double minY, double maxX, double maxY, int id = 1)
-    {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-
-        return new CadPad(id, $"C{id}", "PAD", polygon);
-    }
+    private static CadPad CreateCadRect(double minX, double minY, double maxX, double maxY, int id = 1) =>
+        TestGeometryFactory.CreateCadPad(id, "PAD", minX, minY, maxX, maxY, name: $"C{id}");
 
     private static double ComputeRectangleIntersectionArea(
         IReadOnlyList<Polygon2> a,

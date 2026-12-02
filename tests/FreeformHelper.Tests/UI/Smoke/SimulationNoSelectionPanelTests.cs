@@ -3,7 +3,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -22,11 +21,7 @@ public sealed class SimulationNoSelectionPanelTests
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var grid = TestGeometryFactory.CreateLinearRegularGrid(_diffIndices);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(icIndex: 0, diffIndex: 10, regularPadIndex: 0, cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, 65535, 0, 0), comment: "sample"),
-        });
+        var table = SimulationWorkspaceTestData.CreateSampleTable();
         var viewModel = new SimulationWorkspaceViewModel(
             new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
             new SimulationWorkspaceSession(grid, table, 65535, SourceRevision: 0,

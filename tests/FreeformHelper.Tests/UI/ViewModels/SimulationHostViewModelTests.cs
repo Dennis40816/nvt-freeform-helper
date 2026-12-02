@@ -1,4 +1,3 @@
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -202,23 +201,9 @@ public sealed class SimulationHostViewModelTests
             new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
             new SimulationWorkspaceSession(
                 grid,
-                BuildTable(),
+                SimulationWorkspaceTestData.CreateSampleTable(),
                 NullDiffValue,
                 SourceRevision: sourceRevision,
                 ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()));
-    }
-
-    private static NotchTable BuildTable()
-    {
-        return new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample")
-        });
     }
 }

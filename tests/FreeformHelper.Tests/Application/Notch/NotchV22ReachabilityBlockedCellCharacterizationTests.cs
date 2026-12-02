@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -20,8 +21,8 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
     {
         // Target columns 0..11, blocker columns 28..39, free columns 12..27.
         // Columns 12..19 are nearer to the target; columns 20..27 are nearer to the blocker.
-        var target = CreateCadRect(0, 0, 3, 10, id: 1);
-        var blocker = CreateCadRect(7, 0, 10, 10, id: 2);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 3, 10, name: "C1");
+        var blocker = TestGeometryFactory.CreateCadPad(2, "PAD", 7, 0, 10, 10, name: "C2");
 
         var (result, debug) = ComputeSingleRegular(target, blocker);
 
@@ -40,8 +41,8 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
     public void Compute_EquidistantFreeColumn_IsCountedAsBlocked()
     {
         // Target columns 0..11, blocker columns 27..39. Column 19 is equidistant (8 steps) from both owners.
-        var target = CreateCadRect(0, 0, 3, 10, id: 1);
-        var blocker = CreateCadRect(6.75, 0, 10, 10, id: 2);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 3, 10, name: "C1");
+        var blocker = TestGeometryFactory.CreateCadPad(2, "PAD", 6.75, 0, 10, 10, name: "C2");
 
         var (result, debug) = ComputeSingleRegular(target, blocker);
 
@@ -55,8 +56,8 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
     [Fact]
     public void Compute_BlockerAboveTarget_MatchesHorizontalCellCounts()
     {
-        var target = CreateCadRect(0, 0, 10, 3, id: 1);
-        var blocker = CreateCadRect(0, 7, 10, 10, id: 2);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 10, 3, name: "C1");
+        var blocker = TestGeometryFactory.CreateCadPad(2, "PAD", 0, 7, 10, 10, name: "C2");
 
         var (result, debug) = ComputeSingleRegular(target, blocker);
 
@@ -70,8 +71,8 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
     [Fact]
     public void Compute_BlockerInOppositeCorner_UsesManhattanDistanceAroundTheBlock()
     {
-        var target = CreateCadRect(0, 0, 4, 4, id: 1);
-        var blocker = CreateCadRect(6, 6, 10, 10, id: 2);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 4, 4, name: "C1");
+        var blocker = TestGeometryFactory.CreateCadPad(2, "PAD", 6, 6, 10, 10, name: "C2");
 
         var (result, debug) = ComputeSingleRegular(target, blocker);
 
@@ -86,8 +87,8 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
     public void Compute_ContestedCellsOnly_HasNoSourceCellsAndKeepsOverlapArea()
     {
         // Identical polygons tie in every occupied cell, so no cell is owned by the target alone.
-        var target = CreateCadRect(0, 0, 4, 10, id: 1);
-        var twin = CreateCadRect(0, 0, 4, 10, id: 2);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 4, 10, name: "C1");
+        var twin = TestGeometryFactory.CreateCadPad(2, "PAD", 0, 0, 4, 10, name: "C2");
 
         var (result, debug) = ComputeSingleRegular(target, twin);
 
@@ -104,7 +105,7 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
     [Fact]
     public void Compute_NoForeignCellsInRegular_ExpandsToWholeRegular()
     {
-        var target = CreateCadRect(0, 0, 3, 10, id: 1);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 3, 10, name: "C1");
         var grid = CreateSingleRegularGrid();
 
         var result = NotchV22CompensationService.Compute(
@@ -128,8 +129,8 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
     [Fact]
     public void Compute_SameInputsTwice_ProducesIdenticalResults()
     {
-        var target = CreateCadRect(0, 0, 4, 4, id: 1);
-        var blocker = CreateCadRect(6, 6, 10, 10, id: 2);
+        var target = TestGeometryFactory.CreateCadPad(1, "PAD", 0, 0, 4, 4, name: "C1");
+        var blocker = TestGeometryFactory.CreateCadPad(2, "PAD", 6, 6, 10, 10, name: "C2");
 
         var (first, firstDebug) = ComputeSingleRegular(target, blocker);
         var (second, secondDebug) = ComputeSingleRegular(target, blocker);
@@ -223,18 +224,5 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
         };
 
         return new RegularGrid(1, 1, [0.0, 10.0], [0.0, 10.0], [pad]);
-    }
-
-    private static CadPad CreateCadRect(double minX, double minY, double maxX, double maxY, int id)
-    {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-
-        return new CadPad(id, $"C{id}", "PAD", polygon);
     }
 }
