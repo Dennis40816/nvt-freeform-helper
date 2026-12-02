@@ -454,35 +454,12 @@ public sealed partial class NotchTableExporterTests
         TestFiles.WriteText(sourcePath, CreateGccHarnessSource(source));
         WriteNotchHeaderStub(tempDirectory);
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "gcc",
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        string[] gccFlags = ["-std=c11", "-include", "stddef.h", "-Wall", "-Wextra", "-Werror", "-c", sourcePath, "-o", objectPath];
-        foreach (var flag in gccFlags)
-        {
-            startInfo.ArgumentList.Add(flag);
-        }
-
         try
         {
-            using var process = ProcessLaunchGate.Start(startInfo);
-            if (process is null)
-            {
-                Assert.Fail("gcc did not start.");
-            }
-
-            var stdOut = process.StandardOutput.ReadToEnd();
-            var stdErr = process.StandardError.ReadToEnd();
-            process.WaitForExit(15000);
-
-            Assert.True(
-                process.ExitCode == 0,
-                $"gcc failed to compile generated notch export.{Environment.NewLine}stdout:{Environment.NewLine}{stdOut}{Environment.NewLine}stderr:{Environment.NewLine}{stdErr}");
+            RunProcess(
+                "gcc",
+                ["-std=c11", "-include", "stddef.h", "-Wall", "-Wextra", "-Werror", "-c", sourcePath, "-o", objectPath],
+                "gcc failed to compile generated notch export.");
         }
         finally
         {
