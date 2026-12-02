@@ -1,3 +1,4 @@
+using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
@@ -13,7 +14,7 @@ public static class CadPadRotationService
         ArgumentNullException.ThrowIfNull(cad);
         ArgumentNullException.ThrowIfNull(targetCadPadIds);
 
-        var normalizedDegrees = NormalizeDegrees(rotationDegrees);
+        var normalizedDegrees = DxfEditRules.NormalizeRotationDegrees(rotationDegrees);
         if (targetCadPadIds.Count == 0 || Math.Abs(normalizedDegrees) < 1e-9)
         {
             return new CadPadRotationResult(cad, 0, normalizedDegrees);
@@ -76,21 +77,6 @@ public static class CadPadRotationService
         var rotatedX = center.X + dx * cos - dy * sin;
         var rotatedY = center.Y + dx * sin + dy * cos;
         return new Point2(NormalizeCoordinate(rotatedX), NormalizeCoordinate(rotatedY));
-    }
-
-    private static double NormalizeDegrees(double rotationDegrees)
-    {
-        var normalized = rotationDegrees % 360.0;
-        if (normalized <= -180.0)
-        {
-            normalized += 360.0;
-        }
-        else if (normalized > 180.0)
-        {
-            normalized -= 360.0;
-        }
-
-        return Math.Abs(normalized) < 1e-9 ? 0.0 : normalized;
     }
 
     private static double SnapTrigonometric(double value)
