@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace FreeformHelper.Application.Services;
 
 public sealed record SimulationSafetyViolation(
@@ -45,6 +47,11 @@ public sealed record SimulationGlobalFlowAudit(
         ResidualValue: 0d);
 }
 
+public readonly record struct SimulationDiffFlow(double SourceDelta, double TargetDelta)
+{
+    public double NetFlow => SourceDelta + TargetDelta;
+}
+
 public sealed record SimulationNetFlowAuditDiff(
     int RegularPadId,
     int IcIndex,
@@ -82,6 +89,9 @@ public sealed record SimulationSafetyAuditResult(
     int TotalTargetCoverageRiskCount,
     IReadOnlyList<SimulationTargetCoverageAuditDiff> TargetCoverageRisks)
 {
+    public IReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow> FlowByDiff { get; init; } =
+        ReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow>.Empty;
+
     public bool HasCells => CellCount > 0;
     public bool HasViolations => TotalViolationCount > 0;
     public bool HasHighRiskDiffs => HighRiskDiffs.Count > 0;
@@ -157,15 +167,21 @@ public static class SimulationSafetyAuditService
     {
         ArgumentNullException.ThrowIfNull(result);
 
+        var flowByDiff = BuildFlowByDiff(result.Actions);
+
         if (result.Cells.Count == 0)
         {
-            return SimulationSafetyAuditResult.Empty(afterCap) with { TargetCoveragePercentCap = targetCoveragePercentCap };
+            return SimulationSafetyAuditResult.Empty(afterCap) with
+            {
+                TargetCoveragePercentCap = targetCoveragePercentCap,
+                FlowByDiff = flowByDiff,
+            };
         }
 
         var globalFlowAudit = BuildGlobalFlowAudit(result);
         var netFlowResiduals = BuildNetFlowResiduals(
             result.Cells,
-            result.Actions,
+            flowByDiff,
             afterCap,
             highRiskPreviewCount,
             out var totalNetFlowResidualCount);
@@ -187,7 +203,10 @@ public static class SimulationSafetyAuditService
             netFlowResiduals,
             targetCoveragePercentCap,
             totalTargetCoverageRiskCount,
-            targetCoverageRisks);
+            targetCoverageRisks) with
+        {
+            FlowByDiff = flowByDiff,
+        };
     }
 
     private static SimulationSafetyAuditResult AnalyzeCells(
@@ -286,27 +305,23 @@ public static class SimulationSafetyAuditService
 
     private static SimulationNetFlowAuditDiff[] BuildNetFlowResiduals(
         IReadOnlyList<NotchApplySimulationDiffCell> cells,
-        IReadOnlyList<NotchApplySimulationAction> actions,
+        ReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow> flowByDiff,
         double afterCap,
         int previewCount,
         out int totalResidualCount)
     {
-        if (actions.Count == 0)
+        if (flowByDiff.Count == 0)
         {
             totalResidualCount = 0;
             return Array.Empty<SimulationNetFlowAuditDiff>();
         }
 
-        var flowByDiff = BuildFlowByDiff(actions);
         var residuals = new List<SimulationNetFlowAuditDiff>();
         foreach (var cell in cells)
         {
-            var key = new NotchFlowKey(cell.IcIndex, cell.DiffIndex);
+            var key = new NotchDiffKey(cell.IcIndex, cell.DiffIndex);
             flowByDiff.TryGetValue(key, out var flow);
-            var sourceDelta = flow?.SourceDelta ?? 0d;
-            var targetDelta = flow?.TargetDelta ?? 0d;
-            var netFlow = sourceDelta + targetDelta;
-            var residual = cell.DeltaValue - netFlow;
+            var residual = cell.DeltaValue - flow.NetFlow;
             if (Math.Abs(residual) <= SignificantEpsilon)
             {
                 continue;
@@ -317,9 +332,9 @@ public static class SimulationSafetyAuditService
                 cell.IcIndex,
                 cell.DiffIndex,
                 cell.DeltaValue,
-                sourceDelta,
-                targetDelta,
-                netFlow,
+                flow.SourceDelta,
+                flow.TargetDelta,
+                flow.NetFlow,
                 residual,
                 IsEmsAfterCapViolation(cell.AfterValue, afterCap)
                     ? SimulationPhysicalAuditClassification.EmsRisk
@@ -342,18 +357,18 @@ public static class SimulationSafetyAuditService
         int previewCount,
         out int totalRiskCount)
     {
-        var coveragePercentByDiff = new Dictionary<NotchFlowKey, double>();
+        var coveragePercentByDiff = new Dictionary<NotchDiffKey, double>();
         foreach (var action in actions)
         {
             AddCoverage(
                 coveragePercentByDiff,
-                new NotchFlowKey(action.IcIndex, action.AnchorDiffIndex),
+                new NotchDiffKey(action.IcIndex, action.AnchorDiffIndex),
                 action.SourceRetainedPercent);
             foreach (var leg in action.Legs)
             {
                 AddCoverage(
                     coveragePercentByDiff,
-                    new NotchFlowKey(action.IcIndex, leg.TargetDiffIndex),
+                    new NotchDiffKey(action.IcIndex, leg.TargetDiffIndex),
                     leg.RatioPercent);
             }
         }
@@ -365,7 +380,7 @@ public static class SimulationSafetyAuditService
         }
 
         var cellsByDiff = cells
-            .GroupBy(static cell => new NotchFlowKey(cell.IcIndex, cell.DiffIndex))
+            .GroupBy(static cell => new NotchDiffKey(cell.IcIndex, cell.DiffIndex))
             .ToDictionary(static group => group.Key, static group => group.ToArray());
         var risks = new List<SimulationTargetCoverageAuditDiff>();
         foreach (var pair in coveragePercentByDiff)
@@ -404,53 +419,34 @@ public static class SimulationSafetyAuditService
             .ToArray();
     }
 
-    private static Dictionary<NotchFlowKey, FlowAccumulator> BuildFlowByDiff(
+    private static ReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow> BuildFlowByDiff(
         IReadOnlyList<NotchApplySimulationAction> actions)
     {
-        var flowByDiff = new Dictionary<NotchFlowKey, FlowAccumulator>();
+        var flowByDiff = new Dictionary<NotchDiffKey, SimulationDiffFlow>();
         foreach (var action in actions)
         {
             var sourceDelta = action.SourceAfterValue - action.SourceBeforeValue;
-            var sourceFlow = GetOrAddFlow(flowByDiff, new NotchFlowKey(action.IcIndex, action.AnchorDiffIndex));
-            sourceFlow.SourceDelta += sourceDelta;
+            var sourceKey = new NotchDiffKey(action.IcIndex, action.AnchorDiffIndex);
+            flowByDiff.TryGetValue(sourceKey, out var sourceFlow);
+            flowByDiff[sourceKey] = sourceFlow with { SourceDelta = sourceFlow.SourceDelta + sourceDelta };
 
             foreach (var leg in action.Legs)
             {
-                var targetFlow = GetOrAddFlow(flowByDiff, new NotchFlowKey(action.IcIndex, leg.TargetDiffIndex));
-                targetFlow.TargetDelta += leg.DeltaValue;
+                var targetKey = new NotchDiffKey(action.IcIndex, leg.TargetDiffIndex);
+                flowByDiff.TryGetValue(targetKey, out var targetFlow);
+                flowByDiff[targetKey] = targetFlow with { TargetDelta = targetFlow.TargetDelta + leg.DeltaValue };
             }
         }
 
-        return flowByDiff;
-    }
-
-    private static FlowAccumulator GetOrAddFlow(
-        Dictionary<NotchFlowKey, FlowAccumulator> flowByDiff,
-        NotchFlowKey key)
-    {
-        if (!flowByDiff.TryGetValue(key, out var flow))
-        {
-            flow = new FlowAccumulator();
-            flowByDiff[key] = flow;
-        }
-
-        return flow;
+        return new ReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow>(flowByDiff);
     }
 
     private static void AddCoverage(
-        Dictionary<NotchFlowKey, double> coveragePercentByDiff,
-        NotchFlowKey key,
+        Dictionary<NotchDiffKey, double> coveragePercentByDiff,
+        NotchDiffKey key,
         int ratioPercent)
     {
         coveragePercentByDiff.TryGetValue(key, out var existing);
         coveragePercentByDiff[key] = existing + ratioPercent;
-    }
-
-    private readonly record struct NotchFlowKey(int IcIndex, int DiffIndex);
-
-    private sealed class FlowAccumulator
-    {
-        public double SourceDelta { get; set; }
-        public double TargetDelta { get; set; }
     }
 }

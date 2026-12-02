@@ -12,6 +12,7 @@ public sealed partial class SimulationWorkspaceViewModel
         _session.FwDiffGrid.Pads.ToDictionary(pad => pad.RegularPadId),
         BuildCadOutputFwDiffByRegularPadId(_session), BuildRegularPadIdsByIcDiff(_session),
         _session.ActiveRegularPadIds, AreaOptions, () => _snapshot?.SimulationResult,
+        () => _snapshot?.SafetyAudit.FlowByDiff,
         () => _canvas.CellsByRegularPadId, () => SelectedAreaOption, value => SelectedAreaOption = value,
         () => SelectedInputSourceOption.Value, () => HasCsvData, () => HasSelectedOverride,
         () => _manualOverridesByRegularPadId, () => GlobalValue, DefaultGlobalValue,

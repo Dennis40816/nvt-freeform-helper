@@ -166,3 +166,10 @@ public sealed record NotchApplySimulationResult(
                 Hotspots: Array.Empty<NotchApplySimulationHotspot>()));
     }
 }
+
+public sealed record NotchApplySimulationImpactItemViewModel(
+    string RoleText,
+    string SummaryText,
+    string DetailText,
+    string DeltaText,
+    string SourceRowsText);

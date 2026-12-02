@@ -11,12 +11,12 @@ namespace FreeformHelper.UI.ViewModels;
 /// <summary>Owns selection indexes and ordered inspector/safety publication. UI thread only.</summary>
 internal sealed class SimulationSelectionOwner
 {
-    private const double SignificantDeltaEpsilon = 1e-9;
     private readonly Dictionary<int, RegularPad> _regularPadById;
     private readonly Dictionary<int, int> _cadOutputFwDiffByRegularPadId;
     private readonly Dictionary<(int IcIndex, int DiffIndex), int[]> _regularPadIdsByIcDiff;
     private readonly IReadOnlySet<int> _activeRegularPadIds;
     private readonly Func<NotchApplySimulationResult?> _readResult;
+    private readonly Func<IReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow>?> _readFlowByDiff;
     private readonly Func<IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> _readVisibleCells;
     private readonly Func<NotchApplySimulationAreaOption> _readArea;
     private readonly Action<NotchApplySimulationAreaOption> _setArea;
@@ -57,6 +57,7 @@ internal sealed class SimulationSelectionOwner
         Dictionary<(int IcIndex, int DiffIndex), int[]> padsByIcDiff, IReadOnlySet<int> activeRegularPadIds,
         IReadOnlyList<NotchApplySimulationAreaOption> areaOptions,
         Func<NotchApplySimulationResult?> readResult,
+        Func<IReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow>?> readFlowByDiff,
         Func<IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> readVisibleCells,
         Func<NotchApplySimulationAreaOption> readArea, Action<NotchApplySimulationAreaOption> setArea,
         Func<SimulationInputSourceMode> readSourceMode, Func<bool> hasCsvData, Func<bool> hasSelectedOverride,
@@ -79,6 +80,7 @@ internal sealed class SimulationSelectionOwner
         _activeRegularPadIds = activeRegularPadIds;
         AreaOptions = areaOptions;
         _readResult = readResult;
+        _readFlowByDiff = readFlowByDiff;
         _readVisibleCells = readVisibleCells;
         _readArea = readArea;
         _setArea = setArea;
@@ -178,13 +180,15 @@ internal sealed class SimulationSelectionOwner
     {
         get
         {
-            if (!TryGetSelectedCell(out var cell) || Math.Abs(cell.BeforeValue) <= SignificantDeltaEpsilon)
+            if (!TryGetSelectedCell(out var cell))
             {
                 return "-";
             }
 
-            var percent = ((cell.AfterValue - cell.BeforeValue) / cell.BeforeValue) * 100d;
-            return percent.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture) + "%";
+            var percent = SimulationImpactProjector.CalculatePercentChange(cell.BeforeValue, cell.AfterValue);
+            return percent.HasValue
+                ? percent.Value.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture) + "%"
+                : "-";
         }
     }
 
@@ -365,95 +369,8 @@ internal sealed class SimulationSelectionOwner
             : Array.Empty<NotchApplySimulationImpactItemViewModel>();
     }
 
-    private void RebuildImpactItemIndex(IReadOnlyList<NotchApplySimulationAction> actions)
-    {
-        var indexed = new Dictionary<int, List<(double SortKey, NotchApplySimulationImpactItemViewModel Item)>>();
-        foreach (var action in actions)
-        {
-            var sourceRowsText = BuildSourceRowsText(action.SourceRowNumbers);
-            var sourceCadText = action.CadPadId.HasValue
-                ? action.CadPadId.Value.ToString(CultureInfo.InvariantCulture)
-                : "-";
-            var sourceDelta = action.SourceAfterValue - action.SourceBeforeValue;
-            if (Math.Abs(sourceDelta) > SignificantDeltaEpsilon)
-            {
-                var sourceImpact = new NotchApplySimulationImpactItemViewModel(
-                    "Anchor retain",
-                    $"FW Diff Idx {action.AnchorDiffIndex} keeps {action.SourceRetainedPercent}%",
-                    $"Total {action.CombinePercent}% · CAD {sourceCadText}",
-                    sourceDelta.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture),
-                    sourceRowsText);
-                AppendImpactForDiff(
-                    action.IcIndex,
-                    action.AnchorDiffIndex,
-                    Math.Abs(sourceDelta),
-                    sourceImpact,
-                    indexed);
-            }
-
-            foreach (var leg in action.Legs)
-            {
-                var targetImpact = new NotchApplySimulationImpactItemViewModel(
-                    "Target receive",
-                    $"From FW Diff Idx {action.AnchorDiffIndex} at {leg.RatioPercent}%",
-                    $"CAD {sourceCadText} · anchor REG {action.RegularPadId}",
-                    leg.DeltaValue.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture),
-                    sourceRowsText);
-                AppendImpactForDiff(
-                    action.IcIndex,
-                    leg.TargetDiffIndex,
-                    Math.Abs(leg.DeltaValue),
-                    targetImpact,
-                    indexed);
-            }
-        }
-
-        var finalized = new Dictionary<int, IReadOnlyList<NotchApplySimulationImpactItemViewModel>>(indexed.Count);
-        foreach (var (regularPadId, impacts) in indexed)
-        {
-            finalized[regularPadId] = impacts
-                .OrderByDescending(static item => item.SortKey)
-                .ThenBy(static item => item.Item.RoleText, StringComparer.Ordinal)
-                .Select(static item => item.Item)
-                .ToArray();
-        }
-
-        _impactItemsByRegularPadId = finalized;
-    }
-
-    private void AppendImpactForDiff(
-        int icIndex,
-        int diffIndex,
-        double sortKey,
-        NotchApplySimulationImpactItemViewModel impact,
-        Dictionary<int, List<(double SortKey, NotchApplySimulationImpactItemViewModel Item)>> indexed)
-    {
-        if (!_regularPadIdsByIcDiff.TryGetValue((icIndex, diffIndex), out var regularPadIds))
-        {
-            return;
-        }
-
-        foreach (var regularPadId in regularPadIds)
-        {
-            if (!indexed.TryGetValue(regularPadId, out var impacts))
-            {
-                impacts = new List<(double SortKey, NotchApplySimulationImpactItemViewModel Item)>();
-                indexed[regularPadId] = impacts;
-            }
-
-            impacts.Add((sortKey, impact));
-        }
-    }
-
-    private static string BuildSourceRowsText(IReadOnlyList<int> sourceRowNumbers)
-    {
-        if (sourceRowNumbers.Count == 0)
-        {
-            return "Rows: -";
-        }
-
-        return "Rows: #" + string.Join(", #", sourceRowNumbers);
-    }
+    private void RebuildImpactItemIndex(IReadOnlyList<NotchApplySimulationAction> actions) =>
+        _impactItemsByRegularPadId = SimulationImpactProjector.BuildIndex(actions, _regularPadIdsByIcDiff);
 
     private bool IsPadInSelectedArea(RegularPad pad)
     {
@@ -560,7 +477,7 @@ internal sealed class SimulationSelectionOwner
                 return "-";
             }
 
-            var flow = BuildSelectedDiffFlow(cell);
+            var flow = BuildSelectedDiffFlow(cell).Flow;
             return $"NetFlow {_formatSignedSafetyValue(flow.NetFlow)} · source {_formatSignedSafetyValue(flow.SourceDelta)} · target {_formatSignedSafetyValue(flow.TargetDelta)}";
         }
     }
@@ -588,12 +505,12 @@ internal sealed class SimulationSelectionOwner
             }
 
             var flow = BuildSelectedDiffFlow(cell);
-            if (flow.Lines.Count == 0)
+            if (flow.Legs.Count == 0)
             {
                 return "No notch source/target leg touches this selected FW diff.";
             }
 
-            return $"{flow.Lines.Count.ToString(CultureInfo.InvariantCulture)} source/target leg(s) touch this selected FW diff.";
+            return $"{flow.Legs.Count.ToString(CultureInfo.InvariantCulture)} source/target leg(s) touch this selected FW diff.";
         }
     }
 
@@ -606,7 +523,7 @@ internal sealed class SimulationSelectionOwner
                 return false;
             }
 
-            return BuildSelectedDiffFlow(cell).Lines.Count > 0;
+            return BuildSelectedDiffFlow(cell).Legs.Count > 0;
         }
     }
 
@@ -688,33 +605,30 @@ internal sealed class SimulationSelectionOwner
 
     private SelectedDiffFlow BuildSelectedDiffFlow(NotchApplySimulationDiffCell cell)
     {
-        if (Result is null)
+        var result = Result;
+        var flowByDiff = _readFlowByDiff();
+        if (result is null || flowByDiff is null)
         {
             return SelectedDiffFlow.Empty;
         }
 
-        var sourceDelta = 0d;
-        var targetDelta = 0d;
-        var lines = new List<string>();
+        flowByDiff.TryGetValue(new NotchDiffKey(cell.IcIndex, cell.DiffIndex), out var flow);
         var legs = new List<SimulationSelectedFlowLegViewModel>();
-        foreach (var action in Result.Actions)
+        foreach (var action in result.Actions)
         {
             if (action.IcIndex != cell.IcIndex)
             {
                 continue;
             }
 
-            var sourceRowsText = BuildSourceRowsText(action.SourceRowNumbers);
+            var sourceRowsText = SimulationImpactProjector.BuildSourceRowsText(action.SourceRowNumbers);
             if (action.AnchorDiffIndex == cell.DiffIndex)
             {
                 var delta = action.SourceAfterValue - action.SourceBeforeValue;
-                sourceDelta += delta;
-                lines.Add(
-                    $"Source leg: anchor FW Diff {action.AnchorDiffIndex} retain {action.SourceRetainedPercent}% => {_formatSignedSafetyValue(delta)} · {sourceRowsText}");
                 legs.Add(new SimulationSelectedFlowLegViewModel(
                     "Source retain",
                     $"FW Diff {action.AnchorDiffIndex} keeps {action.SourceRetainedPercent}%",
-                    $"Total {action.CombinePercent}% · CAD {FormatCadPadId(action.CadPadId)}",
+                    $"Total {action.CombinePercent}% · CAD {SimulationImpactProjector.FormatCadPadId(action.CadPadId)}",
                     _formatSignedSafetyValue(delta),
                     sourceRowsText));
             }
@@ -726,19 +640,16 @@ internal sealed class SimulationSelectionOwner
                     continue;
                 }
 
-                targetDelta += leg.DeltaValue;
-                lines.Add(
-                    $"Target leg: from FW Diff {action.AnchorDiffIndex} ratio {leg.RatioPercent}% => {_formatSignedSafetyValue(leg.DeltaValue)} · {sourceRowsText}");
                 legs.Add(new SimulationSelectedFlowLegViewModel(
                     "Target receive",
                     $"From FW Diff {action.AnchorDiffIndex} at {leg.RatioPercent}%",
-                    $"Anchor REG {action.RegularPadId} · CAD {FormatCadPadId(action.CadPadId)}",
+                    $"Anchor REG {action.RegularPadId} · CAD {SimulationImpactProjector.FormatCadPadId(action.CadPadId)}",
                     _formatSignedSafetyValue(leg.DeltaValue),
                     sourceRowsText));
             }
         }
 
-        return new SelectedDiffFlow(sourceDelta, targetDelta, sourceDelta + targetDelta, lines, legs);
+        return new SelectedDiffFlow(flow, legs);
     }
 
     private void SelectSimulationRiskDiff(SimulationSafetyRiskDiffViewModel? item)
@@ -759,26 +670,11 @@ internal sealed class SimulationSelectionOwner
         _setStatus($"Focused {item.LocationText} from Simulation safety risk list.");
     }
 
-    private static string FormatCadPadId(int? cadPadId)
-    {
-        return cadPadId.HasValue
-            ? cadPadId.Value.ToString(CultureInfo.InvariantCulture)
-            : "-";
-    }
-
     private sealed record SelectedDiffFlow(
-        double SourceDelta,
-        double TargetDelta,
-        double NetFlow,
-        IReadOnlyList<string> Lines,
+        SimulationDiffFlow Flow,
         IReadOnlyList<SimulationSelectedFlowLegViewModel> Legs)
     {
-        public static SelectedDiffFlow Empty { get; } = new(
-            0d,
-            0d,
-            0d,
-            Array.Empty<string>(),
-            Array.Empty<SimulationSelectedFlowLegViewModel>());
+        public static SelectedDiffFlow Empty { get; } = new(default, Array.Empty<SimulationSelectedFlowLegViewModel>());
     }
 
     private void SetValue<T>(ref T field, T value, string name, Action? changed = null)

@@ -25,6 +25,7 @@ public sealed class SmallUiRuleOwnershipTests
             "CopperPillarPathReplayProjection",
             "NotchApplySimulationReviewService", "NotchApplySimulationImportedFile",
             "NotchApplySimulationImportedFrame", "NotchApplySimulationImportedDataset", "NotchApplySimulationReviewSnapshot",
+            "SimulationImpactProjector", "NotchApplySimulationImpactItemViewModel", "SimulationDiffFlow",
         ];
         foreach (var type in types)
         {
