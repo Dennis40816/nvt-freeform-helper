@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Runtime.CompilerServices;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
@@ -16,9 +15,6 @@ public sealed class ManualFreeformTaggingTests
     private static readonly double[] _threePadGridXEdges = [0.0, 10.0, 20.0, 30.0];
     private static readonly double[] _threePadGridYEdges = [0.0, 10.0];
     private static readonly int[] _selectedRegular0And2 = [0, 2];
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_grid")]
-    private static extern ref RegularGrid? GridField(FreeformHelperViewModel viewModel);
 
     private static ProjectFile ProjectFileOf(FreeformHelperViewModel viewModel)
         => FreeformHelperViewModelPrivateAccess.ProjectFile(viewModel);
@@ -48,7 +44,7 @@ public sealed class ManualFreeformTaggingTests
         {
             RegularPads = new ObservableCollection<RegularPad>(padList),
         };
-        GridField(vm) = new RegularGrid(rows: 1, cols: 3, xEdges: _threePadGridXEdges, yEdges: _threePadGridYEdges, pads: padList);
+        FreeformHelperViewModelPrivateAccess.Grid(vm) = new RegularGrid(rows: 1, cols: 3, xEdges: _threePadGridXEdges, yEdges: _threePadGridYEdges, pads: padList);
         pads = padList;
         return vm;
     }

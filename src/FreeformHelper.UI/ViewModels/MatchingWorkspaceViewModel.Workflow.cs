@@ -4,6 +4,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.ViewModels.Grid;
+using FreeformHelper.UI.ViewModels.Interaction;
 using FreeformHelper.UI.ViewModels.Sizing;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -18,7 +19,24 @@ internal sealed partial class MatchingWorkspaceViewModel
 
     internal ManualSizingOwner ManualSizing => _manualSizingOwner.Value;
 
-    internal RegularGrid? ReadGrid() => _operations.ReadGrid();
+    internal GridRebuildOperations RebuildOperations { private get; set; }
+
+    internal RegularGrid? ReadGrid() => Grid;
+
+    internal Task RequestGridRebuildAsync(bool requestFit = false) => RebuildOperations.RequestAsync(requestFit);
+
+    internal Task WaitForGridRebuildIdleAsync() => RebuildOperations.WaitForIdleAsync();
+
+    internal Task RebuildGridAsync() => Workflow.Rebuild.RebuildGridAsync();
+
+    internal void RequestFitAfterNextRebuild() => Workflow.Rebuild.RequestFitAfterNextRebuild();
+
+    internal void EnsureInitialGrid() => Workflow.Rebuild.EnsureInitialGrid(RequestGridRebuildAsync);
+
+    internal void EnsureInitialFit(bool hasCanvasHost) => Workflow.Rebuild.EnsureInitialFit(hasCanvasHost);
+
+    internal void ClearPadMatchResult(bool clearRegularAssignments) =>
+        Workflow.Rebuild.ClearPadMatchResult(clearRegularAssignments);
 
     internal bool TryParseRowRange(string input, out List<int> rows, out string error) =>
         ManualSizingService.TryParseRowRange(input, ReadGrid()?.Rows ?? 0, out rows, out error);
@@ -44,7 +62,7 @@ internal sealed partial class MatchingWorkspaceViewModel
     internal void ClearStep1Result()
     {
         _operations.ClearNotchCanvasPreview();
-        Workflow.Rebuild.ClearPadMatchResult(clearRegularAssignments: true);
+        ClearPadMatchResult(clearRegularAssignments: true);
     }
 
     internal void ClearStep2Result() => Workflow.ClearStep2Result();

@@ -55,7 +55,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
             RegularSourceMode.FromDxfLayer, false, nameof(FreeformHelperViewModel.IsDxfLayerRegularSource)),
     ];
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
@@ -79,7 +79,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
             new("changed:" + name, normalized, false, true));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void LocalSizingPublishesEachNestedScopeBeforeItsOuterChanged()
     {
         using var scope = new SettingsDraftTestScope();
@@ -99,7 +99,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
             new("changed:UseLocalSizing", (false, false, false), false, true));
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(nameof(FreeformHelperViewModel.IsWidthRowLocal), false, true)]
     [InlineData(nameof(FreeformHelperViewModel.IsHeightColumnLocal), true, false)]
     public void IndividualScopePublishesTheCombinedFlagInsideItsOwnTransition(string name, bool width, bool height)
@@ -119,7 +119,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
             new("changed:" + name, (false, width, height), false, true));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ReentrantScopeEditKeepsTheOuterSynchronizationSuppressedUntilItReturns()
     {
         using var scope = new SettingsDraftTestScope();
@@ -152,7 +152,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
             new("changed:IsWidthRowLocal", (false, true, false), false, true));
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(0, false)]
     [InlineData(0, true)]
     [InlineData(1, false)]
@@ -174,7 +174,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
         Assert.Equal(ExpectedOptionTrace(index, throughOption, original, (setting.Value, option)), trace.Events);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ScanOrderMirrorIgnoresAReentrantOptionWriteAndReleasesItsScope()
     {
         using var scope = new SettingsDraftTestScope();
@@ -198,7 +198,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
         Assert.Equal(attempted.Value, vm.SelectedScanOrder);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void InitializedOptionsAndFirstChannelEditKeepTheCascadeNormalizationAndPitchTrace()
     {
         using var scope = new SettingsDraftTestScope();
@@ -232,7 +232,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
             new("changed:HasUnsavedChanges", 32m, true, true));
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(nameof(FreeformHelperViewModel.ActiveAreaWidth), nameof(FreeformHelperViewModel.PitchSizeX), nameof(FreeformHelperViewModel.PitchSizeXSummary))]
     [InlineData(nameof(FreeformHelperViewModel.ActiveAreaHeight), nameof(FreeformHelperViewModel.PitchSizeY), nameof(FreeformHelperViewModel.PitchSizeYSummary))]
     public void ActiveAreaPublishesPitchBeforeItsOwnChanged(string name, string pitch, string summary)
@@ -354,7 +354,9 @@ public sealed class MatchingStep1SettingsCharacterizationTests
     private sealed record Observation<T>(string Event, T State, bool Undo, bool Dirty);
 
     // Capture every event in the affected property family, including nested events and duplicates.
-    // The observed root entries and the trace both run on the test's calling thread.
+    // The edits and the trace run on the headless UI thread. A grid rebuild that an edit starts cannot
+    // continue before the test body yields. On a plain test thread it continued on another thread and
+    // its pitch events reached the trace at random.
     private sealed class RootTrace<T> : IDisposable
     {
         private readonly FreeformHelperViewModel _vm;
