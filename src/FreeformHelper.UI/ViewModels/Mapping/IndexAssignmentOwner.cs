@@ -294,11 +294,8 @@ internal sealed class IndexAssignmentOwner
         if (resolved.Conflicts.Count > 0)
         {
             // The rebuild starts from seeds, so pads that kept a repaired diff keep their repaired source.
-            var repaired = Maps.LatestAssignmentDecisionsByCadId
-                .Where(pair => pair.Value.DecisionSource == CadOutputFwDiffAssignmentDecisionSource.AutoRepaired
-                    && _cadOutputFwDiffIndexByCadId.ContainsKey(pair.Key))
-                .Select(static pair => pair.Key)
-                .ToArray();
+            var repaired = CadOutputFwDiffIndexAssignmentService.SelectAssignedAutoRepairedCadPadIds(
+                Maps.LatestAssignmentDecisionsByCadId, _cadOutputFwDiffIndexByCadId);
             RefreshLatestCadOutputFwDiffAssignmentDecisions(ordered, repairedCadPadIds: repaired);
         }
 
@@ -436,30 +433,11 @@ internal sealed class IndexAssignmentOwner
 
         if (repairedCadPadIds is { Count: > 0 })
         {
-            decisions = MarkAutoRepaired(decisions, repairedCadPadIds);
+            decisions = CadOutputFwDiffIndexAssignmentService.MarkAutoRepaired(decisions, repairedCadPadIds);
         }
 
         SetLatestCadOutputFwDiffAssignmentDecisions(CadOutputFwDiffIndexAssignmentService.DropHeldRepairSuggestions(
             decisions, _cadOutputFwDiffIndexByCadId, _cadIcIndexByCadId, Maps.AssignmentConflicts, _inputs.AutoMode()));
-    }
-
-    private static Dictionary<int, CadOutputFwDiffAssignmentDecision> MarkAutoRepaired(
-        IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
-        IReadOnlyList<int> cadPadIds)
-    {
-        var marked = decisions.ToDictionary(static pair => pair.Key, static pair => pair.Value);
-        foreach (var cadId in cadPadIds)
-        {
-            if (marked.TryGetValue(cadId, out var decision))
-            {
-                marked[cadId] = decision with
-                {
-                    DecisionSource = CadOutputFwDiffAssignmentDecisionSource.AutoRepaired,
-                };
-            }
-        }
-
-        return marked;
     }
 
     private IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> TryAutoApplyCsvRepairSuggestions(
@@ -497,7 +475,7 @@ internal sealed class IndexAssignmentOwner
             activeMaskPadIds,
             _cadOutputFwDiffIndexByCadId,
             _inputs.Project().CadOutputFwDiffIndexOverrides);
-        var refreshedByCadId = MarkAutoRepaired(refreshed, appliedCadIds);
+        var refreshedByCadId = CadOutputFwDiffIndexAssignmentService.MarkAutoRepaired(refreshed, appliedCadIds);
 
         _effects.Info(
             "Auto-applied csv local repair suggestions: count={0}, samples={1}.",

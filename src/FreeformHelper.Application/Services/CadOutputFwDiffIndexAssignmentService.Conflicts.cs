@@ -64,6 +64,34 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         };
     }
 
+    public static Dictionary<int, CadOutputFwDiffAssignmentDecision> MarkAutoRepaired(
+        IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
+        IReadOnlyList<int> cadPadIds)
+    {
+        var marked = decisions.ToDictionary(static pair => pair.Key, static pair => pair.Value);
+        foreach (var cadId in cadPadIds)
+        {
+            if (marked.TryGetValue(cadId, out var decision))
+            {
+                marked[cadId] = decision with
+                {
+                    DecisionSource = CadOutputFwDiffAssignmentDecisionSource.AutoRepaired,
+                };
+            }
+        }
+
+        return marked;
+    }
+
+    public static int[] SelectAssignedAutoRepairedCadPadIds(
+        IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
+        IReadOnlyDictionary<int, int> assignedDiffByCadId) =>
+        decisions
+            .Where(pair => pair.Value.DecisionSource == CadOutputFwDiffAssignmentDecisionSource.AutoRepaired
+                && assignedDiffByCadId.ContainsKey(pair.Key))
+            .Select(static pair => pair.Key)
+            .ToArray();
+
     /// <summary>
     /// Drop held repair suggestions in ICs with conflicts, or in every IC for StrictUnique mode.
     /// </summary>
