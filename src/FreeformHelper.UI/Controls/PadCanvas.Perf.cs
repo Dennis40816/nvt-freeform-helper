@@ -2,9 +2,7 @@ namespace FreeformHelper.UI.Controls;
 
 public sealed partial class PadCanvas
 {
-    private long _selectionPerfRevision;
-    private long _visibleDrawPerfRevision;
-    private long _renderPerfRevision;
+    // UI thread only; each snapshot retains the last published revision.
     private PadCanvasSelectionPerfSnapshot _lastSelectionPerf;
     private PadCanvasVisibleDrawPerfSnapshot _lastVisibleDrawPerf;
     private PadCanvasRenderPerfSnapshot _lastRenderPerf;
@@ -36,7 +34,7 @@ public sealed partial class PadCanvas
         bool additive)
     {
         _lastSelectionPerf = new PadCanvasSelectionPerfSnapshot(
-            Revision: Interlocked.Increment(ref _selectionPerfRevision),
+            Revision: _lastSelectionPerf.Revision + 1,
             ElapsedMs: elapsedMs,
             CadCandidates: cadCandidates,
             RegularCandidates: regularCandidates,
@@ -65,7 +63,7 @@ public sealed partial class PadCanvas
         bool drawListCacheHit)
     {
         _lastVisibleDrawPerf = new PadCanvasVisibleDrawPerfSnapshot(
-            Revision: Interlocked.Increment(ref _visibleDrawPerfRevision),
+            Revision: _lastVisibleDrawPerf.Revision + 1,
             ElapsedMs: elapsedMs,
             RegularCandidates: regularCandidates,
             CadCandidates: cadCandidates,
@@ -96,7 +94,7 @@ public sealed partial class PadCanvas
         bool secondaryVisualsDeferred)
     {
         _lastRenderPerf = new PadCanvasRenderPerfSnapshot(
-            Revision: Interlocked.Increment(ref _renderPerfRevision),
+            Revision: _lastRenderPerf.Revision + 1,
             TotalElapsedMs: totalElapsedMs,
             BackgroundElapsedMs: backgroundElapsedMs,
             VisibleBuildElapsedMs: visibleBuildElapsedMs,

@@ -6,13 +6,12 @@ namespace FreeformHelper.UI.Controls;
 
 public sealed partial class PadCanvas
 {
-    private long _viewFrameRevision;
     private bool _isViewRefreshQueued;
     private bool _queuedViewRefreshNeedsViewChanged;
     private DispatcherTimer? _transientLowDetailTimer;
     private long _transientLowDetailUntilTicks;
     private bool _isViewFrameSnapshotDirty = true;
-    private PadCanvasViewFrameSnapshot _currentViewFrameSnapshot;
+    private PadCanvasViewFrameSnapshot _currentViewFrameSnapshot; // UI thread only; retained on invalidation.
 
     public PadCanvasViewFrameSnapshot GetViewFrameSnapshot()
     {
@@ -134,7 +133,7 @@ public sealed partial class PadCanvas
 
         var worldViewport = CreateWorldViewport(_zoom, _pan, boundsSize);
         _currentViewFrameSnapshot = new PadCanvasViewFrameSnapshot(
-            Revision: Interlocked.Increment(ref _viewFrameRevision),
+            Revision: _currentViewFrameSnapshot.Revision + 1,
             Zoom: _zoom,
             Pan: _pan,
             BoundsSize: boundsSize,

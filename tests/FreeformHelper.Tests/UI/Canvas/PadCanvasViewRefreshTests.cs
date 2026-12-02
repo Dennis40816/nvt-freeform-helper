@@ -81,6 +81,26 @@ public sealed class PadCanvasViewRefreshTests
     }
 
     [AvaloniaFact]
+    public void ViewFrameRevisionContinuesAfterResetAndStaysStableWithoutChanges()
+    {
+        var canvas = new PadCanvas();
+        var initial = canvas.GetViewFrameSnapshot();
+        var unchanged = canvas.GetViewFrameSnapshot();
+
+        canvas.ResetView();
+        var reset = canvas.GetViewFrameSnapshot();
+        var reused = canvas.GetViewFrameSnapshot();
+        canvas.ResetView();
+        var resetAgain = canvas.GetViewFrameSnapshot();
+
+        Assert.Equal(1, initial.Revision);
+        Assert.Equal(initial.Revision, unchanged.Revision);
+        Assert.Equal(initial.Revision + 1, reset.Revision);
+        Assert.Equal(reset.Revision, reused.Revision);
+        Assert.Equal(reset.Revision + 1, resetAgain.Revision);
+    }
+
+    [AvaloniaFact]
     public async Task RequestViewRefresh_CoalescesViewChangedNotifications()
     {
         var canvas = new PadCanvas();

@@ -5,12 +5,7 @@ namespace FreeformHelper.UI.Controls;
 
 public sealed partial class PadCanvas
 {
-    private long _visibleDrawQueryRevision;
-    private long _visibleDrawCadDataRevision;
-    private long _visibleDrawRegularDataRevision;
-    private long _visibleDrawSelectionRevision;
-    private long _visibleDrawHighlightRevision;
-    private long _visibleDrawResourceRevision;
+    // UI thread only; invalidation retains the query entry and its revision.
     private bool _hasVisibleDrawQueryCache;
     private PadCanvasVisibleDrawQueryCacheKey _visibleDrawQueryCacheKey;
     private PadCanvasVisibleDrawQueryCacheEntry _visibleDrawQueryCacheEntry;
@@ -20,31 +15,26 @@ public sealed partial class PadCanvas
 
     private void OnVisibleDrawCadDataChanged()
     {
-        _visibleDrawCadDataRevision++;
         InvalidateVisibleDrawQueryCache();
     }
 
     private void OnVisibleDrawRegularDataChanged()
     {
-        _visibleDrawRegularDataRevision++;
         InvalidateVisibleDrawQueryCache();
     }
 
     private void OnVisibleDrawSelectionChanged()
     {
-        _visibleDrawSelectionRevision++;
         InvalidateVisibleDrawListCache();
     }
 
     private void OnVisibleDrawHighlightChanged()
     {
-        _visibleDrawHighlightRevision++;
         InvalidateVisibleDrawListCache();
     }
 
     private void OnVisibleDrawResourceChanged()
     {
-        _visibleDrawResourceRevision++;
         InvalidateVisibleDrawListCache();
     }
 
@@ -59,7 +49,7 @@ public sealed partial class PadCanvas
         _hasVisibleDrawListCache = false;
     }
 
-    private PadCanvasVisibleDrawQueryCacheKey CreateVisibleDrawQueryCacheKey(
+    private static PadCanvasVisibleDrawQueryCacheKey CreateVisibleDrawQueryCacheKey(
         Rect2 worldViewport,
         bool showRegular,
         bool showCad)
@@ -70,9 +60,7 @@ public sealed partial class PadCanvas
             WorldViewportMaxX: worldViewport.MaxX,
             WorldViewportMaxY: worldViewport.MaxY,
             ShowRegular: showRegular,
-            ShowCad: showCad,
-            CadDataRevision: _visibleDrawCadDataRevision,
-            RegularDataRevision: _visibleDrawRegularDataRevision);
+            ShowCad: showCad);
     }
 
     private bool TryUseVisibleDrawQueryCache(
@@ -95,7 +83,7 @@ public sealed partial class PadCanvas
         CadPad[] cadCandidates)
     {
         var entry = new PadCanvasVisibleDrawQueryCacheEntry(
-            Revision: ++_visibleDrawQueryRevision,
+            Revision: _visibleDrawQueryCacheEntry.Revision + 1,
             RegularCandidates: regularCandidates,
             CadCandidates: cadCandidates);
         _visibleDrawQueryCacheKey = key;
@@ -113,10 +101,7 @@ public sealed partial class PadCanvas
             QueryRevision: queryEntry.Revision,
             Zoom: _zoom,
             LowDetailMode: lowDetailMode,
-            LowDetailZoomThreshold: lowDetailZoomThreshold,
-            SelectionRevision: _visibleDrawSelectionRevision,
-            HighlightRevision: _visibleDrawHighlightRevision,
-            ResourceRevision: _visibleDrawResourceRevision);
+            LowDetailZoomThreshold: lowDetailZoomThreshold);
     }
 
     private bool TryUseVisibleDrawListCache(PadCanvasVisibleDrawListCacheKey key, out PadCanvasVisibleDrawListMetrics metrics)
@@ -144,9 +129,7 @@ public sealed partial class PadCanvas
         double WorldViewportMaxX,
         double WorldViewportMaxY,
         bool ShowRegular,
-        bool ShowCad,
-        long CadDataRevision,
-        long RegularDataRevision);
+        bool ShowCad);
 
     private readonly record struct PadCanvasVisibleDrawQueryCacheEntry(
         long Revision,
@@ -157,10 +140,7 @@ public sealed partial class PadCanvas
         long QueryRevision,
         double Zoom,
         bool LowDetailMode,
-        double LowDetailZoomThreshold,
-        long SelectionRevision,
-        long HighlightRevision,
-        long ResourceRevision);
+        double LowDetailZoomThreshold);
 
     internal readonly record struct PadCanvasVisibleDrawListMetrics(
         int RegularCandidates,
