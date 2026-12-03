@@ -417,6 +417,9 @@ Starting point at `8abf3c53`, with the 2026-11-01 value at `60c07be9` in bracket
 - [x] **LY8 Move grid source rules and construction to Application** · Target: 1.0.0 · Status: Done. Merged on 2026-12-02 · PR: [#824](https://github.com/Dennis40816/nvt-freeform-helper/pull/824)
   - Source selection, validation, alignment, correction hints, grid construction and override restore now live in Application.
   - The duplicate source validation in the UI hint refresh is a follow-up in `TODO.md`.
+- [x] **N1 One manual sizing flow for width and height** · Target: 1.0.0 · Status: Done: merged with this change · PR: - (pending; [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64))
+  - Reset, apply and range parsing take the axis instead of existing once per axis.
+  - Pairs that differ in names, labels or notification order stay separate.
 
 ## 3. Core integration
 

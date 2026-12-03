@@ -36,27 +36,21 @@ public static partial class ManualSizingService
             return ManualSizingResult.Ok(snapshot); // Nothing to do.
         }
 
-        // Apply width changes based on the configured width adjustment scope.
-        if (hasWidth)
+        // Widths run first; a failure on either axis restores the whole snapshot.
+        var error = hasWidth
+            ? TryApplyAxis(grid, alignmentMode, cad, rows, cols, width!.Value, useWidth: true)
+            : null;
+        if (error is null && hasHeight)
         {
-            var result = grid.WidthScope == WidthAdjustmentScope.ColumnGlobal
-                ? ApplyWidthGlobal(grid, cols, width!.Value, alignmentMode, cad, snapshot)
-                : ApplyWidthRowLocal(grid, rows, cols, width!.Value, alignmentMode, cad, snapshot);
-
-            if (!result.Success) return result; // If width application failed, return.
+            error = TryApplyAxis(grid, alignmentMode, cad, rows, cols, height!.Value, useWidth: false);
+        }
+        if (error is not null)
+        {
+            RestoreSnapshot(grid, snapshot);
+            return ManualSizingResult.Fail(snapshot, error);
         }
 
-        // Apply height changes based on the configured height adjustment scope.
-        if (hasHeight)
-        {
-            var result = grid.HeightScope == HeightAdjustmentScope.RowGlobal
-                ? ApplyHeightGlobal(grid, rows, height!.Value, alignmentMode, cad, snapshot)
-                : ApplyHeightColumnLocal(grid, rows, cols, height!.Value, alignmentMode, cad, snapshot);
-
-            if (!result.Success) return result; // If height application failed, return.
-        }
-
-        return ManualSizingResult.Ok(snapshot); // All changes applied successfully.
+        return ManualSizingResult.Ok(snapshot);
     }
 
     /// <summary>
@@ -80,8 +74,8 @@ public static partial class ManualSizingService
         var snapshot = CaptureSnapshot(grid);
 
         // The heights are only reset when the widths succeeded. Either failure restores the whole grid.
-        var error = TryResetWidths(grid, alignmentMode, cad, rows, cols)
-            ?? TryResetHeights(grid, alignmentMode, cad, rows, cols);
+        var error = TryResetAxis(grid, alignmentMode, cad, rows, cols, useWidth: true)
+            ?? TryResetAxis(grid, alignmentMode, cad, rows, cols, useWidth: false);
         if (error is not null)
         {
             RestoreSnapshot(grid, snapshot);
@@ -91,67 +85,66 @@ public static partial class ManualSizingService
         return ManualSizingResult.Ok(snapshot);
     }
 
-    // Returns null when the widths were reset, or the error of the redistribution.
-    private static string? TryResetWidths(
+    // One axis: resets the selection and redistributes. Returns null, or the error; the caller restores the snapshot.
+    private static string? TryResetAxis(
         GridSettings grid,
         GridAlignmentMode alignmentMode,
         CadPadSet? cad,
         IReadOnlyCollection<int> rows,
-        IReadOnlyCollection<int> cols)
+        IReadOnlyCollection<int> cols,
+        bool useWidth)
     {
-        if (grid.WidthScope == WidthAdjustmentScope.ColumnGlobal)
+        var target = GetTargetGridSize(grid, alignmentMode, cad);
+        var total = useWidth ? target.width : target.height;
+        if (useWidth ? grid.WidthScope == WidthAdjustmentScope.ColumnGlobal : grid.HeightScope == HeightAdjustmentScope.RowGlobal)
         {
-            // Reset individual column widths and overrides to default (0.0 for width, false for override).
-            foreach (var c in cols.Distinct())
+            var sizes = useWidth ? grid.ColumnWidths : grid.RowHeights;
+            var flags = useWidth ? grid.ColumnOverrides : grid.RowOverrides;
+            foreach (var index in (useWidth ? cols : rows).Distinct())
             {
-                if (c < 0 || c >= grid.ColumnWidths.Count) continue;
-                grid.ColumnWidths[c] = 0.0;
-                grid.ColumnOverrides[c] = false;
+                if (index < 0 || index >= sizes.Count) continue;
+                sizes[index] = 0.0;
+                flags[index] = false;
             }
 
-            // The columns that are not fixed share the remaining space equally.
-            ClearFreeSizes(grid.ColumnWidths, grid.ColumnOverrides);
-            var target = GetTargetGridSize(grid, alignmentMode, cad);
-            return TryDistributeSizesWithOverrides(grid.ColumnWidths, grid.ColumnOverrides, target.width, out var colError)
-                ? null
-                : colError;
+            ClearFreeSizes(sizes, flags);
+            return TryDistributeSizesWithOverrides(sizes, flags, total, out var error) ? null : error;
         }
 
-        // RowLocal width scope: iterate through affected rows.
-        var rowTarget = GetTargetGridSize(grid, alignmentMode, cad);
-        foreach (var r in rows.Distinct())
+        var localSizes = useWidth ? grid.RowWidthOverrides : grid.ColumnHeightOverrides;
+        var localFlags = useWidth ? grid.RowWidthOverrideFlags : grid.ColumnHeightOverrideFlags;
+        var outerCount = useWidth ? grid.YChannels : grid.XChannels;
+        var innerCount = useWidth ? grid.XChannels : grid.YChannels;
+        foreach (var outer in (useWidth ? rows : cols).Distinct())
         {
-            if (r < 0 || r >= grid.YChannels) continue;
-            var rowFlags = grid.RowWidthOverrideFlags[r];
-            var rowVals = grid.RowWidthOverrides[r];
-            // Reset specific cells within the row.
-            foreach (var c in cols.Distinct())
+            if (outer < 0 || outer >= outerCount) continue;
+            var sizes = localSizes[outer];
+            var flags = localFlags[outer];
+            foreach (var inner in (useWidth ? cols : rows).Distinct())
             {
-                if (c < 0 || c >= grid.XChannels) continue;
-                rowVals[c] = 0.0;
-                rowFlags[c] = false;
+                if (inner < 0 || inner >= innerCount) continue;
+                sizes[inner] = 0.0;
+                flags[inner] = false;
             }
 
-            // A row with no fixed cell left follows the column widths again, including column-wide fixed ones.
-            if (!rowFlags.Contains(true))
+            // With no fixed cell left, follow the global sizes, including global fixed ones.
+            if (!flags.Contains(true))
             {
-                ClearFreeSizes(rowVals, rowFlags);
+                ClearFreeSizes(sizes, flags);
                 continue;
             }
 
-            // The cells of this row that are not fixed share the remaining width equally.
-            var composed = RegularGridBuilder.GetRowWidths(grid, r, Math.Max(1, grid.XChannels));
-            ClearFreeSizes(composed, rowFlags);
-            // autoFlags indicates which cells should automatically adjust their size.
-            var autoFlags = BuildAutoFlags(rowFlags, composed.Count);
-            if (!TryDistributeSizes(composed, autoFlags, rowTarget.width, out var err))
+            var composed = useWidth
+                ? RegularGridBuilder.GetRowWidths(grid, outer, Math.Max(1, innerCount))
+                : RegularGridBuilder.GetColumnHeights(grid, outer, Math.Max(1, innerCount));
+            ClearFreeSizes(composed, flags);
+            if (!TryDistributeSizesWithOverrides(composed, flags, total, out var error))
             {
-                return err;
+                return error;
             }
 
-            // Update the grid settings with the new distributed values.
-            grid.RowWidthOverrides[r] = composed;
-            grid.RowWidthOverrideFlags[r] = rowFlags; // Store the flags (which are now inverted from autoFlags)
+            localSizes[outer] = composed;
+            localFlags[outer] = flags;
         }
 
         return null;
@@ -169,215 +162,60 @@ public static partial class ManualSizingService
         }
     }
 
-    // Returns null when the heights were reset, or the error of the redistribution.
-    private static string? TryResetHeights(
+    // One axis: applies the size on the selection and redistributes. Returns null, or the error; the caller restores the snapshot.
+    private static string? TryApplyAxis(
         GridSettings grid,
         GridAlignmentMode alignmentMode,
         CadPadSet? cad,
         IReadOnlyCollection<int> rows,
-        IReadOnlyCollection<int> cols)
+        IReadOnlyCollection<int> cols,
+        double size,
+        bool useWidth)
     {
-        if (grid.HeightScope == HeightAdjustmentScope.RowGlobal)
+        var target = GetTargetGridSize(grid, alignmentMode, cad);
+        var total = useWidth ? target.width : target.height;
+        if (useWidth ? grid.WidthScope == WidthAdjustmentScope.ColumnGlobal : grid.HeightScope == HeightAdjustmentScope.RowGlobal)
         {
-            // Reset individual row heights and overrides to default.
-            foreach (var r in rows.Distinct())
+            var sizes = useWidth ? grid.ColumnWidths : grid.RowHeights;
+            var flags = useWidth ? grid.ColumnOverrides : grid.RowOverrides;
+            foreach (var index in (useWidth ? cols : rows).Distinct())
             {
-                if (r < 0 || r >= grid.RowHeights.Count) continue;
-                grid.RowHeights[r] = 0.0;
-                grid.RowOverrides[r] = false;
+                if (index < 0 || index >= sizes.Count) continue;
+                sizes[index] = size;
+                flags[index] = true;
             }
 
-            // The rows that are not fixed share the remaining space equally.
-            ClearFreeSizes(grid.RowHeights, grid.RowOverrides);
-            var target = GetTargetGridSize(grid, alignmentMode, cad);
-            return TryDistributeSizesWithOverrides(grid.RowHeights, grid.RowOverrides, target.height, out var rowError)
-                ? null
-                : rowError;
+            return TryDistributeSizesWithOverrides(sizes, flags, total, out var error) ? null : error;
         }
 
-        // ColumnLocal height scope: iterate through affected columns.
-        var columnTarget = GetTargetGridSize(grid, alignmentMode, cad);
-        foreach (var c in cols.Distinct())
+        var localSizes = useWidth ? grid.RowWidthOverrides : grid.ColumnHeightOverrides;
+        var localFlags = useWidth ? grid.RowWidthOverrideFlags : grid.ColumnHeightOverrideFlags;
+        var outerCount = useWidth ? grid.YChannels : grid.XChannels;
+        var innerCount = useWidth ? grid.XChannels : grid.YChannels;
+        foreach (var outer in (useWidth ? rows : cols).Distinct())
         {
-            if (c < 0 || c >= grid.XChannels) continue;
-            var colFlags = grid.ColumnHeightOverrideFlags[c];
-            var colVals = grid.ColumnHeightOverrides[c];
-            // Reset specific cells within the column.
-            foreach (var r in rows.Distinct())
+            if (outer < 0 || outer >= outerCount) continue;
+            var sizes = localSizes[outer];
+            var flags = localFlags[outer];
+            foreach (var inner in (useWidth ? cols : rows).Distinct())
             {
-                if (r < 0 || r >= grid.YChannels) continue;
-                colVals[r] = 0.0;
-                colFlags[r] = false;
+                if (inner < 0 || inner >= innerCount) continue;
+                sizes[inner] = size;
+                flags[inner] = true;
             }
 
-            // A column with no fixed cell left follows the row heights again, including row-wide fixed ones.
-            if (!colFlags.Contains(true))
+            var composed = useWidth
+                ? RegularGridBuilder.GetRowWidths(grid, outer, Math.Max(1, innerCount))
+                : RegularGridBuilder.GetColumnHeights(grid, outer, Math.Max(1, innerCount));
+            if (!TryDistributeSizesWithOverrides(composed, flags, total, out var error))
             {
-                ClearFreeSizes(colVals, colFlags);
-                continue;
+                return error;
             }
 
-            // The cells of this column that are not fixed share the remaining height equally.
-            var composed = RegularGridBuilder.GetColumnHeights(grid, c, Math.Max(1, grid.YChannels));
-            ClearFreeSizes(composed, colFlags);
-            var autoFlags = BuildAutoFlags(colFlags, composed.Count);
-            if (!TryDistributeSizes(composed, autoFlags, columnTarget.height, out var err))
-            {
-                return err;
-            }
-
-            // Update the grid settings.
-            grid.ColumnHeightOverrides[c] = composed;
-            grid.ColumnHeightOverrideFlags[c] = colFlags; // Store the flags (which are now inverted from autoFlags)
+            localSizes[outer] = composed;
+            localFlags[outer] = flags;
         }
 
         return null;
-    }
-
-    /// <summary>
-    /// Applies a specific width globally to a selection of columns, distributing remaining space.
-    /// </summary>
-    private static ManualSizingResult ApplyWidthGlobal(
-        GridSettings grid,
-        IEnumerable<int> cols,
-        double width,
-        GridAlignmentMode alignmentMode,
-        CadPadSet? cad,
-        ManualSizingSnapshot snapshot)
-    {
-        // Set the specified width and mark as overridden for each selected column.
-        foreach (var c in cols.Distinct())
-        {
-            if (c < 0 || c >= grid.ColumnWidths.Count) continue;
-            grid.ColumnWidths[c] = width;
-            grid.ColumnOverrides[c] = true;
-        }
-
-        // Redistribute sizes to maintain total grid width.
-        var target = GetTargetGridSize(grid, alignmentMode, cad);
-        if (!TryDistributeSizesWithOverrides(grid.ColumnWidths, grid.ColumnOverrides, target.width, out var error))
-        {
-            RestoreSnapshot(grid, snapshot); // Rollback on failure.
-            return ManualSizingResult.Fail(snapshot, error);
-        }
-
-        return ManualSizingResult.Ok(snapshot);
-    }
-
-    /// <summary>
-    /// Applies a specific width to a selection of cells within specific rows (row-local scope).
-    /// </summary>
-    private static ManualSizingResult ApplyWidthRowLocal(
-        GridSettings grid,
-        IEnumerable<int> rows,
-        IEnumerable<int> cols,
-        double width,
-        GridAlignmentMode alignmentMode,
-        CadPadSet? cad,
-        ManualSizingSnapshot snapshot)
-    {
-        var target = GetTargetGridSize(grid, alignmentMode, cad);
-        foreach (var r in rows.Distinct())
-        {
-            if (r < 0 || r >= grid.YChannels) continue;
-            var rowVals = grid.RowWidthOverrides[r];
-            var rowFlags = grid.RowWidthOverrideFlags[r];
-
-            // Set the width and mark as overridden for each selected cell in this row.
-            foreach (var c in cols.Distinct())
-            {
-                if (c < 0 || c >= grid.XChannels) continue;
-                rowVals[c] = width;
-                rowFlags[c] = true;
-            }
-
-            // Compose the effective widths for this row and redistribute.
-            var composed = RegularGridBuilder.GetRowWidths(grid, r, Math.Max(1, grid.XChannels));
-            var autoFlags = BuildAutoFlags(rowFlags, composed.Count);
-            if (!TryDistributeSizes(composed, autoFlags, target.width, out var err))
-            {
-                RestoreSnapshot(grid, snapshot);
-                return ManualSizingResult.Fail(snapshot, err);
-            }
-
-            grid.RowWidthOverrides[r] = composed;
-            grid.RowWidthOverrideFlags[r] = rowFlags;
-        }
-
-        return ManualSizingResult.Ok(snapshot);
-    }
-
-    /// <summary>
-    /// Applies a specific height globally to a selection of rows, distributing remaining space.
-    /// </summary>
-    private static ManualSizingResult ApplyHeightGlobal(
-        GridSettings grid,
-        IEnumerable<int> rows,
-        double height,
-        GridAlignmentMode alignmentMode,
-        CadPadSet? cad,
-        ManualSizingSnapshot snapshot)
-    {
-        // Set the specified height and mark as overridden for each selected row.
-        foreach (var r in rows.Distinct())
-        {
-            if (r < 0 || r >= grid.RowHeights.Count) continue;
-            grid.RowHeights[r] = height;
-            grid.RowOverrides[r] = true;
-        }
-
-        // Redistribute sizes to maintain total grid height.
-        var target = GetTargetGridSize(grid, alignmentMode, cad);
-        if (!TryDistributeSizesWithOverrides(grid.RowHeights, grid.RowOverrides, target.height, out var error))
-        {
-            RestoreSnapshot(grid, snapshot);
-            return ManualSizingResult.Fail(snapshot, error);
-        }
-
-        return ManualSizingResult.Ok(snapshot);
-    }
-
-    /// <summary>
-    /// Applies a specific height to a selection of cells within specific columns (column-local scope).
-    /// </summary>
-    private static ManualSizingResult ApplyHeightColumnLocal(
-        GridSettings grid,
-        IEnumerable<int> rows,
-        IEnumerable<int> cols,
-        double height,
-        GridAlignmentMode alignmentMode,
-        CadPadSet? cad,
-        ManualSizingSnapshot snapshot)
-    {
-        var target = GetTargetGridSize(grid, alignmentMode, cad);
-        foreach (var c in cols.Distinct())
-        {
-            if (c < 0 || c >= grid.XChannels) continue;
-
-            var colVals = grid.ColumnHeightOverrides[c];
-            var colFlags = grid.ColumnHeightOverrideFlags[c];
-
-            // Set the height and mark as overridden for each selected cell in this column.
-            foreach (var r in rows.Distinct())
-            {
-                if (r < 0 || r >= grid.YChannels) continue;
-                colVals[r] = height;
-                colFlags[r] = true;
-            }
-
-            // Compose the effective heights for this column and redistribute.
-            var composed = RegularGridBuilder.GetColumnHeights(grid, c, Math.Max(1, grid.YChannels));
-            var autoFlags = BuildAutoFlags(colFlags, composed.Count);
-            if (!TryDistributeSizes(composed, autoFlags, target.height, out var err))
-            {
-                RestoreSnapshot(grid, snapshot);
-                return ManualSizingResult.Fail(snapshot, err);
-            }
-
-            grid.ColumnHeightOverrides[c] = composed;
-            grid.ColumnHeightOverrideFlags[c] = colFlags;
-        }
-
-        return ManualSizingResult.Ok(snapshot);
     }
 }

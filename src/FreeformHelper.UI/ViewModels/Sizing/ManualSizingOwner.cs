@@ -26,7 +26,7 @@ internal sealed class ManualSizingOwner
             OnPendingColumnWidthChanging(value);
             _ports.Input.Changing(nameof(PendingColumnWidth));
             _state.Input = _state.Input with { PendingColumnWidth = value };
-            OnPendingColumnWidthChanged();
+            OnPendingSizeChanged(useWidth: true);
             _ports.Input.Changed(nameof(PendingColumnWidth));
         }
     }
@@ -44,7 +44,7 @@ internal sealed class ManualSizingOwner
             OnPendingRowHeightChanging(value);
             _ports.Input.Changing(nameof(PendingRowHeight));
             _state.Input = _state.Input with { PendingRowHeight = value };
-            OnPendingRowHeightChanged();
+            OnPendingSizeChanged(useWidth: false);
             _ports.Input.Changed(nameof(PendingRowHeight));
         }
     }
@@ -94,7 +94,7 @@ internal sealed class ManualSizingOwner
             OnManualRowsRangeChanging(value);
             _ports.Input.Changing(nameof(ManualRowsRange));
             _state.Input = _state.Input with { ManualRowsRange = value };
-            OnManualRowsRangeChanged();
+            OnManualRangeChanged();
             _ports.Input.Changed(nameof(ManualRowsRange));
         }
     }
@@ -112,7 +112,7 @@ internal sealed class ManualSizingOwner
             OnManualColsRangeChanging(value);
             _ports.Input.Changing(nameof(ManualColsRange));
             _state.Input = _state.Input with { ManualColsRange = value };
-            OnManualColsRangeChanged();
+            OnManualRangeChanged();
             _ports.Input.Changed(nameof(ManualColsRange));
         }
     }
@@ -208,7 +208,7 @@ internal sealed class ManualSizingOwner
         return distinct;
     }
 
-    private void OnManualRowsRangeChanged()
+    private void OnManualRangeChanged()
     {
         // Suppress updates if settings are loading or manual sizing is temporarily suppressed.
         if (_ports.Input.IsLoading() || _ports.Input.IsApplySuppressed())
@@ -219,36 +219,21 @@ internal sealed class ManualSizingOwner
         _ = TryApplyManualSizingAsync(); // Attempt to apply sizing asynchronously.
     }
 
-    private void OnManualColsRangeChanged()
+    private void OnPendingSizeChanged(bool useWidth)
     {
         // Suppress updates if settings are loading or manual sizing is temporarily suppressed.
         if (_ports.Input.IsLoading() || _ports.Input.IsApplySuppressed())
         {
             return;
         }
-        UpdateManualRangeStatus(); // Update status text for the manual range input.
-        _ = TryApplyManualSizingAsync(); // Attempt to apply sizing asynchronously.
-    }
-
-    private void OnPendingColumnWidthChanged()
-    {
-        // Suppress updates if settings are loading or manual sizing is temporarily suppressed.
-        if (_ports.Input.IsLoading() || _ports.Input.IsApplySuppressed())
+        if (useWidth)
         {
-            return;
+            IsPendingColumnWidthMixed = false;
         }
-        IsPendingColumnWidthMixed = false; // Clear mixed state as a specific value is being set.
-        _ = TryApplyManualSizingAsync(); // Attempt to apply sizing asynchronously.
-    }
-
-    private void OnPendingRowHeightChanged()
-    {
-        // Suppress updates if settings are loading or manual sizing is temporarily suppressed.
-        if (_ports.Input.IsLoading() || _ports.Input.IsApplySuppressed())
+        else
         {
-            return;
+            IsPendingRowHeightMixed = false;
         }
-        IsPendingRowHeightMixed = false; // Clear mixed state as a specific value is being set.
         _ = TryApplyManualSizingAsync(); // Attempt to apply sizing asynchronously.
     }
 
