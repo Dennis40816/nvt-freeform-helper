@@ -37,7 +37,7 @@
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.PadInspector.cs:11",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.CanvasAndMapping.cs:51",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:36", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:155", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:262", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:366", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:370",
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:374",
+      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:386",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:21", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:54", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:69",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Undo.cs:21"
     ],

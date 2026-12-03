@@ -121,13 +121,10 @@ public sealed partial class FreeformHelperViewModel
 
     private void LoadNotchSettingsToUi(NotchSettings notch)
     {
-        EnableV21 = notch.EnabledVersions.Contains(NotchAlgorithmVersion.V21);
-        EnableV22 = notch.EnabledVersions.Contains(NotchAlgorithmVersion.V22);
-        if (!EnableV21 && !EnableV22)
-        {
-            EnableV21 = true;
-            EnableV22 = true;
-        }
+        var enableV21 = notch.EnabledVersions.Contains(NotchAlgorithmVersion.V21);
+        var enableV22 = notch.EnabledVersions.Contains(NotchAlgorithmVersion.V22);
+        var hasVersion = NotchSettings.HasEnabledVersion(enableV21, enableV22);
+        SetEnabledVersions(enableV21 || !hasVersion, enableV22 || !hasVersion);
         NullValue = notch.NullValue;
         using (_settingsSuppression.EnterNotchThresholdSync())
         {

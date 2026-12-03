@@ -21,7 +21,7 @@ public sealed class LayerCategoryBoundaryCoverageTests
         Assert.False(vm.CanUndo);
         vm.ApplyLayerSelection(vm.LayerToggles.Single(static toggle => toggle.Name == "beta"), soloSelect: false);
         await WaitForGridRebuildAsync(vm);
-        var settings = vm.CreateSettingsWindowViewModel();
+        var settings = vm.DxfEdit;
         var category = Assert.Single(settings.LayerCategoryRows);
         Assert.Equal(2, category.TotalCount);
         Assert.Equal(1, category.SelectedCount);
@@ -75,7 +75,7 @@ public sealed class LayerCategoryBoundaryCoverageTests
         vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.Equal("edited", vm.CadPads.Single(pad => pad.Id == id).Layer);
-        var settings = vm.CreateSettingsWindowViewModel();
+        var settings = vm.DxfEdit;
         var category = Assert.Single(settings.LayerCategoryRows,
             static row => row.Category == FreeformHelperViewModel.DxfLayerCategory.Polyline);
         var staleTextCategory = Assert.Single(settings.LayerCategoryRows,
@@ -97,7 +97,7 @@ public sealed class LayerCategoryBoundaryCoverageTests
         await vm.OpenDxfCommand.ExecuteAsync(null);
         await WaitForGridRebuildAsync(vm);
         Assert.Equal(FreeformHelperViewModel.DxfLayerCategory.Polyline,
-            Assert.Single(vm.CreateSettingsWindowViewModel().LayerCategoryRows).Category);
+            Assert.Single(vm.DxfEdit.LayerCategoryRows).Category);
         var visibility = vm.LayerToggles.Select(static toggle => (toggle.Name, toggle.IsSelected)).ToArray();
         var canUndo = vm.CanUndo;
         vm.HasUnsavedChanges = false;

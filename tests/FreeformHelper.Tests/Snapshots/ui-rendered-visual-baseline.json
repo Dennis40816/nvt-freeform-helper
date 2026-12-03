@@ -4,19 +4,19 @@
     "MainWindow.ConsoleExpanded": {
       "width": 1280,
       "height": 900,
-      "hash": "fc07f61f801f001f001f001f000f001f000f001f001fffff7e1f001f001f001f",
+      "hash": "fc07f61f801f001f001f001f000f001f001f001f001fffff7e1f001f001f001f",
       "maxDistance": 36
     },
     "SettingsWindow.Default": {
       "width": 960,
       "height": 760,
-      "hash": "e000f26ce760e240e00063606360627e676063f063f0670067fe67be04a60017",
+      "hash": "e000f26ce760e240e00063606360627e67f06000678667fe6ffe600006000017",
       "maxDistance": 24
     },
     "HowToUseView.Default": {
       "width": 1000,
       "height": 700,
-      "hash": "c0000000fffffffe7ffe7ffefffefffefffe7ffe7ffefffefffe000000000000",
+      "hash": "c0000000fffffffffffe7ffefffefffffffffffefffefffe0000000000000000",
       "maxDistance": 24
     }
   }

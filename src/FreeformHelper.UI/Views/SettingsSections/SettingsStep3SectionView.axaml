@@ -64,36 +64,10 @@
                              Text="Advanced allocation gates"
                              ToolTip.Tip="Compute gates and diagnostic trace controls."/>
         <Grid ColumnDefinitions="1*,1*"
-              RowDefinitions="Auto,Auto,Auto"
+              RowDefinitions="Auto"
               ColumnSpacing="{StaticResource Space12}"
               RowSpacing="{StaticResource Space12}">
           <StackPanel Grid.Row="0"
-                      Grid.Column="0"
-                      Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Area restore (derived)" Tip="Derived from the selected allocation area; restores area-proportional signal before redistribution."/>
-            <ToggleSwitch Classes="settingsColumnSwitch"
-                          IsEnabled="False"
-                          IsChecked="{Binding EnableToRegular, Mode=TwoWay}"
-                          OnContent=""
-                          OffContent=""
-                          MinWidth="{StaticResource ViewMenuSwitchMinWidth}"
-                          Height="{StaticResource FormControlHeight}"
-                          HorizontalAlignment="Left"/>
-          </StackPanel>
-          <StackPanel Grid.Row="0"
-                      Grid.Column="1"
-                      Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Expand to empty (derived)" Tip="Derived from the selected allocation area; enables Expand to empty expansion."/>
-            <ToggleSwitch Classes="settingsColumnSwitch"
-                          IsEnabled="False"
-                          IsChecked="{Binding EnableToFull, Mode=TwoWay}"
-                          OnContent=""
-                          OffContent=""
-                          MinWidth="{StaticResource ViewMenuSwitchMinWidth}"
-                          Height="{StaticResource FormControlHeight}"
-                          HorizontalAlignment="Left"/>
-          </StackPanel>
-          <StackPanel Grid.Row="1"
                       Grid.Column="0"
                       Classes="panelFormField">
             <corePrimitives:InfoLabel Text="Min overlap (%)" Tip="Expand to empty ignores overlaps and free areas at or below this ratio. A smaller target share is ignored unless Expand to empty applies to it. Blocking does not use this value. Higher ignores smaller overlaps."/>
@@ -104,34 +78,7 @@
                                      SnapToStep="False"
                                      Value="{Binding ToFullStrictOverlapPercent, Mode=TwoWay}"/>
           </StackPanel>
-          <StackPanel Grid.Row="2"
-                      Grid.Column="0"
-                      Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Use Expand to empty rules" Tip="ON decides Expand to empty with the newer shared rules; OFF uses the older built-in check."/>
-            <ToggleSwitch Classes="settingsColumnSwitch"
-                          IsChecked="{Binding EnableToFullRuleEngine, Mode=TwoWay}"
-                          OnContent=""
-                          OffContent=""
-                          MinWidth="{StaticResource ViewMenuSwitchMinWidth}"
-                          Height="{StaticResource FormControlHeight}"
-                          HorizontalAlignment="Left"/>
-          </StackPanel>
-          <StackPanel Grid.Row="2"
-                      Grid.Column="1"
-                      Classes="panelFormField">
-            <corePrimitives:InfoLabel Text="Expand reasons" Tip="Store per-regular Expand to empty rule decisions for diagnostics and runtime query payloads. Adds diagnostics only; notch output is unchanged."/>
-            <ToggleSwitch Classes="settingsColumnSwitch"
-                          IsEnabled="{Binding EnableToFullRuleEngine}"
-                          IsChecked="{Binding EnableToFullRuleTrace, Mode=TwoWay}"
-                          OnContent=""
-                          OffContent=""
-                          MinWidth="{StaticResource ViewMenuSwitchMinWidth}"
-                          Height="{StaticResource FormControlHeight}"
-                          HorizontalAlignment="Left"/>
-          </StackPanel>
         </Grid>
-        <SelectableTextBlock Classes="stepNote"
-                             Text="{Binding ToFullRuleEngineSummary}"/>
       </StackPanel>
     </Border>
 
