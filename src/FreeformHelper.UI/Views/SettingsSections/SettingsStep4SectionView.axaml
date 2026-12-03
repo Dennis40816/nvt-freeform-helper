@@ -157,8 +157,7 @@
       <StackPanel Spacing="{StaticResource Space12}">
         <Grid ColumnDefinitions="1*,1*"
               ColumnSpacing="{StaticResource Space12}">
-          <StackPanel Grid.Row="0"
-                      Grid.Column="0"
+          <StackPanel Grid.Column="0"
                       Classes="panelFormField">
             <corePrimitives:InfoLabel Text="Use Expand to empty rules" Tip="ON decides Expand to empty with the newer shared rules; OFF uses the older built-in check."/>
             <ToggleSwitch Classes="settingsColumnSwitch"
@@ -169,8 +168,7 @@
                           Height="{StaticResource FormControlHeight}"
                           HorizontalAlignment="Left"/>
           </StackPanel>
-          <StackPanel Grid.Row="0"
-                      Grid.Column="1"
+          <StackPanel Grid.Column="1"
                       Classes="panelFormField">
             <corePrimitives:InfoLabel Text="Expand reasons" Tip="Store per-regular Expand to empty rule decisions for diagnostics and runtime query payloads. Adds diagnostics only; notch output is unchanged."/>
             <ToggleSwitch Classes="settingsColumnSwitch"

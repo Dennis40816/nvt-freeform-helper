@@ -13,9 +13,6 @@
     <converters:BooleanGlyphConverter x:Key="LayerVisibilityGlyph"
                                       FalseGlyph="{x:Static icons:NvtIcons.VisibilityOff}"
                                       TrueGlyph="{x:Static icons:NvtIcons.Visibility}"/>
-    <converters:BooleanGlyphConverter x:Key="AccordionExpandGlyph"
-                                      FalseGlyph="{x:Static icons:NvtIcons.ExpandMore}"
-                                      TrueGlyph="{x:Static icons:NvtIcons.ExpandLess}"/>
   </UserControl.Resources>
   <StackPanel Spacing="{StaticResource Space10}">
     <panels:CollapsiblePanel Title="Import &amp; DXF check" IsExpanded="False">

@@ -105,8 +105,6 @@
     <stepViews:RightWorkflowStep3View x:Name="Step3Block"
                                       OpenSettingsRequested="OnStepOpenSettingsRequested"/>
 
-
-
     <stepViews:RightWorkflowStep5View x:Name="Step5Block"
                                       OpenSettingsRequested="OnStepOpenSettingsRequested"/>
 

@@ -2,17 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:icons="using:Nvt.Core.Avalonia.Icons"
-             xmlns:converters="clr-namespace:FreeformHelper.UI.Converters"
              xmlns:views="clr-namespace:FreeformHelper.UI.Views.RightWorkflowSections"
              mc:Ignorable="d"
              x:Class="FreeformHelper.UI.Views.RightWorkflowPanel">
-  <UserControl.Resources>
-    <converters:BooleanGlyphConverter x:Key="NotchLayerStateGlyph"
-                                      TrueGlyph="{x:Static icons:NvtIcons.Visibility}"
-                                      FalseGlyph="{x:Static icons:NvtIcons.VisibilityOff}"/>
-
-  </UserControl.Resources>
   <StackPanel Spacing="{StaticResource Space10}" Classes="panelForm">
     <views:RightWorkflowInspectorView OpenSettingsRequested="OnStepOpenSettingsRequested"/>
     <views:RightWorkflowSettingsTabView OpenSettingsRequested="OnStepOpenSettingsRequested"/>

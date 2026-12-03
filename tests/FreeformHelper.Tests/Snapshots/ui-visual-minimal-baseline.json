@@ -6,9 +6,9 @@
     "src/FreeformHelper.UI/Views/CanvasOverlayControls.axaml": "5627baf4e19b3c96da3e96956ba5dff57a5d2ecfd6ed896b7b5accd6c931c16f",
     "src/FreeformHelper.UI/Views/ConsolePanel.axaml": "c189986e7fdf636e9c77ef8717752337417e1594e3421c55815a33a41034db52",
     "src/FreeformHelper.UI/Views/FreeformHelperView.axaml": "5a4d8d8a93bede5735a6be1d39549f71e4b4ef257adf16815ca0733fb4607e9f",
-    "src/FreeformHelper.UI/Views/LeftDxfPanel.axaml": "de5f07145c2a9226e31078a6dbcba9db70f6b7798a4b2f53160fb99a4cee9ade",
+    "src/FreeformHelper.UI/Views/LeftDxfPanel.axaml": "1f202334d86af4e231c2909e854752a77a93d8dc116df9c4f768145e8d0c4633",
     "src/FreeformHelper.UI/Views/PadInfoPopover.axaml": "bc0247ffb08bcb20346eb545cfcaad3e724665586718b9012829ff246c271d85",
-    "src/FreeformHelper.UI/Views/RightWorkflowPanel.axaml": "365c0ae02ef8b6c413fc0152300dd772cc69402395396a788afa2486b55022d2",
+    "src/FreeformHelper.UI/Views/RightWorkflowPanel.axaml": "d5374430d4672edb23faf479968430c020576e4f08207718ca7c3fbabe30b328",
     "src/FreeformHelper.UI/Views/SettingsWindow.axaml": "0618483ffb31ff4090824809d706807d745dc7596f373ed2c14dee38acf5817e"
   }
 }

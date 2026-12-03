@@ -64,11 +64,8 @@
                              Text="Advanced allocation gates"
                              ToolTip.Tip="Compute gates and diagnostic trace controls."/>
         <Grid ColumnDefinitions="1*,1*"
-              RowDefinitions="Auto"
-              ColumnSpacing="{StaticResource Space12}"
-              RowSpacing="{StaticResource Space12}">
-          <StackPanel Grid.Row="0"
-                      Grid.Column="0"
+              ColumnSpacing="{StaticResource Space12}">
+          <StackPanel Grid.Column="0"
                       Classes="panelFormField">
             <corePrimitives:InfoLabel Text="Min overlap (%)" Tip="Expand to empty ignores overlaps and free areas at or below this ratio. A smaller target share is ignored unless Expand to empty applies to it. Blocking does not use this value. Higher ignores smaller overlaps."/>
             <controls:NumberScrubber Minimum="0"

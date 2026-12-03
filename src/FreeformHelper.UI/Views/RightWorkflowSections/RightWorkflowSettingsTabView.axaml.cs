@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
@@ -10,28 +9,10 @@ public sealed partial class RightWorkflowSettingsTabView : UserControl
 {
     public event EventHandler<OpenSettingsRequestedEventArgs>? OpenSettingsRequested;
 
-    private INotifyPropertyChanged? _observedContext;
-
     public RightWorkflowSettingsTabView()
     {
         InitializeComponent();
-    }
-
-    protected override void OnDataContextChanged(EventArgs e)
-    {
-        if (_observedContext is not null)
-        {
-            _observedContext.PropertyChanged -= OnDataContextPropertyChanged;
-            _observedContext = null;
-        }
-
-        base.OnDataContextChanged(e);
-
-        if (DataContext is INotifyPropertyChanged notify)
-        {
-            _observedContext = notify;
-            notify.PropertyChanged += OnDataContextPropertyChanged;
-        }
+        ExpandedStepScroll.Attach(this, FindExpandedBlock);
     }
 
     private void InitializeComponent()
@@ -47,32 +28,11 @@ public sealed partial class RightWorkflowSettingsTabView : UserControl
     private void OpenSettingsButton_Click(object? sender, RoutedEventArgs e) =>
         SettingsSectionLink.Raise(this, sender, OpenSettingsRequested);
 
-    private void OnDataContextPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private Control? FindExpandedBlock(FreeformHelperViewModel vm, string? propertyName) => propertyName switch
     {
-        if (e.PropertyName is not nameof(FreeformHelperViewModel.IsStep2Expanded)
-            and not nameof(FreeformHelperViewModel.IsStep3Expanded)
-            and not nameof(FreeformHelperViewModel.IsStep5Expanded))
-        {
-            return;
-        }
-
-        if (DataContext is not FreeformHelperViewModel vm)
-        {
-            return;
-        }
-
-        Control? block = e.PropertyName switch
-        {
-            nameof(FreeformHelperViewModel.IsStep2Expanded) when vm.IsStep2Expanded => Step2Block as Control,
-            nameof(FreeformHelperViewModel.IsStep3Expanded) when vm.IsStep3Expanded => Step3Block as Control,
-            nameof(FreeformHelperViewModel.IsStep5Expanded) when vm.IsStep5Expanded => Step5Block as Control,
-            _ => null
-        };
-        if (block is null)
-        {
-            return;
-        }
-
-        Dispatcher.Post(() => block.BringIntoView());
-    }
+        nameof(FreeformHelperViewModel.IsStep2Expanded) when vm.IsStep2Expanded => Step2Block as Control,
+        nameof(FreeformHelperViewModel.IsStep3Expanded) when vm.IsStep3Expanded => Step3Block as Control,
+        nameof(FreeformHelperViewModel.IsStep5Expanded) when vm.IsStep5Expanded => Step5Block as Control,
+        _ => null
+    };
 }

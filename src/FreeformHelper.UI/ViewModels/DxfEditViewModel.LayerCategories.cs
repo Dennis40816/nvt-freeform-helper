@@ -20,32 +20,26 @@ public sealed partial class DxfEditViewModel
     internal void RefreshLayerCategoryRows() => LayerCategoryRows = new(
         _readCategoryStates().Select(state => new LayerCategoryRow(state, _applyCategory)));
 
-    public sealed partial class LayerCategoryRow : ObservableObject
+    public sealed class LayerCategoryRow
     {
-        private readonly Action<FreeformHelperViewModel.DxfLayerCategory, bool> _applySelection;
+        private readonly DxfLayerCategoryState _state;
 
         public LayerCategoryRow(
             DxfLayerCategoryState state,
             Action<FreeformHelperViewModel.DxfLayerCategory, bool> applySelection)
         {
-            Category = state.Category;
-            _display = state.Display;
-            _description = state.Description;
-            _totalCount = state.TotalCount;
-            _selectedCount = state.SelectedCount;
-            _applySelection = applySelection;
-            EnableCommand = new RelayCommand(() => _applySelection(Category, true));
-            DisableCommand = new RelayCommand(() => _applySelection(Category, false));
+            _state = state;
+            EnableCommand = new RelayCommand(() => applySelection(state.Category, true));
+            DisableCommand = new RelayCommand(() => applySelection(state.Category, false));
         }
 
-        public FreeformHelperViewModel.DxfLayerCategory Category { get; }
+        public FreeformHelperViewModel.DxfLayerCategory Category => _state.Category;
         public IRelayCommand EnableCommand { get; }
         public IRelayCommand DisableCommand { get; }
-
-        [ObservableProperty] private string _display;
-        [ObservableProperty] private string _description;
-        [ObservableProperty] private int _totalCount;
-        [ObservableProperty] private int _selectedCount;
+        public string Display => _state.Display;
+        public string Description => _state.Description;
+        public int TotalCount => _state.TotalCount;
+        public int SelectedCount => _state.SelectedCount;
 
         public string Summary => $"{SelectedCount}/{TotalCount} selected";
     }

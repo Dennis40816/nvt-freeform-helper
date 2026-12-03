@@ -2,8 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
              xmlns:panels="clr-namespace:Nvt.Core.Avalonia.Panels;assembly=Nvt.Core.Avalonia"
-             xmlns:converters="clr-namespace:FreeformHelper.UI.Converters"
-             xmlns:icons="using:Nvt.Core.Avalonia.Icons"
              xmlns:stepViews="clr-namespace:FreeformHelper.UI.Views.WorkflowSteps"
              xmlns:vm="clr-namespace:FreeformHelper.UI.ViewModels"
              x:Class="FreeformHelper.UI.Views.RightWorkflowSections.RightWorkflowInspectorView">
@@ -41,9 +39,6 @@
           </StackPanel>
         </Grid>
       </DataTemplate>
-      <converters:BooleanGlyphConverter x:Key="AccordionExpandGlyph"
-                                        FalseGlyph="{x:Static icons:NvtIcons.ExpandMore}"
-                                        TrueGlyph="{x:Static icons:NvtIcons.ExpandLess}"/>
     <DataTemplate x:Key="NotchValidationRowTemplate">
       <Button Classes="validationTraceRow"
               Command="{Binding DataContext.FocusNotchValidationItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -324,7 +319,6 @@
     <SelectableTextBlock Classes="settingsSectionTitle" Text="Diagnostics"/>
     <stepViews:RightWorkflowStep4View x:Name="Step4Block"
                                       OpenSettingsRequested="OnStepOpenSettingsRequested"/>
-
 
     <panels:CollapsiblePanel x:Name="Step6Block"
                              Title="Validation Quick Trace"
