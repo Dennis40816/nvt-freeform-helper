@@ -111,28 +111,9 @@ public sealed partial class FreeformHelperViewModel
         LoadProject,
     }
 
-    /// <summary>
-    /// Builds the DXF import options based on current UI settings.
-    /// </summary>
-    /// <returns>A <see cref="DxfImportOptions"/> instance.</returns>
-    private DxfImportOptions BuildDxfOptions()
-    {
-        return DxfWorkspace.BuildDxfOptions();
-    }
-
     private void ClearDxfLayerCatalog()
     {
         DxfWorkspace.ClearLayerCatalog();
-    }
-
-    private Task TryLoadDxfLayerCatalogFromPathAsync(string path)
-    {
-        return DxfWorkspace.TryLoadLayerCatalogFromPathAsync(path);
-    }
-
-    private Task TryLoadDxfLayerCatalogFromEmbeddedAsync(byte[]? data)
-    {
-        return DxfWorkspace.TryLoadLayerCatalogFromEmbeddedAsync(data);
     }
 
     /// <summary>
