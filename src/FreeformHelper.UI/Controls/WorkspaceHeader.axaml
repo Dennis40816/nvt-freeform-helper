@@ -218,8 +218,8 @@
                     Grid.Column="3"
                     Classes="viewMenuButton actionGhost flat" Classes.active="{Binding IsOpen, ElementName=ViewMenuPopup}"
                     ToolTip.Tip="Display options"
-                    PointerEntered="ViewMenuButton_PointerEntered"
-                    PointerExited="ViewMenuButton_PointerExited"
+                    PointerEntered="ViewMenu_PointerChanged"
+                    PointerExited="ViewMenu_PointerChanged"
                     IsCheckedChanged="ViewMenuButton_IsCheckedChanged"
                     KeyDown="HeaderMenuButton_KeyDown"
                     VerticalAlignment="Stretch">
@@ -269,8 +269,8 @@
                 Classes="viewMenuPopup"
                 KeyDown="HeaderMenuPopup_KeyDown"
                 KeyboardNavigation.TabNavigation="Cycle"
-                PointerEntered="ViewMenuPopup_PointerEntered"
-                PointerExited="ViewMenuPopup_PointerExited">
+                PointerEntered="ViewMenu_PointerChanged"
+                PointerExited="ViewMenu_PointerChanged">
            <ScrollViewer x:Name="ViewMenuScroll"
                          Classes="viewportBoundScroll"
                          VerticalScrollBarVisibility="Auto"
