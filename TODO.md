@@ -52,7 +52,7 @@
   Named fields such as `Step2Block` stay null, so the expansion handler returns before `BringIntoView`.
   Found by reading code. Not reproduced in the running application.
   Source: [RightWorkflowSettingsTabView.axaml.cs](src/FreeformHelper.UI/Views/RightWorkflowSections/RightWorkflowSettingsTabView.axaml.cs#L37) and its [expansion handler](src/FreeformHelper.UI/Views/RightWorkflowSections/RightWorkflowSettingsTabView.axaml.cs#L66).
-- [ ] No deadline. Reuse the DXF regular-source validation in the hint refresh.
+- [x] No deadline. Reuse the DXF regular-source validation in the hint refresh. Shared Application checks; caller messages unchanged.
   `RefreshDxfRegularSourceHint` repeats the missing-DXF, missing-layer, visible-pad and X*Y checks in `GridSourceRules.SelectDxfLayer`.
   The mismatch text already uses the shared builder.
   Keep the existing messages while sharing the source facts.

@@ -14,17 +14,35 @@ public static class GridSourceRules
         IReadOnlySet<int> hiddenCadPadIds,
         GridSettings settings)
     {
+        var source = ValidateDxfLayer(cad, layerName, hiddenCadPadIds,
+            settings.XChannels, settings.YChannels, settings.CascadeNum);
+        return source.State switch
+        {
+            DxfRegularSourceState.MissingDxf => new(null, GridAlignmentMode.FromPanelAa,
+                "DXF not loaded; unable to use DXF layer regular source.",
+                "Load DXF first.\nThen select a regular source layer.", null),
+            DxfRegularSourceState.MissingLayer => new(null, GridAlignmentMode.FromPanelAa,
+                "Select a regular source layer.", "Select a DXF layer for regular source.", null),
+            DxfRegularSourceState.NoVisiblePads => new(null, GridAlignmentMode.FromPanelAa,
+                "Selected regular source layer has no visible pads.", "Selected regular layer has no pads.", null),
+            DxfRegularSourceState.CountMismatch => new(null, GridAlignmentMode.FromPanelAa,
+                $"DXF regular source mismatch. {source.MismatchHint}",
+                $"Regular source count mismatch.\n{source.MismatchHint}", source.MismatchHint),
+            _ => new(new CadPadSet(source.Pads!), GridAlignmentMode.FromPanelAa, "Ready.", null, null),
+        };
+    }
+
+    public static DxfRegularSourceValidation ValidateDxfLayer(
+        CadPadSet? cad, string? layerName, IReadOnlySet<int> hiddenCadPadIds, int x, int y, int cascade)
+    {
         if (cad is null)
         {
-            return new(null, GridAlignmentMode.FromPanelAa,
-                "DXF not loaded; unable to use DXF layer regular source.",
-                "Load DXF first.\nThen select a regular source layer.", null);
+            return new(DxfRegularSourceState.MissingDxf, null, null);
         }
 
         if (string.IsNullOrWhiteSpace(layerName))
         {
-            return new(null, GridAlignmentMode.FromPanelAa,
-                "Select a regular source layer.", "Select a DXF layer for regular source.", null);
+            return new(DxfRegularSourceState.MissingLayer, null, null);
         }
 
         var layerPads = cad.Pads
@@ -33,21 +51,12 @@ public static class GridSourceRules
             .ToList();
         if (layerPads.Count == 0)
         {
-            return new(null, GridAlignmentMode.FromPanelAa,
-                "Selected regular source layer has no visible pads.", "Selected regular layer has no pads.", null);
+            return new(DxfRegularSourceState.NoVisiblePads, null, null);
         }
 
-        var expectedPadCount = settings.XChannels * settings.YChannels;
-        if (layerPads.Count != expectedPadCount)
-        {
-            var mismatchHint = BuildDxfRegularSourceMismatchHint(
-                layerPads.Count, settings.XChannels, settings.YChannels, settings.CascadeNum);
-            return new(null, GridAlignmentMode.FromPanelAa,
-                $"DXF regular source mismatch. {mismatchHint}",
-                $"Regular source count mismatch.\n{mismatchHint}", mismatchHint);
-        }
-
-        return new(new CadPadSet(layerPads), GridAlignmentMode.FromPanelAa, "Ready.", null, null);
+        return layerPads.Count == x * y
+            ? new(DxfRegularSourceState.Ready, layerPads, null)
+            : new(DxfRegularSourceState.CountMismatch, null, BuildDxfRegularSourceMismatchHint(layerPads.Count, x, y, cascade));
     }
 
     public static GridSourceSelection SelectGeneratedGrid(CadPadSet? cad, GridAlignmentMode alignmentMode)
@@ -176,3 +185,16 @@ public sealed record GridSourceSelection(
     string StatusText,
     string? CanvasHint,
     string? DxfRegularSourceHint);
+
+/// <summary>The outcome of the DXF regular source checks, in the order they are made.</summary>
+public enum DxfRegularSourceState
+{
+    MissingDxf,
+    MissingLayer,
+    NoVisiblePads,
+    CountMismatch,
+    Ready,
+}
+
+/// <summary>The facts both callers turn into their own messages. Pads are set only when ready.</summary>
+public sealed record DxfRegularSourceValidation(DxfRegularSourceState State, IReadOnlyList<CadPad>? Pads, string? MismatchHint);
