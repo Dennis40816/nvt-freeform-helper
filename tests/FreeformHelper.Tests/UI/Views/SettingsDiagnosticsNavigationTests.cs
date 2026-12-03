@@ -11,6 +11,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using FreeformHelper.UI.Views.RightWorkflowSections;
 using FreeformHelper.UI.Views.WorkflowSteps;
+using Nvt.Core.Avalonia.Panels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -23,6 +24,34 @@ public sealed class SettingsDiagnosticsNavigationTests
         typeof(RightWorkflowStep1View), typeof(RightWorkflowStep2View),
         typeof(RightWorkflowStep3View), typeof(RightWorkflowStep5View),
     ];
+
+    [AvaloniaTheory]
+    [InlineData("Step2Block")]
+    [InlineData("Step3Block")]
+    [InlineData("Step5Block")]
+    public void ExpandingSettingsStepRequestsItsBlockIntoView(string blockName)
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        using var scope = new SettingsDraftTestScope();
+        var tab = new RightWorkflowSettingsTabView { DataContext = scope.Owner };
+        var host = new Window { Width = 480, Height = 400, Content = new ScrollViewer { Content = tab } };
+        HeadlessSessionGuardAttribute.CloseAtTestEnd(host);
+        host.Show();
+        HeadlessUiPump.Drain(host);
+        var block = Assert.IsAssignableFrom<UserControl>(tab.FindControl<Control>(blockName));
+        var panel = Assert.IsType<CollapsiblePanel>(block.FindControl<Control>(blockName));
+        panel.IsExpanded = false;
+        HeadlessUiPump.Drain(host);
+        var requests = new List<object?>();
+        tab.AddHandler(Control.RequestBringIntoViewEvent, (_, args) => requests.Add(args.TargetObject),
+            RoutingStrategies.Bubble, handledEventsToo: true);
+
+        panel.IsExpanded = true;
+        HeadlessUiPump.Drain(host);
+
+        Assert.True(panel.IsExpanded);
+        Assert.Contains(block, requests);
+    }
 
     [AvaloniaFact]
     public void DiagnosticsMoveToInspectorAndTheirSettingsLinkKeepsTheExistingSection()
