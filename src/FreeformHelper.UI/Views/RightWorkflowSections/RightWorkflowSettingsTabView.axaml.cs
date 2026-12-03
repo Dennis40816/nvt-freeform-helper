@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
 using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Views.RightWorkflowSections;
@@ -13,11 +12,6 @@ public sealed partial class RightWorkflowSettingsTabView : UserControl
     {
         InitializeComponent();
         ExpandedStepScroll.Attach(this, FindExpandedBlock);
-    }
-
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
     }
 
     private void OnStepOpenSettingsRequested(object? sender, OpenSettingsRequestedEventArgs e)
