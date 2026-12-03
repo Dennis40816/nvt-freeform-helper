@@ -24,7 +24,7 @@ public sealed class PadMatcher
     /// <param name="reportProgress">Optional callback that receives the matching progress.</param>
     public static PadMatchResult Match(CadPadSet cad, RegularGrid grid, Action<double>? reportProgress = null)
     {
-        ReportProgress(reportProgress, 0.0);
+        ProgressReporting.Report(reportProgress, 0.0);
         return MatchOverlap(cad, grid, reportProgress);
     }
 
@@ -60,7 +60,7 @@ public sealed class PadMatcher
 
             candidateCellsPerCad[cadIndex] = candidateCountForCad;
 
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 reportProgress,
                 0.85 * (cadIndex + 1) / cadCount,
                 cadIndex + 1,
@@ -75,7 +75,7 @@ public sealed class PadMatcher
 
         ApplyBestMatchesToRegularPads(grid, regularToCad, reportProgress);
 
-        ReportProgress(reportProgress, 1.0);
+        ProgressReporting.Report(reportProgress, 1.0);
         var telemetry = BuildTelemetry(
             cadPads.Count,
             counters.CandidateCellVisits,
@@ -182,40 +182,12 @@ public sealed class PadMatcher
                 regularPad.ClearMatch();
             }
 
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 reportProgress,
                 0.85 + (0.15 * (i + 1) / regularCount),
                 i + 1,
                 regularCount,
                 regularProgressInterval);
-        }
-    }
-
-    private static void ReportProgress(Action<double>? reportProgress, double value)
-    {
-        if (reportProgress is null)
-        {
-            return;
-        }
-
-        reportProgress(Math.Clamp(value, 0.0, 1.0));
-    }
-
-    private static void MaybeReportProgress(
-        Action<double>? reportProgress,
-        double value,
-        int processed,
-        int total,
-        int interval)
-    {
-        if (reportProgress is null || total <= 0)
-        {
-            return;
-        }
-
-        if (processed >= total || processed % Math.Max(1, interval) == 0)
-        {
-            ReportProgress(reportProgress, value);
         }
     }
 

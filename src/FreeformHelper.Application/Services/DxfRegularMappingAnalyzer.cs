@@ -49,7 +49,7 @@ public sealed partial class DxfRegularMappingAnalyzer
         Action<double>? reportProgress)
     {
         var expectedDiffIndexByCadId = current.DiffIndexByCadId;
-        ReportProgress(reportProgress, 0.0);
+        ProgressReporting.Report(reportProgress, 0.0);
         settings ??= new IndexMappingSettings();
         settings.ValidateOrThrow();
 
@@ -60,7 +60,7 @@ public sealed partial class DxfRegularMappingAnalyzer
         var regPads = grid.Pads;
 
         var scan = ScanCandidates(cad, grid, settings, reportProgress);
-        ReportProgress(reportProgress, 0.60);
+        ProgressReporting.Report(reportProgress, 0.60);
 
         var assignment = AssignPairs(cadPads, regPads, settings, manualOverrides, scan, reportProgress);
         var mappedPairs = BuildMappedPairs(cadPads, regPads, assignment, expectedDiffIndexByCadId);
@@ -70,7 +70,7 @@ public sealed partial class DxfRegularMappingAnalyzer
         var tally = CollectIssues(inputs);
         var report = BuildReport(inputs, mappedPairs.Count, tally);
 
-        ReportProgress(reportProgress, 1.0);
+        ProgressReporting.Report(reportProgress, 1.0);
         return new DxfRegularMappingResult(mappedPairs, report);
     }
 
@@ -102,7 +102,7 @@ public sealed partial class DxfRegularMappingAnalyzer
         {
             ScanCadCandidates(scan, c, cadPads[c], grid, settings, limits);
 
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 reportProgress,
                 0.05 + (0.55 * (c + 1) / Math.Max(1, cadCount)),
                 c + 1,
@@ -211,7 +211,7 @@ public sealed partial class DxfRegularMappingAnalyzer
                 assignment.CadAssignedScore[p.CadIndex] = p.Score;
             }
 
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 reportProgress,
                 0.60 + (0.20 * (i + 1) / Math.Max(1, pairCount)),
                 i + 1,
@@ -221,7 +221,7 @@ public sealed partial class DxfRegularMappingAnalyzer
 
         if (pairCount == 0)
         {
-            ReportProgress(reportProgress, 0.80);
+            ProgressReporting.Report(reportProgress, 0.80);
         }
 
         return assignment;
@@ -288,7 +288,7 @@ public sealed partial class DxfRegularMappingAnalyzer
 
         if (cadCount == 0)
         {
-            ReportProgress(inputs.ReportProgress, 0.95);
+            ProgressReporting.Report(inputs.ReportProgress, 0.95);
         }
 
         AddDuplicateDiffIssues(inputs, tally);
@@ -296,7 +296,7 @@ public sealed partial class DxfRegularMappingAnalyzer
 
         if (regCount == 0)
         {
-            ReportProgress(inputs.ReportProgress, 0.99);
+            ProgressReporting.Report(inputs.ReportProgress, 0.99);
         }
 
         return tally;
@@ -316,7 +316,7 @@ public sealed partial class DxfRegularMappingAnalyzer
 
             AddMappedCadIssues(inputs, tally, c, inputs.RegPads[regIndex]);
 
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 inputs.ReportProgress,
                 0.80 + (0.15 * (c + 1) / Math.Max(1, cadCount)),
                 c + 1,
@@ -463,7 +463,7 @@ public sealed partial class DxfRegularMappingAnalyzer
                 IcIndex: reg.IcIndex,
                 DiffIndex: reg.DiffIndex));
 
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 inputs.ReportProgress,
                 0.95 + (0.04 * (i + 1) / Math.Max(1, regCount)),
                 i + 1,
@@ -534,34 +534,6 @@ public sealed partial class DxfRegularMappingAnalyzer
         }
 
         return kept;
-    }
-
-    private static void ReportProgress(Action<double>? reportProgress, double value)
-    {
-        if (reportProgress is null)
-        {
-            return;
-        }
-
-        reportProgress(Math.Clamp(value, 0.0, 1.0));
-    }
-
-    private static void MaybeReportProgress(
-        Action<double>? reportProgress,
-        double value,
-        int processed,
-        int total,
-        int interval)
-    {
-        if (reportProgress is null || total <= 0)
-        {
-            return;
-        }
-
-        if (processed >= total || processed % interval == 0)
-        {
-            ReportProgress(reportProgress, value);
-        }
     }
 
     private readonly record struct CandidateLimits(int Padding, int CandidateNumber, int DiagnosticTopK, int RetainCount);
