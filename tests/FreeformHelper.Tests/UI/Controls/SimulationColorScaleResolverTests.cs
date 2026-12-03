@@ -84,13 +84,12 @@ public sealed class SimulationColorScaleResolverTests
     }
 
     [Fact]
-    public void ComputeAutoScaleRange_UsesPercentileClampInsteadOfRawExtreme()
+    public void ComputeScaleRangeKeepsRawExtremes()
     {
-        var range = SimulationColorScaleResolver.ComputeAutoScaleRange(new[] { -500d, -15d, 0d, 10d, 20d, 40d, 200d });
+        var range = SimulationColorScaleResolver.ComputeScaleRange(new[] { -500d, -15d, 0d, 10d, 20d, 40d, 200d }, static value => value, static value => value);
 
         Assert.Equal(-500d, range.Minimum);
         Assert.Equal(200d, range.Maximum);
-        Assert.True(range.NegativeClampAbs < 500d);
-        Assert.True(range.PositiveClamp < 200d);
+        Assert.Equal(500d, range.MaximumAbsDelta);
     }
 }

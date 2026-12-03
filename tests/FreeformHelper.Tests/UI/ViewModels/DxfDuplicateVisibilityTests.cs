@@ -1,0 +1,187 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
+using FreeformHelper.UI.ViewModels;
+using Xunit;
+
+namespace FreeformHelper.Tests;
+
+[Collection("HeadlessUiSerial")]
+public sealed class DxfDuplicateVisibilityTests : FreeformHelperViewModelTestBase
+{
+
+    [Fact]
+    public async Task ApplyCadLoadOutcomeAsync_ClearsStaleCombinedMetadataBeforeApplyingHiddenRows()
+    {
+        var vm = new FreeformHelperViewModel();
+        var source = new[]
+        {
+            CreateRectCad(1, 0, 0, 10, 10),
+            CreateRectCad(2, 8, 0, 18, 10),
+        };
+
+        FreeformHelperViewModelPrivateAccess.Cad(vm) = new CadPadSet(source);
+        FreeformHelperViewModelPrivateAccess.ResetDxfEditBaseline(vm, new CadPadSet(source));
+        await SelectCadPadsAsync(vm, _pairCadSelection);
+        vm.CombineSelectedCadPadsCommand.Execute(null);
+        Assert.True(vm.HasCombinedCadPads);
+
+        var nextCad = new CadPadSet(new[]
+        {
+            CreateRectCad(1, 100, 0, 110, 10),
+        });
+        var applyTask = Assert.IsAssignableFrom<Task>(FreeformHelperViewModelPrivateAccess.ApplyCadLoadOutcomeAsync(
+                vm,
+                new CadLoadOutcome(
+                    nextCad,
+                    CadLoadSource.Path,
+                    @"C:\temp\next.dxf",
+                    new CadPadExactDuplicateSanitizationResult(
+                        nextCad,
+                        0,
+                        Array.Empty<int>(),
+                        new Dictionary<int, int>())),
+                null));
+        await applyTask;
+        var persistedState = FreeformHelperViewModel.CapturePersistedDxfEditProjectState(new ProjectFile
+        {
+            HiddenCadPadIds = new HashSet<int> { 1 },
+        });
+        vm.ApplyCapturedDxfEditProjectState(persistedState);
+
+        var entries = Assert.IsType<List<DxfEditChangeListEntry>>(FreeformHelperViewModelPrivateAccess.BuildDxfEditChangeEntries(vm));
+        var hiddenEntry = Assert.Single(entries, entry => entry.Kind == DxfEditChangeKind.Hidden);
+        Assert.Equal("Hidden", hiddenEntry.StatusText);
+        Assert.Equal("Restore", hiddenEntry.ActionLabel);
+    }
+
+
+    [Fact]
+    public async Task ApplyCadLoadOutcomeAsync_PreservesRawDuplicatePads_ButAutoHidesThemFromWorkingSet()
+    {
+        var vm = new FreeformHelperViewModel();
+        var duplicateCadIds = new[] { 1 };
+        var expectedVisibleCadIds = new[] { 0, 2 };
+
+        var rawCad = new CadPadSet(new[]
+        {
+            CreateRectCad(0, 0, 0, 10, 10),
+            CreateRectCad(1, 0, 0, 10, 10),
+            CreateCad(2, "OTHER", 0, 0, 10, 10),
+        });
+
+        var applyTask = Assert.IsAssignableFrom<Task>(FreeformHelperViewModelPrivateAccess.ApplyCadLoadOutcomeAsync(
+                vm,
+                new CadLoadOutcome(
+                    rawCad,
+                    CadLoadSource.Path,
+                    @"C:\temp\duplicate.dxf",
+                    new CadPadExactDuplicateSanitizationResult(
+                        rawCad,
+                        1,
+                        duplicateCadIds,
+                        new Dictionary<int, int> { [1] = 0 })),
+                null));
+        await applyTask;
+
+        var currentCad = GetCurrentCadPadSet(vm);
+        Assert.Equal(3, currentCad.Pads.Count);
+        Assert.Equal(0, vm.DeletedCadPadCount);
+        Assert.Equal(expectedVisibleCadIds, vm.CadPads.Select(static pad => pad.Id).OrderBy(static id => id).ToArray());
+
+        var activeCad = Assert.IsType<CadPadSet>(FreeformHelperViewModelPrivateAccess.BuildActiveCadPadSet(vm));
+        Assert.Equal(expectedVisibleCadIds, activeCad.Pads.Select(static pad => pad.Id).OrderBy(static id => id).ToArray());
+    }
+
+
+    [Fact]
+    public async Task ResetAllDxfEditsCommand_PreservesAutoHiddenDuplicatePads()
+    {
+        var vm = new FreeformHelperViewModel();
+        var duplicateCadIds = new[] { 1 };
+        var expectedVisibleCadIds = new[] { 0, 2 };
+        var selectedCadIds = new[] { 2 };
+
+        var rawCad = new CadPadSet(new[]
+        {
+            CreateRectCad(0, 0, 0, 10, 10),
+            CreateRectCad(1, 0, 0, 10, 10),
+            CreateCad(2, "OTHER", 20, 0, 30, 10),
+        });
+
+        var applyTask = Assert.IsAssignableFrom<Task>(FreeformHelperViewModelPrivateAccess.ApplyCadLoadOutcomeAsync(
+                vm,
+                new CadLoadOutcome(
+                    rawCad,
+                    CadLoadSource.Path,
+                    @"C:\temp\duplicate.dxf",
+                    new CadPadExactDuplicateSanitizationResult(
+                        rawCad,
+                        1,
+                        duplicateCadIds,
+                        new Dictionary<int, int> { [1] = 0 })),
+                null));
+        await applyTask;
+
+        await SelectCadPadsAsync(vm, selectedCadIds);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        Assert.Equal(1, vm.DeletedCadPadCount);
+
+        vm.ResetAllDxfEditsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Equal(0, vm.DeletedCadPadCount);
+        Assert.Equal(expectedVisibleCadIds, vm.CadPads.Select(static pad => pad.Id).OrderBy(static id => id).ToArray());
+
+        var currentCad = GetCurrentCadPadSet(vm);
+        Assert.Equal(3, currentCad.Pads.Count);
+    }
+
+
+    [Fact]
+    public async Task DxfEditChangeListApply_OnDuplicateRow_TogglesDuplicateVisibility()
+    {
+        var vm = new FreeformHelperViewModel();
+
+        var rawCad = new CadPadSet(new[]
+        {
+            CreateRectCad(0, 0, 0, 10, 10),
+            CreateRectCad(1, 0, 0, 10, 10),
+            CreateCad(2, "OTHER", 20, 0, 30, 10),
+        });
+
+        var applyTask = Assert.IsAssignableFrom<Task>(FreeformHelperViewModelPrivateAccess.ApplyCadLoadOutcomeAsync(
+                vm,
+                new CadLoadOutcome(
+                    rawCad,
+                    CadLoadSource.Path,
+                    @"C:\temp\duplicate.dxf",
+                    new CadPadExactDuplicateSanitizationResult(
+                        rawCad,
+                        1,
+                        [1],
+                        new Dictionary<int, int> { [1] = 0 })),
+                null));
+        await applyTask;
+
+        var entries = Assert.IsType<List<DxfEditChangeListEntry>>(FreeformHelperViewModelPrivateAccess.BuildDxfEditChangeEntries(vm));
+        var duplicateEntry = Assert.Single(entries, entry => entry.Kind == DxfEditChangeKind.Duplicate);
+        Assert.Equal(0, duplicateEntry.FocusCadPadId);
+        Assert.Equal("Auto-hidden duplicate", duplicateEntry.StatusText);
+        Assert.Equal("Restore", duplicateEntry.ActionLabel);
+
+        FreeformHelperViewModelPrivateAccess.ApplyDxfEditChangeEntry(vm, duplicateEntry);
+
+        Assert.Equal([0, 1, 2], vm.CadPads.Select(static pad => pad.Id).OrderBy(static id => id).ToArray());
+
+        entries = Assert.IsType<List<DxfEditChangeListEntry>>(FreeformHelperViewModelPrivateAccess.BuildDxfEditChangeEntries(vm));
+        duplicateEntry = Assert.Single(entries, entry => entry.Kind == DxfEditChangeKind.Duplicate);
+        Assert.Equal(1, duplicateEntry.FocusCadPadId);
+        Assert.Equal("Restored duplicate", duplicateEntry.StatusText);
+        Assert.Equal("Hide again", duplicateEntry.ActionLabel);
+    }
+}

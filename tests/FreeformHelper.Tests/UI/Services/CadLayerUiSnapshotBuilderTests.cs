@@ -1,7 +1,7 @@
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using Xunit;
 
@@ -103,14 +103,5 @@ public sealed class CadLayerUiSnapshotBuilderTests
     }
 
     private static CadPad CreateRectCad(int id, string layer, double minX, double minY, double maxX, double maxY)
-    {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-        return new CadPad(id, $"PAD_{id}", layer, polygon);
-    }
+        => TestGeometryFactory.CreateCadPad(id, layer, minX, minY, maxX, maxY, name: $"PAD_{id}");
 }

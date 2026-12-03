@@ -111,12 +111,9 @@ public sealed class PadCanvasOverlayDataTests
 
         AssertSame(PadCanvasPrivateAccess.SimulationOverlayByRegularPadId(canvas).Keys, 1, 2, 3);
         Assert.Same(cells[1], PadCanvasPrivateAccess.SimulationOverlayByRegularPadId(canvas)[2]);
-        var range = SimulationColorScaleResolver.ComputeAutoScaleRange([-2d, 4d, 10d]);
-        Assert.Equal(range.Minimum, PadCanvasPrivateAccess.SimulationOverlayMinValue(canvas));
-        Assert.Equal(range.Maximum, PadCanvasPrivateAccess.SimulationOverlayMaxValue(canvas));
-        Assert.Equal(range.NegativeClampAbs, PadCanvasPrivateAccess.SimulationOverlayAutoNegativeClampAbs(canvas));
-        Assert.Equal(range.PositiveClamp, PadCanvasPrivateAccess.SimulationOverlayAutoPositiveClamp(canvas));
-        Assert.Equal(3d, PadCanvasPrivateAccess.SimulationOverlayMaxAbsDelta(canvas));
+        Assert.Equal(-2d, PadCanvasPrivateAccess.SimulationScaleRange(canvas).Minimum);
+        Assert.Equal(10d, PadCanvasPrivateAccess.SimulationScaleRange(canvas).Maximum);
+        Assert.Equal(3d, PadCanvasPrivateAccess.SimulationScaleRange(canvas).MaximumAbsDelta);
     }
 
     [AvaloniaFact]
@@ -128,7 +125,7 @@ public sealed class PadCanvasOverlayDataTests
         canvas.SimulationRegularOverlayItems = [Cell(2, display: 1d, delta: -0.5d)];
 
         AssertSame(PadCanvasPrivateAccess.SimulationOverlayByRegularPadId(canvas).Keys, 2);
-        Assert.Equal(0.5d, PadCanvasPrivateAccess.SimulationOverlayMaxAbsDelta(canvas));
+        Assert.Equal(0.5d, PadCanvasPrivateAccess.SimulationScaleRange(canvas).MaximumAbsDelta);
     }
 
     [AvaloniaTheory]
@@ -142,11 +139,9 @@ public sealed class PadCanvasOverlayDataTests
         canvas.SimulationRegularOverlayItems = useNull ? null : [];
 
         Assert.Empty(PadCanvasPrivateAccess.SimulationOverlayByRegularPadId(canvas));
-        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationOverlayMinValue(canvas));
-        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationOverlayMaxValue(canvas));
-        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationOverlayMaxAbsDelta(canvas));
-        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationOverlayAutoNegativeClampAbs(canvas));
-        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationOverlayAutoPositiveClamp(canvas));
+        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationScaleRange(canvas).Minimum);
+        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationScaleRange(canvas).Maximum);
+        Assert.Equal(0d, PadCanvasPrivateAccess.SimulationScaleRange(canvas).MaximumAbsDelta);
     }
 
     private static void AssertSame<T>(IEnumerable<T> actual, params T[] expected)

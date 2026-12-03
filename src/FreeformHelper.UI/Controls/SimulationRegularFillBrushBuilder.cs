@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using FreeformHelper.Application.Services;
 
 namespace FreeformHelper.UI.Controls;
 
@@ -32,11 +33,7 @@ internal sealed class SimulationRegularFillBrushBuilder
         bool IsAutoColorMode,
         bool IsThresholdColorMode,
         double ThresholdValue,
-        double MinValue,
-        double MaxValue,
-        double MaxAbsDelta,
-        double AutoNegativeClampAbs,
-        double AutoPositiveClamp);
+        SimulationScaleRange Range);
 
     private readonly record struct Palette(
         Color LowColor,
@@ -58,7 +55,7 @@ internal sealed class SimulationRegularFillBrushBuilder
         var neutralColor = _services.GetResourceColor("ColorSimulationScaleNeutral", Colors.Gray);
         var minOpacity = _services.GetResourceDouble("NotchApplySimulationAaMinOpacity", 0.12d);
         var maxOpacity = _services.GetResourceDouble("NotchApplySimulationAaMaxOpacity", 0.9d);
-        var threshold = Math.Max(0d, scale.ThresholdValue);
+        var threshold = scale.ThresholdValue;
         var palette = new Palette(lowColor, zeroColor, midColor, warmColor, highColor, minOpacity, maxOpacity, threshold);
 
         if (scale.IsChangedOnlyView && !isChanged)
@@ -78,18 +75,13 @@ internal sealed class SimulationRegularFillBrushBuilder
     {
         var (lowColor, zeroColor, midColor, warmColor, highColor, minOpacity, maxOpacity, threshold) = palette;
         var useAutoAsymmetricScale = scale.IsAutoColorMode;
-        var signedRange = scale.IsThresholdColorMode
-            ? threshold
-            : Math.Max(Math.Abs(scale.MinValue), Math.Abs(scale.MaxValue));
+        var (minimum, maximum) = scale.Range.GetColorBounds(scale.IsBeforeAfterView, scale.IsThresholdColorMode, threshold);
+        var signedRange = maximum;
         var useSignedScale = scale.IsThresholdColorMode &&
-                             scale.MinValue < -1e-9;
+                             scale.Range.UsesSignedScale(scale.IsBeforeAfterView);
         if (useSignedScale)
         {
-            var normalizedSigned = scale.IsThresholdColorMode
-                ? NormalizeThresholdScale(Math.Abs(value), threshold)
-                : signedRange <= 1e-9
-                    ? 0d
-                    : Math.Clamp(Math.Abs(value) / signedRange, 0d, 1d);
+            var normalizedSigned = NormalizeThresholdScale(Math.Abs(value), threshold);
             var signedMixed = SimulationColorScaleResolver.ResolveSignedColor(value, signedRange, lowColor, zeroColor, midColor, warmColor, highColor);
             var signedOpacity = minOpacity + ((maxOpacity - minOpacity) * (0.18d + (0.82d * Math.Pow(normalizedSigned, 0.78d))));
             return BuildAlphaBrush(signedMixed, signedOpacity);
@@ -97,8 +89,8 @@ internal sealed class SimulationRegularFillBrushBuilder
 
         if (useAutoAsymmetricScale)
         {
-            var positiveRange = Math.Max(scale.AutoPositiveClamp, Math.Max(scale.MaxValue, 0d));
-            var negativeRange = Math.Max(scale.AutoNegativeClampAbs, Math.Abs(Math.Min(scale.MinValue, 0d)));
+            var positiveRange = maximum;
+            var negativeRange = -minimum;
             if (value < 0d)
             {
                 var negativeNormalized = negativeRange <= 1e-9
@@ -117,9 +109,7 @@ internal sealed class SimulationRegularFillBrushBuilder
             return BuildAlphaBrush(positiveMixed, positiveOpacity);
         }
 
-        var sequentialRange = scale.IsThresholdColorMode
-            ? threshold
-            : Math.Max(scale.MaxValue, 0d);
+        var sequentialRange = maximum;
         var sequentialNormalized = NormalizeThresholdScale(value, sequentialRange);
         var sequentialMixed = SimulationColorScaleResolver.ResolvePositiveColor(value, sequentialRange, zeroColor, midColor, warmColor, highColor);
         var sequentialOpacity = minOpacity + ((maxOpacity - minOpacity) * (0.34d + (0.66d * Math.Pow(sequentialNormalized, 0.78d))));
@@ -135,14 +125,15 @@ internal sealed class SimulationRegularFillBrushBuilder
             return BuildAlphaBrush(zeroColor, minOpacity + ((maxOpacity - minOpacity) * 0.18d));
         }
 
+        var (_, deltaRange) = scale.Range.GetColorBounds(scale.IsBeforeAfterView, scale.IsThresholdColorMode, threshold);
         var deltaNormalized = scale.IsThresholdColorMode
             ? NormalizeThresholdScale(magnitude, threshold)
-            : scale.MaxAbsDelta <= 1e-9
+            : deltaRange <= 1e-9
                 ? 1d
-                : Math.Clamp(magnitude / scale.MaxAbsDelta, 0d, 1d);
+                : Math.Clamp(magnitude / deltaRange, 0d, 1d);
         var deltaMixed = SimulationColorScaleResolver.ResolveSignedColor(
             value,
-            scale.IsThresholdColorMode ? threshold : scale.MaxAbsDelta,
+            deltaRange,
             lowColor,
             zeroColor,
             midColor,

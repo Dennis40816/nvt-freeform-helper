@@ -601,7 +601,7 @@ public sealed partial class SimulationWorkspaceViewModelTests
 
         Assert.True(viewModel.ShowLegendCenterLabel);
         Assert.Equal("0", viewModel.ColorLegendCenterText);
-        Assert.Contains("percentile-clamped", viewModel.ColorLegendMeaningText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("percentile-clamped", viewModel.ColorLegendMeaningText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("green", viewModel.ColorLegendMeaningText, StringComparison.OrdinalIgnoreCase);
     }
 

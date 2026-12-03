@@ -124,11 +124,7 @@ public sealed class SimulationBrushPolicyTests
             IsAutoColorMode: true,
             IsThresholdColorMode: false,
             ThresholdValue: 5d,
-            MinValue: 0d,
-            MaxValue: 10d,
-            MaxAbsDelta: 10d,
-            AutoNegativeClampAbs: 0d,
-            AutoPositiveClamp: 10d);
+            Range: new(0d, 10d, 10d));
 
         return Assert.IsAssignableFrom<ISolidColorBrush>(builder.Build(value, isChanged: true, scale));
     }

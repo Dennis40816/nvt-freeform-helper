@@ -495,11 +495,6 @@ public sealed partial class FreeformHelperViewModelTests
         return FreeformHelperViewModelPrivateAccess.BuildWorkflowDataSnapshot(vm);
     }
 
-    private static void InvalidateWorkflowDataSnapshot(FreeformHelperViewModel vm)
-    {
-        vm.InvalidateWorkflowDataSnapshot();
-    }
-
     [AvaloniaFact]
     public async Task FilterCadPadsByLayer_RaisesHasStep4DuplicateDiffGroupsAndKeepsItInStepWithTheGroups()
     {

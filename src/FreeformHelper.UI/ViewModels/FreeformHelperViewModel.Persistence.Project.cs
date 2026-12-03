@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Globalization;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 using FreeformHelper.UI.ViewModels.Project;
@@ -178,39 +179,31 @@ public sealed partial class FreeformHelperViewModel
             executeAsync);
     }
 
-    private async Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)> LoadProjectCadAsync(
+    private Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)> LoadProjectCadAsync(
         ProjectFile file,
         string path,
-        ProjectOperationStatus status)
+        ProjectOperationStatus status) => DxfWorkspace.LoadProjectCadAsync(
+            file, status.ReportProgress,
+            new DxfProjectCadOperations(
+                TryLoad: options => TryLoadProjectCad(file, path, options),
+                ClearVisibleIndexMap: () => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>()),
+                KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file),
+                ApplyImportSnapshot: () => ApplyImportSnapshot(file.UiSnapshot.Import, file),
+                ReplayEdits: _cadEditReplay.Apply));
+
+    private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
     {
-        var dxfOptions = BuildDxfOptions();
-        var dxfLoadSw = Stopwatch.StartNew();
-        var outcome = await Task.Run(() => _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, dxfOptions));
-        dxfLoadSw.Stop();
-        var dxfElapsedMs = dxfLoadSw.ElapsedMilliseconds;
-        if (outcome is null)
-        {
-            // Nothing rebuilds the index map without CAD, so the previous project's summary would stay.
-            RebuildVisibleDxfIndexMap(Array.Empty<CadPad>());
-            return (dxfElapsedMs, _cadEditReplay.KeepWithoutCad(file));
-        }
-
-        var persistedDxfEditState = DxfEditStateCapture.CaptureProjectState(file);
-        if (outcome.Source == CadLoadSource.Path && !string.IsNullOrWhiteSpace(outcome.SourcePath))
-        {
-            await TryLoadDxfLayerCatalogFromPathAsync(outcome.SourcePath);
-        }
-        else
-        {
-            await TryLoadDxfLayerCatalogFromEmbeddedAsync(file.EmbeddedDxf);
-        }
-
-        await ApplyCadLoadOutcomeAsync(outcome, file.UiSnapshot.View);
-        ApplyImportSnapshot(file.UiSnapshot.Import, file);
-        var combinedGroupReplay = _cadEditReplay.Apply(persistedDxfEditState, outcome.FallbackWarning);
-        status.ReportProgress(BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path));
-        LogCadLoadOutcome(outcome, CadLoadContext.LoadProject);
-        return (dxfElapsedMs, combinedGroupReplay);
+        var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options);
+        return outcome is null
+            ? null
+            : new DxfProjectCad(
+                CatalogPath: outcome.Source == CadLoadSource.Path && !string.IsNullOrWhiteSpace(outcome.SourcePath)
+                    ? outcome.SourcePath
+                    : null,
+                FallbackWarning: outcome.FallbackWarning,
+                ApplyAsync: () => ApplyCadLoadOutcomeAsync(outcome, file.UiSnapshot.View),
+                BuildStatus: () => BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path),
+                LogOutcome: () => LogCadLoadOutcome(outcome, CadLoadContext.LoadProject));
     }
 
     private void DetachAndClearLayerToggles()

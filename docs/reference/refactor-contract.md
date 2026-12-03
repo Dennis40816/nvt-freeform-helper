@@ -169,7 +169,7 @@ The current byte boundary, CadAllocation and GCC exact parity are locked by test
 | g2 | `NotchDisplayProjectorTests`, `NotchValidationUseCaseTests`, `NotchValidationTraceServiceTests`, `SimulationSafetyOverviewProjectorTests`, `SimulationSafetyAuditServiceTests`, `PadInfoViewModelTests` |
 | g3 | `PadMatcherTests`, `DxfRegularMappingAnalyzerTests`, `DxfRegularMaskAuditServiceTests`, `FreeformDetectorTests`, `CoordinatePlannerComputationServiceTests`, `PadCanvasHitTestTests` |
 | g5 | New `SettingsDraftContractTests`, existing Settings persistence cases, `SimulationWorkspaceUseCaseTests`, `SimulationWorkspaceViewModelTests`, `SimulationColorScaleResolverTests`, `ShellViewModelConsoleTests` |
-| g6 | `FreeformHelperViewModelTests`, `WorkflowPipelineServiceTests`, `RuntimeQueryIpcTests`, `HeadlessUiSmokeTests` |
+| g6 | `ui-viewmodel` group (`scripts/tests/run-tests.ps1`), `WorkflowPipelineServiceTests`, `RuntimeQueryIpcTests`, `HeadlessUiSmokeTests` |
 | g7 | `UiLayoutGuardTests`, `UiRenderedVisualSnapshotTests`, `UiVisualSnapshotTests`, `HeadlessUiSmokeTests`, `CadAreaBucketServiceTests`, `PadCanvasHitTestTests`, `PadCanvasCacheInvalidationTests`, `check-xaml-action-roles.ps1` |
 
 ---

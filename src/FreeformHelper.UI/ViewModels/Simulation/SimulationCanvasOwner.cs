@@ -8,7 +8,6 @@ namespace FreeformHelper.UI.ViewModels;
 /// <summary>Owns display choices and the accepted overlay projection. UI thread only.</summary>
 internal sealed class SimulationCanvasOwner<TProjection> where TProjection : class
 {
-    private const double SignificantDeltaEpsilon = 1e-9;
     private const double DefaultThresholdValue = 5d;
     private readonly Func<IReadOnlyList<NotchApplySimulationDiffCell>, int?, NotchApplySimulationCanvasViewMode, TProjection> _project;
     private readonly Func<TProjection, IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> _readCells;
@@ -65,7 +64,8 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
     public IReadOnlyList<NotchApplySimulationAreaOption> AreaOptions { get; }
     public IReadOnlyDictionary<int, NotchApplySimulationDiffCell> CellsByRegularPadId => _readCells(_projection);
     private NotchApplySimulationResult? Result => _readResult();
-    private SimulationScaleRange LegendRange => _readRange(_projection);
+    public SimulationScaleRange ColorLegendRange => _readRange(_projection);
+    private (double Minimum, double Maximum) LegendBounds => ColorLegendRange.GetColorBounds(!IsSignedCanvasView, IsThresholdMode, ColorThresholdValue);
 
     public NotchApplySimulationCanvasViewOption SelectedCanvasViewOption
     {
@@ -101,7 +101,7 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
 
     public bool IsSignedCanvasView => SelectedCanvasViewMode is NotchApplySimulationCanvasViewMode.Delta or NotchApplySimulationCanvasViewMode.ChangedOnly;
 
-    public bool UsesSignedColorScale => IsSignedCanvasView || LegendRange.Minimum < -SignificantDeltaEpsilon;
+    public bool UsesSignedColorScale => ColorLegendRange.UsesSignedScale(!IsSignedCanvasView);
 
     public string AreaSummaryText => SelectedAreaOption.Display;
 
@@ -115,29 +115,27 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
 
     public string ColorLegendTitleText => IsThresholdMode ? "TH color scale" : "AUTO color scale";
 
-    public string ColorLegendMeaningText => UsesSignedColorScale
-        ? SelectedCanvasColorOption.Value == NotchApplySimulationCanvasColorMode.Auto
-            ? "AUTO percentile-clamped scale: ordinary values stay green, strongly negative values trend blue, and stronger positive values move through yellow/orange to red based on the visible distribution."
-            : "TH signed scale: negative values trend blue, values near 0 trend green, and positive values move through yellow/orange to red, using TH as the scale reference."
-        : SelectedCanvasColorOption.Value == NotchApplySimulationCanvasColorMode.Auto
-            ? "AUTO percentile-clamped scale: regular values stay green at baseline, then move through yellow/orange to red as they rise within the visible distribution."
-            : "TH mode: lower diff trends blue, near-threshold values trend green/yellow, and higher diff trends orange/red, using TH as the color scale reference.";
+    public string ColorLegendMeaningText => IsThresholdMode && ColorThresholdValue <= 1e-9
+        ? "TH 0: values stay green."
+        : UsesSignedColorScale
+            ? IsThresholdMode
+                ? "TH signed scale: negative values trend blue; zero is green; positive values trend yellow/orange/red."
+                : "AUTO scale: negative values trend blue; zero is green; positive values trend yellow/orange/red."
+            : IsThresholdMode
+                ? "TH mode: zero is green; values near TH trend red."
+                : "AUTO scale: zero is green; higher values trend yellow/orange/red.";
 
-    public string ColorLegendStartText => UsesSignedColorScale
-        ? FormatLegendValue(-GetLegendSignedRange())
-        : IsThresholdMode
-            ? "0"
-            : FormatLegendValue(LegendRange.Minimum);
+    public string ColorLegendStartText => FormatLegendValue(LegendBounds.Minimum);
 
     public string ColorLegendCenterText => UsesSignedColorScale
         ? "0"
         : string.Empty;
 
     public string ColorLegendEndText => UsesSignedColorScale
-        ? FormatSignedLegendValue(GetLegendSignedRange())
+        ? FormatSignedLegendValue(LegendBounds.Maximum)
         : IsThresholdMode
             ? $"TH {ColorThresholdValue.ToString("0.###", CultureInfo.InvariantCulture)}"
-            : FormatLegendValue(LegendRange.Maximum);
+            : FormatLegendValue(LegendBounds.Maximum);
 
     public bool ShowLegendCenterLabel => UsesSignedColorScale;
 
@@ -178,6 +176,7 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
 
         _ensureSelectionWithinArea();
         _propertyChanged(nameof(SimulationOverlayItems));
+        _propertyChanged(nameof(ColorLegendRange));
         _propertyChanged(nameof(HasSimulationData));
         _propertyChanged(nameof(CanvasHintText));
         _propertyChanged(nameof(HasCanvasHint));
@@ -231,25 +230,9 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
         }
 
         _propertyChanged(nameof(ColorModeSummaryText));
+        _propertyChanged(nameof(ColorLegendMeaningText));
         _propertyChanged(nameof(ColorLegendEndText));
         _propertyChanged(nameof(ColorLegendStartText));
-    }
-
-    private double GetLegendSignedRange()
-    {
-        if (IsThresholdMode)
-        {
-            return Math.Max(0d, ColorThresholdValue);
-        }
-
-        if (SelectedCanvasColorOption.Value == NotchApplySimulationCanvasColorMode.Auto)
-        {
-            return Math.Max(LegendRange.AutoNegativeClampAbs, LegendRange.AutoPositiveClamp);
-        }
-
-        return IsSignedCanvasView
-            ? LegendRange.MaximumAbsDelta
-            : Math.Max(Math.Abs(LegendRange.Minimum), Math.Abs(LegendRange.Maximum));
     }
 
     private static string FormatLegendValue(double value)

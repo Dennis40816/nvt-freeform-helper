@@ -13,7 +13,7 @@ internal sealed class NotchGenerationTestContext : SynchronizationContext, IDisp
 {
     private readonly SynchronizationContext _inner;
     private readonly Dispatcher _dispatcher = Assert.IsAssignableFrom<Dispatcher>(Dispatcher.FromThread(Thread.CurrentThread));
-    private readonly ConcurrentQueue<SendOrPostCallback> _callbacks = new();
+    private readonly ConcurrentQueue<(SendOrPostCallback Callback, object? State)> _callbacks = new();
 
     public NotchGenerationTestContext()
     {
@@ -25,7 +25,7 @@ internal sealed class NotchGenerationTestContext : SynchronizationContext, IDisp
     {
         if (state is NotchGenerationProgress)
         {
-            _callbacks.Enqueue(d);
+            _callbacks.Enqueue((d, state));
             return;
         }
 
@@ -49,8 +49,15 @@ internal sealed class NotchGenerationTestContext : SynchronizationContext, IDisp
     public void Deliver(NotchGenerationProgress progress)
     {
         Assert.True(_callbacks.TryPeek(out var callback), "Real generation did not post any progress.");
-        Assert.NotNull(callback);
-        callback(progress);
+        callback.Callback(progress);
+    }
+
+    public void Drain()
+    {
+        while (_callbacks.TryDequeue(out var callback))
+        {
+            callback.Callback(callback.State);
+        }
     }
 
     public void Dispose() => SetSynchronizationContext(_inner);

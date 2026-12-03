@@ -1,11 +1,14 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Diagnostics;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
+using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Interaction;
+using FreeformHelper.UI.UseCases.ProjectLoad;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -73,6 +76,41 @@ public sealed partial class DxfWorkspaceViewModel
         if (string.IsNullOrWhiteSpace(path)) return;
 
         await importAsync(path, BuildDxfOptions);
+    }
+
+    internal async Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)> LoadProjectCadAsync(
+        ProjectFile file,
+        Action<string> reportProgress,
+        DxfProjectCadOperations operations)
+    {
+        var dxfOptions = BuildDxfOptions();
+        var dxfLoadSw = Stopwatch.StartNew();
+        var loaded = await Task.Run(() => operations.TryLoad(dxfOptions));
+        dxfLoadSw.Stop();
+        var dxfElapsedMs = dxfLoadSw.ElapsedMilliseconds;
+        if (loaded is null)
+        {
+            // Nothing rebuilds the index map without CAD, so the previous project's summary would stay.
+            operations.ClearVisibleIndexMap();
+            return (dxfElapsedMs, operations.KeepEditsWithoutCad());
+        }
+
+        var persistedDxfEditState = DxfEditStateCapture.CaptureProjectState(file);
+        if (loaded.CatalogPath is { } catalogPath)
+        {
+            await TryLoadLayerCatalogFromPathAsync(catalogPath);
+        }
+        else
+        {
+            await TryLoadLayerCatalogFromEmbeddedAsync(file.EmbeddedDxf);
+        }
+
+        await loaded.ApplyAsync();
+        operations.ApplyImportSnapshot();
+        var combinedGroupReplay = operations.ReplayEdits(persistedDxfEditState, loaded.FallbackWarning);
+        reportProgress(loaded.BuildStatus());
+        loaded.LogOutcome();
+        return (dxfElapsedMs, combinedGroupReplay);
     }
 
     internal async Task ApplyCadLoadAsync(

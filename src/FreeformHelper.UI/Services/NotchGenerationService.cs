@@ -295,26 +295,15 @@ internal sealed class NotchGenerationService(
         }
     }
 
-    private Progress<NotchGenerationProgress> CreateStep5GenerationProgressReporter(
+    private IProgress<NotchGenerationProgress> CreateStep5GenerationProgressReporter(
         string operationLabel,
         long finalProjectionRevision,
         int sourceRevision,
         Action<string>? progressTextReporter = null)
     {
-        var gate = new NotchProgressGate(
-            TimeProvider.System,
+        return NotchGenerationProgressReporter.Create(
             () => _operations.IsFinalProjectionCurrent(finalProjectionRevision, sourceRevision),
-            120);
-
-        return new Progress<NotchGenerationProgress>(progress =>
-        {
-            if (!gate.ShouldPublish(progress))
-            {
-                return;
-            }
-
-            ReportStep5GenerationProgress(operationLabel, progress, progressTextReporter);
-        });
+            progress => ReportStep5GenerationProgress(operationLabel, progress, progressTextReporter));
     }
 
     private void ReportStep5GenerationProgress(

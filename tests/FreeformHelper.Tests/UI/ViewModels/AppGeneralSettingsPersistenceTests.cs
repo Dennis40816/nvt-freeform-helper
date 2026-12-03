@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -6,7 +7,8 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
-public sealed partial class FreeformHelperViewModelTests
+[Collection("HeadlessUiSerial")]
+public sealed class AppGeneralSettingsPersistenceTests
 {
     [Fact]
     public async Task SettingsLayerPrecedence_ProjectOverridesAppGeneralAndAppGeneralOverridesDefault()
