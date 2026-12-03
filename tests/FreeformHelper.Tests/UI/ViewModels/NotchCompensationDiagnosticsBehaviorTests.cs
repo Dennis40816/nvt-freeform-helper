@@ -14,7 +14,7 @@ namespace FreeformHelper.Tests;
 public sealed class NotchCompensationDiagnosticsBehaviorTests
 {
     [AvaloniaFact]
-    public async Task Diagnostics_ThirteenOwners_ShowsFirstTwelveIdsAndRetainsTotalCountAsync()
+    public async Task Diagnostics_ThirteenOwners_ListsEveryIdAndTheTotalCountAsync()
     {
         using var culture = TestCulture.UseEnUs();
         var vm = await CreateGridAsync();
@@ -25,7 +25,7 @@ public sealed class NotchCompensationDiagnosticsBehaviorTests
         var diagnostics = vm.GetCadV22CompensationDiagnostics(1);
 
         Assert.NotNull(diagnostics);
-        Assert.Contains("owners=1;2;3;4;5;6;7;8;9;10;11;12;+1, ownerCnt=13", diagnostics, StringComparison.Ordinal);
+        Assert.Contains("owners=1;2;3;4;5;6;7;8;9;10;11;12;13, ownerCnt=13", diagnostics, StringComparison.Ordinal);
         Assert.Contains("boundary=Y", diagnostics, StringComparison.Ordinal);
     }
 
