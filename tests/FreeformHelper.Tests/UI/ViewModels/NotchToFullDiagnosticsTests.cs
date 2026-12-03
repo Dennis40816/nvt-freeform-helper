@@ -71,25 +71,14 @@ public sealed class NotchToFullDiagnosticsTests
     }
 
     [Theory]
-    [InlineData(8, "")]
-    [InlineData(10, "+2 more regular(s)")]
-    public void DiagnosticsShowsEightSortedRowsAndOnlyReportsHiddenRows(int infoCount, string expectedSuffix)
+    [InlineData(8)]
+    [InlineData(10)]
+    public void DiagnosticsShowsEverySortedRow(int infoCount)
     {
         var infos = Enumerable.Range(1, infoCount).Reverse()
             .Select(static id => CreateDebugInfo(regularPadId: id)).ToArray();
-        var expected = string.Join(Environment.NewLine,
-            "IC2/diff3 reg1" + EmptyDiagnostics + " (RULE)",
-            "IC2/diff3 reg2" + EmptyDiagnostics + " (RULE)",
-            "IC2/diff3 reg3" + EmptyDiagnostics + " (RULE)",
-            "IC2/diff3 reg4" + EmptyDiagnostics + " (RULE)",
-            "IC2/diff3 reg5" + EmptyDiagnostics + " (RULE)",
-            "IC2/diff3 reg6" + EmptyDiagnostics + " (RULE)",
-            "IC2/diff3 reg7" + EmptyDiagnostics + " (RULE)",
-            "IC2/diff3 reg8" + EmptyDiagnostics + " (RULE)");
-        if (expectedSuffix.Length > 0)
-        {
-            expected += Environment.NewLine + expectedSuffix;
-        }
+        var expected = string.Join(Environment.NewLine, Enumerable.Range(1, infoCount)
+            .Select(static id => $"IC2/diff3 reg{id}" + EmptyDiagnostics + " (RULE)"));
 
         Assert.Equal(expected, NotchToFullDiagnostics.BuildToFullDiagnosticsText(CreateCompensation(infos)));
     }
@@ -141,6 +130,50 @@ public sealed class NotchToFullDiagnosticsTests
             "Owners: 20 (101, 102, 103 (+17))",
             PadInspectorRuleTraceBuilder.BuildToFullDetail(true, diagnostics, 1.0),
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NineRegularRowsReachCadPadInfoOwnerSummaryLinksAndHighlights()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var infos = Enumerable.Range(1, 9)
+            .Select(static diff => CreateDebugInfo(regularPadId: 100 + diff, icIndex: 0, diffIndex: diff) with
+            {
+                OwnerCadPadCount = diff == 9 ? 3 : 2,
+                OwnerCadPadIds = diff == 9 ? [10, 20, 30] : [10, 20],
+            }).ToArray();
+        var compensation = CreateCompensation(infos);
+        var diagnostics = NotchToFullDiagnostics.BuildToFullDiagnosticsText(compensation);
+        var highlightedGroups = new List<IReadOnlyCollection<int>>();
+        var pad = TestGeometryFactory.CreateCadPad(10, "signal", 0, 0, 10, 10);
+        var vm = new CadPadInfoViewModel(
+            pads: [pad],
+            getDxfIndex: static _ => 1,
+            getCadOutputFwDiffOverride: null,
+            isDxfIndexAnchor: null,
+            getCustomValue: static _ => 0,
+            applyCustomValue: null,
+            setCadOutputFwDiffOverride: null,
+            clearCadOutputFwDiffOverride: null,
+            setDxfIndexAnchor: null,
+            clearDxfIndexAnchor: null,
+            highlightCadOwnerPads: highlightedGroups.Add,
+            getCadV22CompensationPreview: _ => (
+                compensation.ToRegularRatio, compensation.ToFullRatio, compensation.CombinedRatio, compensation.IsToFullEnabled),
+            getCadV22CompensationDiagnostics: _ => diagnostics);
+
+        Assert.Equal("Owners 3: CAD 10, CAD 20, CAD 30", vm.OwnerSummaryText);
+        Assert.Contains("IC1/diff9  REG109", vm.ToFullDiagnosticsText, StringComparison.Ordinal);
+        Assert.Collection(vm.NotchOwnerLinks,
+            link => Assert.Equal("CAD 20 (9 regs)", link.Text),
+            link => Assert.Equal("CAD 30 (1 reg)", link.Text));
+        vm.NotchOwnerLinks[1].HighlightCommand.Execute(null);
+        Assert.Equal(30, Assert.Single(Assert.Single(highlightedGroups)));
+        vm.HighlightAllNotchOwnersCommand.Execute(null);
+        Assert.Equal(2, highlightedGroups.Count);
+        Assert.Collection(highlightedGroups[1],
+            id => Assert.Equal(20, id),
+            id => Assert.Equal(30, id));
     }
 
     [Fact]
