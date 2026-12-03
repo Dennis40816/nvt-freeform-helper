@@ -1,23 +1,109 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Settings;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
-/// <summary>Owns the grid and layer settings; the shell remains the synchronous notification source.</summary>
+/// <summary>Owns the grid settings; the shell remains the synchronous notification source.</summary>
 internal sealed partial class SettingsStateViewModel
 {
-    private readonly ISettingsHost _host;
+    private readonly MatchingWorkspaceNotifications _notifications;
+    private readonly MatchingSettingsOperations _operations;
+    private readonly SettingsSuppressionScopes _suppression;
 
     // UI thread only after construction. Moved from the shell, with the same record defaults.
     private GridBuildOptions _gridBuild;
-    private LayerSourceSelection _layerSource;
 
-    internal SettingsStateViewModel(ISettingsHost host)
+    internal SettingsStateViewModel(
+        MatchingWorkspaceNotifications notifications, MatchingSettingsOperations operations, SettingsSuppressionScopes suppression)
     {
-        _host = host;
+        _notifications = notifications;
+        _operations = operations;
+        _suppression = suppression;
         _gridBuild = GridBuildOptions.Initial;
-        _layerSource = LayerSourceSelection.Initial;
+    }
+
+    internal bool IsLoadingSettings => _suppression.IsSettingsLoadingActive;
+
+    public IReadOnlyList<ScanOrderOption> ScanOrderOptions { get; } =
+        new List<ScanOrderOption>
+        {
+            new(ScanOrder.LeftToRight_TopToBottom, "L->R, T->B"),
+            new(ScanOrder.RightToLeft_TopToBottom, "R->L, T->B"),
+            new(ScanOrder.LeftToRight_BottomToTop, "L->R, B->T"),
+            new(ScanOrder.RightToLeft_BottomToTop, "R->L, B->T"),
+        };
+
+    public IReadOnlyList<GridAlignmentOption> GridAlignmentOptions { get; } =
+        new List<GridAlignmentOption>
+        {
+            new(GridAlignmentMode.FromPanelAa, "Use panel AA"),
+            new(GridAlignmentMode.FromCadBounds, "Use DXF bounds"),
+        };
+
+    public IReadOnlyList<RegularSourceModeOption> RegularSourceModeOptions { get; } =
+        new List<RegularSourceModeOption>
+        {
+            new(RegularSourceMode.GeneratedGrid, "Generated grid"),
+            new(RegularSourceMode.FromDxfLayer, "DXF layer pads"),
+        };
+
+    public ScanOrderOption SelectedScanOrderOption
+    {
+        get => ScanOrderOptions.FirstOrDefault(option => option.Value == SelectedScanOrder);
+        set
+        {
+            if (_suppression.IsScanOrderSelectionSyncActive || value.Value == SelectedScanOrder)
+            {
+                return;
+            }
+
+            using (_suppression.EnterScanOrderSelectionSync())
+            {
+                SelectedScanOrder = value.Value;
+            }
+
+            _notifications.Changed(nameof(SelectedScanOrderOption));
+        }
+    }
+
+    public GridAlignmentOption SelectedGridAlignmentOption
+    {
+        get => GridAlignmentOptions.FirstOrDefault(option => option.Value == GridAlignmentMode);
+        set
+        {
+            if (_suppression.IsGridAlignmentSelectionSyncActive || value.Value == GridAlignmentMode)
+            {
+                return;
+            }
+
+            using (_suppression.EnterGridAlignmentSelectionSync())
+            {
+                GridAlignmentMode = value.Value;
+            }
+
+            _notifications.Changed(nameof(SelectedGridAlignmentOption));
+        }
+    }
+
+    public RegularSourceModeOption SelectedRegularSourceModeOption
+    {
+        get => RegularSourceModeOptions.FirstOrDefault(option => option.Value == RegularSourceMode);
+        set
+        {
+            if (_suppression.IsRegularSourceModeSelectionSyncActive || value.Value == RegularSourceMode)
+            {
+                return;
+            }
+
+            using (_suppression.EnterRegularSourceModeSelectionSync())
+            {
+                RegularSourceMode = value.Value;
+            }
+
+            _notifications.Changed(nameof(SelectedRegularSourceModeOption));
+        }
     }
 
     /// <summary>
@@ -40,6 +126,7 @@ internal sealed partial class SettingsStateViewModel
         nameof(FreeformHelperViewModel.SelectedScanOrder),
         nameof(FreeformHelperViewModel.SelectedScanOrderOption), // UI proxy; changes affect the underlying setting.
         nameof(FreeformHelperViewModel.GridAlignmentMode),
+        nameof(FreeformHelperViewModel.SelectedBoundLayerOption),
         nameof(FreeformHelperViewModel.SelectedGridAlignmentOption), // UI proxy
         nameof(FreeformHelperViewModel.RegularSourceMode),
         nameof(FreeformHelperViewModel.SelectedRegularSourceModeOption), // UI proxy
@@ -127,10 +214,10 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.NotifyPropertyChanging(nameof(CoordinatePreferredAaOutlineLayerName));
+            _notifications.Changing(nameof(CoordinatePreferredAaOutlineLayerName));
             _gridBuild = _gridBuild with { CoordinatePreferredAaOutlineLayerName = value };
-            _host.OnCoordinatePreferredAaOutlineLayerNameChanged(value);
-            _host.NotifyPropertyChanged(nameof(CoordinatePreferredAaOutlineLayerName));
+            _operations.CoordinatePreferredAaOutlineLayerNameChanged(value);
+            _notifications.Changed(nameof(CoordinatePreferredAaOutlineLayerName));
         }
     }
 
@@ -147,10 +234,10 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.OnMaxAreaBucketsChanging(value);
-            _host.NotifyPropertyChanging(nameof(MaxAreaBuckets));
+            TrackMaxAreaBucketsUndo();
+            _notifications.Changing(nameof(MaxAreaBuckets));
             _gridBuild = _gridBuild with { MaxAreaBuckets = value };
-            _host.NotifyPropertyChanged(nameof(MaxAreaBuckets));
+            _notifications.Changed(nameof(MaxAreaBuckets));
         }
     }
 
@@ -167,10 +254,10 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.OnAreaBucketToleranceChanging(value);
-            _host.NotifyPropertyChanging(nameof(AreaBucketTolerance));
+            TrackAreaBucketToleranceUndo();
+            _notifications.Changing(nameof(AreaBucketTolerance));
             _gridBuild = _gridBuild with { AreaBucketTolerance = value };
-            _host.NotifyPropertyChanged(nameof(AreaBucketTolerance));
+            _notifications.Changed(nameof(AreaBucketTolerance));
         }
     }
 
@@ -187,10 +274,10 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.NotifyPropertyChanging(nameof(IsHeightColumnLocal));
+            _notifications.Changing(nameof(IsHeightColumnLocal));
             _gridBuild = _gridBuild with { IsHeightColumnLocal = value };
-            _host.OnIsHeightColumnLocalChanged(value);
-            _host.NotifyPropertyChanged(nameof(IsHeightColumnLocal));
+            OnIsHeightColumnLocalChanged(value);
+            _notifications.Changed(nameof(IsHeightColumnLocal));
         }
     }
 
@@ -207,10 +294,10 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.NotifyPropertyChanging(nameof(IsWidthRowLocal));
+            _notifications.Changing(nameof(IsWidthRowLocal));
             _gridBuild = _gridBuild with { IsWidthRowLocal = value };
-            _host.OnIsWidthRowLocalChanged(value);
-            _host.NotifyPropertyChanged(nameof(IsWidthRowLocal));
+            OnIsWidthRowLocalChanged(value);
+            _notifications.Changed(nameof(IsWidthRowLocal));
         }
     }
 
@@ -227,10 +314,10 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.NotifyPropertyChanging(nameof(UseLocalSizing));
+            _notifications.Changing(nameof(UseLocalSizing));
             _gridBuild = _gridBuild with { UseLocalSizing = value };
-            _host.OnUseLocalSizingChanged(value);
-            _host.NotifyPropertyChanged(nameof(UseLocalSizing));
+            OnUseLocalSizingChanged(value);
+            _notifications.Changed(nameof(UseLocalSizing));
         }
     }
 
@@ -247,10 +334,10 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.NotifyPropertyChanging(nameof(RegularSourceMode));
+            _notifications.Changing(nameof(RegularSourceMode));
             _gridBuild = _gridBuild with { RegularSourceMode = value };
-            _host.OnRegularSourceModeChanged(value);
-            _host.NotifyPropertyChanged(nameof(RegularSourceMode));
+            OnRegularSourceModeChanged();
+            _notifications.Changed(nameof(RegularSourceMode));
         }
     }
 
@@ -267,11 +354,11 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.OnGridAlignmentModeChanging(value);
-            _host.NotifyPropertyChanging(nameof(GridAlignmentMode));
+            TrackGridAlignmentModeUndo();
+            _notifications.Changing(nameof(GridAlignmentMode));
             _gridBuild = _gridBuild with { GridAlignmentMode = value };
-            _host.OnGridAlignmentModeChanged(value);
-            _host.NotifyPropertyChanged(nameof(GridAlignmentMode));
+            OnGridAlignmentModeChanged();
+            _notifications.Changed(nameof(GridAlignmentMode));
         }
     }
 
@@ -288,110 +375,108 @@ internal sealed partial class SettingsStateViewModel
                 return;
             }
 
-            _host.OnSelectedScanOrderChanging(value);
-            _host.NotifyPropertyChanging(nameof(SelectedScanOrder));
+            TrackSelectedScanOrderUndo();
+            _notifications.Changing(nameof(SelectedScanOrder));
             _gridBuild = _gridBuild with { SelectedScanOrder = value };
-            _host.OnSelectedScanOrderChanged(value);
-            _host.NotifyPropertyChanged(nameof(SelectedScanOrder));
+            OnSelectedScanOrderChanged();
+            _notifications.Changed(nameof(SelectedScanOrder));
+        }
+    }
+
+    private void OnSelectedScanOrderChanged()
+    {
+        if (_suppression.IsScanOrderSelectionSyncActive) return;
+
+        using (_suppression.EnterScanOrderSelectionSync())
+        {
+            _notifications.Changed(nameof(SelectedScanOrderOption));
+        }
+    }
+
+    private void OnGridAlignmentModeChanged()
+    {
+        if (_suppression.IsGridAlignmentSelectionSyncActive) return;
+
+        using (_suppression.EnterGridAlignmentSelectionSync())
+        {
+            _notifications.Changed(nameof(SelectedGridAlignmentOption));
+        }
+    }
+
+    private void OnRegularSourceModeChanged()
+    {
+        if (_suppression.IsRegularSourceModeSelectionSyncActive) return;
+
+        using (_suppression.EnterRegularSourceModeSelectionSync())
+        {
+            _notifications.Changed(nameof(SelectedRegularSourceModeOption));
+        }
+    }
+
+    // Sizing scopes for manual adjustments.
+
+    /// <summary>
+    /// Synchronizes <see cref="IsWidthRowLocal"/> and <see cref="IsHeightColumnLocal"/>
+    /// before the outer property notification.
+    /// </summary>
+    /// <param name="value">The new value of <see cref="UseLocalSizing"/>.</param>
+    private void OnUseLocalSizingChanged(bool value)
+    {
+        if (_suppression.IsScopeSyncActive) return;
+        using (_suppression.EnterScopeSync())
+        {
+            IsWidthRowLocal = value;
+            IsHeightColumnLocal = value;
         }
     }
 
     /// <summary>
-    /// Gets or sets helper text for DXF regular-source validation and suggested IC/grid settings.
+    /// Synchronizes <see cref="UseLocalSizing"/> before the width-scope notification.
     /// </summary>
-    public string DxfRegularSourceHint
+    /// <param name="value">The new value of <see cref="IsWidthRowLocal"/>.</param>
+    private void OnIsWidthRowLocalChanged(bool value)
     {
-        get => _layerSource.DxfRegularSourceHint;
-        set
+        if (_suppression.IsScopeSyncActive) return;
+        using (_suppression.EnterScopeSync())
         {
-            if (_layerSource.DxfRegularSourceHint == value)
-            {
-                return;
-            }
-
-            _host.NotifyPropertyChanging(nameof(DxfRegularSourceHint));
-            _layerSource = _layerSource with { DxfRegularSourceHint = value };
-            _host.NotifyPropertyChanged(nameof(DxfRegularSourceHint));
+            UseLocalSizing = value && IsHeightColumnLocal;
         }
     }
 
     /// <summary>
-    /// Gets or sets the currently selected layer option for DXF regular source mode.
+    /// Synchronizes <see cref="UseLocalSizing"/> before the height-scope notification.
     /// </summary>
-    public RegularSourceLayerOption SelectedRegularSourceLayerOption
+    /// <param name="value">The new value of <see cref="IsHeightColumnLocal"/>.</param>
+    private void OnIsHeightColumnLocalChanged(bool value)
     {
-        get => _layerSource.SelectedRegularSourceLayerOption;
-        set
+        if (_suppression.IsScopeSyncActive) return;
+        using (_suppression.EnterScopeSync())
         {
-            if (_layerSource.SelectedRegularSourceLayerOption == value)
-            {
-                return;
-            }
-
-            _host.NotifyPropertyChanging(nameof(SelectedRegularSourceLayerOption));
-            _layerSource = _layerSource with { SelectedRegularSourceLayerOption = value };
-            _host.OnSelectedRegularSourceLayerOptionChanged();
-            _host.NotifyPropertyChanged(nameof(SelectedRegularSourceLayerOption));
+            UseLocalSizing = IsWidthRowLocal && value;
         }
     }
 
-    /// <summary>
-    /// Gets or sets the helper text shown under bounds layer selector,
-    /// including truncation hint when available layers exceed dropdown cap.
-    /// </summary>
-    public string BoundLayerOptionSummary
+    private void TrackGridAlignmentModeUndo()
     {
-        get => _layerSource.BoundLayerOptionSummary;
-        set
-        {
-            if (_layerSource.BoundLayerOptionSummary == value)
-            {
-                return;
-            }
-
-            _host.NotifyPropertyChanging(nameof(BoundLayerOptionSummary));
-            _layerSource = _layerSource with { BoundLayerOptionSummary = value };
-            _host.NotifyPropertyChanged(nameof(BoundLayerOptionSummary));
-        }
+        var previous = GridAlignmentMode;
+        _operations.PushUndo(() => GridAlignmentMode = previous, "Alignment mode");
     }
 
-    /// <summary>
-    /// Gets or sets the currently selected layer option for bounding the grid.
-    /// </summary>
-    public BoundLayerOption SelectedBoundLayerOption
+    private void TrackSelectedScanOrderUndo()
     {
-        get => _layerSource.SelectedBoundLayerOption;
-        set
-        {
-            if (_layerSource.SelectedBoundLayerOption == value)
-            {
-                return;
-            }
-
-            _host.NotifyPropertyChanging(nameof(SelectedBoundLayerOption));
-            _layerSource = _layerSource with { SelectedBoundLayerOption = value };
-            _host.OnSelectedBoundLayerOptionChanged();
-            _host.NotifyPropertyChanged(nameof(SelectedBoundLayerOption));
-        }
+        var previous = SelectedScanOrder;
+        _operations.PushUndo(() => SelectedScanOrder = previous, "Scan order");
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether any CAD layers are available.
-    /// Used to hide the layer section when no DXF is loaded.
-    /// </summary>
-    public bool HasCadLayers
+    private void TrackMaxAreaBucketsUndo()
     {
-        get => _layerSource.HasCadLayers;
-        set
-        {
-            if (_layerSource.HasCadLayers == value)
-            {
-                return;
-            }
+        var previous = MaxAreaBuckets;
+        _operations.PushUndo(() => MaxAreaBuckets = previous, "Max area buckets");
+    }
 
-            _host.NotifyPropertyChanging(nameof(HasCadLayers));
-            _layerSource = _layerSource with { HasCadLayers = value };
-            _host.NotifyPropertyChanged(nameof(HasCadLayers));
-        }
+    private void TrackAreaBucketToleranceUndo()
+    {
+        var previous = AreaBucketTolerance;
+        _operations.PushUndo(() => AreaBucketTolerance = previous, "Area bucket tolerance");
     }
 }

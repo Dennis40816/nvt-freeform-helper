@@ -71,7 +71,7 @@ Gate rules (during refactoring):
 Current automated baseline (already exists):
 - `ProjectPersistenceUseCaseTests`: save/load, embed/no-embed, UI snapshot roundtrip.
 - `ProjectStoreTests`: project json access and field roundtrip.
-- `FreeformHelperViewModelTests`: `SaveProjectAsync_WhenDialogHandlerMissing_ReturnsFalse`.
+- `ProjectSaveViewModelTests`: `SaveProjectAsync_WhenDialogHandlerMissing_ReturnsFalse`.
 
 ### G. UI/UX Guard (Test Structure, Not Artwork)
 - G01 Scroll content must not bind `Bounds.Width` (to avoid clipping/overlap).

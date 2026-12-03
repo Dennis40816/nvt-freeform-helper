@@ -73,13 +73,14 @@ public sealed class CornerCircleImageEncoderTests
 
             await CornerCircleImageEncoder.SaveToFileAsync(BuildImage(40, 30, 6), path, TestContext.Current.CancellationToken);
 
-            using var decoded = SKBitmap.Decode(path);
+            using var decoded = SKBitmap.Decode(
+                await TestFiles.ReadBytesAsync(path, TestContext.Current.CancellationToken));
             Assert.Equal(40, decoded.Width);
             Assert.Equal(30, decoded.Height);
         }
         finally
         {
-            directory.Delete(recursive: true);
+            TestDirectoryCleanup.DeleteBestEffort(directory.FullName);
         }
     }
 
@@ -94,13 +95,14 @@ public sealed class CornerCircleImageEncoderTests
 
             await CornerCircleImageEncoder.SaveToFileAsync(BuildImage(40, 30, 6), path, TestContext.Current.CancellationToken);
 
-            using var decoded = SKBitmap.Decode(path);
+            using var decoded = SKBitmap.Decode(
+                await TestFiles.ReadBytesAsync(path, TestContext.Current.CancellationToken));
             Assert.Equal(40, decoded.Width);
             Assert.Equal(path, Assert.Single(Directory.GetFiles(directory.FullName)));
         }
         finally
         {
-            directory.Delete(recursive: true);
+            TestDirectoryCleanup.DeleteBestEffort(directory.FullName);
         }
     }
 
@@ -123,7 +125,7 @@ public sealed class CornerCircleImageEncoderTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            TestDirectoryCleanup.DeleteBestEffort(directory.FullName);
         }
     }
 
@@ -147,7 +149,7 @@ public sealed class CornerCircleImageEncoderTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            TestDirectoryCleanup.DeleteBestEffort(directory.FullName);
         }
     }
 

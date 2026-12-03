@@ -82,20 +82,16 @@ public sealed partial class FreeformHelperViewModel
 
             CadLineWidth = (decimal)snapshot.CadLineWidth;
             CadFillOpacity = (decimal)Math.Clamp(snapshot.CadFillOpacity, 0.0, 1.0);
-            CadLineOpacity = snapshot.CadLineOpacity <= 0
-                ? 1.0m
-                : (decimal)Math.Clamp(snapshot.CadLineOpacity, 0.0, 1.0);
+            CadLineOpacity = NormalizeLineOpacity(snapshot.CadLineOpacity);
             if (!string.IsNullOrWhiteSpace(snapshot.CadLineColor))
             {
                 CadLineColorHex = snapshot.CadLineColor;
             }
 
             RegularLineWidth = (decimal)snapshot.RegularLineWidth;
-            HighlightStrokeWidthAdjust = (decimal)Math.Clamp(snapshot.HighlightStrokeWidthAdjust, -2.0, 4.0);
+            HighlightStrokeWidthAdjust = (decimal)Math.Clamp(snapshot.HighlightStrokeWidthAdjust, (double)CanvasStrokeFillState.HighlightStrokeWidthAdjustMin, (double)CanvasStrokeFillState.HighlightStrokeWidthAdjustMax);
             RegularFillOpacity = (decimal)Math.Clamp(snapshot.RegularFillOpacity, 0.0, 1.0);
-            RegularLineOpacity = snapshot.RegularLineOpacity <= 0
-                ? 1.0m
-                : (decimal)Math.Clamp(snapshot.RegularLineOpacity, 0.0, 1.0);
+            RegularLineOpacity = NormalizeLineOpacity(snapshot.RegularLineOpacity);
             if (!string.IsNullOrWhiteSpace(snapshot.RegularLineColor))
             {
                 RegularLineColorHex = snapshot.RegularLineColor;

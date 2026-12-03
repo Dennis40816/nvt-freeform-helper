@@ -218,7 +218,6 @@
                     Grid.Column="3"
                     Classes="viewMenuButton actionGhost flat" Classes.active="{Binding IsOpen, ElementName=ViewMenuPopup}"
                     ToolTip.Tip="Display options"
-                    PointerPressed="ViewMenuButton_PointerPressed"
                     PointerEntered="ViewMenuButton_PointerEntered"
                     PointerExited="ViewMenuButton_PointerExited"
                     IsCheckedChanged="ViewMenuButton_IsCheckedChanged"
@@ -335,10 +334,7 @@
                                              Value="{Binding RegularLineWidth, Mode=TwoWay}"
                                              ToolTip.Tip="Regular pad outline width (mm)."/>
                     <SelectableTextBlock Classes="viewMenuLabel" Text="Highlight line width adjust"/>
-                    <controls:NumberScrubber Minimum="-2"
-                                             Maximum="4"
-                                             SmallChange="0.1"
-                                             FormatString="0.0#"
+                    <controls:NumberScrubber Classes="highlightStrokeWidthAdjust"
                                              Value="{Binding HighlightStrokeWidthAdjust, Mode=TwoWay}"
                                              ToolTip.Tip="Adjust thickness for selected/highlight/to-full/override outlines. Negative = thinner."/>
                     <SelectableTextBlock Classes="viewMenuHint"

@@ -28,9 +28,7 @@
     <!-- Workspace header -->
     <controls:WorkspaceHeader Grid.Row="0"
                               Grid.ColumnSpan="5"
-                              Items="{Binding WorkspaceHeaderItems}"
-                              StatusText="{Binding StatusText, Converter={StaticResource AlgorithmNames}}"
-                              ClearSelectionCommand="{Binding ClearSelectionCommand}"/>
+                              Items="{Binding WorkspaceHeaderItems}"/>
 
     <!-- Left: DXF controls -->
     <Border x:Name="LeftPanel"

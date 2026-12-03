@@ -5,8 +5,6 @@ namespace FreeformHelper.Application.Services;
 
 public static class CoordinatePlannerComputationService
 {
-    private readonly record struct MachinePoint(double X, double Y);
-
     public static CoordinatePlannerSnapshot BuildSnapshot(
         RegularGrid grid,
         CoordinatePlannerRequest request)
@@ -228,10 +226,10 @@ public static class CoordinatePlannerComputationService
         int pixelWidth,
         int pixelHeight)
     {
-        var topLeft = new MachinePoint(request.CustomArrayTopLeftMachineX, request.CustomArrayTopLeftMachineY);
-        var topRight = new MachinePoint(request.CustomArrayTopRightMachineX, request.CustomArrayTopRightMachineY);
-        var bottomRight = new MachinePoint(request.CustomArrayBottomRightMachineX, request.CustomArrayBottomRightMachineY);
-        var bottomLeft = new MachinePoint(request.CustomArrayBottomLeftMachineX, request.CustomArrayBottomLeftMachineY);
+        var topLeft = request.CustomArrayTopLeftMachine;
+        var topRight = request.CustomArrayTopRightMachine;
+        var bottomRight = request.CustomArrayBottomRightMachine;
+        var bottomLeft = request.CustomArrayBottomLeftMachine;
 
         var pillarRadius = Math.Max(0d, request.CopperPillarDiameter * 0.5d);
         var uInset = ComputeNormalizedInset(pillarRadius, topLeft, topRight, bottomLeft, bottomRight, horizontal: true);
@@ -298,7 +296,7 @@ public static class CoordinatePlannerComputationService
                 continue;
             }
 
-            var machinePoint = new MachinePoint(point.MachineX, point.MachineY);
+            var machinePoint = new Point2(point.MachineX, point.MachineY);
             var safeMachinePoint = ClampMachinePoint(machinePoint, request);
             points.Add(BuildPointFromMachine(
                 $"custom-point-{point.Key}",
@@ -319,8 +317,8 @@ public static class CoordinatePlannerComputationService
                 continue;
             }
 
-            var start = new MachinePoint(path.StartMachineX, path.StartMachineY);
-            var end = new MachinePoint(path.EndMachineX, path.EndMachineY);
+            var start = new Point2(path.StartMachineX, path.StartMachineY);
+            var end = new Point2(path.EndMachineX, path.EndMachineY);
             var safeStart = ClampMachinePoint(start, request);
             var safeEnd = ClampMachinePoint(end, request);
             var pathKey = $"custom-path-{path.Key}";
@@ -394,8 +392,8 @@ public static class CoordinatePlannerComputationService
         CoordinatePlannerRequest request,
         int pixelWidth,
         int pixelHeight,
-        MachinePoint machinePoint,
-        MachinePoint safeMachinePoint)
+        Point2 machinePoint,
+        Point2 safeMachinePoint)
     {
         var raw = Transform(aaBounds, request, pixelWidth, pixelHeight, machinePoint.X, machinePoint.Y, fromMachine: true);
         var safe = Transform(aaBounds, request, pixelWidth, pixelHeight, safeMachinePoint.X, safeMachinePoint.Y, fromMachine: true);
@@ -463,10 +461,10 @@ public static class CoordinatePlannerComputationService
         CoordinatePlannerRequest request,
         int pixelWidth,
         int pixelHeight,
-        MachinePoint startMachinePoint,
-        MachinePoint endMachinePoint,
-        MachinePoint safeStartMachinePoint,
-        MachinePoint safeEndMachinePoint)
+        Point2 startMachinePoint,
+        Point2 endMachinePoint,
+        Point2 safeStartMachinePoint,
+        Point2 safeEndMachinePoint)
     {
         var start = Transform(aaBounds, request, pixelWidth, pixelHeight, startMachinePoint.X, startMachinePoint.Y, fromMachine: true);
         var end = Transform(aaBounds, request, pixelWidth, pixelHeight, endMachinePoint.X, endMachinePoint.Y, fromMachine: true);
@@ -494,7 +492,7 @@ public static class CoordinatePlannerComputationService
             SafeEndMachineY: safeEnd.Machine.Y);
     }
 
-    private static (Point2 World, double PixelX, double PixelY, MachinePoint Machine) Transform(
+    private static (Point2 World, double PixelX, double PixelY, Point2 Machine) Transform(
         Rect2 aaBounds,
         CoordinatePlannerRequest request,
         int pixelWidth,
@@ -505,7 +503,7 @@ public static class CoordinatePlannerComputationService
     {
         var normX = x;
         var normY = y;
-        var machine = new MachinePoint(x, y);
+        var machine = new Point2(x, y);
         if (fromMachine)
         {
             normX = request.MachineWidth <= 1e-9 ? 0d : (x - request.MachineOriginX) / request.MachineWidth;
@@ -513,7 +511,7 @@ public static class CoordinatePlannerComputationService
         }
         else
         {
-            machine = new MachinePoint(
+            machine = new Point2(
                 request.MachineOriginX + (request.MachineWidth * normX),
                 request.MachineOriginY + (request.MachineHeight * normY));
         }
@@ -546,10 +544,10 @@ public static class CoordinatePlannerComputationService
             ClampAxis(y, request.MachineOriginY, request.MachineOriginY + request.MachineHeight, radius));
     }
 
-    private static MachinePoint ClampMachinePoint(MachinePoint point, CoordinatePlannerRequest request)
+    private static Point2 ClampMachinePoint(Point2 point, CoordinatePlannerRequest request)
     {
         var (x, y) = ClampMachinePoint(point.X, point.Y, request);
-        return new MachinePoint(x, y);
+        return new Point2(x, y);
     }
 
     private static (double left, double top, double right, double bottom) ClampMachineRect(
@@ -710,10 +708,10 @@ public static class CoordinatePlannerComputationService
 
     private static double ComputeNormalizedInset(
         double pillarRadius,
-        MachinePoint topLeft,
-        MachinePoint topRight,
-        MachinePoint bottomLeft,
-        MachinePoint bottomRight,
+        Point2 topLeft,
+        Point2 topRight,
+        Point2 bottomLeft,
+        Point2 bottomRight,
         bool horizontal)
     {
         if (pillarRadius <= 1e-9)
@@ -731,18 +729,18 @@ public static class CoordinatePlannerComputationService
         return Math.Clamp(pillarRadius / baseline, 0d, 0.5d);
     }
 
-    private static double Distance(MachinePoint a, MachinePoint b)
+    private static double Distance(Point2 a, Point2 b)
     {
         var dx = b.X - a.X;
         var dy = b.Y - a.Y;
         return Math.Sqrt((dx * dx) + (dy * dy));
     }
 
-    private static MachinePoint Bilinear(
-        MachinePoint topLeft,
-        MachinePoint topRight,
-        MachinePoint bottomRight,
-        MachinePoint bottomLeft,
+    private static Point2 Bilinear(
+        Point2 topLeft,
+        Point2 topRight,
+        Point2 bottomRight,
+        Point2 bottomLeft,
         double u,
         double v)
     {
@@ -751,9 +749,9 @@ public static class CoordinatePlannerComputationService
         return Lerp(top, bottom, v);
     }
 
-    private static MachinePoint Lerp(MachinePoint a, MachinePoint b, double t)
+    private static Point2 Lerp(Point2 a, Point2 b, double t)
     {
-        return new MachinePoint(
+        return new Point2(
             a.X + ((b.X - a.X) * t),
             a.Y + ((b.Y - a.Y) * t));
     }

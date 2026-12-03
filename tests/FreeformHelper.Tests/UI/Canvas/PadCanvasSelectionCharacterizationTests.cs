@@ -11,6 +11,23 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class PadCanvasSelectionCharacterizationTests
 {
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public void SelectionPerfRevisionContinuesAfterClearingSelection()
+    {
+        var canvas = CreateCanvas();
+
+        canvas.SetSelection([91], [20]);
+        var selected = canvas.GetSelectionPerfSnapshot();
+        canvas.ClearSelection();
+        var cleared = canvas.GetSelectionPerfSnapshot();
+        canvas.SelectAllPads();
+        var selectedAll = canvas.GetSelectionPerfSnapshot();
+
+        Assert.Equal(1, selected.Revision);
+        Assert.Equal(selected.Revision + 1, cleared.Revision);
+        Assert.Equal(cleared.Revision + 1, selectedAll.Revision);
+    }
+
     [Avalonia.Headless.XUnit.AvaloniaTheory]
     [InlineData("Row", 1, new[] { 40, 10 }, new[] { 10, 40 })]
     [InlineData("Column", 0, new[] { 30, 10 }, new[] { 10, 30 })]

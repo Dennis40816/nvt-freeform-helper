@@ -4,7 +4,6 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -16,7 +15,7 @@ public sealed class DxfIcResolverTests
     {
         var pad = CreatePad();
 
-        var actual = DxfIcResolver.Resolve(null, new GridSettings(), pad);
+        var actual = ResolveIc(null, new GridSettings(), pad);
 
         Assert.Equal(0, actual);
     }
@@ -31,7 +30,7 @@ public sealed class DxfIcResolverTests
             new double[] { 0, 1 }, Array.Empty<RegularPad>());
         var pad = CreatePad();
 
-        var actual = DxfIcResolver.Resolve(grid, new GridSettings(), pad);
+        var actual = ResolveIc(grid, new GridSettings(), pad);
 
         Assert.Equal(0, actual);
     }
@@ -52,9 +51,15 @@ public sealed class DxfIcResolverTests
         var grid = RegularGridBuilder.BuildFromSettings(settings);
         var pad = new CadPad(101, "Output", "OUTPUT", grid.GetPad(0, 1).Polygon);
 
-        var actual = DxfIcResolver.Resolve(grid, settings, pad);
+        var actual = ResolveIc(grid, settings, pad);
 
         Assert.Equal(1, actual);
+    }
+
+    private static int ResolveIc(RegularGrid? grid, GridSettings settings, CadPad pad)
+    {
+        CadOutputFwDiffIndexAssignmentService.BuildPadsByIc([pad], grid, settings, out var icByCadId);
+        return icByCadId[pad.Id];
     }
 
     private static CadPad CreatePad() => new(101, "Output", "OUTPUT", new Polygon2(

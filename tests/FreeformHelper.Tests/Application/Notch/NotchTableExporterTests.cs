@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
@@ -7,6 +5,7 @@ using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using Nvt.Core.Processes;
+using Nvt.Core.TestSupport;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -342,28 +341,14 @@ public sealed partial class NotchTableExporterTests
 
     internal static bool IsGccAvailable()
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "gcc",
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        startInfo.ArgumentList.Add("--version");
-
         try
         {
-            using var process = ProcessLaunchGate.Start(startInfo);
-            if (process is null)
-            {
-                return false;
-            }
-
-            process.WaitForExit(5000);
-            return process.ExitCode == 0;
+            var result = TaskBlock.UntilComplete(new SystemExternalProcessRunner().RunAsync(
+                new ExternalProcessStartInfo("gcc", ".", ["--version"], TimeSpan.FromSeconds(5)),
+                CancellationToken.None).AsTask());
+            return !result.TimedOut && result.ExitCode == 0 && result.Cleanup == ExternalProcessCleanup.Complete;
         }
-        catch (Win32Exception)
+        catch (ExternalProcessStartFailedException)
         {
             return false;
         }
@@ -412,37 +397,16 @@ public sealed partial class NotchTableExporterTests
 
     internal static string RunProcess(string fileName, IEnumerable<string> arguments, string failureMessage)
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = fileName,
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        using var process = ProcessLaunchGate.Start(startInfo);
-        if (process is null)
-        {
-            Assert.Fail($"{fileName} did not start.");
-        }
-
-        var stdOut = process.StandardOutput.ReadToEnd();
-        var stdErr = process.StandardError.ReadToEnd();
-        var exited = process.WaitForExit(15000);
-        if (!exited)
-        {
-            process.Kill(entireProcessTree: true);
-        }
+        // A hang guard only. The runner counts the whole run, so a short limit would fail a slow compile on a busy machine.
+        var result = TaskBlock.UntilComplete(new SystemExternalProcessRunner().RunAsync(
+            new ExternalProcessStartInfo(fileName, ".", arguments, TimeSpan.FromMinutes(2)),
+            CancellationToken.None).AsTask());
 
         Assert.True(
-            exited && process.ExitCode == 0,
-            $"{failureMessage}{Environment.NewLine}stdout:{Environment.NewLine}{stdOut}{Environment.NewLine}stderr:{Environment.NewLine}{stdErr}");
-        return stdOut;
+            !result.TimedOut && result.ExitCode == 0 && result.Cleanup == ExternalProcessCleanup.Complete,
+            $"{failureMessage} Exit code: {result.ExitCode}; timed out: {result.TimedOut}; cleanup: {result.Cleanup}." +
+            $"{Environment.NewLine}stdout:{Environment.NewLine}{result.StandardOutput}{Environment.NewLine}stderr:{Environment.NewLine}{result.StandardError}");
+        return result.StandardOutput;
     }
 
     private static void AssertCCompilesWithGcc(string source)
@@ -454,35 +418,12 @@ public sealed partial class NotchTableExporterTests
         TestFiles.WriteText(sourcePath, CreateGccHarnessSource(source));
         WriteNotchHeaderStub(tempDirectory);
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "gcc",
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        string[] gccFlags = ["-std=c11", "-include", "stddef.h", "-Wall", "-Wextra", "-Werror", "-c", sourcePath, "-o", objectPath];
-        foreach (var flag in gccFlags)
-        {
-            startInfo.ArgumentList.Add(flag);
-        }
-
         try
         {
-            using var process = ProcessLaunchGate.Start(startInfo);
-            if (process is null)
-            {
-                Assert.Fail("gcc did not start.");
-            }
-
-            var stdOut = process.StandardOutput.ReadToEnd();
-            var stdErr = process.StandardError.ReadToEnd();
-            process.WaitForExit(15000);
-
-            Assert.True(
-                process.ExitCode == 0,
-                $"gcc failed to compile generated notch export.{Environment.NewLine}stdout:{Environment.NewLine}{stdOut}{Environment.NewLine}stderr:{Environment.NewLine}{stdErr}");
+            RunProcess(
+                "gcc",
+                ["-std=c11", "-include", "stddef.h", "-Wall", "-Wextra", "-Werror", "-c", sourcePath, "-o", objectPath],
+                "gcc failed to compile generated notch export.");
         }
         finally
         {

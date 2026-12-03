@@ -1,5 +1,5 @@
 # Test Categories
-Last updated: 2026-11-28
+Last updated: 2026-12-03
 
 This repo now provides a grouped test runner for faster local feedback:
 
@@ -21,8 +21,8 @@ This repo now provides a grouped test runner for faster local feedback:
    - Logging infrastructure tests (`AppLogFormattingTests`, `LoggingConfigurationTests`).
 7. `ui-core`
    - UI behavior tests (canvas, viewmodels, smoke). The union of `ui-stable` and `ui-viewmodel`.
-   - `ui-stable`: every `ui-core` class except `FreeformHelperViewModelTests`.
-   - `ui-viewmodel`: `FreeformHelperViewModelTests` only. CI runs it as its own shard, which does not block merging while `ROADMAP.md` S15.002 is open.
+   - `ui-stable`: every `ui-core` class outside `ui-viewmodel`.
+   - `ui-viewmodel`: the original `FreeformHelperViewModelTests` family and its extracted topic classes. The complete class list is `$uiViewModelClasses` in `scripts/tests/run-tests.ps1`. CI runs this group as its own shard, which does not block merging while `ROADMAP.md` S15.002 is open.
 8. `ui-snapshots`
    - Snapshot and layout guard tests.
 9. `smoke`

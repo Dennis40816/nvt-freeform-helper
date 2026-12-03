@@ -199,15 +199,6 @@
     <Setter Property="MinWidth" Value="0"/>
   </Style>
 
-  <Style Selector="Button.padInfoActionButton">
-    <Setter Property="HorizontalAlignment" Value="Stretch"/>
-  </Style>
-
-  <Style Selector="Button.padInfoActionButton.compact">
-    <Setter Property="Margin" Value="{StaticResource InsetRight8Bottom6}"/>
-    <Setter Property="HorizontalAlignment" Value="Left"/>
-  </Style>
-
   <Style Selector="Border.padInfoConfirm">
     <Setter Property="Background" Value="{DynamicResource NfcSelectionSurfaceBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}"/>

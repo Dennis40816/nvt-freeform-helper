@@ -29,7 +29,7 @@ The current CadAllocation V2.1/V2.2 C output, Release/Debug profiles, header com
    - The example panel's V21/V22 Firmware C export is byte-exact.
    - The TM8.1 acceptance matrix and the Notch golden snapshot match exactly.
    - No new second-pass derivation may be added to Runtime Query, UI, inspector, simulation or export. Existing multi-path derivations must be listed and removed step by step under R13.102/104. This clause does not mean they are already done.
-   - Existing UI appearance, action roles, spacing and DevView previews remain unchanged, except for the owner-approved R13.303 opacity fallback of 0.9 in g5, which requires updated snapshots.
+   - Existing UI appearance, action roles, spacing and DevView previews remain unchanged. The one approved exception is the R13.303 opacity fallback of 0.9 in g5. The normal theme sets the simulation maximum-opacity token to 0.88, and the fallback applies only when that resource is missing. The exception therefore needs no new normal-theme snapshots.
    - `V21_before == V21_after` and `V22_before == V22_after`. It does not require the V21 and V22 files to be identical to each other.
    - The architecture exit target for R13.101 to R13.103 is: V21 and V22 share version-neutral input, matching evidence, allocation, compensation, audit and resolved result. They may only diverge at the final version-specific data projection/formatting boundary. The current g1 generator still has early threshold, cache and legacy dispatch debt; see the R13.005 canonical docs.
    - If a Q7 correctness fix requires changing any C byte, that work leaves the 1.0.x zero-diff refactor. It must be handled by a separate product-behavior change issue, and the golden for this plan must not be updated.
@@ -169,7 +169,7 @@ The current byte boundary, CadAllocation and GCC exact parity are locked by test
 | g2 | `NotchDisplayProjectorTests`, `NotchValidationUseCaseTests`, `NotchValidationTraceServiceTests`, `SimulationSafetyOverviewProjectorTests`, `SimulationSafetyAuditServiceTests`, `PadInfoViewModelTests` |
 | g3 | `PadMatcherTests`, `DxfRegularMappingAnalyzerTests`, `DxfRegularMaskAuditServiceTests`, `FreeformDetectorTests`, `CoordinatePlannerComputationServiceTests`, `PadCanvasHitTestTests` |
 | g5 | New `SettingsDraftContractTests`, existing Settings persistence cases, `SimulationWorkspaceUseCaseTests`, `SimulationWorkspaceViewModelTests`, `SimulationColorScaleResolverTests`, `ShellViewModelConsoleTests` |
-| g6 | `FreeformHelperViewModelTests`, `WorkflowPipelineServiceTests`, `RuntimeQueryIpcTests`, `HeadlessUiSmokeTests` |
+| g6 | `ui-viewmodel` group (`scripts/tests/run-tests.ps1`), `WorkflowPipelineServiceTests`, `RuntimeQueryIpcTests`, `HeadlessUiSmokeTests` |
 | g7 | `UiLayoutGuardTests`, `UiRenderedVisualSnapshotTests`, `UiVisualSnapshotTests`, `HeadlessUiSmokeTests`, `CadAreaBucketServiceTests`, `PadCanvasHitTestTests`, `PadCanvasCacheInvalidationTests`, `check-xaml-action-roles.ps1` |
 
 ---
@@ -375,7 +375,7 @@ Exit criteria: preserve the distinct CadBest and hover rules and all user-visibl
 
 - Share the simulation intensity/color scale, but only move numeric mappings that are truly identical.
 - Simulation auto-scale and color mode remain presentation policy. Share the existing `SimulationColorScaleResolver`. Do not move them into Domain or Application business results unless a non-visual consumer appears.
-- Owner decision (2026-10-04): in g5, after the g3 exit, use 0.9 as the opacity fallback. The decision named `AaView` and `HeatmapView`; both were deleted later (commit `24b180f3`), and the remaining fallback is in the simulation brush code. This approved visual change requires updated snapshots. Do not expand it into a global table of defaults.
+- Owner decision on 2026-10-04: use 0.9 as the g5 opacity fallback after the g3 exit. The decision named `AaView` and `HeatmapView`. The record expected a visual change and updated snapshots. Commit `24b180f3` later deleted both controls. In #830 the change reached only the missing-resource fallback in `SimulationRegularFillBrushBuilder`, from 0.92 to 0.9. `Tokens.axaml` supplies 0.88 for the normal theme, so normal-theme opacity did not change. Do not expand this rule into a global table of defaults.
 - Share the 2 duplicated `GetBrush(Color)` cache primitives. Do not absorb View-specific resource lookup or cache lifetime.
 - When removing code-behind magic fallbacks, first add tokens and runtime guard tests. If the scope goes beyond the known color/opacity views, open a follow-up slice rather than expanding R13.303.
 

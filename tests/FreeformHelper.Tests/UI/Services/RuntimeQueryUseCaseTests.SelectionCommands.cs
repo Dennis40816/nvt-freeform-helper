@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -13,9 +14,9 @@ public sealed partial class RuntimeQueryUseCaseTests
         var vm = shell.FreeformHelper;
         vm.CadPads.Add(CreateCadPad(id: 101, minX: 0, minY: 0, maxX: 10, maxY: 10));
         vm.CadPads.Add(CreateCadPad(id: 102, minX: 10, minY: 0, maxX: 20, maxY: 10));
-        vm.RegularPads.Add(CreateRegularPad(regularPadId: 10, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10));
-        vm.RegularPads.Add(CreateRegularPad(regularPadId: 11, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 11));
-        vm.RegularPads.Add(CreateRegularPad(regularPadId: 12, row: 0, col: 2, minX: 20, minY: 0, maxX: 30, maxY: 10, icIndex: 0, diffIndex: 12));
+        vm.RegularPads.Add(TestGeometryFactory.CreateRegularPad(regularPadId: 10, row: 0, col: 0, minX: 0, minY: 0, maxX: 10, maxY: 10, icIndex: 0, diffIndex: 10));
+        vm.RegularPads.Add(TestGeometryFactory.CreateRegularPad(regularPadId: 11, row: 0, col: 1, minX: 10, minY: 0, maxX: 20, maxY: 10, icIndex: 0, diffIndex: 11));
+        vm.RegularPads.Add(TestGeometryFactory.CreateRegularPad(regularPadId: 12, row: 0, col: 2, minX: 20, minY: 0, maxX: 30, maxY: 10, icIndex: 0, diffIndex: 12));
         return shell;
     }
 

@@ -21,6 +21,8 @@ public sealed class JsonProjectStore
 
     private readonly TimeProvider _timeProvider;
 
+    /// <summary>Creates a JSON store whose clock supplies the UTC save timestamp.</summary>
+    /// <param name="timeProvider">The clock used on save. Null uses <see cref="TimeProvider.System"/>.</param>
     public JsonProjectStore(TimeProvider? timeProvider = null)
     {
         _timeProvider = timeProvider ?? TimeProvider.System;

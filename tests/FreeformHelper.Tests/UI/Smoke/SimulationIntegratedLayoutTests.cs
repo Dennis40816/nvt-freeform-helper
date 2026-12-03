@@ -6,7 +6,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.Services;
@@ -291,11 +290,7 @@ public sealed class SimulationIntegratedLayoutTests
     private static SimulationWorkspaceViewModel CreateWorkspace()
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid(_diffIndices);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(icIndex: 0, diffIndex: 10, regularPadIndex: 0, cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, 65535, 0, 0), comment: "sample"),
-        });
+        var table = SimulationWorkspaceTestData.CreateSampleTable();
         return new SimulationWorkspaceViewModel(
             new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
             new SimulationWorkspaceSession(grid, table, 65535, SourceRevision: 0,

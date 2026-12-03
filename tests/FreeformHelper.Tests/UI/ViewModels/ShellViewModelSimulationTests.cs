@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -7,6 +8,7 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
+[Collection("HeadlessUiSerial")]
 public sealed class ShellViewModelSimulationTests
 {
     private const int NullDiffValue = 65535;
@@ -216,7 +218,7 @@ public sealed class ShellViewModelSimulationTests
             new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
             new SimulationWorkspaceSession(
                 grid,
-                BuildTable(),
+                SimulationWorkspaceTestData.CreateSampleTable(),
                 NullDiffValue,
                 SourceRevision: shell.FreeformHelper.SimulationWorkspaceSourceRevision,
                 ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()));
@@ -231,7 +233,7 @@ public sealed class ShellViewModelSimulationTests
                 new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
                 new SimulationWorkspaceSession(
                     grid,
-                    BuildTable(),
+                    SimulationWorkspaceTestData.CreateSampleTable(),
                     NullDiffValue,
                     SourceRevision: shell.FreeformHelper.SimulationWorkspaceSourceRevision,
                     ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()));
@@ -256,7 +258,7 @@ public sealed class ShellViewModelSimulationTests
             new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
             new SimulationWorkspaceSession(
                 grid,
-                BuildTable(),
+                SimulationWorkspaceTestData.CreateSampleTable(),
                 NullDiffValue,
                 SourceRevision: shell.FreeformHelper.SimulationWorkspaceSourceRevision,
                 ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()));
@@ -362,6 +364,38 @@ public sealed class ShellViewModelSimulationTests
         Assert.Equal(2, prewarmCount);
     }
 
+    [AvaloniaFact]
+    public async Task LoadProject_BackgroundPrewarm_KeepsProjectClean()
+    {
+        using var files = new SyntheticWorkflowProjectScope();
+        var vm = await files.LoadAsync();
+        using var lifetime = new SettingsDraftTestScope(vm);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var shell = new ShellViewModel(vm, new RecordingShellTimingProbe { WorkspaceBuildPause = release.Task })
+        {
+            IsDevPageAvailable = true,
+        };
+        var work = new RecordingBackgroundWorkRunner();
+        shell.BackgroundWork.Runner = work;
+
+        try
+        {
+            var result = await vm.LoadProjectFromPathAsync(files.PathFor("project.json"));
+            Assert.True(result.IsLoaded, result.Message);
+            Assert.False(vm.HasUnsavedChanges);
+        }
+        finally
+        {
+            release.TrySetResult();
+            await work.LastStartedAsync(ShellViewModel.WorkspaceSourceChangeDrainWorkName)
+                .WaitAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.StartsWith("Simulation ready.", vm.LastSimulationWorkspaceAttemptMessage, StringComparison.Ordinal);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.False(vm.ShouldPromptSaveOnExit());
+    }
+
     private static async Task WaitForConditionAsync(Func<bool> predicate, int timeoutMs = 1200)
     {
         using var watchdog = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -385,23 +419,9 @@ public sealed class ShellViewModelSimulationTests
             new SimulationWorkspaceUseCase(new NotchApplySimulationReviewUseCase()),
             new SimulationWorkspaceSession(
                 grid,
-                BuildTable(),
+                SimulationWorkspaceTestData.CreateSampleTable(),
                 NullDiffValue,
                 SourceRevision: sourceRevision,
                 ActiveRegularPadIds: grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()));
-    }
-
-    private static NotchTable BuildTable()
-    {
-        return new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample")
-        });
     }
 }

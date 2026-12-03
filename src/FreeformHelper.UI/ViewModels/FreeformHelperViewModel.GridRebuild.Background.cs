@@ -3,30 +3,35 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels.Grid;
+using FreeformHelper.UI.ViewModels.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private async Task TriggerGridRebuildAsync(bool requestFit = false)
-    {
-        _workflowDispatch.MarkResultStaleFromStep(WorkflowStepId.Step1Match);
-        await _gridRebuildUseCase.RequestAsync(requestFit);
-    }
+    private Task TriggerGridRebuildAsync(bool requestFit = false) => Matching.RequestGridRebuildAsync(requestFit);
 
-    private Task RebuildGridAsync() => Matching.Workflow.Rebuild.RebuildGridAsync();
+    private GridRebuildOperations CreateGridRebuildOperations()
+    {
+        var useCase = new GridRebuildUseCase(Matching.RequestFitAfterNextRebuild, Matching.RebuildGridAsync);
+        return new GridRebuildOperations(async requestFit =>
+        {
+            _workflowDispatch.MarkResultStaleFromStep(WorkflowStepId.Step1Match);
+            await useCase.RequestAsync(requestFit);
+        }, useCase.WaitForIdleAsync);
+    }
 
     private void ClearPadMatchResult(bool clearRegularAssignments)
     {
         _workflowDispatch.MarkResultStaleFromStep(WorkflowStepId.Step1Match);
-        Matching.Workflow.Rebuild.ClearPadMatchResult(clearRegularAssignments);
+        Matching.ClearPadMatchResult(clearRegularAssignments);
     }
 
     private GridStatePorts CreateGridStatePorts() => new(
-        () => _grid,
-        grid => _grid = grid,
+        Matching.ReadGrid,
+        grid => Matching.Grid = grid,
         () => _cad is not null,
-        () => RegularPads.Count,
+        () => Matching.RegularPads.Count,
         () => CadPads,
         () => _isLoadingSettings,
         () => _selectedCadIds.Count > 0,
@@ -61,26 +66,21 @@ public sealed partial class FreeformHelperViewModel
         new GridBuildPorts(
             RunGridRebuildOperationAsync,
             BuildGridSnapshotAsync,
-            hint => CanvasHintText = hint,
+            hint => Matching.CanvasHintText = hint,
             hint => DxfRegularSourceHint = hint,
-            pads => RegularPads = pads,
+            pads => Matching.RegularPads = pads,
             grid => RegularMask.Workflow.Refresh(grid),
             () => RegularMask.Workflow.ResetResult(grid: null),
             UpdateCadOutputFwDiffIndexing,
             RefreshDxfRegularSourceHint,
             Matching.ResetFreeformAutoDetectStats,
-            links => MatchLinksForCanvas = links),
+            links => Matching.MatchLinksForCanvas = links),
         new GridSelectionPorts(
             () => _selection.SuppressClearOnRebuild,
             () => _selection.SuppressClearOnRebuild = false,
             () => _selectionCoordinator.ClearSelection(CanvasHost),
             UpdateSelectedRangeSummary),
-        new GridStartupPorts(
-            () => _gridStartup.InitialGridBuiltMarked,
-            () => _gridStartup.InitialGridBuiltMarked = true,
-            StartupPerfTracker.Mark,
-            () => _gridStartup.FitAfterNextBuild,
-            () => _gridStartup.FitAfterNextBuild = false)));
+        StartupPerfTracker.Mark));
 
     private Task RunGridRebuildOperationAsync(Func<Task> operationAsync) =>
         RunUiOperationAsync("Grid rebuild", operationAsync, ex =>

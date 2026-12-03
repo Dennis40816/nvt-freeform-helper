@@ -12,6 +12,12 @@ public sealed record NotchV22Node(
     int TargetRatioPercent2,
     int Flags)
 {
+    /// <summary>Copies the payload into a new seven-element row array without changing its values.</summary>
+    /// <returns>
+    /// In order: anchor diff, combine percent, first target diff, first signed ratio percent,
+    /// second target diff, second signed ratio percent, and flags.
+    /// Diff indices are zero-based within an IC; unused targets keep the configured null sentinel.
+    /// </returns>
     public int[] ToValues()
     {
         return new[]
@@ -26,6 +32,10 @@ public sealed record NotchV22Node(
         };
     }
 
+    /// <summary>Reads a row payload in the order returned by <see cref="ToValues"/>.</summary>
+    /// <param name="values">At least seven integers. Extra values are ignored; no range checks are applied.</param>
+    /// <returns>A node containing the first seven values unchanged.</returns>
+    /// <exception cref="ArgumentException">The list has fewer than seven elements.</exception>
     public static NotchV22Node FromValues(IReadOnlyList<int> values)
     {
         if (values.Count < 7)

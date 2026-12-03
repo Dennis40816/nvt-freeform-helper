@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using Xunit;
 
@@ -299,25 +300,14 @@ public sealed class PadMatchOverlapContractTests
     private static RegularGrid CreateGrid(params double[] xEdges)
     {
         var pads = Enumerable.Range(0, xEdges.Length - 1)
-            .Select(col => new RegularPad(0, col, 30 - (10 * col), CreateRectangle(xEdges[col], 0, xEdges[col + 1], 1)))
+            .Select(col => new RegularPad(0, col, 30 - (10 * col), TestGeometryFactory.CreateRect(xEdges[col], 0, xEdges[col + 1], 1)))
             .ToArray();
         return new RegularGrid(1, pads.Length, xEdges, _unitYEdges, pads);
     }
 
     private static CadPad CreateCad(int id, double minX, double minY, double maxX, double maxY)
     {
-        return new CadPad(id, $"CAD{id}", "L1", CreateRectangle(minX, minY, maxX, maxY));
-    }
-
-    private static Polygon2 CreateRectangle(double minX, double minY, double maxX, double maxY)
-    {
-        return new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
+        return new CadPad(id, $"CAD{id}", "L1", TestGeometryFactory.CreateRect(minX, minY, maxX, maxY));
     }
 
     private static void AssertProgress(double[] expected, List<double> actual)

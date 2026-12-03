@@ -23,20 +23,26 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets or sets the observable collection of <see cref="RegularPad"/> objects currently displayed on the canvas.
     /// </summary>
-    [ObservableProperty]
-    private ObservableCollection<RegularPad> _regularPads = new();
+    public ObservableCollection<RegularPad> RegularPads
+    {
+        get => Matching.RegularPads;
+        set => Matching.RegularPads = value;
+    }
 
     /// <summary>
     /// Gets or sets an in-canvas hint shown when there is nothing meaningful to render.
     /// </summary>
-    [ObservableProperty]
-    private string _canvasHintText = string.Empty;
+    public string CanvasHintText
+    {
+        get => Matching.CanvasHintText;
+        set => Matching.CanvasHintText = value;
+    }
 
     /// <summary>
     /// Gets a value indicating whether the in-canvas hint should be visible.
     /// The value follows <see cref="CanvasHintText"/>.
     /// </summary>
-    public bool HasCanvasHint => !string.IsNullOrWhiteSpace(CanvasHintText);
+    public bool HasCanvasHint => Matching.HasCanvasHint;
 
     // --- Status and Selection Display Properties ---
 
@@ -123,14 +129,6 @@ public sealed partial class FreeformHelperViewModel
         if (HasStatusDisplayFor(oldValue) != HasStatusDisplayFor(newValue))
         {
             OnPropertyChanged(nameof(HasStatusDisplay));
-        }
-    }
-
-    partial void OnCanvasHintTextChanged(string? oldValue, string newValue)
-    {
-        if (string.IsNullOrWhiteSpace(oldValue) != string.IsNullOrWhiteSpace(newValue))
-        {
-            OnPropertyChanged(nameof(HasCanvasHint));
         }
     }
 

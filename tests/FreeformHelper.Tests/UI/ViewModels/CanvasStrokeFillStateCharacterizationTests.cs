@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.ComponentModel;
+using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.ViewModels;
@@ -184,6 +185,24 @@ public sealed class CanvasStrokeFillStateCharacterizationTests
         Assert.False(vm.AppGeneralPersistenceForTests.PersistTimer?.IsEnabled ?? false);
         Assert.True(await vm.SaveProjectAsync());
         Assert.False(vm.AppGeneralPersistenceForTests.HasDeferredChanges);
+    }
+
+    [Avalonia.Headless.XUnit.AvaloniaTheory]
+    [InlineData(-3d, -2d)]
+    [InlineData(5d, 4d)]
+    public async Task LoadProjectClampsSavedHighlightWidthAsync(double saved, double expected)
+    {
+        using var scope = new ViewModelScope();
+        var path = scope.Files.PathFor("project.json");
+        var project = new ProjectFile();
+        project.UiSnapshot.View.HighlightStrokeWidthAdjust = saved;
+        project.UiSnapshot.View.NotchPreviewAutoPlayEnabled = false;
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+
+        var result = await scope.ViewModel.LoadProjectFromPathAsync(path);
+
+        Assert.True(result.IsLoaded);
+        Assert.Equal((decimal)expected, scope.ViewModel.HighlightStrokeWidthAdjust);
     }
 
     private static List<Notification> ExpectedAssignment(string propertyName, Preference preference, decimal value)

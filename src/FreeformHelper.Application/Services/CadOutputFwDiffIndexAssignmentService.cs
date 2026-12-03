@@ -5,6 +5,9 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
+    public static int CountUnassigned(IReadOnlyList<CadPad> pads, IReadOnlyDictionary<int, int> assignedByCadId) =>
+        pads.Count(pad => !assignedByCadId.ContainsKey(pad.Id));
+
     public static CadOutputFwDiffIndexAssignmentResult Assign(
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid? grid,

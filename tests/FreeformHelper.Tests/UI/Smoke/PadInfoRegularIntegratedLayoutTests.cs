@@ -240,14 +240,25 @@ public sealed class PadInfoRegularIntegratedLayoutTests
             await HeadlessUiPump.FlushQueueAsync();
             var none = Assert.Single(popover.GetVisualDescendants().OfType<Button>(),
                 button => button.Command == info.SetFreeformNoneCommand);
-            var row = Assert.IsType<StackPanel>(none.Parent);
-            Assert.Equal(HorizontalAlignment.Left, row.HorizontalAlignment);
-            Assert.Equal(Orientation.Horizontal, row.Orientation);
-            Assert.Collection(row.Children.OfType<Button>(),
+            var buttons = popover.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Command == info.SetFreeformNoneCommand || button.Command == info.SetFreeformXCommand ||
+                    button.Command == info.SetFreeformYCommand || button.Command == info.SetFreeformXYCommand).ToArray();
+            Assert.Collection(buttons,
                 button => Assert.Same(info.SetFreeformNoneCommand, button.Command),
                 button => Assert.Same(info.SetFreeformXCommand, button.Command),
                 button => Assert.Same(info.SetFreeformYCommand, button.Command),
                 button => Assert.Same(info.SetFreeformXYCommand, button.Command));
+            var section = none.GetVisualAncestors().OfType<Border>()
+                .First(static border => border.BorderThickness.Top > 0 && border.BorderThickness.Left == 0);
+            var bounds = buttons.Select(button => new Rect(button.TranslatePoint(default, section)!.Value, button.Bounds.Size)).ToArray();
+            Assert.Equal(0, bounds[0].Left, 1);
+            Assert.Equal(section.Bounds.Width, bounds[^1].Right, 1);
+            Assert.All(bounds, bound => Assert.InRange(Math.Abs(bound.Width - bounds[0].Width), 0, 1));
+            Assert.All(bounds.Zip(bounds.Skip(1)), pair =>
+            {
+                Assert.Equal(pair.First.Top, pair.Second.Top);
+                Assert.Equal(6, pair.Second.Left - pair.First.Right, 1);
+            });
         }
         finally
         {

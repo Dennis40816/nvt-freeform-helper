@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -325,16 +324,7 @@ public sealed class ExportedFileContentCharacterizationTests
         Func<SimulationWorkspaceViewModel.SimulationTextExportRequest, Task<bool>> saveTextFile)
     {
         var grid = TestGeometryFactory.CreateLinearRegularGrid(_copperDiffIndices, icIndexSelector: static col => col);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample"),
-        });
+        var table = SimulationWorkspaceTestData.CreateSampleTable();
         var session = new SimulationWorkspaceSession(
             grid,
             table,

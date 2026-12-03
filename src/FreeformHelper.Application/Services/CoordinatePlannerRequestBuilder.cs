@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Globalization;
+using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.Application.Services;
 
@@ -28,14 +29,10 @@ public static class CoordinatePlannerRequestBuilder
             ShowCustomArray: array.ShowCustomArray,
             CustomArrayColumnCount: NonNegativeInt(array.ColumnCount),
             CustomArrayRowCount: NonNegativeInt(array.RowCount),
-            CustomArrayTopLeftMachineX: (double)array.TopLeftMachineX,
-            CustomArrayTopLeftMachineY: (double)array.TopLeftMachineY,
-            CustomArrayTopRightMachineX: (double)array.TopRightMachineX,
-            CustomArrayTopRightMachineY: (double)array.TopRightMachineY,
-            CustomArrayBottomRightMachineX: (double)array.BottomRightMachineX,
-            CustomArrayBottomRightMachineY: (double)array.BottomRightMachineY,
-            CustomArrayBottomLeftMachineX: (double)array.BottomLeftMachineX,
-            CustomArrayBottomLeftMachineY: (double)array.BottomLeftMachineY,
+            CustomArrayTopLeftMachine: new Point2((double)array.TopLeftMachineX, (double)array.TopLeftMachineY),
+            CustomArrayTopRightMachine: new Point2((double)array.TopRightMachineX, (double)array.TopRightMachineY),
+            CustomArrayBottomRightMachine: new Point2((double)array.BottomRightMachineX, (double)array.BottomRightMachineY),
+            CustomArrayBottomLeftMachine: new Point2((double)array.BottomLeftMachineX, (double)array.BottomLeftMachineY),
             HorizontalGuideMode: horizontal.Mode,
             VerticalGuideMode: vertical.Mode,
             HorizontalGuidePitch: Math.Max(0d, (double)horizontal.Pitch),
@@ -64,14 +61,10 @@ public static class CoordinatePlannerRequestBuilder
             false,
             5,
             5,
-            0d,
-            0d,
-            Math.Max(0.001, width),
-            0d,
-            Math.Max(0.001, width),
-            Math.Max(0.001, height),
-            0d,
-            Math.Max(0.001, height));
+            new Point2(0d, 0d),
+            new Point2(Math.Max(0.001, width), 0d),
+            new Point2(Math.Max(0.001, width), Math.Max(0.001, height)),
+            new Point2(0d, Math.Max(0.001, height)));
     }
 
     public static double[] ParsePositions(string text)

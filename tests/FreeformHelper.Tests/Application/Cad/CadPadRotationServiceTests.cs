@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -76,17 +77,5 @@ public sealed class CadPadRotationServiceTests
     }
 
     private static CadPad CreateRectCad(int id, double minX, double minY, double maxX, double maxY)
-    {
-        return new CadPad(
-            id,
-            $"CAD{id}",
-            "L1",
-            new Polygon2(
-            [
-                new Point2(minX, minY),
-                new Point2(maxX, minY),
-                new Point2(maxX, maxY),
-                new Point2(minX, maxY),
-            ]));
-    }
+        => TestGeometryFactory.CreateCadPad(id, "L1", minX, minY, maxX, maxY);
 }

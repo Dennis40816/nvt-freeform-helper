@@ -142,6 +142,19 @@ public sealed class DxfExportWriterTests
         Assert.Equal("0", FieldValue(Assert.Single(ReadPolylines(dxf)), "8"));
     }
 
+    [Theory]
+    [InlineData(5e-10, 3)]
+    [InlineData(1e-9, 4)]
+    [InlineData(2e-9, 4)]
+    public void ExportAsciiRemovesClosingVertexOnlyBelowTolerance(double closingX, int expectedCount)
+    {
+        var pad = Pad(1, "SIG", new Point2(0, 0), new Point2(6, 0), new Point2(0, 6), new Point2(closingX, 0));
+
+        var dxf = DxfExportWriter.ExportAscii([pad]);
+
+        Assert.Equal(expectedCount, Vertices(Assert.Single(ReadPolylines(dxf))).Count);
+    }
+
     [Fact]
     public void ExportAscii_DropsTheRepeatedClosingVertex()
     {

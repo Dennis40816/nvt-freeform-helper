@@ -56,6 +56,15 @@
             </StackPanel>
           </corePrimitives:SectionFrame>
         </Border>
+        <Border Classes="workspaceSectionCard">
+          <StackPanel Spacing="{DynamicResource Space12}">
+            <SelectableTextBlock Classes="padInfoTitle" Text="Freeform assignment: enabled and disabled"/>
+            <controls:FreeformAssignmentButtons x:Name="DevFreeformAssignment"
+                                                Width="{DynamicResource PanelRightWidth}" HorizontalAlignment="Left"/>
+            <controls:FreeformAssignmentButtons x:Name="DevFreeformAssignmentDisabled" IsEnabled="False"
+                                                Width="{DynamicResource PanelRightMinWidth}" HorizontalAlignment="Left"/>
+          </StackPanel>
+        </Border>
         <Border Background="{DynamicResource NfcSurfaceSubtleBrush}"
                 BorderBrush="{DynamicResource NfcBorderBrush}"
                 BorderThickness="{StaticResource BorderThin}"

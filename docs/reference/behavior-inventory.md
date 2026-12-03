@@ -297,7 +297,7 @@ Notes:
   - The Core theme tokens (`ThemeTokens.axaml`) stay an app-level include in `App.axaml`. The two console style files (`LogConsoleStyles.axaml` and `ConsoleListStyles.axaml`) load in the `Styles` of `ConsolePanel` and reach only its subtree. Their button and scroll styles use the NFH class names, so an app-level load would change controls outside the console. `ConsoleStyleScopeTests` guards this.
   - The terminal is expanded by default, with the initial dimensions `ConsolePanelRowHeight=300` and `ConsolePanelMinHeight=232`.
   - The console list zooms from 80% to 300% in steps of 10% (Core 0.9.4). Ctrl and plus, Ctrl and minus, and Ctrl and 0 work while the list has focus. Ctrl and the mouse wheel work over the list with or without focus. The zoom scales the row height, the column widths and the text of the rows. It does not scale the toolbar, the header or the jump button. `ConsoleSession` keeps the value for the session of the shell, and the panel assigns it to the list when it creates the list. The value is not saved to the project or to the app settings, so it returns to 100% at the next start. The old terminal changed a font size in points with Ctrl +/-. That value no longer exists. The base font follows the Core Body font role. Zoom is session-only, as before: the old terminal font size was not persisted either. Persisting the zoom across restarts is a follow-up (`TODO.md`).
-  - Copy visible, Copy selection and Save log write the time in UTC (the Core export has no time zone option). The list and the RuntimeQuery `terminal` command show local time.
+  - On Core 0.9.11, Copy row, Copy visible, Copy selection and Save log write the time in the system local time zone when Include time is enabled. Earlier Core versions wrote UTC. The list and the RuntimeQuery `terminal` command already show local time and are unchanged.
   - A link opens on Ctrl+click or Ctrl+Enter. A plain click only selects the row. This is the Core 0.9.1 behavior. The old terminal opened a link on a plain click.
   - The Core scanner treats text as a link when it is an http or https URL or a path with a separator or a location suffix. A bare file name with neither (for example `notch_review.csv`) is not a link. A path with a separator is a link whatever its extension, because the old extension allowlist is gone. The repository-root search for a relative path starts from the current folder and the application folder only.
   - The old header line with the line counts (`Lines N`, rendered and retained rows, deduplicated and source counts) is gone. Core shows a count per level and the dedupe count in its menu instead.
@@ -427,7 +427,8 @@ These do not take that route:
   `_projectFile.Settings.Notch.ExportProfile` directly, so export reads the new profile at once.
 - `OnNotchThresholdQ7Changed`, `OnNotchThresholdPercentChanged` and `OnLinkNotchThresholdsChanged`
   clamp and keep the two linked threshold values in step.
-- `OnIsNotchExportingChanged` and `OnNotchExportProgressChanged` only refresh the progress visibility.
+- The `IsNotchExporting` and `NotchExportProgress` setters in `NotchWorkspaceViewModel.Generation.cs`
+  also raise the progress visibility notification.
 - `OnApplyAppVisualPreferencesOnProjectLoadChanged` schedules app settings persistence, unless loading
   settings.
 - `OnGlobalFontSizePercentChanged` clamps the value and raises the font scale and base size
@@ -491,6 +492,7 @@ including clamp/suppression/notifications. Appearance setters remain on
 - OnPropertyChanged（_dirtySettingNames）
   - `SettingsStateViewModel.IsDirtySetting` -> MarkUnsaved and scheduled app settings
     persistence, unless loading settings. Deferred writes still flush only after successful Save.
+  - Bounds source edits mark the project unsaved even in panel AA mode; programmatic option refreshes and Notch generation (including background prewarm) preserve the unsaved state.
 
 ### FreeformHelperViewModel.State*.cs (FreeformHelperViewModel.State.cs and FreeformHelperViewModel.State.Configuration.cs)
 - OnUseLocalSizingChanged / OnIsWidthRowLocalChanged / OnIsHeightColumnLocalChanged

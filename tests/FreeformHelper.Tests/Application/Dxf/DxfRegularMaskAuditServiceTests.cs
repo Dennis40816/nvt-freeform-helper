@@ -1,6 +1,6 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -10,7 +10,7 @@ public sealed class DxfRegularMaskAuditServiceTests
     [Fact]
     public void BuildAuditRows_ReportsWhenMaskChangesBestMatch()
     {
-        var cad = new CadPad(384, "CAD384", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(384, "CAD384", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -62,7 +62,7 @@ public sealed class DxfRegularMaskAuditServiceTests
     [Fact]
     public void BuildAuditRows_CsvConstrained_InactiveBestWithOverlap_CanReceivePassiveCompensationDiff()
     {
-        var cad = new CadPad(1001, "CAD1001", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(1001, "CAD1001", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -105,7 +105,7 @@ public sealed class DxfRegularMaskAuditServiceTests
     [Fact]
     public void BuildAuditRows_GeometryOnly_UsesGeometryOnlySuggestionReason()
     {
-        var cad = new CadPad(2002, "CAD2002", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(2002, "CAD2002", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -142,7 +142,7 @@ public sealed class DxfRegularMaskAuditServiceTests
     [Fact]
     public void BuildAuditRows_CsvConstrained_InactiveWithoutOverlap_DoesNotSetPassiveCompensationDiff()
     {
-        var cad = new CadPad(2101, "CAD2101", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(2101, "CAD2101", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -180,7 +180,7 @@ public sealed class DxfRegularMaskAuditServiceTests
     [Fact]
     public void BuildAuditRows_CsvConstrained_LocalRepairPrefersCandidateWithinDiffWindow()
     {
-        var cad = new CadPad(2201, "CAD2201", "L1", BuildRect(0, 0, 1, 1));
+        var cad = new CadPad(2201, "CAD2201", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -221,8 +221,8 @@ public sealed class DxfRegularMaskAuditServiceTests
     {
         var ordered = new[]
         {
-            new CadPad(4823, "CAD4823", "L1", BuildRect(0, 0, 1, 1)),
-            new CadPad(4848, "CAD4848", "L1", BuildRect(1, 0, 2, 1)),
+            new CadPad(4823, "CAD4823", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1)),
+            new CadPad(4848, "CAD4848", "L1", TestGeometryFactory.CreateRect(1, 0, 2, 1)),
         };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -274,10 +274,10 @@ public sealed class DxfRegularMaskAuditServiceTests
     {
         var ordered = new[]
         {
-            new CadPad(3001, "CAD3001", "L1", BuildRect(0, 0, 1, 1)),
-            new CadPad(3002, "CAD3002", "L1", BuildRect(1, 0, 2, 1)),
-            new CadPad(3003, "CAD3003", "L1", BuildRect(2, 0, 3, 1)),
-            new CadPad(3004, "CAD3004", "L1", BuildRect(3, 0, 4, 1)),
+            new CadPad(3001, "CAD3001", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1)),
+            new CadPad(3002, "CAD3002", "L1", TestGeometryFactory.CreateRect(1, 0, 2, 1)),
+            new CadPad(3003, "CAD3003", "L1", TestGeometryFactory.CreateRect(2, 0, 3, 1)),
+            new CadPad(3004, "CAD3004", "L1", TestGeometryFactory.CreateRect(3, 0, 4, 1)),
         };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -335,9 +335,9 @@ public sealed class DxfRegularMaskAuditServiceTests
     {
         var ordered = new[]
         {
-            new CadPad(3101, "CAD3101", "L1", BuildRect(0, 0, 1, 1)),
-            new CadPad(3102, "CAD3102", "L1", BuildRect(1, 0, 2, 1)),
-            new CadPad(3103, "CAD3103", "L1", BuildRect(2, 0, 3, 1)),
+            new CadPad(3101, "CAD3101", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1)),
+            new CadPad(3102, "CAD3102", "L1", TestGeometryFactory.CreateRect(1, 0, 2, 1)),
+            new CadPad(3103, "CAD3103", "L1", TestGeometryFactory.CreateRect(2, 0, 3, 1)),
         };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -387,9 +387,9 @@ public sealed class DxfRegularMaskAuditServiceTests
     {
         var ordered = new[]
         {
-            new CadPad(4001, "CAD4001", "L1", BuildRect(0, 0, 1, 1)),
-            new CadPad(4002, "CAD4002", "L1", BuildRect(1, 0, 2, 1)),
-            new CadPad(4003, "CAD4003", "L1", BuildRect(2, 0, 3, 1)),
+            new CadPad(4001, "CAD4001", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1)),
+            new CadPad(4002, "CAD4002", "L1", TestGeometryFactory.CreateRect(1, 0, 2, 1)),
+            new CadPad(4003, "CAD4003", "L1", TestGeometryFactory.CreateRect(2, 0, 3, 1)),
         };
         var regularById = new Dictionary<int, RegularPad>
         {
@@ -439,24 +439,13 @@ public sealed class DxfRegularMaskAuditServiceTests
         Assert.Equal(1.0d, anchor.OffsetSupportRatio.GetValueOrDefault(), 6);
     }
 
-    private static Polygon2 BuildRect(double minX, double minY, double maxX, double maxY)
-    {
-        return new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
-    }
-
     private static RegularPad BuildRegular(int regularPadId, int diffIndex, int icIndex, int row = 0)
     {
         return new RegularPad(
             row: row,
             col: 0,
             index: regularPadId,
-            polygon: BuildRect(0, 0, 1, 1))
+            polygon: TestGeometryFactory.CreateRect(0, 0, 1, 1))
         {
             DiffIndex = diffIndex,
             IcIndex = icIndex,

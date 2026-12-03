@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
 
 namespace FreeformHelper.Domain.Geometry;
 
@@ -38,19 +39,7 @@ public sealed class Polygon2
     /// The sign indicates the orientation of the polygon's vertices (e.g., positive for counterclockwise, negative for clockwise).
     /// </summary>
     /// <returns>The signed area of the polygon.</returns>
-    public double SignedArea()
-    {
-        // The Shoelace formula (or surveyor's formula) is used to calculate the area of a simple polygon
-        // given the Cartesian coordinates of its vertices.
-        double sum = 0;
-        for (int i = 0; i < Vertices.Length; i++)
-        {
-            var a = Vertices[i];
-            var b = Vertices[(i + 1) % Vertices.Length]; // Connects the last vertex to the first
-            sum += a.X * b.Y - b.X * a.Y;
-        }
-        return 0.5 * sum;
-    }
+    public double SignedArea() => SignedArea(Vertices.AsSpan());
 
     /// <summary>
     /// Calculates the absolute area of the polygon.
@@ -132,51 +121,50 @@ public sealed class Polygon2
     public static double IntersectionAreaWithRect(Polygon2 poly, Rect2 rect)
     {
         // Clip the polygon against the rectangle.
-        var clipped = ClipAgainstRect(poly.Vertices, rect);
+        var clipped = poly.ClipAgainstRect(rect);
         // If the clipped polygon has fewer than 3 vertices, it means there's no actual area.
         if (clipped.Count < 3) return 0;
         // Calculate the area of the resulting clipped polygon.
-        return Math.Abs(SignedArea(clipped));
+        return Math.Abs(SignedArea(CollectionsMarshal.AsSpan(clipped)));
     }
 
     /// <summary>
-    /// Helper method to calculate the signed area of a list of points (representing a polygon).
-    /// This is a private overload of <see cref="SignedArea()"/> for use with dynamically generated point lists.
+    /// Helper method to calculate the signed area of a span of points (representing a polygon).
+    /// This private overload of <see cref="SignedArea()"/> serves both immutable vertices and clipped point lists.
     /// </summary>
-    private static double SignedArea(List<Point2> pts)
+    private static double SignedArea(ReadOnlySpan<Point2> pts)
     {
         double sum = 0;
-        for (int i = 0; i < pts.Count; i++)
+        for (int i = 0; i < pts.Length; i++)
         {
             var a = pts[i];
-            var b = pts[(i + 1) % pts.Count];
+            var b = pts[(i + 1) % pts.Length];
             sum += a.X * b.Y - b.X * a.Y;
         }
         return 0.5 * sum;
     }
 
     /// <summary>
-    /// Clips a subject polygon (defined by its vertices) against an axis-aligned rectangle
+    /// Clips this polygon against an axis-aligned rectangle
     /// using the Sutherland-Hodgman polygon clipping algorithm.
     /// </summary>
-    /// <param name="subject">The vertices of the polygon to clip.</param>
     /// <param name="rect">The clipping rectangle.</param>
     /// <returns>A new list of <see cref="Point2"/> representing the vertices of the clipped polygon.</returns>
-    private static List<Point2> ClipAgainstRect(ImmutableArray<Point2> subject, Rect2 rect)
+    public List<Point2> ClipAgainstRect(Rect2 rect)
     {
         // The Sutherland-Hodgman algorithm clips a polygon by processing its vertices
         // against each edge of the clip polygon (in this case, the rectangle).
         // It produces a new set of vertices that form the clipped polygon.
-        var output = subject.ToList();
+        var output = Vertices.ToList();
 
         // Clip against the left edge (X >= MinX)
-        output = Clip(output, p => p.X >= rect.MinX, (s, e) => IntersectVertical(s, e, rect.MinX));
+        output = Clip(output, static (p, r) => p.X >= r.MinX, static (s, e, value) => IntersectVertical(s, e, value), rect.MinX, rect);
         // Clip against the right edge (X <= MaxX)
-        output = Clip(output, p => p.X <= rect.MaxX, (s, e) => IntersectVertical(s, e, rect.MaxX));
+        output = Clip(output, static (p, r) => p.X <= r.MaxX, static (s, e, value) => IntersectVertical(s, e, value), rect.MaxX, rect);
         // Clip against the bottom edge (Y >= MinY)
-        output = Clip(output, p => p.Y >= rect.MinY, (s, e) => IntersectHorizontal(s, e, rect.MinY));
+        output = Clip(output, static (p, r) => p.Y >= r.MinY, static (s, e, value) => IntersectHorizontal(s, e, value), rect.MinY, rect);
         // Clip against the top edge (Y <= MaxY)
-        output = Clip(output, p => p.Y <= rect.MaxY, (s, e) => IntersectHorizontal(s, e, rect.MaxY));
+        output = Clip(output, static (p, r) => p.Y <= r.MaxY, static (s, e, value) => IntersectHorizontal(s, e, value), rect.MaxY, rect);
 
         return output;
     }
@@ -187,11 +175,15 @@ public sealed class Polygon2
     /// <param name="input">The vertices of the polygon to be clipped (from the previous pass).</param>
     /// <param name="inside">A predicate function that determines if a point is "inside" the current clip edge.</param>
     /// <param name="intersect">A function that calculates the intersection point of an edge segment with the current clip edge.</param>
-    /// <returns>A new list of <see cref="Point2"/> representing the vertices after clipping against one edge.</returns>
+    /// <param name="edgeValue">The coordinate of the clipping edge.</param>
+    /// <param name="rect">The clipping rectangle.</param>
+    /// <returns>The vertices after clipping against one edge.</returns>
     private static List<Point2> Clip(
         List<Point2> input,
-        Func<Point2, bool> inside,
-        Func<Point2, Point2, Point2> intersect)
+        Func<Point2, Rect2, bool> inside,
+        Func<Point2, Point2, double, Point2> intersect,
+        double edgeValue,
+        Rect2 rect)
     {
         if (input.Count == 0) return input; // Nothing to clip
 
@@ -200,20 +192,20 @@ public sealed class Polygon2
 
         foreach (var e in input) // 'e' is the current vertex, 's' is the previous
         {
-            var sInside = inside(s);
-            var eInside = inside(e);
+            var sInside = inside(s, rect);
+            var eInside = inside(e, rect);
 
             if (eInside) // Current vertex is inside
             {
                 if (!sInside) // Previous vertex was outside, so an intersection point is generated
                 {
-                    output.Add(intersect(s, e));
+                    output.Add(intersect(s, e, edgeValue));
                 }
                 output.Add(e); // Add the current vertex
             }
             else if (sInside) // Current vertex is outside, but previous was inside, so an intersection point is generated
             {
-                output.Add(intersect(s, e));
+                output.Add(intersect(s, e, edgeValue));
             }
             // If both are outside, nothing is added.
 

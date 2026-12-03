@@ -261,9 +261,26 @@ $infrastructureClasses = @(
 )
 
 # FreeformHelperViewModelTests is unstable on machines with few cores (ROADMAP.md S15.002), so CI runs it
-# as its own non-blocking shard. 'ui-core' stays the union of both lists for the local gate.
+# as its own non-blocking shard. Independent classes extracted from it stay in this shard.
+# 'ui-core' stays the union of both lists for the local gate.
 $uiViewModelClasses = @(
-    "FreeformHelperViewModelTests"
+    "FreeformHelperViewModelTests",
+    "CadOutputDiffOffsetTests",
+    "DxfCadGeometryTransformTests",
+    "DxfDuplicateVisibilityTests",
+    "DxfEditChangeListTests",
+    "GridRebuildViewModelTests",
+    "LoadingOverlayScopeTests",
+    "NotchExampleProjectViewModelTests",
+    "NotchGenerationStaleCompletionTests",
+    "NotchResolvedSnapshotTests",
+    "PadInspectorCacheTests",
+    "ProjectLoadCompatibilityTests",
+    "ProjectRoundTripViewModelTests",
+    "ProjectSaveViewModelTests",
+    "AppGeneralSettingsPersistenceTests",
+    "RegularVisibilityMaskViewModelTests",
+    "CoordinatePlannerLayerOptionsTests"
 )
 
 $uiStableClasses = @(

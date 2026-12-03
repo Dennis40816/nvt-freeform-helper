@@ -111,7 +111,8 @@ public sealed class NotchPreviewExecutionBehaviorTests
                     OpenDialogAsync: _ => throw new NotSupportedException(),
                     RunUiOperationAsync: (_, _, _) => throw new NotSupportedException(),
                     SetStatus: _ => throw new NotSupportedException(),
-                    Logger: NLog.LogManager.GetCurrentClassLogger()));
+                    Logger: NLog.LogManager.GetCurrentClassLogger()),
+                exportOperations: null!);
             var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
             Workspace.NotchCanvasPreviewItems.Add(1, 1, 1, true, [polygon], [polygon], [polygon], [polygon]);
         }

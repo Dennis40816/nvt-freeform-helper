@@ -53,15 +53,7 @@ internal sealed class RuntimeQueryWorkflowCommands
             statusText = helper.StatusText,
             cadCount = helper.CadPads.Count,
             regularCount = helper.RegularPads.Count,
-            workflow = new
-            {
-                hasCad = workflow.HasCad,
-                hasGrid = workflow.HasGrid,
-                hasStep1Result = workflow.HasStep1Result,
-                hasStep2Result = workflow.HasStep2Result,
-                hasStep3Result = workflow.HasStep3Result,
-                hasStep4Result = workflow.HasStep4Result
-            },
+            workflow = RuntimeQueryResponseBuilder.BuildWorkflowPayload(workflow),
             timings = new
             {
                 result.TotalElapsedMs,

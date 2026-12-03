@@ -22,16 +22,7 @@ public sealed class NotchApplySimulationReviewUseCaseTests
             timestamp(mm:ss:nnn):"09:14:165",Frame index:"0",Break point index:"0",DiffData:
             100,50
             """);
-        var table = new NotchTable(new[]
-        {
-            new NotchTableRow(
-                icIndex: 0,
-                diffIndex: 10,
-                regularPadIndex: 0,
-                cadPadId: 313,
-                v22Node: new NotchV22Node(10, 94, 11, 44, NullDiffValue, 0, 0),
-                comment: "sample")
-        });
+        var table = SimulationWorkspaceTestData.CreateSampleTable();
         var useCase = new NotchApplySimulationReviewUseCase();
 
         var sourcePaths = new List<string> { csvPath };

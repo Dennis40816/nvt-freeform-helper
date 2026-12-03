@@ -14,7 +14,6 @@ using FreeformHelper.UI.Services;
 using FreeformHelper.UI.Services.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 using FreeformHelper.UI.ViewModels.Project;
-using FreeformHelper.UI.ViewModels.Sizing;
 using NLog;
 using Nvt.Core.Lifecycle;
 using Nvt.Core.Threading;
@@ -94,12 +93,10 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     private readonly CadEditWorkflow _cadEditWorkflow;
     private readonly CadEditReplay _cadEditReplay;
     private CadPadSet? _cad { get => CadDocument.Cad; set => CadDocument.Cad = value; }
-    private RegularGrid? _grid; // The generated regular grid data.
+    private RegularGrid? _grid => Matching.Grid; // Compatibility getter for shared session readers.
     private readonly WorkflowDataState _workflowData = new(); // Holds the latest pad match result and the cached workflow data snapshot built from it.
 
     private int _workflowDataSnapshotRevision = 1;
-    private readonly GridStartupState _gridStartup = new(); // Holds the one-time startup flags and the fit request of the grid build.
-    private readonly GridRebuildUseCase _gridRebuildUseCase;
     private readonly SelectionCoordinator _selectionCoordinator;
     private readonly CadLoadUseCase _cadLoadUseCase;
     private readonly CadLoadWorkflowService _cadLoadWorkflowService;
@@ -111,7 +108,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     public ProjectDialogHooks ProjectDialogs { get; } = new();
 
     /// <summary>Gets the mask child, whose identity survives project replacement.</summary>
-    public RegularMaskViewModel RegularMask { get; }
+    public RegularMaskViewModel RegularMask => Matching.RegularMask;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FreeformHelperViewModel"/> class.
@@ -189,9 +186,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         return child;
     }
 
-    private (NotchExportFileTypeOption FileType, NotchExportProfileOption Profile, NotchCompensationModelOption Model) FirstNotchOptions() =>
-        (NotchExportFileTypeOptions[0], NotchExportProfileOptions[0], NotchCompensationModelOptions[0]);
-
     private readonly ProjectEditingSession _projectEditingSession;
 
     internal FreeformHelperViewModel(AppGeneralSettingsStore? appGeneralSettingsStore, UiEventRunner? uiEvents)
@@ -202,7 +196,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var editEngine = CreateCadEditEngine();
         (_cadEditWorkflow, _cadEditReplay) = (editEngine.Workflow, editEngine.Replay);
         _selectionOwner = new(CreateSelectionOwner, LazyThreadSafetyMode.None);
-        _settingsState = new SettingsStateViewModel(this);
         _fwAssignmentSettings = new FwAssignmentSettingsViewModel(this);
         _workspaceToggleRegistry = new WorkspaceToggleRegistry(OnPropertyChanging, OnPropertyChanged);
         _canvasAppearance = CreateCanvasAppearanceState();
@@ -214,27 +207,22 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _projectSession = new ProjectSessionState(
             new ProjectFile(), () => _cad is not null, () => _projectEditingSession.IsProjectEditingEnabled,
             load => _projectEditingSession.RunLoadAsync(load), OnPropertyChanging, OnPropertyChanged);
-        _manualSizingOwner = new Lazy<ManualSizingOwner>(CreateManualSizingOwner, LazyThreadSafetyMode.None);
         Matching = CreateMatchingWorkspace();
         DxfWorkspace.DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
         _dxfLayerImagePreferenceState = new DxfLayerImagePreferenceState(MarkUnsaved, SchedulePersistAppGeneralSettings);
         _projectUiSnapshotMapper = new ProjectUiSnapshotMapper(CreateProjectSnapshotReaders());
         StartupPerfTracker.Mark("workspace.vm-ctor-start");
         (_statusReporter, _simulationSessionBuilder) = CreateSimulationServices();
-        RegularMask = CreateRegularMask();
+        Matching.RegularMask = CreateRegularMask();
         UiEvents = uiEvents ?? new UiEventRunner(new UiEventFailureReporter(_statusReporter).Report, EmergencyLogSink.Report);
         _appGeneralSettingsStore = appGeneralSettingsStore ?? new AppGeneralSettingsStore();
         _appGeneralPersistenceCoordinator = new AppGeneralPersistenceCoordinator(this, _appGeneralPersistence);
         InitializeAppGeneralSettingsPersistence();
-        ScanOrderOptions = BuildScanOrderOptions();
-        GridAlignmentOptions = BuildGridAlignmentOptions();
-        RegularSourceModeOptions = BuildRegularSourceModeOptions();
         LogLevelOptions = BuildLogLevelOptions();
         CadOutputFwDiffAutoModeOptions = BuildCadOutputFwDiffAutoModeOptions();
-        NotchExportFileTypeOptions = BuildNotchExportFileTypeOptions();
-        NotchExportProfileOptions = BuildNotchExportProfileOptions();
+        NotchWorkspace.InitializeExportOptions();
         NotchCompensationModelOptions = BuildNotchCompensationModelOptions();
-        (_selectedNotchExportFileTypeOption, _selectedNotchExportProfileOption, _selectedNotchCompensationModelOption) = FirstNotchOptions();
+        _selectedNotchCompensationModelOption = NotchCompensationModelOptions[0];
         _selectedLogLevelOption = ResolveInitialLogLevelOption();
         InitializeLayerSelectionOptions();
         StartupPerfTracker.Mark("workspace.vm-options-initialized");
@@ -263,12 +251,13 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _generalCommands = CreateGeneralCommands(); // Finish command registration in the original order.
         StartupPerfTracker.Mark("workspace.vm-commands-initialized");
         InteractionState.SelectionChanged += OnInteractionSelectionChanged;
-        _gridRebuildUseCase = new GridRebuildUseCase(RequestFitAfterNextRebuild, RebuildGridAsync);
+        Matching.RebuildOperations = CreateGridRebuildOperations();
         _selectionCoordinator = new SelectionCoordinator(InteractionState);
         _cadLoadUseCase = new CadLoadUseCase(_dxfImportService);
         _cadLoadWorkflowService = new CadLoadWorkflowService(_cadLoadUseCase);
         DxfWorkspace.CatalogSource = new LayerCatalogStateService(new DxfLayerCatalogReader());
-        (_projectPersistenceCoordinator, _notchExportWorkflow) = CreatePersistenceOwners();
+        _projectPersistenceCoordinator = CreateProjectPersistenceCoordinator();
+        NotchWorkspace.InitializeExportWorkflow();
         StartupPerfTracker.Mark("workspace.vm-usecases-initialized");
         _logger.Debug(CultureInfo.InvariantCulture, "FreeformHelperViewModel initialized.");
         StartupPerfTracker.Mark("workspace.vm-ctor-complete");
@@ -278,7 +267,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     {
         var stateChange = _settingsSuppression.RegularMaskStateChange;
         var effects = new RegularMaskEffects(
-            GetGrid: () => _grid,
+            GetGrid: Matching.ReadGrid,
             HasCad: () => _cad is not null,
             GetVisiblePads: () => CadPads.Count > 0 ? CadPads.ToList() : BuildFilteredCadPadSet()?.Pads.ToList(),
             UpdateMapping: UpdateCadOutputFwDiffIndexing,
@@ -298,75 +287,19 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         return new RegularMaskViewModel(presentation => new RegularMaskWorkflow(presentation, effects, _logger));
     }
 
-    private void RequestFitAfterNextRebuild()
-    {
-        _gridStartup.FitAfterNextBuild = true;
-    }
-
     /// <summary>
     /// Ensures an initial grid is built when the application starts if no CAD data
     /// or existing grid is present. This is typically for displaying an empty grid initially.
     /// </summary>
-    public void EnsureInitialGrid()
-    {
-        // If CAD data is already loaded or a grid already exists, no initial grid is needed.
-        if (_cad is not null || RegularPads.Count > 0 || _gridStartup.InitialBuildRequested)
-        {
-            return;
-        }
+    public void EnsureInitialGrid() => Matching.EnsureInitialGrid();
 
-        _gridStartup.InitialBuildRequested = true;
-        _ = RequestInitialGridBuildAsync();
-    }
-
-    internal Task WaitForGridRebuildIdleAsync()
-    {
-        return _gridRebuildUseCase.WaitForIdleAsync();
-    }
-
-    private async Task RequestInitialGridBuildAsync()
-    {
-        try
-        {
-            // Yield once so explicit test/setup assignments (CAD/grid) can settle first.
-            await Task.Yield();
-            if (_cad is not null || _grid is not null || CadPads.Count > 0 || RegularPads.Count > 0)
-            {
-                return;
-            }
-
-            await TriggerGridRebuildAsync(requestFit: true);
-        }
-        finally
-        {
-            _gridStartup.InitialBuildRequested = false;
-        }
-    }
+    internal Task WaitForGridRebuildIdleAsync() => Matching.WaitForGridRebuildIdleAsync();
 
     /// <summary>
     /// Ensures that the canvas content is fitted to view upon initial load,
     /// or schedules it if the canvas host is not yet available.
     /// </summary>
-    public void EnsureInitialFit()
-    {
-        var action = InitialCanvasFitPolicy.Decide(CanvasHost is not null, CadPads.Count > 0, RegularPads.Count > 0);
-        if (action == InitialFitAction.None)
-        {
-            return; // Cannot fit if canvas host is not available.
-        }
-
-        // If there's data to display, fit it immediately.
-        if (action == InitialFitAction.FitNow)
-        {
-            CanvasHost?.FitToContent();
-        }
-        else
-        {
-            // If no data, but potentially will have data after a grid rebuild,
-            // schedule a fit after the next rebuild.
-            _gridStartup.FitAfterNextBuild = true;
-        }
-    }
+    public void EnsureInitialFit() => Matching.EnsureInitialFit(CanvasHost is not null);
 
     /// <summary>Gets the pad match and workflow snapshot holder for tests.</summary>
     internal WorkflowDataState WorkflowDataForTests => _workflowData;

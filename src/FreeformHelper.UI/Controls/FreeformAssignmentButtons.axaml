@@ -1,0 +1,28 @@
+<!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
+             x:Class="FreeformHelper.UI.Controls.FreeformAssignmentButtons"
+             x:DataType="controls:FreeformAssignmentButtons"
+             x:Name="Root">
+  <Grid Classes="panelActionRow"
+        ColumnDefinitions="*,*,*,*"
+        ColumnSpacing="{StaticResource Space6}">
+    <Button Classes="actionNeutral" Grid.Column="0" HorizontalAlignment="Stretch"
+            Content="None"
+            Command="{Binding NoneCommand, ElementName=Root}"
+            ToolTip.Tip="Mark selection as none."/>
+    <Button Classes="actionNeutral" Grid.Column="1" HorizontalAlignment="Stretch"
+            Content="X"
+            Command="{Binding XCommand, ElementName=Root}"
+            ToolTip.Tip="Mark selection as X-way."/>
+    <Button Classes="actionNeutral" Grid.Column="2" HorizontalAlignment="Stretch"
+            Content="Y"
+            Command="{Binding YCommand, ElementName=Root}"
+            ToolTip.Tip="Mark selection as Y-way."/>
+    <Button Classes="actionNeutral" Grid.Column="3" HorizontalAlignment="Stretch"
+            Content="XY"
+            Command="{Binding XYCommand, ElementName=Root}"
+            ToolTip.Tip="Mark selection as XY-way."/>
+  </Grid>
+</UserControl>

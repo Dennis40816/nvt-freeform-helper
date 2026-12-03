@@ -130,6 +130,46 @@ public sealed class ConsoleSessionTests
         Assert.Equal("Console.SaveLog", Assert.Single(reported));
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConsoleCopyAndSaveUseSystemLocalTimeWhenIncluded(bool includeTime)
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var timestamp = new DateTimeOffset(2026, 10, 13, 23, 2, 3, TimeSpan.Zero);
+        using var store = new LogStore();
+        store.Add(LogLevel.Info, "local-time", "saved line", timestamp);
+        using var session = new ConsoleSession(store,
+            new UiEventRunner(static (_, _) => { }, static (_, _) => { }), new ConsoleLinkOpener());
+        var controller = session.Controller;
+        if (!includeTime) controller.ToggleExportTimeCommand.Execute(null);
+        var copies = new List<string>();
+        session.RequestSetClipboardTextAsync = text =>
+        {
+            copies.Add(text);
+            return Task.FromResult(true);
+        };
+        using var stream = new TrackingStream();
+        session.RequestOpenLogStreamAsync = () => Task.FromResult<Stream?>(stream);
+        await ConsoleLogTestSupport.WaitForProjectionAsync(controller, projection => projection.Rows.Length == 1);
+        var row = Assert.Single(controller.Projection.Rows);
+        controller.RequestViewState(controller.ViewState with
+        {
+            Selection = controller.ViewState.Selection.Add(row.MemberSequences[0])
+        });
+        await HeadlessUiPump.FlushQueueAsync();
+
+        await session.CopyVisibleCommand.ExecuteAsync(null);
+        controller.CopySelectionCommand.Execute(null);
+        await HeadlessUiPump.FlushQueueAsync();
+        await session.SaveLogCommand.ExecuteAsync(null);
+
+        var time = includeTime ? timestamp.ToLocalTime().ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " : string.Empty;
+        var expected = time + "[Info] [local-time] saved line";
+        Assert.Equal([expected, expected], copies);
+        Assert.Equal(expected, Encoding.UTF8.GetString(stream.Written));
+    }
+
     private sealed class TrackingStream : MemoryStream
     {
         public bool WasDisposed { get; private set; }

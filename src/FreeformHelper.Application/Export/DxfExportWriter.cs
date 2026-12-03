@@ -74,7 +74,8 @@ public static class DxfExportWriter
         }
     }
 
-    private static List<Point2> NormalizeVertices(IReadOnlyList<Point2> source)
+    /// <summary>Copies export vertices, removing the closing point only when its distance to the first is below 1e-9.</summary>
+    public static List<Point2> NormalizeVertices(IReadOnlyList<Point2> source)
     {
         var vertices = source.ToList();
         if (vertices.Count < 2)

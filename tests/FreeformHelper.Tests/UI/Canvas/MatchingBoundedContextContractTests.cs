@@ -6,6 +6,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
 using Xunit;
 
@@ -22,8 +23,8 @@ public sealed class MatchingBoundedContextContractTests
     {
         var pads = new[]
         {
-            new RegularPad(0, 0, 0, Rectangle(0, 0, 10, 10)),
-            new RegularPad(0, 1, 1, Rectangle(10, 0, 20, 10)),
+            new RegularPad(0, 0, 0, TestGeometryFactory.CreateRect(0, 0, 10, 10)),
+            new RegularPad(0, 1, 1, TestGeometryFactory.CreateRect(10, 0, 20, 10)),
         };
         pads[0].AssignMapping(2, 40);
         pads[1].AssignMapping(2, 41);
@@ -31,8 +32,8 @@ public sealed class MatchingBoundedContextContractTests
         var grid = new RegularGrid(1, 2, _xEdges, _yEdges, pads);
         var cad = new CadPadSet(new[]
         {
-            new CadPad(10, "Large", "L1", Rectangle(-4, 0, 16, 10)),
-            new CadPad(20, "Small", "L1", Rectangle(6, 2, 12, 8)),
+            new CadPad(10, "Large", "L1", TestGeometryFactory.CreateRect(-4, 0, 16, 10)),
+            new CadPad(20, "Small", "L1", TestGeometryFactory.CreateRect(6, 2, 12, 8)),
         });
         var canvas = CreateCanvas(cad.Pads, grid.Pads);
 
@@ -99,12 +100,12 @@ public sealed class MatchingBoundedContextContractTests
     {
         var pads = new[]
         {
-            new RegularPad(0, 0, 0, Rectangle(0, 0, 10, 10)) { MatchedCadPadId = 10, MatchScore = 0.99 },
-            new RegularPad(0, 1, 1, Rectangle(2, 2, 4, 4)) { MatchedCadPadId = null, MatchScore = 0 },
+            new RegularPad(0, 0, 0, TestGeometryFactory.CreateRect(0, 0, 10, 10)) { MatchedCadPadId = 10, MatchScore = 0.99 },
+            new RegularPad(0, 1, 1, TestGeometryFactory.CreateRect(2, 2, 4, 4)) { MatchedCadPadId = null, MatchScore = 0 },
         };
         var cadPads = new[]
         {
-            new CadPad(10, "Large", "L1", Rectangle(0, 0, 10, 10)),
+            new CadPad(10, "Large", "L1", TestGeometryFactory.CreateRect(0, 0, 10, 10)),
             new CadPad(20, "Triangle", "L1", new Polygon2(new[]
             {
                 new Point2(1, 1), new Point2(7, 1), new Point2(1, 7),
@@ -207,9 +208,4 @@ public sealed class MatchingBoundedContextContractTests
             canvas.RegularPadContextRequested -= OnRegularContextRequested;
         }
     }
-
-    private static Polygon2 Rectangle(double minX, double minY, double maxX, double maxY) => new(new[]
-    {
-        new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY),
-    });
 }

@@ -86,4 +86,26 @@ public sealed class NotchV22CompensationGeometryBehaviorTests
         Assert.Equal(31.0 / 21.0, result.ToFullRatio, 9);
         Assert.All(result.RegularDebugInfos, static info => Assert.True(info.IsToFullApplied));
     }
+
+    [Theory]
+    [InlineData(new double[] { 0, 2, 6, 2, 2, 8 }, new double[] { 0, 2, 6, 2, 2, 8 }, 18)] // Vertex on edge.
+    [InlineData(new double[] { -2, 2, 6, 2, 6, 8 }, new double[] { 0, 3.5, 0, 2, 6, 2, 6, 8 }, 22.5)] // Parallel edge.
+    [InlineData(new double[] { 12, 2, 18, 2, 12, 8 }, new double[] { }, 0)] // Fully outside.
+    [InlineData(new double[] { 2, 2, 6, 2, 2, 6 }, new double[] { 2, 2, 6, 2, 2, 6 }, 8)] // Fully inside.
+    [InlineData(new double[] { -2, 4, 4, -2, 4, 4 }, new double[] { 0, 4, 0, 2, 2, 0, 4, 0, 4, 4 }, 14)] // Crosses corner.
+    public void ComputePreservesClippedSeedVerticesAndArea(
+        double[] coordinates, double[] expectedCoordinates, double expectedArea)
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(1, 1, cellWidth: 10, cellHeight: 10);
+        var polygon = new Polygon2(coordinates.Chunk(2).Select(static point => new Point2(point[0], point[1])));
+        var target = new CadPad(1, "CAD", "PAD", polygon);
+
+        var result = NotchV22CompensationService.Compute(target, grid, enableToRegular: true, enableToFull: true);
+
+        Assert.Equal(
+            expectedCoordinates.Select(BitConverter.DoubleToInt64Bits),
+            result.ToFullSeedPolygons.SelectMany(static polygon => polygon.Vertices)
+                .SelectMany(static point => new[] { point.X, point.Y }).Select(BitConverter.DoubleToInt64Bits));
+        Assert.Equal(BitConverter.DoubleToInt64Bits(expectedArea), BitConverter.DoubleToInt64Bits(result.OverlapAreaTotal));
+    }
 }
