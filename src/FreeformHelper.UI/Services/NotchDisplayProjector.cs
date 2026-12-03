@@ -414,7 +414,12 @@ internal sealed record NotchDisplayProjection(
     IReadOnlyList<NotchDisplayTargetItem> TargetAllocationItems,
     string OwnerSummaryText,
     IReadOnlyList<int> OwnerCadIds,
-    IReadOnlyList<NotchToFullDiagnosticEntry> DiagnosticEntries);
+    IReadOnlyList<NotchToFullDiagnosticEntry> DiagnosticEntries)
+{
+    public string ToFullDiagnosticsSummaryText => DiagnosticEntries.Count == 1
+        ? "1 regular row"
+        : $"{DiagnosticEntries.Count} regular rows";
+}
 
 internal sealed record NotchDisplayTargetInput(
     int IcIndex,

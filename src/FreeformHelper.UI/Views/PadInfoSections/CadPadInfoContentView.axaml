@@ -167,7 +167,10 @@
             </Grid>
             <StackPanel Spacing="{DynamicResource Space4}" IsVisible="{Binding ShowNotchDiagnostics}">
               <SelectableTextBlock Classes="padInfoKeyLabel" Text="Expand reasons"/>
-              <SelectableTextBlock Classes="padInfoMetaText" Text="{Binding ToFullDiagnosticsText}" TextWrapping="Wrap"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space8}">
+                <SelectableTextBlock Classes="padInfoMetaText" Text="{Binding ToFullDiagnosticsSummaryText}" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="actionNeutral" Content="Details" Click="ExpandReasonsButton_Click"/>
+              </Grid>
             </StackPanel>
             <StackPanel Spacing="{DynamicResource Space4}" IsVisible="{Binding ShowRuleTrace}">
               <SelectableTextBlock Classes="padInfoKeyLabel" Text="Inspector rule trace"/>

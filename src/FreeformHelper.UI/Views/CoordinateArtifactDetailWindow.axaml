@@ -5,10 +5,10 @@
         x:CompileBindings="True"
         x:Class="FreeformHelper.UI.Views.CoordinateArtifactDetailWindow"
         x:DataType="app:CoordinateArtifactRow"
-        Width="{DynamicResource CoordinateArtifactDetailWidth}"
-        Height="{DynamicResource CoordinateArtifactDetailHeight}"
-        MinWidth="{DynamicResource CoordinateArtifactDetailMinWidth}"
-        MinHeight="{DynamicResource CoordinateArtifactDetailMinHeight}"
+        Width="{DynamicResource DetailWindowWidth}"
+        Height="{DynamicResource DetailWindowHeight}"
+        MinWidth="{DynamicResource DetailWindowMinWidth}"
+        MinHeight="{DynamicResource DetailWindowMinHeight}"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
         Background="{DynamicResource NfcSurfaceBrush}"
@@ -17,8 +17,8 @@
   <Border Padding="{DynamicResource Inset14}">
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource Space12}">
       <StackPanel Grid.Row="0" Spacing="{DynamicResource Space4}">
-        <SelectableTextBlock Text="{Binding Label}" FontSize="{DynamicResource FontSizeLg}" FontWeight="SemiBold"/>
-        <SelectableTextBlock Text="{Binding KindRecipeText}" Foreground="{DynamicResource NfcTextMutedBrush}"/>
+        <SelectableTextBlock Classes="workspaceFirstPeekTitle" Text="{Binding Label}"/>
+        <SelectableTextBlock Classes="workspaceFirstPeekSubtitle" Text="{Binding KindRecipeText}"/>
       </StackPanel>
       <ScrollViewer Classes="viewportBoundScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Border Classes="viewportBoundContent">

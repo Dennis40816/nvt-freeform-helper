@@ -1,0 +1,31 @@
+<!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:FreeformHelper.UI.ViewModels"
+        x:CompileBindings="True"
+        x:Class="FreeformHelper.UI.Views.ToFullDiagnosticsWindow"
+        x:DataType="vm:CadPadInfoViewModel"
+        Width="{DynamicResource DetailWindowWidth}"
+        Height="{DynamicResource DetailWindowHeight}"
+        MinWidth="{DynamicResource DetailWindowMinWidth}"
+        MinHeight="{DynamicResource DetailWindowMinHeight}"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource NfcSurfaceBrush}"
+        Foreground="{DynamicResource NfcTextBrush}"
+        Title="Expand reasons">
+  <Border Padding="{DynamicResource Inset14}">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource Space12}">
+      <StackPanel Spacing="{DynamicResource Space4}">
+        <SelectableTextBlock Classes="workspaceFirstPeekTitle" Text="{Binding Title}"/>
+        <SelectableTextBlock Classes="workspaceFirstPeekSubtitle" Text="{Binding Subtitle}"/>
+      </StackPanel>
+      <ScrollViewer Classes="viewportBoundScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Border Classes="viewportBoundContent">
+          <SelectableTextBlock Text="{Binding ToFullDiagnosticsText}" TextWrapping="Wrap"/>
+        </Border>
+      </ScrollViewer>
+      <Button Grid.Row="2" HorizontalAlignment="Right" Content="Close" Classes="actionNeutral" IsCancel="True" Click="CloseButton_Click"/>
+    </Grid>
+  </Border>
+</Window>
