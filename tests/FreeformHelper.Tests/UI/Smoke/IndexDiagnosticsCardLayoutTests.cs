@@ -40,7 +40,7 @@ public sealed class IndexDiagnosticsCardLayoutTests
             Assert.Equal(model.CanOffsetSelectedCadOutputFwDiffIndices, shift.IsEnabled);
             Assert.True(shift.IsEnabled);
             Assert.Single(view.GetVisualDescendants().OfType<SelectableTextBlock>(), text =>
-                text.IsEffectivelyVisible && text.Text?.StartsWith("Gap diffs stay empty.", StringComparison.Ordinal) == true);
+                text.IsEffectivelyVisible && text.Text?.StartsWith("Gaps stay empty and cannot anchor rows.", StringComparison.Ordinal) == true);
             var input = Assert.Single(view.GetVisualDescendants().OfType<NumberScrubber>());
             input.Value = -3;
             Assert.Equal(-3, model.Step4Index.ShiftDelta);
