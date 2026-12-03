@@ -8,6 +8,15 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed class NotchValidationTraceService
 {
+    /// <summary>
+    /// Builds trace rows from one regular pad report. Each list keeps the report order. The combined list holds direct,
+    /// then incoming, then outgoing rows, each group sorted by IC, source diff and target diff index.
+    /// </summary>
+    /// <param name="report">The report of one regular pad.</param>
+    /// <param name="regularPads">Pads used to find the target regular pad of a flow by IC and diff index. If several share a key, the lowest ID is used.</param>
+    /// <param name="nullDiffValue">The diff index value that means no target. It marks the unused v2.2 legs.</param>
+    /// <returns>The trace rows of the report; an empty report gives empty lists.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="report"/> or <paramref name="regularPads"/> is null.</exception>
     public static NotchValidationTraceSnapshot BuildTrace(
         NotchValidationReport report,
         IReadOnlyCollection<RegularPad> regularPads,
@@ -189,12 +198,39 @@ public sealed class NotchValidationTraceService
         NotchValidationTraceV22Node? V22);
 }
 
+/// <summary>The trace rows of one regular pad report, combined and by direction.</summary>
+/// <param name="AllRows">Direct, incoming and outgoing rows together, in that group order. One table row can appear more than once.</param>
+/// <param name="DirectRows">Table rows of the regular pad itself.</param>
+/// <param name="IncomingRows">Legs of other regular pads that feed the IC and diff index of this pad.</param>
+/// <param name="OutgoingRows">Legs that start from this regular pad.</param>
 public sealed record NotchValidationTraceSnapshot(
     IReadOnlyList<NotchValidationTraceRow> AllRows,
     IReadOnlyList<NotchValidationTraceRow> DirectRows,
     IReadOnlyList<NotchValidationTraceRow> IncomingRows,
     IReadOnlyList<NotchValidationTraceRow> OutgoingRows);
 
+/// <summary>One line of a validation trace: a table row, or one leg of a v2.2 table row.</summary>
+/// <param name="KindText"><c>DIRECT</c>, <c>IN</c> or <c>OUT</c>.</param>
+/// <param name="RowNumber">One-based position of the table row in the notch table.</param>
+/// <param name="Version">Algorithm version of the table row.</param>
+/// <param name="IcIndex">Zero-based IC index: of the table row for a direct line, of the target for a flow line.</param>
+/// <param name="SourceDiffIndex">Zero-based diff index, within its IC, of the source.</param>
+/// <param name="TargetDiffIndex">Diff index of the leg target. A direct line repeats the source diff index.</param>
+/// <param name="SourceRegularPadId">Regular pad ID stored in the table row.</param>
+/// <param name="TargetRegularPadId">Regular pad ID of the target. A direct line repeats the source ID. A flow line holds -1 when no supplied pad has the target IC and diff index.</param>
+/// <param name="CadPadId">CAD pad ID of the table row, or -1 when a direct line has none.</param>
+/// <param name="RatioPercent">Signed leg ratio in percent; null for a direct line.</param>
+/// <param name="EffectiveArea">Effective area of the flow; null for a direct line or when the area is not a finite number.</param>
+/// <param name="SourceText">Display label of the source, with a one-based IC number and the diff index.</param>
+/// <param name="TargetText">Display label of the target, in the same form as <paramref name="SourceText"/>.</param>
+/// <param name="NoteText">Short display note. A direct line shows CAD 0 when the table row has no CAD pad.</param>
+/// <param name="ValuesText">The table row values joined with commas, or <c>-</c> when there are none.</param>
+/// <param name="CommentText">The trimmed table row comment, or <c>-</c> when it is blank.</param>
+/// <param name="Values">A copy of the integer values of the table row. Their meaning depends on <paramref name="Version"/>.</param>
+/// <param name="V22">The decoded v2.2 payload; null when the row has no typed payload and is not a v2.2 row with at least seven values.</param>
+/// <param name="IsDirect">True for a direct line.</param>
+/// <param name="IsIncoming">True for an incoming flow line.</param>
+/// <param name="IsOutgoing">True for an outgoing flow line.</param>
 public sealed record NotchValidationTraceRow(
     string KindText,
     int RowNumber,
@@ -218,6 +254,16 @@ public sealed record NotchValidationTraceRow(
     bool IsIncoming,
     bool IsOutgoing);
 
+/// <summary>The v2.2 payload of a table row, as shown in a validation trace. Values are not clamped.</summary>
+/// <param name="Source"><c>typed</c> when the row carries a typed payload, or <c>legacy-values</c> when it is decoded from the integer values.</param>
+/// <param name="AnchorDiffIndex">Anchor diff index stored in the payload.</param>
+/// <param name="CombinePercent">Combine value stored in the payload, in percent.</param>
+/// <param name="TargetDiffIndex1">Target diff index of the first leg, or the null diff value when unused.</param>
+/// <param name="TargetRatioPercent1">Signed ratio of the first leg in percent.</param>
+/// <param name="TargetDiffIndex2">Target diff index of the second leg, or the null diff value when unused.</param>
+/// <param name="TargetRatioPercent2">Signed ratio of the second leg in percent.</param>
+/// <param name="Flags">Flag bits stored in the payload. The table generator sets bit value 1 on continuation rows.</param>
+/// <param name="Legs">The two legs in slot order, including unused ones.</param>
 public sealed record NotchValidationTraceV22Node(
     string Source,
     int AnchorDiffIndex,
@@ -229,6 +275,11 @@ public sealed record NotchValidationTraceV22Node(
     int Flags,
     IReadOnlyList<NotchValidationTraceV22Leg> Legs);
 
+/// <summary>One of the two target legs of a v2.2 payload.</summary>
+/// <param name="Slot">One-based leg position, 1 or 2.</param>
+/// <param name="TargetDiffIndex">Target diff index stored in the slot.</param>
+/// <param name="RatioPercent">Signed leg ratio in percent, as stored.</param>
+/// <param name="IsNone">True when the target diff index equals the null diff value, so the slot is unused.</param>
 public sealed record NotchValidationTraceV22Leg(
     int Slot,
     int TargetDiffIndex,

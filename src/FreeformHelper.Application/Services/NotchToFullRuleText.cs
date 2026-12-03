@@ -5,6 +5,11 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public static class NotchToFullRuleText
 {
+    /// <summary>Returns the English reason for a rule code. The code is trimmed and matched ignoring letter case.</summary>
+    /// <param name="ruleCode">The rule code. Null, blank or unknown codes use a fallback text chosen from the two flags.</param>
+    /// <param name="isToFullApplied">Whether To Full was applied. Used only by the fallback.</param>
+    /// <param name="isBoundaryRegular">Whether the regular pad is a boundary pad. Used only by the fallback when To Full was not applied.</param>
+    /// <returns>One sentence without the rule code.</returns>
     public static string ResolveReasonText(
         string? ruleCode,
         bool isToFullApplied,
@@ -60,6 +65,11 @@ public static class NotchToFullRuleText
         return ResolveFallback(isToFullApplied, isBoundaryRegular);
     }
 
+    /// <summary>Returns the text of <see cref="ResolveReasonText"/> followed by the trimmed rule code in parentheses.</summary>
+    /// <param name="ruleCode">The rule code. When null or blank, no parentheses are added.</param>
+    /// <param name="isToFullApplied">Whether To Full was applied. Used only by the fallback.</param>
+    /// <param name="isBoundaryRegular">Whether the regular pad is a boundary pad. Used only by the fallback.</param>
+    /// <returns>The reason text for display.</returns>
     public static string BuildReasonWithCode(
         string? ruleCode,
         bool isToFullApplied,

@@ -8,6 +8,17 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed class NotchValidationUseCase
 {
+    /// <summary>
+    /// Groups the table rows by regular pad. Every row is listed as direct. Each leg of a v2.2 row with a CAD pad
+    /// is also listed as a flow, unless its target is the null diff value or its ratio is zero. Leg ratios are clamped to -100 through 100.
+    /// </summary>
+    /// <param name="table">The generated notch table.</param>
+    /// <param name="nullDiffValue">The diff index value that means no target.</param>
+    /// <returns>
+    /// The grouped rows. Direct rows are sorted by row number. Flows are sorted by descending ratio magnitude,
+    /// then incoming flows by source regular pad ID and CAD pad ID, and outgoing flows by target diff index.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="table"/> is null.</exception>
     public static NotchValidationBucket BuildBucket(
         NotchTable table,
         int nullDiffValue)
@@ -171,6 +182,12 @@ public sealed class NotchValidationUseCase
         }
     }
 
+    /// <summary>Reads the rows of one regular pad from the grouped table. Incoming flows that start from the same pad are left out.</summary>
+    /// <param name="regularPadId">ID of the regular pad to report.</param>
+    /// <param name="regularPad">The pad that supplies the IC and diff index for the incoming flows. Pass the pad with <paramref name="regularPadId"/>.</param>
+    /// <param name="bucket">The result of <see cref="BuildBucket"/>.</param>
+    /// <returns>The report; a group without rows is an empty list.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="regularPad"/> or <paramref name="bucket"/> is null.</exception>
     public static NotchValidationReport BuildRegularReportFromBucket(
         int regularPadId,
         RegularPad regularPad,
@@ -200,16 +217,30 @@ public sealed class NotchValidationUseCase
             OutgoingRows: outgoingRows);
     }
 
+    /// <summary>A notch table row with its position in the table.</summary>
+    /// <param name="RowNumber">One-based position of the row in the notch table.</param>
+    /// <param name="Row">The table row.</param>
     public sealed record IndexedNotchRow(int RowNumber, NotchTableRow Row);
 
     private sealed record DecodedV22Leg(int TargetDiffIndex, int RatioPercent);
 }
 
+/// <summary>The rows of one notch table, grouped for per-pad validation reports. A key without rows is absent.</summary>
+/// <param name="DirectRowsByRegularPadId">Table rows keyed by the regular pad ID stored in the row.</param>
+/// <param name="IncomingRowsByIcDiff">Flows keyed by zero-based target IC index and target diff index.</param>
+/// <param name="OutgoingRowsByRegularPadId">Flows keyed by source regular pad ID.</param>
 public sealed record NotchValidationBucket(
     IReadOnlyDictionary<int, List<NotchValidationUseCase.IndexedNotchRow>> DirectRowsByRegularPadId,
     IReadOnlyDictionary<(int IcIndex, int DiffIndex), List<NotchValidationFlowRow>> IncomingRowsByIcDiff,
     IReadOnlyDictionary<int, List<NotchValidationFlowRow>> OutgoingRowsByRegularPadId);
 
+/// <summary>The validation rows of one regular pad.</summary>
+/// <param name="RegularPadId">ID of the reported regular pad.</param>
+/// <param name="IcIndex">Zero-based IC index of the pad.</param>
+/// <param name="DiffIndex">Zero-based diff index of the pad within its IC.</param>
+/// <param name="DirectRows">Table rows stored for this pad.</param>
+/// <param name="IncomingRows">Flows from other regular pads into the IC and diff index of this pad.</param>
+/// <param name="OutgoingRows">Flows that start from this pad.</param>
 public sealed record NotchValidationReport(
     int RegularPadId,
     int IcIndex,
@@ -218,6 +249,15 @@ public sealed record NotchValidationReport(
     IReadOnlyList<NotchValidationFlowRow> IncomingRows,
     IReadOnlyList<NotchValidationFlowRow> OutgoingRows);
 
+/// <summary>One target leg of a v2.2 table row.</summary>
+/// <param name="SourceRegularPadId">Regular pad ID stored in the source row.</param>
+/// <param name="SourceCadPadId">CAD pad ID stored in the source row.</param>
+/// <param name="SourceDiffIndex">Diff index of the source row.</param>
+/// <param name="TargetDiffIndex">Diff index that the leg feeds.</param>
+/// <param name="TargetIcIndex">Zero-based IC index of the target. <see cref="NotchValidationUseCase.BuildBucket"/> uses the IC of the source row.</param>
+/// <param name="RatioPercent">Signed leg ratio in percent.</param>
+/// <param name="EffectiveArea">Effective area of the leg. <see cref="NotchValidationUseCase.BuildBucket"/> sets NaN because the table row does not carry it.</param>
+/// <param name="SourceRow">The table row that holds the leg.</param>
 public sealed record NotchValidationFlowRow(
     int SourceRegularPadId,
     int SourceCadPadId,
