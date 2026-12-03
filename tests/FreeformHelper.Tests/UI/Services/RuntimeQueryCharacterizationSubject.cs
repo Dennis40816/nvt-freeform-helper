@@ -2,7 +2,6 @@ using System.Globalization;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
-using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -17,17 +16,7 @@ internal static class RuntimeQueryCharacterizationSubject
     internal sealed record Request(string Version, string Command, IReadOnlyDictionary<string, string>? Args = null);
     internal sealed record Response(bool Ok, string? ErrorCode, string? ErrorMessage, string Json);
     internal sealed record CommandLineResult(bool Handled, int ExitCode, string Stdout);
-    internal sealed record ParsedCommandLine(
-        bool Parsed, string Command, IReadOnlyDictionary<string, string> Args, int TimeoutMs, bool PrettyJson, string? Error);
     internal sealed record ArgumentResult<T>(bool Found, T Value, Response? Error);
-
-    public static ParsedCommandLine ParseCommandLine(string[] args)
-    {
-        // The private parser is the only seam that exposes the timeout without timing an IPC round trip.
-        var parsed = RuntimeQueryCommandLinePrivateAccess.TryParseCommandLine(
-            null, args, out var command, out var commandArgs, out var timeoutMs, out var prettyJson, out var error);
-        return new ParsedCommandLine(parsed, command, commandArgs, timeoutMs, prettyJson, error);
-    }
 
     public static CommandLineResult HandleCommandLine(string[] args)
     {

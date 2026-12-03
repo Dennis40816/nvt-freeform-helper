@@ -43,6 +43,46 @@ public sealed class DxfLayerReloadCharacterizationTests
         await vm.WaitForGridRebuildIdleAsync();
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reload_DetachesOldTogglesBeforePublishingTheirReplacement(bool loadProject)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        Assert.True(await vm.SaveProjectAsync());
+        var oldToggles = vm.LayerToggles.ToArray();
+        var changesDuringDetachProbe = new List<string?>();
+        var probing = false;
+        var observed = false;
+        var preservedPads = false;
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (probing) changesDuringDetachProbe.Add(args.PropertyName);
+        };
+        vm.PropertyChanging += (_, args) =>
+        {
+            if (args.PropertyName != nameof(vm.LayerToggles)) return;
+            observed = true;
+            var pads = vm.CadPads;
+            probing = true;
+            foreach (var toggle in oldToggles) toggle.IsSelected = !toggle.IsSelected;
+            probing = false;
+            preservedPads = ReferenceEquals(pads, vm.CadPads);
+        };
+
+        if (loadProject) await vm.LoadProjectCommand.ExecuteAsync(null);
+        else await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.True(observed);
+        Assert.True(preservedPads);
+        Assert.Empty(changesDuringDetachProbe);
+        Assert.All(vm.LayerToggles, static toggle => Assert.True(toggle.IsSelected));
+        Assert.Equal(2, vm.CadPads.Count);
+        Assert.False(vm.CanUndo);
+    }
+
     [AvaloniaFact]
     public void CollectionReplacement_ForwardsExactlyOneChangingAndChangedNotification()
     {

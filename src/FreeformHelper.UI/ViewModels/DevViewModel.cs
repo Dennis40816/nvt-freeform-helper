@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FreeformHelper.Application.Services;
 using Nvt.Core.Threading;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -9,6 +10,8 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed partial class DevViewModel : ObservableObject
 {
     public NotchDetailViewModel NotchDetailPreview { get; } = NotchDetailPreviewSample.Build();
+
+    public static SimulationScaleRange SimulationLegendPreviewRange => new(-20d, 80d, 40d);
 
     internal UiEventRunner? UiEvents { get; init; }
 

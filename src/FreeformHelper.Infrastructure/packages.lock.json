@@ -16,9 +16,9 @@
       },
       "Nvt.Core": {
         "type": "Direct",
-        "requested": "[0.9.8, 0.9.8]",
-        "resolved": "0.9.8",
-        "contentHash": "kV1E4farVR/T31qdf9bF/ftELeAJa6OwQjN23z2D2lI4H4i0jqpnnqMN/xSBj34LlLY9cSgHRQUV0cuxOCr0yw=="
+        "requested": "[0.9.11, 0.9.11]",
+        "resolved": "0.9.11",
+        "contentHash": "a8bssWOkQP1TY6D2CMJHJlFNGZVYIlKpi9K8cJ/orQ8bcj5v0SHdapzBLEL+0y4I//p1Xm3sbZRgbcVV5hO2aA=="
       },
       "freeformhelper.application": {
         "type": "Project",

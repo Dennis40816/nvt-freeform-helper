@@ -54,11 +54,7 @@ public sealed partial class PadCanvas
                 static item => item.RegularPadId,
                 static item => item.DisplayValue,
                 static item => item.DeltaValue);
-            _simulationOverlayMinValue = scale.Minimum;
-            _simulationOverlayMaxValue = scale.Maximum;
-            _simulationOverlayMaxAbsDelta = scale.MaximumAbsDelta;
-            _simulationOverlayAutoNegativeClampAbs = scale.AutoNegativeClampAbs;
-            _simulationOverlayAutoPositiveClamp = scale.AutoPositiveClamp;
+            _simulationScaleRange = scale;
             RequestVisualRefresh();
         });
         this.GetObservable(PadMatchLinksProperty).Subscribe(links =>

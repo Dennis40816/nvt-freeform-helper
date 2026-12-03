@@ -136,19 +136,17 @@
         </primitives:SectionFrame>
         <Border BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="{DynamicResource BorderTopThin}"
                 Padding="{DynamicResource InsetTop8}">
-          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space6}" HorizontalAlignment="Left">
-            <SelectableTextBlock Classes="padInfoKeyLabel" Text="Freeform" VerticalAlignment="Center"
-                                 ToolTip.Tip="{Binding FreeformActionHint}"/>
-            <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Info}"
-                               VerticalAlignment="Center" ToolTip.Tip="{Binding FreeformActionHint}"/>
-            <Button Classes="actionNeutral padInfoActionButton" Content="None"
-                    Command="{Binding SetFreeformNoneCommand}" ToolTip.Tip="Mark selection as none."/>
-            <Button Classes="actionNeutral padInfoActionButton" Content="X"
-                    Command="{Binding SetFreeformXCommand}" ToolTip.Tip="Mark selection as X-way."/>
-            <Button Classes="actionNeutral padInfoActionButton" Content="Y"
-                    Command="{Binding SetFreeformYCommand}" ToolTip.Tip="Mark selection as Y-way."/>
-            <Button Classes="actionNeutral padInfoActionButton" Content="XY"
-                    Command="{Binding SetFreeformXYCommand}" ToolTip.Tip="Mark selection as XY-way."/>
+          <StackPanel Spacing="{DynamicResource Space6}">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space6}" HorizontalAlignment="Left">
+              <SelectableTextBlock Classes="padInfoKeyLabel" Text="Freeform" VerticalAlignment="Center"
+                                   ToolTip.Tip="{Binding FreeformActionHint}"/>
+              <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Info}"
+                                 VerticalAlignment="Center" ToolTip.Tip="{Binding FreeformActionHint}"/>
+            </StackPanel>
+            <controls:FreeformAssignmentButtons NoneCommand="{Binding SetFreeformNoneCommand}"
+                                                XCommand="{Binding SetFreeformXCommand}"
+                                                YCommand="{Binding SetFreeformYCommand}"
+                                                XYCommand="{Binding SetFreeformXYCommand}"/>
           </StackPanel>
         </Border>
         <Border BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="{DynamicResource BorderTopThin}"

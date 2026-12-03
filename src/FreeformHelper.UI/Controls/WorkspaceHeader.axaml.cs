@@ -1,4 +1,3 @@
-using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -33,51 +32,12 @@ public partial class WorkspaceHeader : UserControl
     public static readonly StyledProperty<IEnumerable<WorkspaceHeaderItem>?> ItemsProperty =
         AvaloniaProperty.Register<WorkspaceHeader, IEnumerable<WorkspaceHeaderItem>?>(nameof(Items));
 
-    /// <summary>
-    /// Defines the <see cref="StatusText"/> AvaloniaProperty.
-    /// The text displayed as the general status of the application.
-    /// </summary>
-    public static readonly StyledProperty<string?> StatusTextProperty =
-        AvaloniaProperty.Register<WorkspaceHeader, string?>(nameof(StatusText));
-
-    /// <summary>
-    /// Defines the <see cref="SelectionSummary"/> AvaloniaProperty.
-    /// A summary text indicating the current selection (e.g., "3 CAD pads selected").
-    /// </summary>
-    public static readonly StyledProperty<string?> SelectionSummaryProperty =
-        AvaloniaProperty.Register<WorkspaceHeader, string?>(nameof(SelectionSummary));
-
-    /// <summary>
-    /// Defines the <see cref="ClearSelectionCommand"/> AvaloniaProperty.
-    /// The command to execute when the clear selection action is invoked.
-    /// </summary>
-    public static readonly StyledProperty<ICommand?> ClearSelectionCommandProperty =
-        AvaloniaProperty.Register<WorkspaceHeader, ICommand?>(nameof(ClearSelectionCommand));
-
     // --- Public Properties (Wrappers for Styled Properties) ---
 
     public IEnumerable<WorkspaceHeaderItem>? Items
     {
         get => GetValue(ItemsProperty);
         set => SetValue(ItemsProperty, value);
-    }
-
-    public string? StatusText
-    {
-        get => GetValue(StatusTextProperty);
-        set => SetValue(StatusTextProperty, value);
-    }
-
-    public string? SelectionSummary
-    {
-        get => GetValue(SelectionSummaryProperty);
-        set => SetValue(SelectionSummaryProperty, value);
-    }
-
-    public ICommand? ClearSelectionCommand
-    {
-        get => GetValue(ClearSelectionCommandProperty);
-        set => SetValue(ClearSelectionCommandProperty, value);
     }
 
     /// <summary>

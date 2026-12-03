@@ -67,23 +67,6 @@ public sealed class RuntimeQueryCharacterizationCommandLineTests
         }
     }
 
-    [Theory]
-    [InlineData(null, 1500)]
-    [InlineData("1", 1)]
-    [InlineData("120000", 120000)]
-    public void Timeout_DefaultAndInclusiveLimits_AreParsed(string? timeout, int expected)
-    {
-        string[] args = timeout is null ? ["query", "help"] : ["query", "help", "--timeout-ms", timeout];
-        var parsed = RuntimeQueryCharacterizationSubject.ParseCommandLine(args);
-
-        Assert.True(parsed.Parsed);
-        Assert.Null(parsed.Error);
-        Assert.Equal("help", parsed.Command);
-        Assert.Empty(parsed.Args);
-        Assert.Equal(expected, parsed.TimeoutMs);
-        Assert.True(parsed.PrettyJson);
-    }
-
     public static TheoryData<string[], bool> OutputModes => new()
     {
         { ["query", "help"], true },

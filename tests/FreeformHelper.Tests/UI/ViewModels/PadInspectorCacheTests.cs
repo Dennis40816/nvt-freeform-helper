@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
 using System.Collections.ObjectModel;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -6,7 +8,8 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
-public sealed partial class FreeformHelperViewModelTests
+[Collection("HeadlessUiSerial")]
+public sealed class PadInspectorCacheTests : FreeformHelperViewModelTestBase
 {
     [Fact]
     public void BuildCadPadInspectorSnapshot_ReusesMatchedDetailsAcrossCalls_WhenRevisionUnchanged()

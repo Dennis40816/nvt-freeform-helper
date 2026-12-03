@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
@@ -11,9 +13,9 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
-public sealed partial class FreeformHelperViewModelTests
+[Collection("HeadlessUiSerial")]
+public sealed class ProjectRoundTripViewModelTests : FreeformHelperViewModelTestBase
 {
-
     [Fact]
     public async Task LoadThenSaveProject_PreservesCurrentNotchComputationAndVersionFields()
     {

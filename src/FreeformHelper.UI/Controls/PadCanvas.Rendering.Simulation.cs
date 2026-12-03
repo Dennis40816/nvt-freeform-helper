@@ -30,11 +30,7 @@ public sealed partial class PadCanvas
             SimulationRegularOverlayColorMode == ViewModels.NotchApplySimulationCanvasColorMode.Auto,
             SimulationRegularOverlayColorMode == ViewModels.NotchApplySimulationCanvasColorMode.Threshold,
             SimulationRegularOverlayThresholdValue,
-            _simulationOverlayMinValue,
-            _simulationOverlayMaxValue,
-            _simulationOverlayMaxAbsDelta,
-            _simulationOverlayAutoNegativeClampAbs,
-            _simulationOverlayAutoPositiveClamp));
+            _simulationScaleRange));
     }
 
     private void DrawSimulationRegularLabels(DrawingContext context)

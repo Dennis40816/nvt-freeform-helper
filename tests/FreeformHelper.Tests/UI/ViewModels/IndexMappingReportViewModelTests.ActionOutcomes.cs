@@ -128,7 +128,7 @@ public sealed partial class IndexMappingReportViewModelTests
             });
         var execution = new WorkflowExecutionState(static () => typeof(IndexMappingReportViewModelTests), static () => { }, static () => { });
         execution.Complete();
-        using var subscription = viewModel.TrackExecution(execution);
+        viewModel.TrackExecution(execution);
         Assert.True(viewModel.CanApplySelectedDiffOverride);
         Assert.True(viewModel.CanApplySelectedSegmentDiffOverrides);
         Assert.True(viewModel.CanApplyCadOutputFwDiffOverrides);

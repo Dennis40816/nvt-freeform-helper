@@ -167,6 +167,69 @@ public sealed class DxfImportOrchestrationCharacterizationTests
     }
 
     [AvaloniaFact]
+    public async Task ProjectReload_AppliesImportSnapshotBeforeReplayingSavedEdits()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await SaveMaskedProjectWithDeletedPadAsync(files);
+        var maskAtReplay = new List<bool>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(vm.DeletedCadPadCount) && vm.DeletedCadPadCount == 1)
+                maskAtReplay.Add(vm.RegularMask.IsEnabled);
+        };
+
+        Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+
+        // Loading the CAD resets the mask, so it is on during the replay only if the snapshot was applied first.
+        Assert.NotEmpty(maskAtReplay);
+        Assert.True(maskAtReplay[0]);
+    }
+
+    [AvaloniaFact]
+    public async Task ProjectReload_EditReplayFails_KeepsTheLoadedStateWithoutRebuildingTheGrid()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await SaveMaskedProjectWithDeletedPadAsync(files);
+        var original = vm.ProjectSession.Document;
+        var cad = vm.CadDocument.Cad;
+        var grid = vm.RegularPads;
+        var failed = false;
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (failed || args.PropertyName != nameof(vm.DeletedCadPadCount) || vm.DeletedCadPadCount != 1) return;
+            failed = true;
+            throw new InvalidOperationException("Edit replay failed.");
+        };
+
+        var result = await vm.LoadProjectFromPathAsync(files.PathFor("project.json"));
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.True(failed);
+        Assert.Equal("LOAD_FAILED", result.Code);
+        Assert.Contains("Edit replay failed.", vm.StatusText, StringComparison.Ordinal);
+        Assert.NotSame(original, vm.ProjectSession.Document);
+        Assert.Equal(files.PathFor("project.json"), vm.ProjectSession.LastSavedPath);
+        Assert.NotSame(cad, vm.CadDocument.Cad);
+        Assert.True(vm.RegularMask.IsEnabled);
+        Assert.Equal(1, vm.DeletedCadPadCount);
+        Assert.Same(grid, vm.RegularPads);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(vm.IsProjectEditingEnabled);
+        Assert.False(vm.IsCadLoadCanvasOverlayVisible);
+    }
+
+    private static async Task<FreeformHelperViewModel> SaveMaskedProjectWithDeletedPadAsync(LoadingModeTestScope files)
+    {
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        vm.ApplyCanvasSelection([vm.CadPads[0].Id], []);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        vm.RegularMask.IsEnabled = true;
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.True(await vm.SaveProjectAsync());
+        return vm;
+    }
+
+    [AvaloniaFact]
     public async Task Reload_DifferentContent_ReplacesCadDocumentAndLayerCatalog()
     {
         using var files = new LoadingModeTestScope();

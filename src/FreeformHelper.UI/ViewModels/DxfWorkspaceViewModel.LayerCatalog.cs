@@ -5,6 +5,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -125,7 +126,49 @@ public sealed partial class DxfWorkspaceViewModel
         return result.VisiblePads.Where(pad => !isEffectivelyHidden(pad.Id)).ToList();
     }
 
-    internal void PublishLayerToggles(
+    internal void ApplyCadLayerUiSnapshot(
+        CadLayerUiSnapshot snapshot,
+        SettingsSuppressionScopes suppression,
+        PropertyChangingEventHandler changing,
+        PropertyChangedEventHandler changed,
+        DxfLayerOperations operations,
+        Action refreshRegularSourceHint)
+    {
+        PublishLayerToggles(
+            snapshot.ToggleStates.Select(static state => (state.Name, state.IsSelected)),
+            changing, changed);
+        HasCadLayers = snapshot.HasCadLayers;
+
+        using (suppression.EnterBoundLayerSelectionChange())
+        {
+            BoundLayerOptions = new ObservableCollection<BoundLayerOption>(snapshot.BoundLayerOptions);
+            SelectedBoundLayerOption = BoundLayerOptions.FirstOrDefault(option =>
+                string.Equals(option.Name, snapshot.SelectedBoundLayerName, StringComparison.OrdinalIgnoreCase))
+                ?? BoundLayerOptions.First();
+            BoundLayerOptionSummary = snapshot.BoundLayerOptionSummary;
+        }
+
+        using (suppression.EnterRegularSourceLayerSelectionChange())
+        {
+            RegularSourceLayerOptions = new ObservableCollection<RegularSourceLayerOption>(snapshot.RegularSourceLayerOptions);
+            SelectedRegularSourceLayerOption = RegularSourceLayerOptions.FirstOrDefault(option =>
+                string.Equals(option.Name, snapshot.SelectedRegularSourceLayerName, StringComparison.OrdinalIgnoreCase))
+                ?? RegularSourceLayerOptions.First();
+        }
+
+        DxfEdit.DxfEditLayerOptions = new ObservableCollection<string>(snapshot.DxfEditLayerOptions);
+        DxfEdit.DxfEditTargetLayerName = snapshot.SelectedDxfEditTargetLayerName;
+        DxfEdit.DxfEditRotationLayerName = snapshot.SelectedDxfEditRotationLayerName;
+        PendingLayerSelection.BoundLayerName = null;
+        PendingLayerSelection.RegularSourceLayerName = null;
+        DxfEdit.NotifyDxfEditPanelActionStateChanged();
+        operations.ApplyRegularSourceLayerAutoHidePolicy();
+        refreshRegularSourceHint();
+        NotifyCadLayerAggregateStateChanged();
+        operations.FilterCadPadsByLayer();
+    }
+
+    private void PublishLayerToggles(
         IEnumerable<(string Name, bool IsSelected)> states,
         PropertyChangingEventHandler changing,
         PropertyChangedEventHandler changed)

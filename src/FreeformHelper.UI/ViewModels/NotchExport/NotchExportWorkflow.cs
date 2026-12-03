@@ -250,23 +250,11 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         _operations.Info(message);
     }
 
-    public Progress<NotchGenerationProgress> CreateNotchGenerationProgressReporter(string exportKind)
+    public IProgress<NotchGenerationProgress> CreateNotchGenerationProgressReporter(string exportKind)
     {
-        var isCurrent = _ports.CaptureGenerationCurrency();
-        var gate = new NotchProgressGate(
-            TimeProvider.System,
-            isCurrent,
-            120);
-
-        return new Progress<NotchGenerationProgress>(progress =>
-        {
-            if (!gate.ShouldPublish(progress))
-            {
-                return;
-            }
-
-            ReportExportGenerationProgress(exportKind, progress);
-        });
+        return NotchGenerationProgressReporter.Create(
+            _ports.CaptureGenerationCurrency(),
+            progress => ReportExportGenerationProgress(exportKind, progress));
     }
 
     private void ReportExportGenerationProgress(string exportKind, NotchGenerationProgress progress)

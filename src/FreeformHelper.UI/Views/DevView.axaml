@@ -26,6 +26,14 @@
             Padding="{DynamicResource Inset24}">
       <StackPanel Spacing="{DynamicResource Space16}">
         <views:LeftPanelRail HorizontalAlignment="Left"/>
+        <StackPanel Spacing="{DynamicResource Space2}" HorizontalAlignment="Left">
+          <TextBlock Text="Simulation legend: AUTO -20 / 0 / +80" Classes="workspaceSectionMeta"/>
+          <Border Width="{DynamicResource SimulationLegendWidth}" Height="{DynamicResource Space12}"
+                  CornerRadius="{DynamicResource RadiusXs}" ClipToBounds="True"
+                  Background="{DynamicResource NfcSurfaceSubtleBrush}">
+            <controls:SimulationColorLegend Range="{x:Static vm:DevViewModel.SimulationLegendPreviewRange}" IsBeforeAfterView="True"/>
+          </Border>
+        </StackPanel>
         <views:NotchDetailContent x:Name="DevNotchDetailPreview" DataContext="{Binding NotchDetailPreview}"
                                   Width="{DynamicResource NotchDetailWidth}" HorizontalAlignment="Left"/>
         <SelectableTextBlock x:Name="DevLoadedText"
@@ -47,6 +55,15 @@
                                         Tip="Field help shown by the label and its field tile."/>
             </StackPanel>
           </corePrimitives:SectionFrame>
+        </Border>
+        <Border Classes="workspaceSectionCard">
+          <StackPanel Spacing="{DynamicResource Space12}">
+            <SelectableTextBlock Classes="padInfoTitle" Text="Freeform assignment: enabled and disabled"/>
+            <controls:FreeformAssignmentButtons x:Name="DevFreeformAssignment"
+                                                Width="{DynamicResource PanelRightWidth}" HorizontalAlignment="Left"/>
+            <controls:FreeformAssignmentButtons x:Name="DevFreeformAssignmentDisabled" IsEnabled="False"
+                                                Width="{DynamicResource PanelRightMinWidth}" HorizontalAlignment="Left"/>
+          </StackPanel>
         </Border>
         <Border Background="{DynamicResource NfcSurfaceSubtleBrush}"
                 BorderBrush="{DynamicResource NfcBorderBrush}"

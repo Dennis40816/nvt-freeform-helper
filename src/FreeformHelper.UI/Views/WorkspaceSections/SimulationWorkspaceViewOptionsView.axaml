@@ -50,38 +50,19 @@
       </StackPanel>
       <StackPanel Width="{DynamicResource SimulationLegendWidth}" Spacing="{DynamicResource Space2}" ToolTip.Tip="{Binding ColorLegendMeaningText}">
         <SelectableTextBlock Classes="workspaceSectionMeta" Text="{Binding ColorScaleCaptionText}"/>
-        <Border Height="{StaticResource Space12}"
-            CornerRadius="{StaticResource RadiusXs}"
-            ClipToBounds="True"
-            IsVisible="{Binding ShowLegendCenterLabel}">
-          <Grid ColumnDefinitions="1.25*,1.1*,1.1*,1.05*,1*"
-              ColumnSpacing="{DynamicResource Space1}"
-              Background="{DynamicResource NfcSurfaceSubtleBrush}">
-            <Border Grid.Column="0" Background="{DynamicResource BrushSimulationScaleLow}"/>
-            <Border Grid.Column="1" Background="{DynamicResource BrushSimulationScaleZero}"/>
-            <Border Grid.Column="2" Background="{DynamicResource BrushSimulationScaleMid}"/>
-            <Border Grid.Column="3" Background="{DynamicResource BrushSimulationScaleWarm}"/>
-            <Border Grid.Column="4" Background="{DynamicResource BrushSimulationScaleHigh}"/>
-          </Grid>
+        <Border Height="{DynamicResource Space12}"
+            CornerRadius="{DynamicResource RadiusXs}"
+            Background="{DynamicResource NfcSurfaceSubtleBrush}"
+            ClipToBounds="True">
+          <controls:SimulationColorLegend Range="{Binding ColorLegendRange}"
+              IsBeforeAfterView="{Binding !IsSignedCanvasView}"
+              IsThresholdMode="{Binding IsThresholdMode}"
+              Threshold="{Binding ColorThresholdValue}"/>
         </Border>
-        <Border Height="{StaticResource Space12}"
-            CornerRadius="{StaticResource RadiusXs}"
-            ClipToBounds="True"
-            IsVisible="{Binding ShowSequentialLegend}">
-          <Grid ColumnDefinitions="1.4*,1.2*,1.1*,1*"
-              ColumnSpacing="{DynamicResource Space1}"
-              Background="{DynamicResource NfcSurfaceSubtleBrush}">
-            <Border Grid.Column="0" Background="{DynamicResource BrushSimulationScaleZero}"/>
-            <Border Grid.Column="1" Background="{DynamicResource BrushSimulationScaleMid}"/>
-            <Border Grid.Column="2" Background="{DynamicResource BrushSimulationScaleWarm}"/>
-            <Border Grid.Column="3" Background="{DynamicResource BrushSimulationScaleHigh}"/>
-          </Grid>
-        </Border>
-        <Grid ColumnDefinitions="Auto,*,Auto"
-            IsVisible="{Binding ShowLegendCenterLabel}">
-          <SelectableTextBlock Grid.Column="0" Classes="workspaceSectionMeta" Text="{Binding ColorLegendStartText}"/>
-          <SelectableTextBlock Grid.Column="1" Classes="workspaceSectionMeta" Text="{Binding ColorLegendCenterText}" HorizontalAlignment="Center"/>
-          <SelectableTextBlock Grid.Column="2" Classes="workspaceSectionMeta" Text="{Binding ColorLegendEndText}" HorizontalAlignment="Right"/>
+        <Grid IsVisible="{Binding ShowLegendCenterLabel}">
+          <SelectableTextBlock HorizontalAlignment="Left" Classes="workspaceSectionMeta" Text="{Binding ColorLegendStartText}"/>
+          <SelectableTextBlock Classes="workspaceSectionMeta" Text="{Binding ColorLegendCenterText}" HorizontalAlignment="Center"/>
+          <SelectableTextBlock Classes="workspaceSectionMeta" Text="{Binding ColorLegendEndText}" HorizontalAlignment="Right"/>
         </Grid>
         <Grid ColumnDefinitions="Auto,*"
             IsVisible="{Binding ShowSequentialLegend}">

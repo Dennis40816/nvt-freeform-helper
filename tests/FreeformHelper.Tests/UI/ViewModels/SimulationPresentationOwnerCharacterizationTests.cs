@@ -11,7 +11,7 @@ namespace FreeformHelper.Tests;
 public sealed class SimulationPresentationOwnerCharacterizationTests
 {
     [Theory]
-    [InlineData(NotchApplySimulationCanvasColorMode.Auto, "-15", "+15", "40", "40")]
+    [InlineData(NotchApplySimulationCanvasColorMode.Auto, "-15", "0", "0", "40")]
     [InlineData(NotchApplySimulationCanvasColorMode.Threshold, "-7.5", "+7.5", "0", "TH 7.5")]
     public void DisplayChoicesRetainAcceptedResultAndPublishSignedAndSequentialLegends(
         NotchApplySimulationCanvasColorMode color, string negativeStart, string negativeEnd,

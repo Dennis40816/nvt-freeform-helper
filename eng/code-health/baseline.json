@@ -51,9 +51,9 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "stateMembers": 47,
+        "stateMembers": 43,
         "partialFiles": 27,
-        "viewTypeLines": 4849
+        "viewTypeLines": 4837
       },
       "owner": "NFH",
       "locations": [
@@ -94,7 +94,7 @@
       "kind": "file",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "axamlCodeBehindLines": 276
+        "axamlCodeBehindLines": 236
       },
       "owner": "NFH",
       "locations": [
@@ -259,44 +259,6 @@
       "contentHash": "61504b45b5f6dc4539ff618b3ac2b0cc65a3240b154cad686c1c670c3aa26493",
       "project": "FreeformHelper.UI",
       "symbol": "file:FreeformHelper.UI.Views.SimulationWorkspaceView"
-    },
-    {
-      "kind": "type",
-      "issue": "health-refactor/2026-10-31",
-      "ceilings": {
-        "partialFiles": 19
-      },
-      "owner": "NFH",
-      "locations": [
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Basics.CoreFlags.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Basics.GridPitch.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Basics.LoadOverlay.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Basics.LocateAndMatchActions.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Basics.Step3AndOverlap.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Basics.Step3RealProject.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Basics.Step3Tm81.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.CommandsAndUndo.CadEditing.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.CommandsAndUndo.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.CommandsAndUndo.Duplicates.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.CommandsAndUndo.GeometryTransforms.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.CommandsAndUndo.InputAndExport.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.Helpers.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.NotchExportCache.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.NotchExportNaming.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.NotchGenerationStaleCompletion.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.NotchResolvedSnapshot.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.PadInspectorCache.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.RegularVisibilityMask.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.SettingsPersistence.AppGeneral.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.SettingsPersistence.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.SettingsPersistence.ProjectReplay.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.SettingsPersistence.ProjectSave.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/FreeformHelperViewModelTests.WorkflowSnapshot.cs",
-        "tests/FreeformHelper.Tests/UI/ViewModels/UndoSuppressionTests.cs"
-      ],
-      "contentHash": "a70dcad3e84b8cd55afc1fcd0e55e5c3526a19927a6e4816c624b0c87b267c95",
-      "project": "FreeformHelper.Tests",
-      "symbol": "FreeformHelper.Tests.FreeformHelperViewModelTests"
     }
   ],
   "findings": [

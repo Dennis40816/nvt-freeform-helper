@@ -5,16 +5,6 @@
   "findings": [
     {
       "project": "FreeformHelper.Tests",
-      "path": "tests/FreeformHelper.Tests/Application/Notch/NotchTableExporterTests.cs",
-      "rule": "childProcessInTests",
-      "member": "FreeformHelper.Tests.NotchTableExporterTests.RunProcess(string,IEnumerable<string>,string)",
-      "owner": "NFH",
-      "symbol": "new ProcessStartInfo",
-      "syntaxHash": "d56340fea57577f7b673d3054f851236844e9b38ab034441bdb149fbee6a4664",
-      "count": 1
-    },
-    {
-      "project": "FreeformHelper.Tests",
       "path": "tests/FreeformHelper.Tests/UI/TestHost/AvaloniaTestApp.cs",
       "rule": "headlessSessionSetups",
       "member": "file:FreeformHelper.Tests.AvaloniaTestApp",

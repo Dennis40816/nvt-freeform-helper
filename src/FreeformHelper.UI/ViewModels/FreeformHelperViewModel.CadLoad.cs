@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
@@ -55,41 +54,14 @@ public sealed partial class FreeformHelperViewModel
             MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers));
     }
 
-    private void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
-    {
-        DxfWorkspace.PublishLayerToggles(
-            snapshot.ToggleStates.Select(static state => (state.Name, state.IsSelected)),
-            OnLayerToggleChanging, OnLayerToggleChanged);
-        HasCadLayers = snapshot.HasCadLayers;
-
-        using (_settingsSuppression.EnterBoundLayerSelectionChange())
-        {
-            BoundLayerOptions = new ObservableCollection<BoundLayerOption>(snapshot.BoundLayerOptions);
-            SelectedBoundLayerOption = BoundLayerOptions.FirstOrDefault(option =>
-                string.Equals(option.Name, snapshot.SelectedBoundLayerName, StringComparison.OrdinalIgnoreCase))
-                ?? BoundLayerOptions.First();
-            BoundLayerOptionSummary = snapshot.BoundLayerOptionSummary;
-        }
-
-        using (_settingsSuppression.EnterRegularSourceLayerSelectionChange())
-        {
-            RegularSourceLayerOptions = new ObservableCollection<RegularSourceLayerOption>(snapshot.RegularSourceLayerOptions);
-            SelectedRegularSourceLayerOption = RegularSourceLayerOptions.FirstOrDefault(option =>
-                string.Equals(option.Name, snapshot.SelectedRegularSourceLayerName, StringComparison.OrdinalIgnoreCase))
-                ?? RegularSourceLayerOptions.First();
-        }
-
-        DxfEditLayerOptions = new ObservableCollection<string>(snapshot.DxfEditLayerOptions);
-        DxfEditTargetLayerName = snapshot.SelectedDxfEditTargetLayerName;
-        DxfEditRotationLayerName = snapshot.SelectedDxfEditRotationLayerName;
-        _pendingLayerSelection.BoundLayerName = null;
-        _pendingLayerSelection.RegularSourceLayerName = null;
-        NotifyDxfEditPanelActionStateChanged();
-        ApplyRegularSourceLayerAutoHidePolicy(filterCadPads: false);
-        RefreshDxfRegularSourceHint();
-        NotifyCadLayerAggregateStateChanged();
-        FilterCadPadsByLayer();
-    }
+    private void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot) =>
+        DxfWorkspace.ApplyCadLayerUiSnapshot(
+            snapshot, _settingsSuppression, OnLayerToggleChanging, OnLayerToggleChanged,
+            CreateDxfLayerOperations() with
+            {
+                ApplyRegularSourceLayerAutoHidePolicy = () => ApplyRegularSourceLayerAutoHidePolicy(filterCadPads: false),
+            },
+            RefreshDxfRegularSourceHint);
 
     private static string BuildCadLoadStatus(CadLoadOutcome outcome, CadLoadContext context, string? projectPath)
     {
@@ -139,28 +111,9 @@ public sealed partial class FreeformHelperViewModel
         LoadProject,
     }
 
-    /// <summary>
-    /// Builds the DXF import options based on current UI settings.
-    /// </summary>
-    /// <returns>A <see cref="DxfImportOptions"/> instance.</returns>
-    private DxfImportOptions BuildDxfOptions()
-    {
-        return DxfWorkspace.BuildDxfOptions();
-    }
-
     private void ClearDxfLayerCatalog()
     {
         DxfWorkspace.ClearLayerCatalog();
-    }
-
-    private Task TryLoadDxfLayerCatalogFromPathAsync(string path)
-    {
-        return DxfWorkspace.TryLoadLayerCatalogFromPathAsync(path);
-    }
-
-    private Task TryLoadDxfLayerCatalogFromEmbeddedAsync(byte[]? data)
-    {
-        return DxfWorkspace.TryLoadLayerCatalogFromEmbeddedAsync(data);
     }
 
     /// <summary>
