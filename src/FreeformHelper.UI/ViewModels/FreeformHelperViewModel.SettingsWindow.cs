@@ -29,19 +29,28 @@ public sealed partial class FreeformHelperViewModel
         return false;
     }
 
-    internal void ApplySettingsWindowDraft(SettingsWindowViewModel draft)
+    internal bool ApplySettingsWindowDraft(SettingsWindowViewModel draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        if (!IsProjectEditingEnabled) return;
+        if (!IsProjectEditingEnabled) return false;
 
         var changes = draft.OpeningSnapshot.PrepareApply(this)
             .Where(change => !change.IsPixel || ReferenceEquals(draft.ActiveAreaPixels.ProjectIdentity, _projectFile))
             .ToArray();
         var changedProperties = changes.Where(static change => !change.IsPixel)
             .Select(static change => change.Name).ToHashSet(StringComparer.Ordinal);
+        var enableV21 = draft.IsEdited(nameof(EnableV21)) ? draft.EnableV21 : EnableV21;
+        var enableV22 = draft.IsEdited(nameof(EnableV22)) ? draft.EnableV22 : EnableV22;
+        if (!NotchSettings.HasEnabledVersion(enableV21, enableV22))
+        {
+            SetStatus("Keep at least one export version enabled.");
+            return false;
+        }
         using (_settingsSuppression.EnterSettingsLoading())
         {
-            foreach (var change in changes.Where(static change => !change.IsPixel)) change.Apply();
+            ApplySettingsDraftVersions(enableV21, enableV22, changedProperties);
+            foreach (var change in changes.Where(static change => !change.IsPixel &&
+                change.Name is not (nameof(EnableV21) or nameof(EnableV22)))) change.Apply();
         }
         if (changedProperties.Contains(nameof(SelectedLogLevelOption)))
         {
@@ -73,7 +82,18 @@ public sealed partial class FreeformHelperViewModel
         }
         ApplySettingsWindowOrchestration(changedProperties);
 
-        return;
+        return true;
+    }
+
+    private void ApplySettingsDraftVersions(bool enableV21, bool enableV22, HashSet<string> changedProperties)
+    {
+        var changedV21 = changedProperties.Contains(nameof(EnableV21));
+        var changedV22 = changedProperties.Contains(nameof(EnableV22));
+        if (changedV21) OnPropertyChanging(nameof(EnableV21));
+        if (changedV22) OnPropertyChanging(nameof(EnableV22));
+        _notchAlgorithm = _notchAlgorithm with { EnableV21 = enableV21, EnableV22 = enableV22 };
+        if (changedV21) OnPropertyChanged(nameof(EnableV21));
+        if (changedV22) OnPropertyChanged(nameof(EnableV22));
     }
 
     internal void ReplaceSettingsDraftChannels(IReadOnlyList<int> xChannels, IReadOnlyList<int> yChannels) =>

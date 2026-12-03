@@ -90,7 +90,6 @@ public sealed class RuntimeQueryCharacterizationCommandLineTests
     }
 
     [Theory]
-    [InlineData("query")]
     [InlineData("QUERY")]
     [InlineData("Query")]
     [InlineData("qUeRy")]

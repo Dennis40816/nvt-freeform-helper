@@ -303,6 +303,29 @@ public sealed class ManualSizingServiceTests
     }
 
     [Fact]
+    public void ResetSizing_ColumnLocalHeight_KeepsTheRowWideFixedHeightOfAnUntouchedColumn()
+    {
+        var grid = new GridSettings
+        {
+            XChannels = 1,
+            YChannels = 3,
+            ActiveAreaWidth = 50,
+            ActiveAreaHeight = 90,
+            HeightScope = HeightAdjustmentScope.RowGlobal,
+            RowHeights = new List<double> { 30, 30, 30 },
+        };
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: null, height: 50);
+        grid.HeightScope = HeightAdjustmentScope.ColumnLocal;
+
+        var result = ManualSizingService.ResetSizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [2], cols: [0]);
+
+        Assert.True(result.Success);
+        Assert.Equal(new List<double> { 50, 20, 20 }, BuildGrid(grid).Pads.OrderBy(static pad => pad.Row).Select(static pad => pad.Bounds.Height));
+    }
+
+    [Fact]
     public void ResetSizing_WhenHeightsCannotBeDistributed_RestoresTheWidthsToo()
     {
         var grid = new GridSettings
@@ -329,6 +352,35 @@ public sealed class ManualSizingServiceTests
         Assert.Equal(new List<bool> { true, true }, grid.ColumnOverrides);
         Assert.Equal(new List<double> { 5, 20 }, grid.RowHeights);
         Assert.Equal(new List<bool> { true, true }, grid.RowOverrides);
+    }
+
+    [Fact]
+    public void ApplySizing_WhenBothAxesCannotBeDistributed_ReportsTheWidthError()
+    {
+        var grid = new GridSettings
+        {
+            XChannels = 2,
+            YChannels = 1,
+            ActiveAreaWidth = 80,
+            ActiveAreaHeight = 10,
+            ColumnWidths = new List<double> { 40, 40 },
+            ColumnOverrides = new List<bool> { false, false },
+            RowHeights = new List<double> { 10 },
+            RowOverrides = new List<bool> { false },
+            WidthScope = WidthAdjustmentScope.ColumnGlobal,
+            HeightScope = HeightAdjustmentScope.RowGlobal,
+        };
+
+        // The width exceeds the grid, and the only row cannot keep the total height. Width runs first.
+        var result = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: 100, height: 5);
+
+        Assert.False(result.Success);
+        Assert.Equal("Manual sizes exceed available total.", result.Error);
+        Assert.Equal(new List<double> { 40, 40 }, grid.ColumnWidths);
+        Assert.Equal(new List<bool> { false, false }, grid.ColumnOverrides);
+        Assert.Equal(new List<double> { 10 }, grid.RowHeights);
+        Assert.Equal(new List<bool> { false }, grid.RowOverrides);
     }
 
     [Fact]

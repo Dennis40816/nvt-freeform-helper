@@ -77,7 +77,6 @@ public sealed class WorkflowPipelineServiceTests
     [InlineData(WorkflowStepId.Step1Match, WorkflowStepId.Step2Freeform)]
     [InlineData(WorkflowStepId.Step2Freeform, WorkflowStepId.Step3NotchPreview)]
     [InlineData(WorkflowStepId.Step3NotchPreview, WorkflowStepId.Step5Export)]
-    [InlineData(WorkflowStepId.Step4IndexDiagnostics, WorkflowStepId.Step5Export)]
     public void TryGetNextStepOnSuccess_ForSupportedSteps_ReturnsExpectedNext(
         WorkflowStepId step,
         WorkflowStepId expectedNext)
@@ -90,12 +89,14 @@ public sealed class WorkflowPipelineServiceTests
         Assert.Equal(expectedNext, next);
     }
 
-    [Fact]
-    public void TryGetNextStepOnSuccess_ForStep5_ReturnsFalse()
+    [Theory]
+    [InlineData(WorkflowStepId.Step4IndexDiagnostics)]
+    [InlineData(WorkflowStepId.Step5Export)]
+    public void TryGetNextStepOnSuccess_ForDiagnosticsAndExport_ReturnsFalse(WorkflowStepId step)
     {
         _ = new WorkflowPipelineService();
 
-        var ok = WorkflowPipelineService.TryGetNextStepOnSuccess(WorkflowStepId.Step5Export, out var next);
+        var ok = WorkflowPipelineService.TryGetNextStepOnSuccess(step, out var next);
 
         Assert.False(ok);
         Assert.Equal(default, next);

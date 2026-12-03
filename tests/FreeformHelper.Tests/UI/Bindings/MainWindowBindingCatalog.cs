@@ -24,6 +24,7 @@ internal static class MainWindowBindingCatalog
         Dialog("LayerImageExportWindow", "LayerImageExportViewModel"),
         Dialog("LayerImageExportSettingsDialog", "LayerImageExportSettingsViewModel"),
         Dialog("NotchDetailWindow", "NotchDetailViewModel"),
+        Dialog("ToFullDiagnosticsWindow", "CadPadInfoViewModel"),
         Dialog("NotchExportSelectionWindow", "NotchExportSelectionViewModel"),
         Dialog("NotchExportColumnFilterWindow", "NotchExportColumnFilterDialogViewModel"),
         ("Views/CoordinateArtifactDetailWindow.axaml", "FreeformHelper.Application.Services.CoordinateArtifactRow"),

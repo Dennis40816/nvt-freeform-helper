@@ -18,13 +18,17 @@ public sealed partial class DxfEditViewModel : ObservableObject, IProjectEditing
 
     internal DxfEditViewModel(
         CadDocumentSession document, IDxfEditActions actions, DxfEditInteraction interaction,
-        CadEditPersistence persistence, Func<bool> isEditingEnabled)
+        CadEditPersistence persistence, Func<bool> isEditingEnabled,
+        Func<IReadOnlyList<DxfLayerCategoryState>> readCategoryStates,
+        Action<FreeformHelperViewModel.DxfLayerCategory, bool> applyCategory)
     {
         _document = document;
         _actions = actions;
         _interaction = interaction;
         _persistence = persistence;
         _isEditingEnabled = isEditingEnabled;
+        _readCategoryStates = readCategoryStates;
+        _applyCategory = applyCategory;
         DxfEditRotationScopeOptions = BuildDxfEditRotationScopeOptions();
         InitializeDxfEditOptionSelection();
     }

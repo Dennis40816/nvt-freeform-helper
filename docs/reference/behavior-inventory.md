@@ -57,6 +57,7 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
     - `Restore` at the top right of the workspace
     - `Ctrl+Shift+E`
   - A top toast shows the restore methods when the panel is hidden.
+  - Export blocks a table invalidated while row selection, the save dialog, or serialization is pending, reports "Notch table changed. Export again.", and writes no file; confirmed file type and version choices remain allowed. "Invalidated" means that the app reset the Step 5 result: running "Analyze mapping" does that even when the mapping does not change. When a Step 1 or Step 2 prerequisite is no longer met, the existing prerequisite message is reported instead, and no file is written.
 
 ## S11.18 stale-check（2026-03-10）
 - The concrete UI host for `DXF edit details` is fixed as `DxfEditChangeListWindow`:
@@ -655,7 +656,7 @@ The seven UseCases listed in the original draft are not currently "all complete"
 
 ## Current workflow and target
 
-- Current navigation is still Step1 -> Step2 -> Step3 -> Step4 -> Step5; the Right panel also presents numbered Step6. Step4 diagnostics are optional, and Step5 in `WorkflowStepGateService` does not depend on Step4.
+- Current navigation is still Step1 -> Step2 -> Step3 -> Step4 -> Step5; the Right panel also presents numbered Step6. Step4 diagnostics are optional, and Step5 in `WorkflowStepGateService` does not depend on Step4. A successful Step4 analysis keeps its card open and moves to no other step.
 - `RunWorkflowStepAsync` still delegates to underlying handlers through a switch; the documentation may only claim that UI/CLI share handlers/policy, not that the switch has been eliminated or that there is already a unique execution entry.
 - R13.305a target: successful Step3 proceeds directly to Step5, with Step4 mapping and Step6 validation moved to unnumbered Diagnostics/Inspector; R13.302a first replaces readiness guesses based on row count, preview count, freeform value, or summary string with revisioned `Completed/Stale`.
 - Regular Visibility Mask is a required explicit input of Step1 and may remain in the normal flow; Step4 Analyze is the optional diagnostics.

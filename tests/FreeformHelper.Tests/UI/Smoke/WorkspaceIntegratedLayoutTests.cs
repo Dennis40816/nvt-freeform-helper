@@ -23,7 +23,7 @@ public sealed class WorkspaceIntegratedLayoutTests
     private static readonly string[] _expectedPanelTitles =
     [
         "Overview", "Step 1 · Geometry match", "Step 2 · Freeform tagging",
-        "Step 3 · Notch compensation", "Step 5 · Notch export", "Index diagnostics", "Validation Quick Trace",
+        "Step 3 · Notch compensation", "Step 5 · Notch export",
     ];
 
     [AvaloniaFact]
@@ -44,16 +44,17 @@ public sealed class WorkspaceIntegratedLayoutTests
         vm.IsStep3Expanded = true;
         AssertPrimary(window, "Export notch…", vm.ExportNotchCommand);
         vm.IsStep5Expanded = true;
-        vm.IsStep4Expanded = true;
         AssertPrimary(window, "Export notch…", vm.ExportNotchCommand);
 
-        vm.IsRightPanelInspectorTab = true;
+        // Index diagnostics sit on the Inspector tab, which has no primary action.
+        vm.IsStep4Expanded = true;
         HeadlessUiPump.Drain(window);
+        Assert.True(vm.IsRightPanelInspectorTab);
         Assert.Empty(VisiblePrimaryButtons(window));
     }
 
     [AvaloniaFact]
-    public void StepThreeLeadsDirectlyToExportAndUnnumberedDiagnostics()
+    public void StepThreeLeadsDirectlyToExportOnTheSettingsTab()
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var settings = new RightWorkflowSettingsTabView { DataContext = new FreeformHelperViewModel() };
@@ -66,8 +67,6 @@ public sealed class WorkspaceIntegratedLayoutTests
         Assert.Collection(panels,
             static panel => Assert.False(panel.IsExpanded),
             static panel => Assert.True(panel.IsExpanded),
-            static panel => Assert.False(panel.IsExpanded),
-            static panel => Assert.False(panel.IsExpanded),
             static panel => Assert.False(panel.IsExpanded),
             static panel => Assert.False(panel.IsExpanded),
             static panel => Assert.False(panel.IsExpanded));

@@ -398,6 +398,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                 TargetAllocationSummaryText = notchDisplay.TargetAllocationSummaryText,
                 TargetAllocationLines = targetAllocationLines,
                 TargetAllocationItems = targetAllocationItems,
+                ToFullDiagnosticsSummaryText = notchDisplay.ToFullDiagnosticsSummaryText,
                 ToFullDiagnosticsText = notchDisplay.ToFullDiagnosticsText,
                 ToFullReasonFullText = NotchDisplayText.BuildToFullReasonText(notchDisplay.ToFullReasonFullText),
                 ToFullReasonShortText = NotchDisplayText.BuildToFullReasonText(notchDisplay.ToFullReasonShortText),
@@ -467,5 +468,6 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         string Stage3AreaText = "Stage3 area: -",
         string TargetAllocationSummaryText = "Targets: -",
         string OwnerSummaryText = "",
-        string ToFullDiagnosticsText = "");
+        string ToFullDiagnosticsText = "",
+        string ToFullDiagnosticsSummaryText = "");
 }

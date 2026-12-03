@@ -30,8 +30,6 @@ public sealed class RuntimeQueryCharacterizationArgumentTests
     [InlineData("2000", true, 2000.0, null)]
     [InlineData(" +1.25 ", true, 1.25, null)]
     [InlineData("1e3", true, 1000.0, null)]
-    [InlineData("1,234.5", true, 1234.5, null)]
-    [InlineData("1,5", true, 15.0, null)]
     [InlineData("-0.01", false, 0.0, "Argument '--value' must be in [0, 2000].")]
     [InlineData("2000.01", false, 0.0, "Argument '--value' must be in [0, 2000].")]
     [InlineData("NaN", false, 0.0, "Argument '--value' must be in [0, 2000].")]

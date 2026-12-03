@@ -13,9 +13,6 @@
     <converters:BooleanGlyphConverter x:Key="LayerVisibilityGlyph"
                                       FalseGlyph="{x:Static icons:NvtIcons.VisibilityOff}"
                                       TrueGlyph="{x:Static icons:NvtIcons.Visibility}"/>
-    <converters:BooleanGlyphConverter x:Key="AccordionExpandGlyph"
-                                      FalseGlyph="{x:Static icons:NvtIcons.ExpandMore}"
-                                      TrueGlyph="{x:Static icons:NvtIcons.ExpandLess}"/>
   </UserControl.Resources>
   <StackPanel Spacing="{StaticResource Space10}">
     <panels:CollapsiblePanel Title="Import &amp; DXF check" IsExpanded="False">
@@ -119,6 +116,46 @@
                 </MultiBinding>
               </SelectableTextBlock.IsVisible>
             </SelectableTextBlock>
+      <StackPanel Spacing="{StaticResource Space6}"
+                  IsVisible="{Binding DxfEdit.HasLayerCategoryRows}">
+        <SelectableTextBlock Text="Layer categories"
+                             FontWeight="SemiBold"
+                             ToolTip.Tip="Batch toggle DXF layers by parsed content category."/>
+        <ItemsControl ItemsSource="{Binding DxfEdit.LayerCategoryRows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="settingsFieldTile"
+                      Margin="{StaticResource InsetBottom6}">
+                <Grid RowDefinitions="Auto,Auto"
+                      ColumnDefinitions="*,Auto,Auto">
+                  <SelectableTextBlock Text="{Binding Display}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                  <Button Classes="actionNeutral"
+                          Grid.Column="1"
+                          Margin="{StaticResource InsetRight8}"
+                          Content="On"
+                          Command="{Binding EnableCommand}"/>
+                  <Button Classes="actionNeutral"
+                          Grid.Column="2"
+                          Content="Off"
+                          Command="{Binding DisableCommand}"/>
+                  <StackPanel Grid.Row="1"
+                              Grid.ColumnSpan="3"
+                              Spacing="{StaticResource Space2}">
+                    <SelectableTextBlock Text="{Binding Description}"
+                                         Classes="stepNote"
+                                         TextWrapping="Wrap"/>
+                    <SelectableTextBlock Text="{Binding Summary}"
+                                         Classes="stepNote"
+                                         TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
       <StackPanel Spacing="{StaticResource Space6}">
         <StackPanel Orientation="Horizontal"
                     Spacing="{StaticResource Space8}">

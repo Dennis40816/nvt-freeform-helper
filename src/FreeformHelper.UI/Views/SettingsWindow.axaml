@@ -47,18 +47,18 @@
                             Content="Step 3 · Notch"
                             IsChecked="{Binding IsStep3SectionSelected, Mode=TwoWay}"
                             ToolTip.Tip="Notch compensation. Allocation area, allocation semantics, and preview diagnostics."/>
-              <ToggleButton x:Name="Step4NavButton"
-                            Classes="actionGhost flat marked"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                            Content="Step 4 · Index"
-                            IsChecked="{Binding IsStep4SectionSelected, Mode=TwoWay}"
-                            ToolTip.Tip="Index diagnostics. FW output diff visibility and mapping confidence thresholds."/>
               <ToggleButton x:Name="Step5NavButton"
                             Classes="actionGhost flat marked"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="Step 5 · Export"
                             IsChecked="{Binding IsStep5SectionSelected, Mode=TwoWay}"
                             ToolTip.Tip="Notch export. Export versions, file type, gate thresholds, and handoff safety."/>
+              <ToggleButton x:Name="Step4NavButton"
+                            Classes="actionGhost flat marked"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Content="Diagnostics"
+                            IsChecked="{Binding IsStep4SectionSelected, Mode=TwoWay}"
+                            ToolTip.Tip="Index diagnostics. FW output diff visibility and mapping confidence thresholds."/>
             </StackPanel>
           </ScrollViewer>
         </Border>

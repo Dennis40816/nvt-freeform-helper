@@ -39,66 +39,51 @@ public sealed partial class PadCanvas
         var drewCadCentric = false;
         if (_selectionState.SelectedCadIds.Count == 1 && _selectionState.SelectedRegularIndices.Count >= 1)
         {
-            drewCadCentric = DrawRegularCoverageLabels(
-                context,
-                _selectionState.SelectedCadIds.First(),
-                labelBrush,
-                backgroundBrush,
-                stroke,
-                cornerRadius,
-                horizontalPadding,
-                verticalPadding,
-                offsetY,
-                fontSize,
-                preferBelow,
-                minGap,
-                maxSearchRings,
-                occupiedLabelRects);
+            drewCadCentric = DrawCoverageLabels(GetRegularCoverageLabels(_selectionState.SelectedCadIds.First()));
         }
 
         // Regular-centric: one regular + many CADs -> show regular coverage on CAD pads.
         if (!drewCadCentric && _selectionState.SelectedRegularIndices.Count == 1 && _selectionState.SelectedCadIds.Count >= 1)
         {
-            DrawCadCoverageLabels(
-                context,
-                _selectionState.SelectedRegularIndices.First(),
-                labelBrush,
-                backgroundBrush,
-                stroke,
-                cornerRadius,
-                horizontalPadding,
-                verticalPadding,
-                offsetY,
-                fontSize,
-                preferBelow,
-                minGap,
-                maxSearchRings,
-                occupiedLabelRects);
+            DrawCoverageLabels(GetCadCoverageLabels(_selectionState.SelectedRegularIndices.First()));
+        }
+
+        bool DrawCoverageLabels(IEnumerable<(Point2 Center, double Coverage)> labels)
+        {
+            var drew = false;
+            foreach (var (center, coverage) in labels)
+            {
+                if (DrawMatchRatioLabel(
+                        context,
+                        center,
+                        coverage,
+                        labelBrush,
+                        backgroundBrush,
+                        stroke,
+                        cornerRadius,
+                        horizontalPadding,
+                        verticalPadding,
+                        offsetY,
+                        fontSize,
+                        preferBelow,
+                        minGap,
+                        maxSearchRings,
+                        occupiedLabelRects))
+                {
+                    drew = true;
+                }
+            }
+
+            return drew;
         }
     }
 
-    private bool DrawRegularCoverageLabels(
-        DrawingContext context,
-        int selectedCadId,
-        IBrush labelBrush,
-        IBrush backgroundBrush,
-        Pen stroke,
-        double cornerRadius,
-        double horizontalPadding,
-        double verticalPadding,
-        double offsetY,
-        double fontSize,
-        bool preferBelow,
-        double minGap,
-        int maxSearchRings,
-        IList<Rect> occupiedLabelRects)
+    private IEnumerable<(Point2 Center, double Coverage)> GetRegularCoverageLabels(int selectedCadId)
     {
         if (RegularPads is null || RegularPads.Count == 0 || _matchLinksByRegularId.Count == 0)
         {
-            return false;
+            yield break;
         }
-
-        var drew = false;
 
         foreach (var regularId in _selectionState.SelectedRegularIndices)
         {
@@ -121,49 +106,15 @@ public sealed partial class PadCanvas
                 continue;
             }
 
-            if (DrawMatchRatioLabel(
-                    context,
-                    GetBoundsCenter(regularPad.Bounds),
-                    selectedCoverage,
-                    labelBrush,
-                    backgroundBrush,
-                    stroke,
-                    cornerRadius,
-                    horizontalPadding,
-                    verticalPadding,
-                    offsetY,
-                    fontSize,
-                    preferBelow,
-                    minGap,
-                    maxSearchRings,
-                    occupiedLabelRects))
-            {
-                drew = true;
-            }
+            yield return (GetBoundsCenter(regularPad.Bounds), selectedCoverage);
         }
-
-        return drew;
     }
 
-    private void DrawCadCoverageLabels(
-        DrawingContext context,
-        int selectedRegularId,
-        IBrush labelBrush,
-        IBrush backgroundBrush,
-        Pen stroke,
-        double cornerRadius,
-        double horizontalPadding,
-        double verticalPadding,
-        double offsetY,
-        double fontSize,
-        bool preferBelow,
-        double minGap,
-        int maxSearchRings,
-        IList<Rect> occupiedLabelRects)
+    private IEnumerable<(Point2 Center, double Coverage)> GetCadCoverageLabels(int selectedRegularId)
     {
         if (CadPads is null || CadPads.Count == 0 || _matchLinksByCadId.Count == 0)
         {
-            return;
+            yield break;
         }
 
         foreach (var cadId in _selectionState.SelectedCadIds)
@@ -187,22 +138,7 @@ public sealed partial class PadCanvas
                 continue;
             }
 
-            DrawMatchRatioLabel(
-                context,
-                GetBoundsCenter(cadPad.Bounds),
-                selectedCoverage,
-                labelBrush,
-                backgroundBrush,
-                stroke,
-                cornerRadius,
-                horizontalPadding,
-                verticalPadding,
-                offsetY,
-                fontSize,
-                preferBelow,
-                minGap,
-                maxSearchRings,
-                occupiedLabelRects);
+            yield return (GetBoundsCenter(cadPad.Bounds), selectedCoverage);
         }
     }
 

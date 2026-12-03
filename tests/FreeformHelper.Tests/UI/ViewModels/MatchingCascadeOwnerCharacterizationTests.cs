@@ -10,7 +10,7 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class MatchingCascadeOwnerCharacterizationTests
 {
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
     public void ChannelEditRecordsUndoBeforeMutationAndWritesProjectBeforePublishingTotals(bool xAxis)
@@ -48,7 +48,7 @@ public sealed class MatchingCascadeOwnerCharacterizationTests
         Assert.Equal(xAxis ? "Undo: IC 1 XChannels" : "Undo: IC 1 YChannels", owner.StatusText);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void CountChangePublishesReplacementBeforeWritingProjectAndPublishingXThenY()
     {
         using var scope = new SettingsDraftTestScope();
@@ -80,7 +80,7 @@ public sealed class MatchingCascadeOwnerCharacterizationTests
         Assert.Empty(trace);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void RepeatedRebuildsDetachRetiredRowsAndKeepCurrentRowsSubscribed()
     {
         using var scope = new SettingsDraftTestScope();

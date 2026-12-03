@@ -113,17 +113,17 @@ public sealed partial class DxfOverlapAnalyzer
         int maxSamples = DefaultMaxSamples,
         Action<double>? reportProgress = null)
     {
-        ReportProgress(reportProgress, 0.0);
+        ProgressReporting.Report(reportProgress, 0.0);
         if (cad.Pads.Count == 0)
         {
-            ReportProgress(reportProgress, 1.0);
+            ProgressReporting.Report(reportProgress, 1.0);
             return new DxfOverlapReport(0, 0, 0, 0, Array.Empty<DxfOverlapIssue>());
         }
 
         var duplicates = FindDuplicates(cad.Pads, maxSamples, reportProgress);
         var overlapPairs = ScanOverlaps(cad.Pads, duplicates, maxSamples, reportProgress);
 
-        ReportProgress(reportProgress, 1.0);
+        ProgressReporting.Report(reportProgress, 1.0);
         return new DxfOverlapReport(
             cad.Pads.Count,
             duplicates.SameLayerPairs,
@@ -155,7 +155,7 @@ public sealed partial class DxfOverlapAnalyzer
             }
             list.Add(pad);
             // Step 1 weight: 15%
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 reportProgress,
                 0.15 * (index + 1) / pads.Count,
                 index + 1,
@@ -201,7 +201,7 @@ public sealed partial class DxfOverlapAnalyzer
                     }
 
                     // Step 2 weight: 25% (15% -> 40%)
-                    MaybeReportProgress(
+                    ProgressReporting.ReportIfDue(
                         reportProgress,
                         0.15 + (0.25 * processedDuplicateComparisons / totalDuplicateComparisons),
                         processedDuplicateComparisons,
@@ -212,7 +212,7 @@ public sealed partial class DxfOverlapAnalyzer
         }
         if (totalDuplicateComparisons == 0)
         {
-            ReportProgress(reportProgress, 0.40);
+            ProgressReporting.Report(reportProgress, 0.40);
         }
 
         return new DuplicateScan(samples, duplicatePairs, duplicateSameLayer, duplicateCrossLayer);
@@ -245,7 +245,7 @@ public sealed partial class DxfOverlapAnalyzer
                 AddSample(duplicates.Samples, maxSamples, new DxfOverlapIssue(DxfOverlapKind.Overlap, a, b));
             }
 
-            MaybeReportProgress(
+            ProgressReporting.ReportIfDue(
                 reportProgress,
                 0.40 + (0.60 * processedPairs / totalPairs),
                 processedPairs,
@@ -277,33 +277,5 @@ public sealed partial class DxfOverlapAnalyzer
     private static long PairCount(int count)
     {
         return count < 2 ? 0L : ((long)count * (count - 1)) / 2;
-    }
-
-    private static void ReportProgress(Action<double>? reportProgress, double value)
-    {
-        if (reportProgress is null)
-        {
-            return;
-        }
-
-        reportProgress(Math.Clamp(value, 0.0, 1.0));
-    }
-
-    private static void MaybeReportProgress(
-        Action<double>? reportProgress,
-        double value,
-        long processed,
-        long total,
-        int interval)
-    {
-        if (reportProgress is null || total <= 0)
-        {
-            return;
-        }
-
-        if (processed >= total || processed % interval == 0)
-        {
-            ReportProgress(reportProgress, value);
-        }
     }
 }

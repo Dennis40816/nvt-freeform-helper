@@ -99,8 +99,6 @@
             <SelectableTextBlock Classes="stepNote"
                                  Text="{Binding ToFullStrictOverlapPercent, StringFormat='Current min overlap: {0:0.###}%'}"/>
             <SelectableTextBlock Classes="stepNote"
-                                 Text="{Binding NotchToFullRuleEngineSummary}"/>
-            <SelectableTextBlock Classes="stepNote"
                                  Text="Debug step: use stage arrows for fast Expand layer preview; display toggles are in the canvas toolbar and Settings > Step 3."/>
           </StackPanel>
         </panels:CollapsiblePanel>

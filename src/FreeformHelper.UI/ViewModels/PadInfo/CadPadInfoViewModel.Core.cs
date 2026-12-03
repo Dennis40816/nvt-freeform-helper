@@ -77,6 +77,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     public string OwnerSummaryText => _display.Notch.OwnerSummaryText;
     public string OwnerSummaryCompactText => string.IsNullOrWhiteSpace(OwnerSummaryText) ? "-" : OwnerSummaryText;
     public bool HasOwnerSummary => !string.IsNullOrWhiteSpace(OwnerSummaryText);
+    public string ToFullDiagnosticsSummaryText => _display.Notch.ToFullDiagnosticsSummaryText;
     public string ToFullDiagnosticsText => _display.Notch.ToFullDiagnosticsText;
     public bool HasToFullDiagnosticsText => !string.IsNullOrWhiteSpace(ToFullDiagnosticsText);
     public IReadOnlyList<NotchOwnerLinkViewModel> NotchOwnerLinks => _display.Notch.NotchOwnerLinks;
