@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 using static FreeformHelper.Tests.LoadingModeTestScope;
 
@@ -145,6 +146,8 @@ public sealed class OperationProgressLifecycleBehaviorTests
         var vm = await files.CreateLoadedAsync();
         var operation = new ProgressOperation(vm, kind);
         await operation.Command.ExecuteAsync(null);
+        // The first run can leave a progress report queued on the dispatcher. Drain it before observing.
+        await HeadlessUiPump.YieldAsync();
         using var changes = operation.Observe();
         using var failure = OnNextChangeThrowingExpectedException(vm, operation.ProgressName,
             new InvalidOperationException("Synthetic progress failure."));

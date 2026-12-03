@@ -6,10 +6,12 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class IndexMappingReportViewModel
 {
-    internal IDisposable TrackExecution(WorkflowExecutionState execution)
+    internal void TrackExecution(WorkflowExecutionState execution)
         => _presentation.Attach(execution, () =>
         {
             RefreshVerificationSteps();
             OnPropertyChanged(string.Empty);
         });
+
+    internal void StopTrackingExecution() => _presentation.Detach();
 }

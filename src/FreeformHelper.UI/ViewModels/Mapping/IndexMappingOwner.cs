@@ -15,7 +15,7 @@ internal sealed class IndexMappingOwner
     private readonly IndexMappingEffects _effects;
     private readonly IndexMappingNotifications _notifications;
     private MappingDiagnosticsResult _mappingDiagnosticsResult = MappingDiagnosticsResult.CreateNotRun();
-    private IDisposable? _reportExecutionSubscription;
+    private IndexMappingReportViewModel? _trackedReport;
 
     public IndexMappingOwner(IndexAssignmentInputs inputs, IndexMappingPorts ports,
         IndexMappingEffects effects, IndexMappingNotifications notifications, IndexAssignmentOwner assignment, WorkflowExecutionState execution)
@@ -30,11 +30,12 @@ internal sealed class IndexMappingOwner
 
     public IndexAssignmentOwner Assignment { get; }
 
-    // The view reuses one non-modal report window, so only its current report stays subscribed.
+    // Only the latest report stays subscribed. Its window releases it when the window closes.
     public void TrackReportExecution(IndexMappingReportViewModel report)
     {
-        _reportExecutionSubscription?.Dispose();
-        _reportExecutionSubscription = report.TrackExecution(_execution);
+        _trackedReport?.StopTrackingExecution();
+        _trackedReport = report;
+        report.TrackExecution(_execution);
     }
 
     public MappingDiagnosticsResult MappingDiagnosticsResult
