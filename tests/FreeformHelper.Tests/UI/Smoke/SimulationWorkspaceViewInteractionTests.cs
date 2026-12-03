@@ -250,7 +250,7 @@ public sealed class SimulationWorkspaceViewInteractionTests
             AssertInsideCanvasWithGap(view, card);
 
             var close = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
-                static button => string.Equals(ToolTip.GetTip(button) as string, "Close manual editor", StringComparison.Ordinal));
+                static button => ToolTip.GetTip(button) is TextBlock { Text: "Close manual editor" });
             close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await HeadlessUiPump.FlushQueueAsync();
 
