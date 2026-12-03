@@ -45,90 +45,23 @@ public sealed partial class PadCanvas
             return _cachedWorldBounds;
         }
 
-        var has = false; // Flag to track if any bounds have been included.
-        var minX = double.PositiveInfinity;
-        var minY = double.PositiveInfinity;
-        var maxX = double.NegativeInfinity;
-        var maxY = double.NegativeInfinity;
-
-        // Helper local function to include a rectangle in the overall bounds.
-        void Include(Rect2 r)
-        {
-            if (r.IsEmpty) return;
-            has = true;
-            minX = Math.Min(minX, r.MinX);
-            minY = Math.Min(minY, r.MinY);
-            maxX = Math.Max(maxX, r.MaxX);
-            maxY = Math.Max(maxY, r.MaxY);
-        }
-
-        // Include bounds of all CAD pads.
-        if (CadPads is { Count: > 0 })
-        {
-            foreach (var p in CadPads) Include(p.Bounds);
-        }
-        // Include bounds of all Regular pads.
-        if (RegularPads is { Count: > 0 })
-        {
-            foreach (var p in RegularPads) Include(p.Bounds);
-        }
-
-        if (!has)
-        {
-            _cachedWorldBounds = null;
-            return null; // No pads, no bounds.
-        }
-
-        // Cache and return the calculated world bounds.
-        _cachedWorldBounds = new Rect2(minX, minY, maxX, maxY);
+        var bounds = (CadPads?.Select(static pad => pad.Bounds) ?? [])
+            .Concat(RegularPads?.Select(static pad => pad.Bounds) ?? [])
+            .Aggregate(default(Rect2), Rect2.Union);
+        _cachedWorldBounds = bounds.IsEmpty ? null : bounds;
         return _cachedWorldBounds;
     }
 
     private Rect2? GetSelectionBounds()
     {
-        var has = false;
-        var minX = double.PositiveInfinity;
-        var minY = double.PositiveInfinity;
-        var maxX = double.NegativeInfinity;
-        var maxY = double.NegativeInfinity;
-
-        void Include(Rect2 r)
-        {
-            if (r.IsEmpty)
-            {
-                return;
-            }
-
-            has = true;
-            minX = Math.Min(minX, r.MinX);
-            minY = Math.Min(minY, r.MinY);
-            maxX = Math.Max(maxX, r.MaxX);
-            maxY = Math.Max(maxY, r.MaxY);
-        }
-
-        if (_selectionState.SelectedCadIds.Count > 0 && CadPads is { Count: > 0 })
-        {
-            foreach (var pad in CadPads)
-            {
-                if (_selectionState.SelectedCadIds.Contains(pad.Id))
-                {
-                    Include(pad.Bounds);
-                }
-            }
-        }
-
-        if (_selectionState.SelectedRegularIndices.Count > 0 && RegularPads is { Count: > 0 })
-        {
-            foreach (var pad in RegularPads)
-            {
-                if (_selectionState.SelectedRegularIndices.Contains(pad.Index))
-                {
-                    Include(pad.Bounds);
-                }
-            }
-        }
-
-        return has ? new Rect2(minX, minY, maxX, maxY) : null;
+        var bounds = (CadPads?
+                .Where(pad => _selectionState.SelectedCadIds.Contains(pad.Id))
+                .Select(static pad => pad.Bounds) ?? [])
+            .Concat(RegularPads?
+                .Where(pad => _selectionState.SelectedRegularIndices.Contains(pad.Index))
+                .Select(static pad => pad.Bounds) ?? [])
+            .Aggregate(default(Rect2), Rect2.Union);
+        return bounds.IsEmpty ? null : bounds;
     }
 
     /// <summary>
