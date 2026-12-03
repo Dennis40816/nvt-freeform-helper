@@ -83,7 +83,8 @@ public sealed partial class FreeformHelperView
 
     private Task ShowIndexMappingReportWindowAsync(IndexMappingReportViewModel viewModel)
     {
-        viewModel.Editing.AttachProject(DataContext as FreeformHelperViewModel);
+        var projectViewModel = DataContext as FreeformHelperViewModel;
+        viewModel.Editing.AttachProject(projectViewModel);
         var owner = TopLevel.GetTopLevel(this) as Window;
         if (_indexMappingReportWindow is not null && _indexMappingReportWindow.IsVisible)
         {
@@ -106,6 +107,7 @@ public sealed partial class FreeformHelperView
         {
             if (ReferenceEquals(_indexMappingReportWindow, window))
             {
+                projectViewModel?.DxfWorkspace.IndexMapping.ReleaseReportExecution(window.DataContext);
                 _indexMappingReportWindow = null;
             }
         };
