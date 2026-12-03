@@ -89,6 +89,15 @@ internal static class PadCanvasPrivateAccess
     public static extern void EnsureRegularSpatialIndex(PadCanvas canvas);
 
     // Rendering seams.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetRegularCoverageLabels")]
+    public static extern IEnumerable<(Point2 Center, double Coverage)> GetRegularCoverageLabels(PadCanvas canvas, int selectedCadId);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "GetCadCoverageLabels")]
+    public static extern IEnumerable<(Point2 Center, double Coverage)> GetCadCoverageLabels(PadCanvas canvas, int selectedRegularId);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "DrawMatchAllocationLabels")]
+    public static extern void DrawMatchAllocationLabels(PadCanvas canvas, DrawingContext context, IList<Rect> occupiedLabelRects);
+
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildVisibleDrawLists")]
     public static extern void BuildVisibleDrawLists(
         PadCanvas canvas,
