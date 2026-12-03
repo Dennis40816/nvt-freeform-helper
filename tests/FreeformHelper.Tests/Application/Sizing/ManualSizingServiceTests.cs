@@ -303,6 +303,29 @@ public sealed class ManualSizingServiceTests
     }
 
     [Fact]
+    public void ResetSizing_ColumnLocalHeight_KeepsTheRowWideFixedHeightOfAnUntouchedColumn()
+    {
+        var grid = new GridSettings
+        {
+            XChannels = 1,
+            YChannels = 3,
+            ActiveAreaWidth = 50,
+            ActiveAreaHeight = 90,
+            HeightScope = HeightAdjustmentScope.RowGlobal,
+            RowHeights = new List<double> { 30, 30, 30 },
+        };
+        _ = ManualSizingService.ApplySizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [0], cols: [0], width: null, height: 50);
+        grid.HeightScope = HeightAdjustmentScope.ColumnLocal;
+
+        var result = ManualSizingService.ResetSizing(
+            grid, GridAlignmentMode.FromPanelAa, cad: null, rows: [2], cols: [0]);
+
+        Assert.True(result.Success);
+        Assert.Equal(new List<double> { 50, 20, 20 }, BuildGrid(grid).Pads.OrderBy(static pad => pad.Row).Select(static pad => pad.Bounds.Height));
+    }
+
+    [Fact]
     public void ResetSizing_WhenHeightsCannotBeDistributed_RestoresTheWidthsToo()
     {
         var grid = new GridSettings
