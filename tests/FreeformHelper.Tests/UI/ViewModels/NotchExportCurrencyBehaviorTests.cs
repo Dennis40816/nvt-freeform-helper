@@ -1,0 +1,242 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Notch;
+using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.ViewModels;
+using Xunit;
+
+namespace FreeformHelper.Tests;
+
+[Collection("HeadlessUiSerial")]
+public sealed class NotchExportCurrencyBehaviorTests
+{
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExportNotchCommand_TargetCapChangesWhileDialogWaits_DoesNotWriteOldTable(bool saveDialog)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var dialog = new SavePathGate();
+        NotchTable? reviewedTable = null;
+        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
+        {
+            reviewedTable = selection.BuildSelectedTable();
+            if (!saveDialog) await dialog.PickAsync(string.Empty, string.Empty);
+            return reviewedTable;
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAsync;
+        vm.PickSaveNotchPathAsync = saveDialog
+            ? dialog.PickAsync
+            : (_, _) => Task.FromResult<string?>(files.ExportPath);
+
+        var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
+        Assert.False(export.IsCompleted);
+        AssertCoverage(Assert.IsType<NotchTable>(reviewedTable), 200, 100);
+        var settings = vm.CreateSettingsWindowViewModel();
+        settings.TargetCoverageCapPercent = 50;
+        settings.SaveCommand.Execute(null);
+        Assert.Equal(50m, vm.TargetCoverageCapPercent);
+        dialog.Release(files.ExportPath);
+        await export;
+
+        Assert.False(new FileInfo(files.ExportPath).Exists, "The stale table must not be written.");
+        Assert.Equal("Notch table changed. Export again.", vm.StatusText);
+        Assert.Equal(vm.StatusText, vm.NotchExportSummary);
+        Assert.Equal(vm.StatusText, vm.NotchExportProgressText);
+        Assert.False(vm.IsNotchExporting);
+
+        vm.OpenNotchExportSelectionAsync = selection =>
+        {
+            var currentTable = selection.BuildSelectedTable();
+            AssertCoverage(currentTable, 100, 50);
+            return Task.FromResult<NotchTable?>(currentTable);
+        };
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+        Assert.NotEmpty(await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken));
+        Assert.StartsWith("CSV review exported: rows=", vm.NotchExportSummary, StringComparison.Ordinal);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("untouched")]
+    [InlineData("file-type")]
+    [InlineData("version")]
+    [InlineData("pinned-version")]
+    public async Task ExportNotchCommand_ConfirmedOutputChoice_WritesFile(string choice)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        vm.EnableV21 = true;
+        var cOutput = choice is "file-type" or "pinned-version";
+        var cType = Assert.Single(vm.NotchExportFileTypeOptions,
+            option => option.Value == FreeformHelperViewModel.NotchExportFileType.Cv22);
+        if (choice == "pinned-version") vm.SelectedNotchExportFileTypeOption = cType;
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(files.ExportPath + ".json");
+        vm.ConfirmEmbedDxfAsync = () => Task.FromResult(false);
+        Assert.True(await vm.SaveProjectAsync());
+        var path = Path.ChangeExtension(files.ExportPath, cOutput ? ".c" : ".csv");
+        vm.OpenNotchExportSelectionAsync = selection =>
+        {
+            if (choice == "file-type") selection.SelectedExportTypeOption = cType;
+            if (choice == "version")
+                selection.SelectedVersionOption = Assert.Single(selection.VersionOptions,
+                    option => option.Value == NotchAlgorithmVersion.V21);
+            return Task.FromResult<NotchTable?>(selection.BuildSelectedTable());
+        };
+        vm.PickSaveNotchPathAsync = (_, extension) =>
+        {
+            Assert.Equal(cOutput ? "c" : "csv", extension);
+            return Task.FromResult<string?>(path);
+        };
+        using var changes = new LifecycleNotifications(vm, () => vm.IsNotchExporting, () => vm.NotchExportProgress,
+            "IsNotchExporting", "NotchExportProgress", "NotchExportProgressText");
+
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+
+        var payload = await TestFiles.ReadContentAsync(path, TestContext.Current.CancellationToken);
+        if (cOutput) Assert.Contains("#include \"notch.h\"", payload, StringComparison.Ordinal);
+        else Assert.StartsWith("row_number,version,", payload, StringComparison.Ordinal);
+        Assert.Equal(!cOutput, vm.EnableV21);
+        Assert.Equal(choice != "version", vm.EnableV22);
+        Assert.Equal(choice != "untouched", vm.HasUnsavedChanges);
+        changes.AssertBusyScope();
+        Assert.Equal(1.0, vm.NotchExportProgress);
+        Assert.StartsWith(cOutput ? "C v2.2 exported: rows=" : "CSV review exported: rows=",
+            vm.NotchExportSummary, StringComparison.Ordinal);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExportNotchCommand_SimulationBuildWhileReviewWaits_StillWritesFile(bool silent)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var dialog = new SavePathGate();
+        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
+        {
+            await dialog.PickAsync(string.Empty, string.Empty);
+            return selection.BuildSelectedTable();
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAsync;
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
+        try
+        {
+            var session = await vm.CreateSimulationWorkspaceSessionAsync(silent);
+            Assert.NotNull(session);
+            var simulation = new SimulationWorkspaceViewModel(SimulationWorkspaceTestData.CreateUseCase(), session);
+            simulation.GlobalValue = 400;
+            Assert.True(simulation.GetSimulationSafetyAuditSnapshot().HasCells);
+            Assert.False(export.IsCompleted);
+            dialog.Release();
+            await export;
+            Assert.NotEmpty(await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken));
+            Assert.StartsWith("CSV review exported: rows=", vm.NotchExportSummary, StringComparison.Ordinal);
+        }
+        finally
+        {
+            dialog.Release();
+            await export;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ExportNotchCommand_PreviewFilterAndHideRestore_StillWritesFile()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        await using var fixture = new NotchExportSelectionInteractionFixture(vm);
+        await HeadlessUiPump.FlushQueueAsync();
+        var open = vm.OpenNotchExportSelectionAsync;
+        Assert.NotNull(open);
+        using var dialog = new SavePathGate();
+        async Task<NotchTable?> ReviewAfterDialogAsync(NotchExportSelectionViewModel selection)
+        {
+            var pending = open(selection);
+            await dialog.PickAsync(string.Empty, string.Empty);
+            return await pending;
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAfterDialogAsync;
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
+        var window = fixture.Window;
+        try
+        {
+            var selection = fixture.Selection;
+            var row = Assert.Single(selection.Rows);
+            selection.SelectPreviewRowCommand.Execute(row);
+            Assert.Contains(row.Row.CadPadId!.Value, vm.SelectedCadPadIds);
+            selection.ShowSelectedRowDetailSection = true;
+            selection.SearchKeyword = "diff=999999";
+            Assert.Empty(selection.Rows);
+            selection.ClearSearchKeywordCommand.Execute(null);
+            selection.AreAllVisibleRowsSelected = false;
+            selection.AreAllVisibleRowsSelected = true;
+            selection.HidePanelForInspectCommand.Execute(null);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.False(window.IsVisible);
+            var restore = NotchExportSelectionInteractionFixture.FindButton(fixture.Owner, "Restore Export Notch Rows");
+            await NotchExportSelectionInteractionFixture.ClickAsync(restore);
+            Assert.True(window.IsVisible);
+            Assert.False(export.IsCompleted);
+            dialog.Release();
+            await NotchExportSelectionInteractionFixture.ClickAsync(
+                NotchExportSelectionInteractionFixture.FindExportButton(window));
+            await export;
+            Assert.NotEmpty(await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken));
+            Assert.StartsWith("CSV review exported: rows=", vm.NotchExportSummary, StringComparison.Ordinal);
+        }
+        finally
+        {
+            dialog.Release();
+            window.Close();
+            await export;
+        }
+    }
+
+    private static async Task<FreeformHelperViewModel> CreateReadyAsync(
+        OperationProgressLifecycleTestScope files, DxfEditingBehaviorTestScope dxf)
+    {
+        var vm = await files.CreateLoadedAsync();
+        vm.RecalcBoundsOnLayerFilter = false;
+        vm.GridAlignmentMode = GridAlignmentMode.FromPanelAa;
+        await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
+        await dxf.OpenAsync(vm, ("signal", 0, 0, 15, 10));
+        vm.EnableV21 = false;
+        vm.EnableV22 = true;
+        vm.EnableToRegular = true;
+        vm.EnableToFull = true;
+        vm.EnableTargetCoverageGuard = true;
+        vm.TargetCoverageCapPercent = 120;
+        vm.SelectedNotchCompensationModelOption = Assert.Single(vm.NotchCompensationModelOptions,
+            option => option.Value == NotchCompensationModel.CurrentGain);
+        vm.SelectedNotchExportFileTypeOption = Assert.Single(vm.NotchExportFileTypeOptions,
+            option => option.Value == FreeformHelperViewModel.NotchExportFileType.Csv);
+        await vm.MatchCommand.ExecuteAsync(null);
+        NotchDataEditExportTestScope.Tag(vm, Assert.Single(vm.CadPads).Id, FreeformHelper.Domain.Pads.FreeformType.XWay);
+        Assert.Equal(2, vm.RegularPads.Count);
+        return vm;
+    }
+
+    private static void AssertCoverage(NotchTable table, int combined, int target)
+    {
+        var node = Assert.IsType<NotchV22Node>(Assert.Single(table.Rows).V22Node);
+        Assert.Equal(combined, node.CombinePercent);
+        Assert.Equal(target, node.TargetRatioPercent1);
+    }
+}

@@ -117,6 +117,7 @@ public sealed partial class NotchWorkspaceViewModel
             return _notchExportWorkflow.ResolveNotchExportTableWithoutSelectionDialog(status, exportKind, table, safetyAudit);
         }
 
+        var isCurrent = _notchExportWorkflow.CaptureGenerationCurrency();
         _notchExportWorkflow.ReportExportStage(exportKind, 3, "Waiting row selection dialog");
         var selectionViewModel = CreateNotchExportSelectionViewModel(table, allowExportTypeSelection, safetyAudit);
         var selectedTable = await _exportOperations.GetSelectionDialog()!(selectionViewModel);
@@ -126,7 +127,7 @@ public sealed partial class NotchWorkspaceViewModel
             return null;
         }
 
-        if (!_notchExportWorkflow.TryReadNotchExportSource(exportKind, status)) return null;
+        if (!_notchExportWorkflow.TryReadNotchExportSource(exportKind, status, isCurrent)) return null;
         if (allowExportTypeSelection)
         {
             ApplyNotchExportTypeSelection(selectionViewModel.SelectedExportTypeOption, exportKind);

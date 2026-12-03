@@ -57,6 +57,7 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
     - `Restore` at the top right of the workspace
     - `Ctrl+Shift+E`
   - A top toast shows the restore methods when the panel is hidden.
+  - Export blocks a table invalidated while row selection, the save dialog, or serialization is pending, reports "Notch table changed. Export again.", and writes no file; confirmed file type and version choices remain allowed. "Invalidated" means that the app reset the Step 5 result: running "Analyze mapping" does that even when the mapping does not change. When a Step 1 or Step 2 prerequisite is no longer met, the existing prerequisite message is reported instead, and no file is written.
 
 ## S11.18 stale-check（2026-03-10）
 - The concrete UI host for `DXF edit details` is fixed as `DxfEditChangeListWindow`:
