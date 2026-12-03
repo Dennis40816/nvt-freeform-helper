@@ -46,12 +46,7 @@ extern NHC_DIFF_BUFFER g_stNhcDiffAfter;
 #endif
 """;
 
-    private const string V22DumpMain = """
-
-#include <stdio.h>
-
-int main(void)
-{
+    private const string V22DumpBody = """
     unsigned int u32Ic;
     unsigned int u32Node;
     for (u32Ic = 0u; u32Ic < (unsigned int)USER_NHC_IC_NUM; u32Ic++)
@@ -70,17 +65,9 @@ int main(void)
                 (unsigned int)pstNode->NHC_FLAGS);
         }
     }
-
-    return 0;
-}
 """;
 
-    private const string V21DumpMain = """
-
-#include <stdio.h>
-
-int main(void)
-{
+    private const string V21DumpBody = """
     unsigned int u32Ic;
     unsigned int u32Node;
     for (u32Ic = 0u; u32Ic < (unsigned int)USER_NHC_IC_NUM; u32Ic++)
@@ -101,9 +88,6 @@ int main(void)
                 (unsigned int)pstNode->NHC_2ND_RATIO);
         }
     }
-
-    return 0;
-}
 """;
 
     public static bool IsGccAvailable => NotchTableExporterTests.IsGccAvailable();
@@ -202,16 +186,32 @@ int main(void)
         }
     }
 
-    /// <summary>Compiles the generated source with <paramref name="mainSource"/> as C99, runs it, and returns stdout.</summary>
+    /// <summary>Compiles the generated source with <paramref name="bodySource"/> as C99 and returns the complete numeric output.</summary>
     public static string BuildAndRunC99(
         string generatedSource,
-        string mainSource,
+        string bodySource,
         IReadOnlyList<string>? extraFlags = null)
     {
         var directory = NewDirectory();
         try
         {
-            var sourcePath = WriteSources(directory, WrapGenerated(generatedSource) + mainSource);
+            // Table dumps can exceed the runner's 64 Ki-character pipe limit. Keep the complete
+            // numeric output beside the source, in the same temporary directory and cleanup scope.
+            var sourcePath = WriteSources(directory, WrapGenerated(generatedSource) + $$"""
+
+                #include <stdio.h>
+
+                int main(void)
+                {
+                    if (freopen(__FILE__ ".stdout", "w", stdout) == NULL)
+                    {
+                        return 1;
+                    }
+
+                {{bodySource}}
+                    return fclose(stdout);
+                }
+                """);
             var executablePath = Path.Combine(directory, "notch_edge.exe");
             var build = Run("gcc", [.. _c99Flags, .. extraFlags ?? [], sourcePath, "-o", executablePath]);
             Assert.True(
@@ -219,7 +219,7 @@ int main(void)
                 $"gcc rejected the generated notch export as C99.{Environment.NewLine}{build.StdErr}");
             var run = Run(executablePath, []);
             Assert.True(run.ExitCode == 0, $"generated notch program failed.{Environment.NewLine}{run.StdErr}");
-            return run.StdOut;
+            return TestFiles.ReadContent(sourcePath + ".stdout");
         }
         finally
         {
@@ -232,7 +232,7 @@ int main(void)
     /// ic, NHC_IDX, NHC_COMBINE, NHC_1ST_IDX, NHC_1ST_RATIO, NHC_2ND_IDX, NHC_2ND_RATIO, NHC_FLAGS.
     /// </summary>
     public static int[][] DumpV22Table(string generatedSource, IReadOnlyList<string>? extraFlags = null) =>
-        ParseDump(BuildAndRunC99(generatedSource, V22DumpMain, extraFlags));
+        ParseDump(BuildAndRunC99(generatedSource, V22DumpBody, extraFlags));
 
     /// <summary>
     /// Compiles the v2.1 export as C99 and returns, per node, the fields the compiler stored:
@@ -240,7 +240,7 @@ int main(void)
     /// NHC_2ND_IDX, NHC_2ND_TYPE, NHC_2ND_RATIO.
     /// </summary>
     public static int[][] DumpV21Table(string generatedSource, IReadOnlyList<string>? extraFlags = null) =>
-        ParseDump(BuildAndRunC99(generatedSource, V21DumpMain, extraFlags));
+        ParseDump(BuildAndRunC99(generatedSource, V21DumpBody, extraFlags));
 
     /// <summary>
     /// Runs the dispatch function of one IC over the INT16 buffer and returns the buffer values at
@@ -262,13 +262,12 @@ int main(void)
             Environment.NewLine,
             diffIndices.Select(static diffIndex =>
                 $"    printf(\"%d\\n\", g_stNhcDiffAfter.as16Buf[{diffIndex}]);"));
-        var main = string.Concat(
-            "\n#include <stdio.h>\n\nint main(void)\n{\n",
+        var body = string.Concat(
             load,
             $"\n    FUNC_NHC_DiffCompensationByIc({icIndex}u);\n",
             print,
-            "\n    return 0;\n}\n");
-        return BuildAndRunC99(generatedSource, main, extraFlags)
+            "\n");
+        return BuildAndRunC99(generatedSource, body, extraFlags)
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Select(static value => int.Parse(value, CultureInfo.InvariantCulture))
             .ToArray();
