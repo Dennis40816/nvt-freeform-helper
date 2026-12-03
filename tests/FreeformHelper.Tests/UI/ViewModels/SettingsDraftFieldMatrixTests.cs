@@ -73,7 +73,7 @@ public sealed partial class SettingsDraftFieldMatrixTests
         .GetProperties(BindingFlags.Public | BindingFlags.Instance)
         .Where(static property => property.SetMethod is { IsPublic: true })
         .Where(static property => property.Name is not (nameof(SettingsWindowViewModel.SelectedSection)
-            or nameof(SettingsWindowViewModel.DxfRegularSourceHint) or nameof(SettingsWindowViewModel.LayerCategoryRows)
+            or nameof(SettingsWindowViewModel.DxfRegularSourceHint)
             or nameof(SettingsWindowViewModel.CascadeIcSettings)))
         .Where(static property => !property.Name.EndsWith("SectionSelected", StringComparison.Ordinal))
         .Select(static property => new object[] { property.Name })

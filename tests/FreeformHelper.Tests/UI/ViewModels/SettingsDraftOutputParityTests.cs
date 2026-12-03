@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Text.Json;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -21,6 +23,11 @@ public sealed class SettingsDraftOutputParityTests
         using var draftScope = new SettingsDraftTestScope(await draftFiles.CreateAsync());
         var direct = directScope.Owner;
         var owner = draftScope.Owner;
+        direct.CoordinatePixelWidth = 1234m;
+        direct.CoordinatePixelHeight = 567m;
+        direct.MappingWeightIou = 2.5m;
+        direct.MappingCandidateNumber = 25m;
+        direct.EnableToFullRuleTrace = true;
         direct.EnableV21 = true;
         direct.LinkNotchThresholds = false;
         direct.NotchThresholdQ7 = 0m;
@@ -28,6 +35,11 @@ public sealed class SettingsDraftOutputParityTests
         direct.NullValue = 42m;
         direct.TargetCoverageCapPercent = 150m;
         var draft = owner.CreateSettingsWindowViewModel();
+        draft.CoordinatePixelWidth = 1234m;
+        draft.CoordinatePixelHeight = 567m;
+        draft.MappingWeightIou = 2.5m;
+        draft.MappingCandidateNumber = 25m;
+        draft.EnableToFullRuleTrace = true;
         draft.EnableV21 = true;
         draft.LinkNotchThresholds = false;
         draft.NotchThresholdQ7 = 0m;
@@ -38,6 +50,14 @@ public sealed class SettingsDraftOutputParityTests
 
         await NotchDataEditExportTestScope.RunStepsAsync(direct);
         await NotchDataEditExportTestScope.RunStepsAsync(owner);
+        foreach (var pad in direct.CadPads)
+            Assert.Equal(direct.GetMatchedRegularLinks(pad.Id), owner.GetMatchedRegularLinks(pad.Id));
+        Assert.True(JsonElement.DeepEquals(
+            JsonSerializer.SerializeToElement(RuntimeQueryResponseBuilder.BuildWorkflowPayload(direct.GetWorkflowStateSnapshot())),
+            JsonSerializer.SerializeToElement(RuntimeQueryResponseBuilder.BuildWorkflowPayload(owner.GetWorkflowStateSnapshot()))));
+        Assert.True(JsonElement.DeepEquals(
+            JsonSerializer.SerializeToElement(RuntimeQueryResponseBuilder.BuildNotchPreviewPayload(direct)),
+            JsonSerializer.SerializeToElement(RuntimeQueryResponseBuilder.BuildNotchPreviewPayload(owner))));
         var expected = await direct.CreateSimulationWorkspaceSessionAsync(silent: true);
         var actual = await owner.CreateSimulationWorkspaceSessionAsync(silent: true);
         Assert.NotNull(expected);
@@ -103,6 +123,8 @@ public sealed class SettingsDraftOutputParityTests
     {
         var path = Path.ChangeExtension(csvPath, ".c");
         File.Delete(path);
+        owner.EnableV21 = true;
+        owner.EnableV22 = true;
         owner.EnableV21 = type == FreeformHelperViewModel.NotchExportFileType.Cv21;
         owner.EnableV22 = type == FreeformHelperViewModel.NotchExportFileType.Cv22;
         owner.SelectedNotchExportFileTypeOption = owner.NotchExportFileTypeOptions.Single(option => option.Value == type);

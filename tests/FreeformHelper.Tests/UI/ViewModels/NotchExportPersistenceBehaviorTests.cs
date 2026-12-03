@@ -54,6 +54,41 @@ public sealed class NotchExportPersistenceBehaviorTests
         Assert.Equal(NotchAlgorithmVersion.V22, Assert.Single(afterSave.Settings.Notch.EnabledVersions));
     }
 
+    [AvaloniaTheory]
+    [InlineData(NotchAlgorithmVersion.V21, NotchAlgorithmVersion.V22, FreeformHelperViewModel.NotchExportFileType.Cv22)]
+    [InlineData(NotchAlgorithmVersion.V22, NotchAlgorithmVersion.V21, FreeformHelperViewModel.NotchExportFileType.Cv21)]
+    public async Task ExportNotchCommand_AcceptedOtherVersion_ReplacesTheOnlyEnabledVersion(
+        NotchAlgorithmVersion enabled,
+        NotchAlgorithmVersion chosen,
+        FreeformHelperViewModel.NotchExportFileType chosenType)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        var vm = await files.CreateExportReadyAsync();
+        vm.EnableV21 = true;
+        vm.EnableV22 = enabled == NotchAlgorithmVersion.V22;
+        vm.EnableV21 = enabled == NotchAlgorithmVersion.V21;
+        vm.SelectedNotchExportFileTypeOption = Assert.Single(vm.NotchExportFileTypeOptions,
+            option => option.Value == FreeformHelperViewModel.NotchExportFileType.Csv);
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(null);
+        var reviewed = false;
+        vm.OpenNotchExportSelectionAsync = selection =>
+        {
+            reviewed = true;
+            selection.SelectedExportTypeOption = Assert.Single(selection.ExportTypeOptions,
+                option => option.Value == chosenType);
+            selection.SelectedVersionOption = Assert.Single(selection.VersionOptions,
+                option => option.Value == chosen);
+            return Task.FromResult<NotchTable?>(selection.BuildSelectedTable());
+        };
+
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+
+        Assert.True(reviewed, vm.NotchExportSummary);
+        Assert.Equal(chosen == NotchAlgorithmVersion.V21, vm.EnableV21);
+        Assert.Equal(chosen == NotchAlgorithmVersion.V22, vm.EnableV22);
+    }
+
     [AvaloniaFact]
     public async Task ExportNotchCommand_CsvAllVersions_PreservesSingleEnabledVersionOnSave()
     {

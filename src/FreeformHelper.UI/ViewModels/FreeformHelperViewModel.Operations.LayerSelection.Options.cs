@@ -52,6 +52,7 @@ public sealed partial class FreeformHelperViewModel
             FilterCadPadsByLayer();
         }
 
+        DxfEdit.RefreshLayerCategoryRows();
         _logger.Info(CultureInfo.InvariantCulture, "Auto-hidden regular source layer from CAD view: {0}", regularLayer);
         return true;
     }

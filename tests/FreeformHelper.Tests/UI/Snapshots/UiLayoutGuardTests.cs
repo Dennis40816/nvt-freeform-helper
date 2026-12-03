@@ -309,7 +309,7 @@ public sealed partial class UiLayoutGuardTests
         var repoRoot = TestPaths.RepoRoot;
         var checks = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            [Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "SettingsSections", "SettingsGeneralSectionView.axaml")] = new[]
+            [Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "LeftDxfPanel.axaml")] = new[]
             {
                 "Description",
                 "Summary"

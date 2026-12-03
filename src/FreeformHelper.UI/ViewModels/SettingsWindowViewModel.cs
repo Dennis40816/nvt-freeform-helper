@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.UI.Services;
@@ -28,7 +27,6 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         _notch = CreateNotchDraftOwner();
         _mappingExport = CreateMappingExportDraftOwner();
         _grid = CreateGridDraftOwner(new ActiveAreaPixelsDraft());
-        _general.RefreshLayerCategoryRows();
         SaveCommand = new RelayCommand(OnSave, () => _owner.IsProjectEditingEnabled);
         CancelCommand = new RelayCommand(OnCancel);
         MarkOpened();
@@ -49,11 +47,9 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             SelectedLogLevelOption: _options.SelectedLogLevel,
             UseLocalSizing: _owner.UseLocalSizing,
             GlobalFontSizePercent: _owner.GlobalFontSizePercent,
-            HighlightStrokeWidthAdjust: _owner.HighlightStrokeWidthAdjust,
-            LayerCategoryRows: new());
+            HighlightStrokeWidthAdjust: _owner.HighlightStrokeWidthAdjust);
         return new SettingsGeneralDraftOwner(
             seed, () => ActiveAreaPixels.ProjectIdentity,
-            _owner.GetDxfLayerCategoryStates, _owner.ApplyLayerCategorySelection,
             _options.LogLevel,
             OnPropertyChanging, OnPropertyChanged);
     }
@@ -222,13 +218,12 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     public decimal HighlightStrokeWidthAdjust { get => _general.HighlightStrokeWidthAdjust; set => _general.HighlightStrokeWidthAdjust = value; }
     public bool EnableV21 { get => _mappingExport.EnableV21; set => _mappingExport.EnableV21 = value; }
     public bool EnableV22 { get => _mappingExport.EnableV22; set => _mappingExport.EnableV22 = value; }
+    public bool CanToggleV21 => _mappingExport.CanToggleV21;
+    public bool CanToggleV22 => _mappingExport.CanToggleV22;
     public decimal NullValue { get => _mappingExport.NullValue; set => _mappingExport.NullValue = value; }
     public decimal NotchThresholdQ7 { get => _notch.NotchThresholdQ7; set => _notch.NotchThresholdQ7 = value; }
     public decimal NotchThresholdPercent { get => _notch.NotchThresholdPercent; set => _notch.NotchThresholdPercent = value; }
     public bool LinkNotchThresholds { get => _notch.LinkNotchThresholds; set => _notch.LinkNotchThresholds = value; }
-    public ObservableCollection<LayerCategoryRow> LayerCategoryRows { get => _general.LayerCategoryRows; set => _general.LayerCategoryRows = value; }
-
-    public bool HasLayerCategoryRows => _general.HasLayerCategoryRows;
     public bool IsPanelAlignment => _grid.IsPanelAlignment;
     public bool IsDxfLayerRegularSource => _grid.IsDxfLayerRegularSource;
     public bool IsGeneralSectionSelected
@@ -311,7 +306,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         SettingsWindowSection.Step1GeometryMatch => "Step 1 - Geometry match",
         SettingsWindowSection.Step2FreeformTagging => "Step 2 - Freeform tagging",
         SettingsWindowSection.Step3NotchCompensation => "Step 3 - Notch compensation",
-        SettingsWindowSection.Step4IndexDiagnostics => "Step 4 - Index diagnostics",
+        SettingsWindowSection.Step4IndexDiagnostics => "Diagnostics",
         SettingsWindowSection.Step5NotchExport => "Step 5 - Notch export",
         _ => "Settings",
     };
@@ -386,8 +381,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
             return;
         }
 
-        _owner.ApplySettingsWindowDraft(this);
-        RequestClose?.Invoke();
+        if (_owner.ApplySettingsWindowDraft(this)) RequestClose?.Invoke();
     }
 
     private void OnCancel()
@@ -401,33 +395,4 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         RequestClose?.Invoke();
     }
 
-    public sealed partial class LayerCategoryRow : ObservableObject
-    {
-        private readonly Action<FreeformHelperViewModel.DxfLayerCategory, bool> _applySelection;
-
-        public LayerCategoryRow(
-            DxfLayerCategoryState state,
-            Action<FreeformHelperViewModel.DxfLayerCategory, bool> applySelection)
-        {
-            Category = state.Category;
-            _display = state.Display;
-            _description = state.Description;
-            _totalCount = state.TotalCount;
-            _selectedCount = state.SelectedCount;
-            _applySelection = applySelection;
-            EnableCommand = new RelayCommand(() => _applySelection(Category, true));
-            DisableCommand = new RelayCommand(() => _applySelection(Category, false));
-        }
-
-        public FreeformHelperViewModel.DxfLayerCategory Category { get; }
-        public IRelayCommand EnableCommand { get; }
-        public IRelayCommand DisableCommand { get; }
-
-        [ObservableProperty] private string _display;
-        [ObservableProperty] private string _description;
-        [ObservableProperty] private int _totalCount;
-        [ObservableProperty] private int _selectedCount;
-
-        public string Summary => $"{SelectedCount}/{TotalCount} selected";
-    }
 }

@@ -25,9 +25,6 @@ public sealed class WorkflowPipelineService
             case WorkflowStepId.Step3NotchPreview:
                 nextStep = WorkflowStepId.Step5Export;
                 return true;
-            case WorkflowStepId.Step4IndexDiagnostics:
-                nextStep = WorkflowStepId.Step5Export;
-                return true;
             default:
                 nextStep = default;
                 return false;

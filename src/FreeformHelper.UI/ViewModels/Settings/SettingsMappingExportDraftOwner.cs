@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Settings;
+
 namespace FreeformHelper.UI.ViewModels.Settings;
 
 /// <summary>Owns the settings mapping and export draft and its synchronous transitions. UI thread only.</summary>
@@ -159,16 +161,33 @@ internal sealed class SettingsMappingExportDraftOwner
     public bool EnableV21
     {
         get => _enableV21;
-        set => SetValue(ref _enableV21, value, nameof(EnableV21));
+        set
+        {
+            if (NotchSettings.HasEnabledVersion(value, EnableV22))
+                SetValue(ref _enableV21, value, nameof(EnableV21), _ => NotifyVersionAvailability());
+        }
     }
 
     public bool EnableV22
     {
         get => _enableV22;
-        set => SetValue(ref _enableV22, value, nameof(EnableV22));
+        set
+        {
+            if (NotchSettings.HasEnabledVersion(EnableV21, value))
+                SetValue(ref _enableV22, value, nameof(EnableV22), _ => NotifyVersionAvailability());
+        }
     }
 
 
+
+    public bool CanToggleV21 => NotchSettings.HasEnabledVersion(!EnableV21, EnableV22);
+    public bool CanToggleV22 => NotchSettings.HasEnabledVersion(EnableV21, !EnableV22);
+
+    private void NotifyVersionAvailability()
+    {
+        _propertyChanged(nameof(CanToggleV21));
+        _propertyChanged(nameof(CanToggleV22));
+    }
 
     public decimal NullValue
     {

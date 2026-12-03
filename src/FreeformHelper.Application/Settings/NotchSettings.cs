@@ -34,6 +34,9 @@ public sealed class NotchSettings
         set => _enabledVersions = NormalizeEnabledVersions(value);
     }
 
+    /// <summary>Checks an interactive version selection without changing legacy load normalization.</summary>
+    public static bool HasEnabledVersion(bool enableV21, bool enableV22) => enableV21 || enableV22;
+
     public void ReplaceEnabledVersions(IEnumerable<NotchAlgorithmVersion>? versions)
     {
         _enabledVersions = NormalizeEnabledVersions(versions);
