@@ -102,39 +102,28 @@ public partial class WorkspaceHeader : UserControl
     }
 
     /// <summary>
-    /// Event handler for when the mouse pointer enters the view menu button area.
+    /// Tracks hover over the display button and popup, deferring close while the pointer crosses between them.
     /// </summary>
-    private void ViewMenuButton_PointerEntered(object? sender, PointerEventArgs e)
+    private void ViewMenu_PointerChanged(object? sender, PointerEventArgs e)
     {
-        _isViewButtonHovered = true;
-        UpdateViewPopupState();
-    }
+        var isHovered = e.RoutedEvent == PointerEnteredEvent;
+        if (ReferenceEquals(sender, ViewMenuButton))
+        {
+            _isViewButtonHovered = isHovered;
+        }
+        else
+        {
+            _isViewPopupHovered = isHovered;
+        }
 
-    /// <summary>
-    /// Event handler for when the mouse pointer exits the view menu button area.
-    /// </summary>
-    private void ViewMenuButton_PointerExited(object? sender, PointerEventArgs e)
-    {
-        _isViewButtonHovered = false;
-        ScheduleViewPopupHoverClose();
-    }
-
-    /// <summary>
-    /// Event handler for when the mouse pointer enters the view menu popup area.
-    /// </summary>
-    private void ViewMenuPopup_PointerEntered(object? sender, PointerEventArgs e)
-    {
-        _isViewPopupHovered = true;
-        UpdateViewPopupState();
-    }
-
-    /// <summary>
-    /// Event handler for when the mouse pointer exits the view menu popup area.
-    /// </summary>
-    private void ViewMenuPopup_PointerExited(object? sender, PointerEventArgs e)
-    {
-        _isViewPopupHovered = false;
-        ScheduleViewPopupHoverClose();
+        if (isHovered)
+        {
+            UpdateViewPopupState();
+        }
+        else
+        {
+            ScheduleViewPopupHoverClose();
+        }
     }
 
     /// <summary>
