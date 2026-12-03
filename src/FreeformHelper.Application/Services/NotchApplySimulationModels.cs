@@ -54,7 +54,10 @@ public sealed record NotchApplySimulationAction(
     int SourceRetainedPercent,
     double SourceBeforeValue,
     double SourceAfterValue,
-    IReadOnlyList<NotchApplySimulationLeg> Legs);
+    IReadOnlyList<NotchApplySimulationLeg> Legs)
+{
+    public double GetSourceDeltaValue() => SourceAfterValue - SourceBeforeValue;
+}
 
 public sealed record NotchApplySimulationHistogramBin(
     int Index,

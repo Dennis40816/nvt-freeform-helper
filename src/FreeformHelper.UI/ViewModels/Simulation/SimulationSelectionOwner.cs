@@ -614,32 +614,21 @@ internal sealed class SimulationSelectionOwner
 
         flowByDiff.TryGetValue(new NotchDiffKey(cell.IcIndex, cell.DiffIndex), out var flow);
         var legs = new List<SimulationSelectedFlowLegViewModel>();
-        foreach (var action in result.Actions)
+        foreach (var (action, leg) in SimulationSafetyAuditService.SelectFlowLegs(
+            result.Actions, new NotchDiffKey(cell.IcIndex, cell.DiffIndex)))
         {
-            if (action.IcIndex != cell.IcIndex)
-            {
-                continue;
-            }
-
             var sourceRowsText = SimulationImpactProjector.BuildSourceRowsText(action.SourceRowNumbers);
-            if (action.AnchorDiffIndex == cell.DiffIndex)
+            if (leg is null)
             {
-                var delta = action.SourceAfterValue - action.SourceBeforeValue;
                 legs.Add(new SimulationSelectedFlowLegViewModel(
                     "Source retain",
                     $"FW Diff {action.AnchorDiffIndex} keeps {action.SourceRetainedPercent}%",
                     $"Total {action.CombinePercent}% · CAD {SimulationImpactProjector.FormatCadPadId(action.CadPadId)}",
-                    _formatSignedSafetyValue(delta),
+                    _formatSignedSafetyValue(action.GetSourceDeltaValue()),
                     sourceRowsText));
             }
-
-            foreach (var leg in action.Legs)
+            else
             {
-                if (leg.TargetDiffIndex != cell.DiffIndex)
-                {
-                    continue;
-                }
-
                 legs.Add(new SimulationSelectedFlowLegViewModel(
                     "Target receive",
                     $"From FW Diff {action.AnchorDiffIndex} at {leg.RatioPercent}%",
