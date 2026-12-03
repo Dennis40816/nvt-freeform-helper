@@ -16,7 +16,6 @@ internal sealed class IndexMappingOwner
     private readonly IndexMappingNotifications _notifications;
     private MappingDiagnosticsResult _mappingDiagnosticsResult = MappingDiagnosticsResult.CreateNotRun();
     private IndexMappingReportViewModel? _trackedReport;
-    private IDisposable? _reportExecutionSubscription;
 
     public IndexMappingOwner(IndexAssignmentInputs inputs, IndexMappingPorts ports,
         IndexMappingEffects effects, IndexMappingNotifications notifications, IndexAssignmentOwner assignment, WorkflowExecutionState execution)
@@ -31,21 +30,12 @@ internal sealed class IndexMappingOwner
 
     public IndexAssignmentOwner Assignment { get; }
 
-    // Only the latest report stays subscribed. A replaced view can leave an older report window open,
-    // so a closing window releases the subscription only when it shows that latest report.
+    // Only the latest report stays subscribed. Its window releases it when the window closes.
     public void TrackReportExecution(IndexMappingReportViewModel report)
     {
-        ReleaseReportExecution(_trackedReport);
+        _trackedReport?.StopTrackingExecution();
         _trackedReport = report;
-        _reportExecutionSubscription = report.TrackExecution(_execution);
-    }
-
-    public void ReleaseReportExecution(object? report)
-    {
-        if (!ReferenceEquals(report, _trackedReport)) return;
-        _reportExecutionSubscription?.Dispose();
-        _reportExecutionSubscription = null;
-        _trackedReport = null;
+        report.TrackExecution(_execution);
     }
 
     public MappingDiagnosticsResult MappingDiagnosticsResult

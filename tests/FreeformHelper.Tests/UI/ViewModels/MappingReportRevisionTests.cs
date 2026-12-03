@@ -101,7 +101,7 @@ public sealed class MappingReportRevisionTests
         var execution = new WorkflowExecutionState(static () => typeof(MappingReportRevisionTests), static () => { }, static () => { });
         execution.Complete();
         var report = new MappingReportPresentation("Accepted diagnostics.");
-        using var subscription = report.Attach(execution, static () => { });
+        report.Attach(execution, static () => { });
         var inputRevision = execution.Current.InputRevision;
 
         var run = await execution.RunAsync(() => Task.FromResult(1));
@@ -120,23 +120,22 @@ public sealed class MappingReportRevisionTests
         execution.Complete();
         var report = new MappingReportPresentation("Accepted diagnostics.");
         var notifications = 0;
-        using (report.Attach(execution, () => notifications++))
-        {
-            Assert.True(report.IsCurrent);
-            Assert.Equal("Accepted diagnostics.", report.Summary);
-            execution.Invalidate();
-            Assert.Equal("Diagnostics: stale.", report.Summary);
-            var run = await execution.RunAsync(() => Task.FromResult(1));
-            Assert.Equal("Diagnostics: running...", report.Summary);
-            Assert.True(execution.TryComplete(run));
-            Assert.False(report.IsCurrent);
-            Assert.Equal("Diagnostics: stale.", report.Summary);
+        report.Attach(execution, () => notifications++);
+        Assert.True(report.IsCurrent);
+        Assert.Equal("Accepted diagnostics.", report.Summary);
+        execution.Invalidate();
+        Assert.Equal("Diagnostics: stale.", report.Summary);
+        var run = await execution.RunAsync(() => Task.FromResult(1));
+        Assert.Equal("Diagnostics: running...", report.Summary);
+        Assert.True(execution.TryComplete(run));
+        Assert.False(report.IsCurrent);
+        Assert.Equal("Diagnostics: stale.", report.Summary);
 
-            report.Publish("New diagnostics.");
+        report.Publish("New diagnostics.");
 
-            Assert.True(report.IsCurrent);
-            Assert.Equal("New diagnostics.", report.Summary);
-        }
+        Assert.True(report.IsCurrent);
+        Assert.Equal("New diagnostics.", report.Summary);
+        report.Detach();
 
         var detachedNotifications = notifications;
         execution.Invalidate();

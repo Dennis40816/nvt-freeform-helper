@@ -47,7 +47,7 @@ public sealed class WorkflowExecutionStateTests
         var state = new WorkflowExecutionState(() => project, static () => { }, static () => { });
         state.Complete();
         var report = new MappingReportPresentation("Accepted diagnostics.");
-        using var subscription = report.Attach(state, static () => { });
+        report.Attach(state, static () => { });
 
         state.Clear();
 
