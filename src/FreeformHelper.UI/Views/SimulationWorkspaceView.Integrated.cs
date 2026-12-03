@@ -80,14 +80,14 @@ public sealed partial class SimulationWorkspaceView
     {
         CloseInlineEditor();
         QueueInlineEditorLayoutUpdate();
-        FindCanvas().Focus();
+        SimulationPadCanvas.Focus();
     }
 
     internal void FocusRiskPad(int regularPadId)
     {
         Dispatcher.Post(() =>
         {
-            var canvas = FindCanvas();
+            var canvas = SimulationPadCanvas;
             canvas.SetSelection(Array.Empty<int>(), [regularPadId]);
             SimulationRiskMarker.IsVisible = true;
             var rect = PositionRiskLocation();
