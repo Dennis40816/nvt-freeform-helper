@@ -172,10 +172,10 @@ public sealed class NotchExportBusyLifecycleBehaviorTests
         dialog.Release(save ? files.ExportPath : null);
         await export;
         Assert.False(vm.IsNotchExporting);
-        Assert.Equal(save ? 1.0 : 0.0, vm.NotchExportProgress);
-        Assert.Equal(save, File.Exists(files.ExportPath));
-        Assert.StartsWith(save ? "C v2.2 exported: rows=" : "C v2.2 export canceled at stage 4 (save path not selected).",
-            vm.NotchExportProgressText, StringComparison.Ordinal);
+        Assert.Equal(0.0, vm.NotchExportProgress);
+        Assert.False(new FileInfo(files.ExportPath).Exists);
+        Assert.Equal(save ? "Notch table changed. Export again." : "C v2.2 export canceled at stage 4 (save path not selected).",
+            vm.NotchExportProgressText);
     }
 
     [AvaloniaFact]
