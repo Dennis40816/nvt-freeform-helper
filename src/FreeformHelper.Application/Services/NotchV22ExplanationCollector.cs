@@ -44,6 +44,9 @@ public sealed class NotchV22ExplanationCollector(int? previewCadPadId = null)
     internal void CaptureGuard(int ic, int diff, IEnumerable<NotchV22GuardExplanation> scaling) =>
         _guard.Add((ic, diff), scaling.ToImmutableArray());
 
+    /// <summary>Gets the To Full polygons captured for a CAD pad from every source diff where it was a candidate, selected or not.</summary>
+    /// <param name="cadPadId">ID of the CAD pad.</param>
+    /// <returns>Polygons ordered by IC index and source diff index; empty unless <paramref name="cadPadId"/> is the preview CAD pad given to the constructor.</returns>
     public ImmutableArray<Polygon2> GetPreviewPolygons(int cadPadId) =>
         _candidates.Where(pair => pair.Key.CadId == cadPadId)
             .OrderBy(static pair => pair.Key.Ic).ThenBy(static pair => pair.Key.Diff)

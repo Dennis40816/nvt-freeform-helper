@@ -162,11 +162,17 @@ public sealed partial class NotchV22CompensationService
         return result;
     }
 
+    /// <summary>Converts a ratio to a whole percent.</summary>
+    /// <param name="ratio">Ratio as a fraction, where 1.0 is 100%; negative values count as zero.</param>
+    /// <returns>The rounded percent, with midpoints rounded to even and no upper limit.</returns>
     public static int ToPercentRounded(double ratio)
     {
         return (int)Math.Round(Math.Max(0.0, ratio) * 100.0);
     }
 
+    /// <summary>Gets a usable strict overlap ratio.</summary>
+    /// <param name="value">Requested ratio as a fraction.</param>
+    /// <returns>The value limited to 0..1; 0.001 (0.1%) when it is <c>null</c> or not finite.</returns>
     public static double NormalizeStrictOverlapRatio(double? value)
     {
         if (!value.HasValue || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
@@ -177,6 +183,9 @@ public sealed partial class NotchV22CompensationService
         return Math.Clamp(value.Value, 0.0, 1.0);
     }
 
+    /// <summary>Gets a usable boundary virtual area cap ratio, which is the largest added area relative to the overlap area.</summary>
+    /// <param name="value">Requested ratio.</param>
+    /// <returns>The value limited to 0..10; 1.0 when it is <c>null</c> or not finite.</returns>
     public static double NormalizeBoundaryVirtualAreaCapRatio(double? value)
     {
         if (!value.HasValue || double.IsNaN(value.Value) || double.IsInfinity(value.Value))
@@ -187,6 +196,11 @@ public sealed partial class NotchV22CompensationService
         return Math.Clamp(value.Value, 0.0, 10.0);
     }
 
+    /// <summary>Creates a CAD pad lookup that compensation calls on the same regular grid and CAD pool can share.</summary>
+    /// <param name="allCadPads">CAD pads that can own or block a regular pad.</param>
+    /// <param name="strictOverlapRatio">Strict overlap threshold as a fraction of the regular pad area; it is normalized with <see cref="NormalizeStrictOverlapRatio"/>.</param>
+    /// <returns>The lookup context.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="allCadPads"/> is <c>null</c>.</exception>
     public static NotchV22BoundaryQueryContext CreateBoundaryQueryContext(
         IReadOnlyList<CadPad> allCadPads,
         double strictOverlapRatio)

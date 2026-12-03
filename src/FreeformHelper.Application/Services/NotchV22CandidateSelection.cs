@@ -10,6 +10,9 @@ public static class NotchV22CandidateSelection
     internal static T Select<T>(IEnumerable<T> candidates, Func<T, Rank> describe) =>
         candidates.OrderBy(describe, _order).First();
 
+    /// <summary>Names the first ordering key that separates the two best candidates.</summary>
+    /// <param name="candidates">Candidates of one source diff, in any order.</param>
+    /// <returns>A short English key name, which states when all keys tie; an empty string for fewer than two candidates.</returns>
     public static string DecidingKey(IReadOnlyList<NotchV22CandidateExplanation> candidates)
     {
         var ordered = candidates.Select(static candidate => new Rank(candidate.HasToFullInfluence, candidate.HasLegs,

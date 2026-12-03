@@ -4,25 +4,48 @@ using System.Collections.Immutable;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>How an output row differs between two generations.</summary>
 public enum NotchV22DifferenceKind
 {
+    /// <summary>Both generations have the row, with different values.</summary>
     Changed,
+    /// <summary>Only the later generation has the row.</summary>
     Added,
+    /// <summary>Only the earlier generation has the row.</summary>
     Removed,
 }
 
+/// <summary>Recorded generation steps, declared in the order the comparer checks them.</summary>
 public enum NotchV22ExplanationStep
 {
+    /// <summary>The selected CAD pad or regular pad differs, or one side has no explanation for the source diff.</summary>
     CandidateSelection,
+    /// <summary>The regular pads, or their regular, overlap or source areas, differ.</summary>
     Overlap,
+    /// <summary>The To Full rule code, applied flag, effective area, reachable area or addition limit differs.</summary>
     ToFullRuleOrArea,
+    /// <summary>The targets, their unrounded ratios or strict threshold results, or the combine rule code differ.</summary>
     RatioBeforeRounding,
+    /// <summary>The rounded target percents, or the combine percent, To Regular percent or To Full percent before the guard, differ.</summary>
     Rounding,
+    /// <summary>The null value, the guard results, or the split into main and continuation rows differ.</summary>
     GuardOrContinuationSplit,
 }
 
+/// <summary>Identifies one explained output row.</summary>
+/// <param name="IcIndex">Zero-based IC index.</param>
+/// <param name="SourceDiffIndex">Zero-based firmware diff index of the source.</param>
+/// <param name="Ordinal">Row position within the source diff; zero is the main row.</param>
 public sealed record NotchV22RowKey(int IcIndex, int SourceDiffIndex, int Ordinal);
 
+/// <summary>One output row that was added, removed or changed between two generations.</summary>
+/// <param name="Key">The row that differs.</param>
+/// <param name="Kind">Whether the row was added, removed or changed.</param>
+/// <param name="Before">Row values in the earlier generation; <c>null</c> for an added row.</param>
+/// <param name="After">Row values in the later generation; <c>null</c> for a removed row.</param>
+/// <param name="FirstStep">First recorded step that differs for the source diff; all differing rows of one source diff share it.</param>
+/// <param name="RuleCodesBefore">Earlier combine rule code, followed by one <c>IC/diff/reg:code</c> entry per regular pad with a zero-based IC index; empty when the earlier generation has no explanation for the source diff.</param>
+/// <param name="RuleCodesAfter">The same list for the later generation.</param>
 public sealed record NotchV22RowDifference(
     NotchV22RowKey Key,
     NotchV22DifferenceKind Kind,
@@ -35,6 +58,13 @@ public sealed record NotchV22RowDifference(
 /// <summary>Compares final payloads; unchanged integers produce no report entry even if diagnostics change.</summary>
 public static class NotchV22ExplanationComparer
 {
+    /// <summary>Lists the output rows whose values differ between two generations.</summary>
+    /// <param name="before">Explanations of the earlier generation, at most one per IC and source diff.</param>
+    /// <param name="after">Explanations of the later generation, at most one per IC and source diff.</param>
+    /// <returns>Differences ordered by IC index, source diff index and row ordinal; empty when all row values match.</returns>
+    /// <exception cref="ArgumentNullException">An input is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException">One input repeats an IC and source diff.</exception>
+    /// <exception cref="InvalidOperationException">Row values differ but no recorded step does.</exception>
     public static ImmutableArray<NotchV22RowDifference> Compare(
         IEnumerable<NotchV22RowExplanation> before, IEnumerable<NotchV22RowExplanation> after)
     {

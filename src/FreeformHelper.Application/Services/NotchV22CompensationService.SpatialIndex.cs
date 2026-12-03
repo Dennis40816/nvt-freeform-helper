@@ -7,6 +7,7 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class NotchV22CompensationService
 {
+    /// <summary>Finds the CAD pads that intersect a regular pad. Results are cached by regular pad index, so use one instance with one regular grid. The caches are concurrent.</summary>
     public sealed class NotchV22BoundaryQueryContext
     {
         private const int MinCadCountForSpatialIndex = 64;
@@ -26,8 +27,12 @@ public sealed partial class NotchV22CompensationService
             StrictOverlapRatio = strictOverlapRatio;
         }
 
+        /// <summary>Fraction of the regular pad area that an overlap must exceed for a CAD pad to count as an owner.</summary>
         public double StrictOverlapRatio { get; }
 
+        /// <summary>Gets the CAD pads whose overlap with the bounds of a regular pad exceeds the strict threshold.</summary>
+        /// <param name="regular">Regular pad to query.</param>
+        /// <returns>CAD pads with distinct IDs, ordered by ID.</returns>
         public IReadOnlyList<CadPad> GetStrictOwnerCadPads(RegularPad regular)
         {
             return _ownerCadPadsByRegularIndex.GetOrAdd(regular.Index, _ =>
@@ -37,6 +42,10 @@ public sealed partial class NotchV22CompensationService
             });
         }
 
+        /// <summary>Gets the other CAD pads that intersect the bounds of a regular pad by more than a tiny area, without the strict threshold.</summary>
+        /// <param name="regular">Regular pad to query.</param>
+        /// <param name="currentCadPadId">ID of the CAD pad to leave out.</param>
+        /// <returns>A new array of CAD pads, ordered by ID.</returns>
         public CadPad[] GetBlockingCadPads(RegularPad regular, int currentCadPadId)
         {
             var cached = _blockingCadPadsByRegularIndex.GetOrAdd(regular.Index, _ =>
