@@ -216,18 +216,6 @@ internal static class PadCanvasPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_simulationOverlayByRegularPadId")]
     public static extern ref Dictionary<int, NotchApplySimulationAaDisplayCell> SimulationOverlayByRegularPadId(PadCanvas canvas);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_simulationOverlayMinValue")]
-    public static extern ref double SimulationOverlayMinValue(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_simulationOverlayMaxValue")]
-    public static extern ref double SimulationOverlayMaxValue(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_simulationOverlayMaxAbsDelta")]
-    public static extern ref double SimulationOverlayMaxAbsDelta(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_simulationOverlayAutoNegativeClampAbs")]
-    public static extern ref double SimulationOverlayAutoNegativeClampAbs(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_simulationOverlayAutoPositiveClamp")]
-    public static extern ref double SimulationOverlayAutoPositiveClamp(PadCanvas canvas);
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_simulationScaleRange")]
+    public static extern ref SimulationScaleRange SimulationScaleRange(PadCanvas canvas);
 }

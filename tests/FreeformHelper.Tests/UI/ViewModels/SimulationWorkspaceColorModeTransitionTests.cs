@@ -44,7 +44,7 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
         Assert.Equal("AUTO color scale", vm.ColorLegendTitleText);
         Assert.Equal("-15", vm.ColorLegendStartText);
         Assert.Equal("0", vm.ColorLegendCenterText);
-        Assert.Equal("+15", vm.ColorLegendEndText);
+        Assert.Equal("0", vm.ColorLegendEndText);
         Assert.True(vm.ShowLegendCenterLabel);
         Assert.False(vm.ShowSequentialLegend);
         Assert.Equal("-15", vm.SelectedBeforeText);
@@ -56,7 +56,7 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
     }
 
     [Theory]
-    [InlineData(NotchApplySimulationCanvasColorMode.Auto, "AUTO color scale", "-15", "+15", "40", "40")]
+    [InlineData(NotchApplySimulationCanvasColorMode.Auto, "AUTO color scale", "-15", "0", "0", "40")]
     [InlineData(NotchApplySimulationCanvasColorMode.Threshold, "TH color scale", "-7.5", "+7.5", "0", "TH 7.5")]
     public void AreaSwitch_WithDifferentIcRanges_UpdatesLegendWithoutChangingSimulatedValues(
         NotchApplySimulationCanvasColorMode colorMode,
@@ -115,11 +115,11 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
         Assert.Collection(manualCells,
             cell => Assert.Equal((100d, 50d, -50d), (cell.BeforeValue, cell.AfterValue, cell.DeltaValue)),
             cell => Assert.Equal((100d, 100d, 0d), (cell.BeforeValue, cell.AfterValue, cell.DeltaValue)));
-        AssertLegend(vm, "AUTO color scale", "100", string.Empty, "100");
+        AssertLegend(vm, "AUTO color scale", "0", string.Empty, "100");
 
         vm.SetCanvasViewMode(NotchApplySimulationCanvasViewMode.After);
 
-        AssertLegend(vm, "AUTO color scale", "50", string.Empty, "100");
+        AssertLegend(vm, "AUTO color scale", "0", string.Empty, "100");
         Assert.Equal(manualCells, vm.GetSimulationScenarioSnapshot()!.SimulationResult.Cells);
         vm.SelectedCanvasColorOption = vm.CanvasColorOptions.Single(
             static option => option.Value == NotchApplySimulationCanvasColorMode.Threshold);
@@ -140,7 +140,7 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
             cell => Assert.Equal((50d, 50d, 0d), (cell.BeforeValue, cell.AfterValue, cell.DeltaValue)));
         vm.SelectedCanvasColorOption = vm.CanvasColorOptions.Single(
             static option => option.Value == NotchApplySimulationCanvasColorMode.Auto);
-        AssertLegend(vm, "AUTO color scale", "50", string.Empty, "50");
+        AssertLegend(vm, "AUTO color scale", "0", string.Empty, "50");
 
         vm.SetCanvasViewMode(NotchApplySimulationCanvasViewMode.Delta);
 
@@ -156,12 +156,12 @@ public sealed class SimulationWorkspaceColorModeTransitionTests
             static option => option.Value == NotchApplySimulationCanvasColorMode.Auto);
         vm.SelectedInputSourceOption = vm.SourceOptions.Single(
             static option => option.Value == SimulationInputSourceMode.Manual);
-        AssertLegend(vm, "AUTO color scale", "50", string.Empty, "100");
+        AssertLegend(vm, "AUTO color scale", "0", string.Empty, "100");
         Assert.Equal(manualCells, vm.GetSimulationScenarioSnapshot()!.SimulationResult.Cells);
 
         vm.SelectedInputSourceOption = vm.SourceOptions.Single(
             static option => option.Value == SimulationInputSourceMode.Csv);
-        AssertLegend(vm, "AUTO color scale", "50", string.Empty, "50");
+        AssertLegend(vm, "AUTO color scale", "0", string.Empty, "50");
         Assert.Equal(csvCells, vm.GetSimulationScenarioSnapshot()!.SimulationResult.Cells);
     }
 

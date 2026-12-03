@@ -508,6 +508,7 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
         : IsCopperSource
             ? CopperSummaryText
             : "Manual baseline";
+    public SimulationScaleRange ColorLegendRange => _canvas.ColorLegendRange;
     public string ColorLegendTitleText => _canvas.ColorLegendTitleText;
     public string ColorLegendMeaningText => _canvas.ColorLegendMeaningText;
     public string ColorLegendStartText => _canvas.ColorLegendStartText;

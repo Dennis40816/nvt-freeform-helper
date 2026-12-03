@@ -43,11 +43,7 @@ public sealed partial class PadCanvas
     private readonly Dictionary<int, NotchApplySimulationAaDisplayCell> _simulationOverlayByRegularPadId = new();
     private readonly Dictionary<int, List<PadMatchLink>> _matchLinksByCadId = new();
     private readonly Dictionary<int, List<PadMatchLink>> _matchLinksByRegularId = new();
-    private double _simulationOverlayMinValue;
-    private double _simulationOverlayMaxValue;
-    private double _simulationOverlayMaxAbsDelta;
-    private double _simulationOverlayAutoNegativeClampAbs;
-    private double _simulationOverlayAutoPositiveClamp;
+    private SimulationScaleRange _simulationScaleRange;
     private Dictionary<int, CadPad>? _cadPadById;
     private Dictionary<int, RegularPad>? _regularPadById;
     private readonly List<RegularPad> _visibleRegularUnselected = new();
