@@ -3,6 +3,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
+using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Interaction;
 
@@ -15,3 +16,19 @@ internal sealed record DxfCadLoadOperations(
     Action SyncCombined,
     Action SyncDuplicates,
     Func<Func<DxfLayerCatalog>, Task> PublishLayersAsync);
+
+/// <summary>Prepared layer-control values published together after a CAD load or layer edit.</summary>
+public sealed record CadLayerUiSnapshot(
+    IReadOnlyList<CadLayerToggleState> ToggleStates,
+    bool HasCadLayers,
+    IReadOnlyList<BoundLayerOption> BoundLayerOptions,
+    string? SelectedBoundLayerName,
+    string BoundLayerOptionSummary,
+    IReadOnlyList<RegularSourceLayerOption> RegularSourceLayerOptions,
+    string? SelectedRegularSourceLayerName,
+    IReadOnlyList<string> DxfEditLayerOptions,
+    string SelectedDxfEditTargetLayerName,
+    string SelectedDxfEditRotationLayerName);
+
+/// <summary>A layer visibility value prepared by the snapshot builder.</summary>
+public readonly record struct CadLayerToggleState(string Name, bool IsSelected);

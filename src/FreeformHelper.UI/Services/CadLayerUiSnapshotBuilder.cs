@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Services;
@@ -225,17 +226,3 @@ public sealed record CadLayerUiSnapshotRequest(
     string? SelectedDxfEditTargetLayerName,
     string? SelectedDxfEditRotationLayerName,
     int MaxBoundLayerDropdownLayers);
-
-public sealed record CadLayerUiSnapshot(
-    IReadOnlyList<CadLayerToggleState> ToggleStates,
-    bool HasCadLayers,
-    IReadOnlyList<BoundLayerOption> BoundLayerOptions,
-    string? SelectedBoundLayerName,
-    string BoundLayerOptionSummary,
-    IReadOnlyList<RegularSourceLayerOption> RegularSourceLayerOptions,
-    string? SelectedRegularSourceLayerName,
-    IReadOnlyList<string> DxfEditLayerOptions,
-    string SelectedDxfEditTargetLayerName,
-    string SelectedDxfEditRotationLayerName);
-
-public readonly record struct CadLayerToggleState(string Name, bool IsSelected);

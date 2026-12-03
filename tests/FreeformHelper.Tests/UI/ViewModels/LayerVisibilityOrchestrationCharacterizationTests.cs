@@ -12,6 +12,69 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class LayerVisibilityOrchestrationCharacterizationTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenDxf_PublishesSelectionsEditTargetsAutoHideHintsAndAggregatesBeforeFiltering(bool reload)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
+        var vm = fixture.CreateViewModel();
+        if (reload)
+        {
+            await vm.OpenDxfCommand.ExecuteAsync(null);
+            await vm.WaitForGridRebuildIdleAsync();
+        }
+        var cascade = Assert.Single(vm.CascadeIcSettings);
+        cascade.XChannels = 1;
+        cascade.YChannels = 1;
+        vm.RecalcBoundsOnLayerFilter = false;
+        vm.SelectedBoundLayerOption = new BoundLayerOption("BETA", "previous bounds");
+        vm.SelectedRegularSourceLayerOption = new RegularSourceLayerOption("ALPHA", "previous source");
+        vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
+        vm.DxfEditTargetLayerName = "previous target";
+        vm.DxfEditRotationLayerName = "previous rotation";
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.BoundLayerOptionSummary = "previous summary";
+        vm.DxfRegularSourceHint = "previous hint";
+        using var trace = new LayerPublicationTrace(vm);
+
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.Equal(ExpectedPublicationEvents(reload), trace.Events);
+        Assert.True(trace.SameThreadAndSender);
+        Assert.True(trace.PreservedPadsUntilFilter);
+        Assert.Equal("beta", vm.SelectedBoundLayerOption.Name);
+        Assert.Equal("alpha", vm.SelectedRegularSourceLayerOption.Name);
+        Assert.Equal("alpha", vm.DxfEditTargetLayerName);
+        Assert.Equal("alpha", vm.DxfEditRotationLayerName);
+        Assert.Equal("Regular layer 'alpha': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
+        Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "alpha").IsSelected);
+        Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
+    }
+
+    private static List<string> ExpectedPublicationEvents(bool reload)
+    {
+        var events = new List<string> { "changing:LayerToggles", "changed:LayerToggles" };
+        if (!reload) events.AddRange(["changing:HasCadLayers", "changed:HasCadLayers"]);
+        events.AddRange([
+            "changing:BoundLayerOptions", "changed:BoundLayerOptions",
+            "changing:SelectedBoundLayerOption", "changed:SelectedBoundLayerOption",
+            "changing:BoundLayerOptionSummary", "changed:BoundLayerOptionSummary",
+            "changing:RegularSourceLayerOptions", "changed:RegularSourceLayerOptions",
+            "changing:SelectedRegularSourceLayerOption", "changed:SelectedRegularSourceLayerOption",
+            "changing:DxfEditLayerOptions", "changed:DxfEditLayerOptions",
+            "changing:DxfEditTargetLayerName", "changed:DxfEditSelectionSummary", "changed:DxfEditTargetLayerName",
+            "changing:DxfEditRotationLayerName", "changed:DxfEditSelectionSummary", "changed:DxfEditRotationLayerName",
+            "changed:DxfEditSelectionSummary", "auto-hide:alpha",
+            "changing:DxfRegularSourceHint", "changed:DxfRegularSourceHint",
+            "changed:AreAllCadLayersSelected", "changed:AreNoCadLayersSelected", "changed:AreSomeCadLayersSelected",
+            "changed:IsCadLayerBulkToggleChecked", "changed:CadLayerBulkToggleText", "changed:CadLayerBulkToggleToolTip",
+            "changing:CadPads", "changed:CadPads"]);
+        return events;
+    }
+
     [AvaloniaFact]
     public async Task CatalogCollections_AreSharedAcrossTheRootFacadeAndChildAfterLoad()
     {
@@ -202,6 +265,80 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         [nameof(FreeformHelperViewModel.AreAllCadLayersSelected), nameof(FreeformHelperViewModel.AreNoCadLayersSelected),
             nameof(FreeformHelperViewModel.AreSomeCadLayersSelected), nameof(FreeformHelperViewModel.IsCadLayerBulkToggleChecked),
             nameof(FreeformHelperViewModel.CadLayerBulkToggleText), nameof(FreeformHelperViewModel.CadLayerBulkToggleToolTip)];
+
+    private sealed class LayerPublicationTrace : IDisposable
+    {
+        private readonly FreeformHelperViewModel _vm;
+        private readonly int _threadId = Environment.CurrentManagedThreadId;
+        private readonly List<LayerToggle> _toggles = [];
+        private object? _previousPads;
+        private bool _publishing;
+        private bool _filtered;
+
+        public LayerPublicationTrace(FreeformHelperViewModel vm)
+        {
+            _vm = vm;
+            vm.PropertyChanging += OnChanging;
+            vm.PropertyChanged += OnChanged;
+        }
+
+        public List<string> Events { get; } = [];
+        public bool SameThreadAndSender { get; private set; } = true;
+        public bool PreservedPadsUntilFilter { get; private set; } = true;
+
+        private void OnChanging(object? sender, PropertyChangingEventArgs args)
+        {
+            if (args.PropertyName == nameof(_vm.LayerToggles))
+            {
+                _previousPads = _vm.CadPads;
+                _publishing = true;
+            }
+            Observe(sender, "changing:", args.PropertyName);
+        }
+
+        private void OnChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            Observe(sender, "changed:", args.PropertyName);
+            if (!_publishing || _filtered) return;
+            if (args.PropertyName == nameof(_vm.LayerToggles))
+            {
+                _toggles.AddRange(_vm.LayerToggles);
+                foreach (var toggle in _toggles) toggle.PropertyChanged += OnToggleChanged;
+            }
+            if (args.PropertyName == nameof(_vm.CadPads)) _filtered = true;
+        }
+
+        private void Observe(object? sender, string prefix, string? name)
+        {
+            if (!_publishing || _filtered) return;
+            SameThreadAndSender &= ReferenceEquals(sender, _vm) && Environment.CurrentManagedThreadId == _threadId;
+            if (prefix != "changed:" || name != nameof(_vm.CadPads))
+                PreservedPadsUntilFilter &= ReferenceEquals(_previousPads, _vm.CadPads);
+            if (name is nameof(_vm.LayerToggles) or nameof(_vm.HasCadLayers) or
+                nameof(_vm.BoundLayerOptions) or nameof(_vm.SelectedBoundLayerOption) or nameof(_vm.BoundLayerOptionSummary) or
+                nameof(_vm.RegularSourceLayerOptions) or nameof(_vm.SelectedRegularSourceLayerOption) or
+                nameof(_vm.DxfEditLayerOptions) or nameof(_vm.DxfEditTargetLayerName) or nameof(_vm.DxfEditRotationLayerName) or
+                nameof(_vm.DxfEditSelectionSummary) or nameof(_vm.DxfRegularSourceHint) or nameof(_vm.CanUndo) or
+                nameof(_vm.CadPads) || (name is not null && AggregateNames().Contains(name, StringComparer.Ordinal)))
+                Events.Add(prefix + name);
+        }
+
+        private void OnToggleChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (!_filtered && args.PropertyName == nameof(LayerToggle.IsSelected) && sender is LayerToggle { IsSelected: false } toggle)
+            {
+                SameThreadAndSender &= Environment.CurrentManagedThreadId == _threadId;
+                Events.Add("auto-hide:" + toggle.Name);
+            }
+        }
+
+        public void Dispose()
+        {
+            _vm.PropertyChanging -= OnChanging;
+            _vm.PropertyChanged -= OnChanged;
+            foreach (var toggle in _toggles) toggle.PropertyChanged -= OnToggleChanged;
+        }
+    }
 
     private sealed class VisibilityTrace : IDisposable
     {
