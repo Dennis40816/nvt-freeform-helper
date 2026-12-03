@@ -9,7 +9,6 @@ namespace FreeformHelper.Tests;
 public sealed partial class FreeformHelperViewModelTests
 {
 
-
     [Fact]
     public void DeleteSelectedCadPadsCommand_WhenDxfMissing_SetsStatus()
     {
@@ -390,5 +389,16 @@ public sealed partial class FreeformHelperViewModelTests
         vm.CombineSelectedCadPadsCommand.Execute(null);
 
         Assert.Equal(bothIds, GetCombinedCadPadIds(vm).OrderBy(static id => id).ToArray());
+    }
+
+    private static readonly int[] _singleCadSelection = [1];
+
+    private static int[] GetCombinedCadPadIds(FreeformHelperViewModel vm)
+    {
+        var cad = GetCurrentCadPadSet(vm);
+        return cad.Pads
+            .Where(static pad => pad.Name.StartsWith("COMB_", StringComparison.Ordinal))
+            .Select(static pad => pad.Id)
+            .ToArray();
     }
 }

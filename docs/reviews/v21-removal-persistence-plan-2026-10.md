@@ -103,7 +103,7 @@ Only names are listed below; this task does not modify tests, fixtures, or expec
 
 - `ProjectFileMigrationTests.Load_MigratesNullCollections`
 - `FreeformHelperViewModelTests.LoadThenSaveProject_PreservesLegacyNotchComputationAndVersionFields`
-- `FreeformHelperViewModelTests.SaveThenLoadProject_PersistsStep5NotchVersionSelection`
+- `ProjectRoundTripViewModelTests.SaveThenLoadProject_PersistsStep5NotchVersionSelection`
 
 ### 4.2 Existing Roundtrip／Contract Tests Affected by Whether Compatibility Fields Are Retained
 
@@ -119,13 +119,13 @@ Only names are listed below; this task does not modify tests, fixtures, or expec
 - `ProjectPersistenceUseCaseTests.SaveThenLoadAsync_RoundTrip_PreservesCriticalProjectData`
 - `AppGeneralSettingsStoreTests.SaveThenLoad_WhitelistShape_RoundTrips`
 - `AppGeneralSettingsStoreTests.TryLoad_LegacyDocument_MapsToWhitelistAndDefaultsBehavior`
-- `FreeformHelperViewModelTests.SaveThenLoadProject_RestoresStepAndExportSettingsFromProjectSnapshot`
-- `FreeformHelperViewModelTests.ApplyViewSnapshot_Cv22ExportType_SelectsCv22`
+- `ProjectRoundTripViewModelTests.SaveThenLoadProject_RestoresStepAndExportSettingsFromProjectSnapshot`
+- `ProjectRoundTripViewModelTests.ApplyViewSnapshot_Cv22ExportType_SelectsCv22`
 - `FreeformHelperViewModelTests.SettingsLayerPrecedence_ProjectOverridesAppGeneralAndAppGeneralOverridesDefault`
 - `FreeformHelperViewModelTests.LoadProject_WhenApplyAppVisualPreferencesEnabled_ReappliesAppVisualLayer`
 - `FreeformHelperViewModelTests.AppGeneralSettings_AfterLoadProject_DefersUntilNextProjectSave`
-- `FreeformHelperViewModelTests.SaveProjectAsync_WhenUserCancels_KeepsUnsavedState`
-- `FreeformHelperViewModelTests.SaveProjectAsync_WhenIoError_ReturnsFalseAndKeepsUnsavedState`
+- `ProjectSaveViewModelTests.SaveProjectAsync_WhenUserCancels_KeepsUnsavedState`
+- `ProjectSaveViewModelTests.SaveProjectAsync_WhenIoError_ReturnsFalseAndKeepsUnsavedState`
 
 ### 4.4 New Cases Needed If the Recommendations Above Are Adopted
 

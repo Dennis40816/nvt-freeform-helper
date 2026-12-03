@@ -244,10 +244,14 @@ try {
             }
         }
     }
+    $viewModelClasses = & {
+        . (Join-Path $PSScriptRoot 'run-tests.ps1') -ValidateOnly 6>$null
+        $uiViewModelClasses
+    }
     $exampleNames = @(Get-ExampleDataTestNames)
-    $viewmodelTests = @($exampleNames | Where-Object { $_ -like '*.FreeformHelperViewModelTests.*' } |
+    $viewmodelTests = @($exampleNames | Where-Object { $viewModelClasses -contains $_.Split('.')[-2] } |
         ForEach-Object { @{ Name = $_; Outcome = 'Passed' } })
-    $allExampleTests = @($exampleNames | Where-Object { $_ -notlike '*.FreeformHelperViewModelTests.*' } |
+    $allExampleTests = @($exampleNames | Where-Object { $viewModelClasses -notcontains $_.Split('.')[-2] } |
         ForEach-Object { @{ Name = $_; Outcome = 'Passed' } })
     Assert-Policy ($allExampleTests.Count -eq 11 -and $viewmodelTests.Count -eq 16)
     Write-FixtureBaseline -Shard viewmodel -ExampleFloor $viewmodelTests.Count
