@@ -40,6 +40,7 @@ public static class RegularGridCandidateQuery
         }
     }
 
+    /// <summary>Returns inclusive zero-based row and column limits for coarse bounds candidates, expanded by nonnegative padding cells. A grid without rows or columns returns maxima of minus one; callers must still check exact intersections.</summary>
     public static (int rowMin, int rowMax, int colMin, int colMax) GetCandidateRange(
         RegularGrid grid,
         Rect2 bounds,

@@ -8,6 +8,7 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public static class CadPadExactDuplicateSanitizer
 {
+    /// <summary>Finds same-layer geometry duplicates using the shared rounded signature. Keeps the CAD set unchanged and maps each excluded ID to the lowest ID in its group.</summary>
     public static CadPadExactDuplicateSanitizationResult Sanitize(CadPadSet cad)
     {
         ArgumentNullException.ThrowIfNull(cad);
@@ -68,11 +69,17 @@ public static class CadPadExactDuplicateSanitizer
     }
 }
 
+/// <summary>Duplicate exclusions without removing pads from the source set.</summary>
+/// <param name="Cad">The unchanged source CAD set.</param>
+/// <param name="DuplicateSameLayerGroupCount">The number of same-layer groups with at least two matching signatures.</param>
+/// <param name="ExcludedPadIds">Duplicate CAD IDs to exclude, sorted in ascending order.</param>
+/// <param name="DuplicateToCanonicalPadId">Each excluded CAD ID mapped to its retained lowest-ID pad.</param>
 public sealed record CadPadExactDuplicateSanitizationResult(
     CadPadSet Cad,
     int DuplicateSameLayerGroupCount,
     IReadOnlyList<int> ExcludedPadIds,
     IReadOnlyDictionary<int, int> DuplicateToCanonicalPadId)
 {
+    /// <summary>Whether any duplicate pad IDs should be excluded.</summary>
     public bool HasExcludedDuplicates => ExcludedPadIds.Count > 0;
 }

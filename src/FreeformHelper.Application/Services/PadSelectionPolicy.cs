@@ -7,7 +7,18 @@ namespace FreeformHelper.Application.Services;
 /// <summary>Provides parameter-only axis membership and extend-selection bounds.</summary>
 public static class PadSelectionPolicy
 {
-    public enum Axis { Row, Column, Ic }
+    /// <summary>The regular-pad coordinate used for axis selection.</summary>
+    public enum Axis
+    {
+        /// <summary>Match a zero-based internal row.</summary>
+        Row,
+
+        /// <summary>Match a zero-based column.</summary>
+        Column,
+
+        /// <summary>Match a zero-based IC index.</summary>
+        Ic,
+    }
 
     /// <summary>Returns matching regular pad indices in source order, without sorting or deduplicating.</summary>
     public static int[] ResolveAxis(IReadOnlyList<RegularPad> pads, Axis axis, int index)

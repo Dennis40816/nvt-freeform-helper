@@ -2,8 +2,10 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Maps imported frame cells to regular grid pads.</summary>
 public static class DiffFrameGridProjectionService
 {
+    /// <summary>Projects equal-sized frame and grid cells using the selected row origin. Returns an incompatible result when dimensions differ.</summary>
     public static DiffFrameGridProjectionResult ProjectFrame(
         DiffFrameCsvFrame frame,
         RegularGrid grid,

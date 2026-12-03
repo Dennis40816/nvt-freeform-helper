@@ -88,6 +88,7 @@ public sealed class GridSettings
         set => _perIcYChannels = NormalizePerIcChannels(value);
     }
 
+    /// <summary>Replaces both per-IC channel lists with copies in cascade order. Null lists become empty; values are copied without validation.</summary>
     public void ReplacePerIcChannels(IEnumerable<int>? perIcXChannels, IEnumerable<int>? perIcYChannels)
     {
         _perIcXChannels = NormalizePerIcChannels(perIcXChannels);
@@ -217,6 +218,7 @@ public sealed class GridSettings
         set => _columnHeightOverrideFlags = NormalizeJaggedBoolList(value);
     }
 
+    /// <summary>Copies all sizing collections. Widths and heights are in millimeters; global lists use zero-based columns or rows, local width lists use row then column, and local height lists use column then row. True flags mark fixed sizes; null lists or inner lists become empty.</summary>
     public void ReplaceSizingCollections(
         IEnumerable<double>? columnWidths,
         IEnumerable<double>? rowHeights,

@@ -1,5 +1,11 @@
 namespace FreeformHelper.Application.Services;
 
+/// <summary>A regular cell whose signal change disagrees with its modeled actions.</summary>
+/// <param name="RegularPadId">The stable regular pad ID.</param>
+/// <param name="IcIndex">The zero-based IC index.</param>
+/// <param name="DiffIndex">The zero-based diff index within the IC.</param>
+/// <param name="ExpectedDeltaValue">The sum of modeled source and target signal changes.</param>
+/// <param name="ActualDeltaValue">The observed cell signal change after simulation.</param>
 public readonly record struct SimulationDeltaViolation(
     int RegularPadId,
     int IcIndex,
@@ -7,10 +13,12 @@ public readonly record struct SimulationDeltaViolation(
     double ExpectedDeltaValue,
     double ActualDeltaValue);
 
+/// <summary>Compares cell signal changes with the changes implied by simulation actions.</summary>
 public static class SimulationDeltaViolationService
 {
     private const double SignificantDeltaEpsilon = 1e-9;
 
+    /// <summary>Returns cells whose deltas differ from modeled action flow beyond the signal tolerance, sorted by regular pad ID. A null zero-based IC filter checks all ICs; no modeled deltas yields no violations.</summary>
     public static IReadOnlyList<SimulationDeltaViolation> Detect(
         IReadOnlyList<NotchApplySimulationDiffCell> cells,
         IReadOnlyList<NotchApplySimulationAction> actions,

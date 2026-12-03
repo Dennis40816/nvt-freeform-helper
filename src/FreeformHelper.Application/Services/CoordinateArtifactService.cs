@@ -7,13 +7,23 @@ using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>The shape represented by an artifact row.</summary>
 public enum CoordinateArtifactGeometryKind
 {
+    /// <summary>A single coordinate with no endpoint.</summary>
     Point,
+    /// <summary>A start and end coordinate.</summary>
     Line,
+    /// <summary>Opposite corners describing a rectangle.</summary>
     Rectangle,
 }
 
+/// <summary>Coordinate rows and the bounds used to generate them.</summary>
+/// <param name="ActiveAreaBounds">The active-area bounds in world coordinates.</param>
+/// <param name="GuideBounds">The guide bounds in world coordinates.</param>
+/// <param name="ActiveAreaSourceText">The displayed active-area source.</param>
+/// <param name="GuideSourceText">The displayed guide source.</param>
+/// <param name="Rows">The rows in recipe order.</param>
 public sealed record CoordinateArtifactSnapshot(
     Rect2 ActiveAreaBounds,
     Rect2 GuideBounds,
@@ -21,6 +31,33 @@ public sealed record CoordinateArtifactSnapshot(
     string GuideSourceText,
     IReadOnlyList<CoordinateArtifactRow> Rows);
 
+/// <summary>One coordinate artifact for display, copying and export.</summary>
+/// <param name="Key">The generated geometry key.</param>
+/// <param name="Label">The displayed geometry label.</param>
+/// <param name="Kind">The readable shape category.</param>
+/// <param name="Recipe">The readable generating recipe.</param>
+/// <param name="GeometryKind">The shape used to interpret the coordinates.</param>
+/// <param name="SortOrder">The zero-based position in the generated row sequence.</param>
+/// <param name="PixelX">The starting X in pixels.</param>
+/// <param name="PixelY">The starting Y in pixels, increasing downward.</param>
+/// <param name="PixelEndX">The ending X in pixels, or null for a point.</param>
+/// <param name="PixelEndY">The ending Y in pixels, or null for a point.</param>
+/// <param name="MachineX">The starting X in machine millimeters.</param>
+/// <param name="MachineY">The starting Y in machine millimeters, increasing downward.</param>
+/// <param name="MachineEndX">The ending X in machine millimeters, or null for a point.</param>
+/// <param name="MachineEndY">The ending Y in machine millimeters, or null for a point.</param>
+/// <param name="SafeMachineX">The safety-adjusted starting X in machine millimeters.</param>
+/// <param name="SafeMachineY">The safety-adjusted starting Y in machine millimeters.</param>
+/// <param name="SafeMachineEndX">The safety-adjusted ending X in machine millimeters, or null for a point.</param>
+/// <param name="SafeMachineEndY">The safety-adjusted ending Y in machine millimeters, or null for a point.</param>
+/// <param name="WorldX">The starting X in world coordinates.</param>
+/// <param name="WorldY">The starting Y in world coordinates, increasing upward.</param>
+/// <param name="WorldEndX">The ending X in world coordinates, or null for a point.</param>
+/// <param name="WorldEndY">The ending Y in world coordinates, or null for a point.</param>
+/// <param name="Unit">The unit label for the pixel, machine and world projections.</param>
+/// <param name="SourceBoundsText">The formatted world bounds used for the row.</param>
+/// <param name="SourceText">The readable origin of the row geometry.</param>
+/// <param name="DetailText">The coordinate detail shown for this row.</param>
 public sealed record CoordinateArtifactRow(
     string Key,
     string Label,
@@ -49,36 +86,47 @@ public sealed record CoordinateArtifactRow(
     string SourceText,
     string DetailText)
 {
+    /// <summary>The shape label followed by its generating recipe, for display.</summary>
     [JsonIgnore]
     public string KindRecipeText => $"{Kind} - {Recipe}";
 
+    /// <summary>Pixel coordinates formatted to three decimals, with an endpoint when present.</summary>
     [JsonIgnore]
     public string PixelText => FormatCoordinate(PixelX, PixelY, PixelEndX, PixelEndY);
 
+    /// <summary>Raw machine coordinates in millimeters formatted to three decimals.</summary>
     [JsonIgnore]
     public string MachineText => FormatCoordinate(MachineX, MachineY, MachineEndX, MachineEndY);
 
+    /// <summary>Safety-adjusted machine coordinates in millimeters formatted to three decimals.</summary>
     [JsonIgnore]
     public string SafeMachineText => FormatCoordinate(SafeMachineX, SafeMachineY, SafeMachineEndX, SafeMachineEndY);
 
+    /// <summary>World coordinates formatted to three decimals.</summary>
     [JsonIgnore]
     public string WorldText => FormatCoordinate(WorldX, WorldY, WorldEndX, WorldEndY);
 
+    /// <summary>The raw pixel X used to sort artifact rows.</summary>
     [JsonIgnore]
     public double SortPixelX => PixelX;
 
+    /// <summary>The raw pixel Y used to sort artifact rows.</summary>
     [JsonIgnore]
     public double SortPixelY => PixelY;
 
+    /// <summary>The raw machine X in millimeters used to sort artifact rows.</summary>
     [JsonIgnore]
     public double SortMachineX => MachineX;
 
+    /// <summary>The raw machine Y in millimeters used to sort artifact rows.</summary>
     [JsonIgnore]
     public double SortMachineY => MachineY;
 
+    /// <summary>The safety-adjusted machine X in millimeters used to sort artifact rows.</summary>
     [JsonIgnore]
     public double SortSafeMachineX => SafeMachineX;
 
+    /// <summary>The safety-adjusted machine Y in millimeters used to sort artifact rows.</summary>
     [JsonIgnore]
     public double SortSafeMachineY => SafeMachineY;
 
@@ -94,6 +142,7 @@ public sealed record CoordinateArtifactRow(
         string.Create(CultureInfo.InvariantCulture, $"({x:0.###}, {y:0.###})");
 }
 
+/// <summary>Projects planner geometry into shared display and export rows.</summary>
 public static class CoordinateArtifactService
 {
     private const string CoordinateUnitText = "pixel/mm/world";
@@ -104,6 +153,7 @@ public static class CoordinateArtifactService
         Converters = { new JsonStringEnumConverter() },
     };
 
+    /// <summary>Builds rows in recipe order. Blank active-area source text uses a default label; blank guide source text uses the active-area label.</summary>
     public static CoordinateArtifactSnapshot BuildSnapshot(
         CoordinatePlannerSnapshot snapshot,
         Rect2 guideBounds,
@@ -195,12 +245,14 @@ public static class CoordinateArtifactService
         }
     }
 
+    /// <summary>Exports all snapshot rows as CSV with a header.</summary>
     public static string ExportCsv(CoordinateArtifactSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         return ExportCsv(snapshot.Rows);
     }
 
+    /// <summary>Exports rows in enumeration order as CSV with a header. Empty input yields the header only.</summary>
     public static string ExportCsv(IEnumerable<CoordinateArtifactRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -239,12 +291,14 @@ public static class CoordinateArtifactService
         return builder.ToString();
     }
 
+    /// <summary>Exports the snapshot as indented JSON with textual geometry kinds.</summary>
     public static string ExportJson(CoordinateArtifactSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         return JsonSerializer.Serialize(snapshot, _jsonOptions);
     }
 
+    /// <summary>Returns a tab-separated display table with a header. Empty input yields the header only.</summary>
     public static string ExportClipboardTable(IEnumerable<CoordinateArtifactRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);

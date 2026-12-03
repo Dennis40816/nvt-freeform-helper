@@ -9,6 +9,7 @@ public sealed class SelectionSummaryUseCase
 {
     private const double SizeEpsilon = 1e-4;
 
+    /// <summary>Builds display text, internal selection bounds and pending sizes from selected stable IDs. A null grid or no resolved regular pads returns count-only summaries.</summary>
     public static SelectionSummary Compute(
         RegularGrid? grid,
         IReadOnlyCollection<int> selectedCadIds,
@@ -167,6 +168,23 @@ public sealed class SelectionSummaryUseCase
     }
 }
 
+/// <summary>Selection text and size-editor values projected from selected pads.</summary>
+/// <param name="CadCount">The count of supplied CAD IDs.</param>
+/// <param name="RegularCount">The count of supplied regular pad IDs, including unresolved IDs.</param>
+/// <param name="SelectionSummaryText">The overall CAD and regular selection count text.</param>
+/// <param name="SelectedGridRangeSummary">The overall selected-pad count text, or the initial prompt before the first update.</param>
+/// <param name="CadSelectionText">The CAD selection count text.</param>
+/// <param name="RegularSelectionText">The regular range text for a rectangle, otherwise the count text.</param>
+/// <param name="SelectionDetailText">Combined CAD count and regular display ranges; empty when no detail is available.</param>
+/// <param name="RegularRange">Inclusive zero-based internal row and column bounds, or null when no regular pads resolve.</param>
+/// <param name="ManualRowsRange">Zero-based top-to-bottom row ranges for a full rectangle; otherwise empty.</param>
+/// <param name="ManualColsRange">Zero-based left-to-right column ranges for a full rectangle; otherwise empty.</param>
+/// <param name="IsRectangular">Whether resolved regular pads fill their row-by-column rectangle.</param>
+/// <param name="ManualRangeError">The nonrectangular-selection explanation, or empty text when no error is supplied.</param>
+/// <param name="PendingWidth">The width in millimeters, averaged between minimum and maximum within tolerance; zero when mixed or absent.</param>
+/// <param name="PendingHeight">The height in millimeters, averaged between minimum and maximum within tolerance; zero when mixed or absent.</param>
+/// <param name="WidthMixed">Whether selected widths differ by more than the size tolerance.</param>
+/// <param name="HeightMixed">Whether selected heights differ by more than the size tolerance.</param>
 public sealed record SelectionSummary(
     int CadCount,
     int RegularCount,

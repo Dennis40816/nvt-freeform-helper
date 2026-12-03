@@ -2,8 +2,10 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Builds review rows for visible CAD pads sharing an output channel.</summary>
 public static class CadOutputFwDiffIndexDuplicateReviewService
 {
+    /// <summary>Returns duplicate groups sorted by IC and diff index, with entries sorted by CAD ID. Null seed maps leave the corresponding evidence absent.</summary>
     public static IReadOnlyList<CadOutputFwDiffIndexDuplicateReviewGroup> BuildGroups(
         IReadOnlyList<CadPad> visibleCadPads,
         IReadOnlyDictionary<int, int> currentDiffByCadId,
@@ -77,11 +79,26 @@ public static class CadOutputFwDiffIndexDuplicateReviewService
     }
 }
 
+/// <summary>Visible CAD pads assigned to the same output channel.</summary>
+/// <param name="IcIndex">The zero-based IC index.</param>
+/// <param name="DiffIndex">The zero-based diff index within the IC.</param>
+/// <param name="Entries">The competing pads, ordered by CAD ID.</param>
 public sealed record CadOutputFwDiffIndexDuplicateReviewGroup(
     int IcIndex,
     int DiffIndex,
     IReadOnlyList<CadOutputFwDiffIndexDuplicateReviewEntry> Entries);
 
+/// <summary>Current output assignment alongside raw and mask-filtered match evidence.</summary>
+/// <param name="CadPadId">The stable CAD pad ID.</param>
+/// <param name="LayerName">The CAD layer name.</param>
+/// <param name="IcIndex">The zero-based output IC index.</param>
+/// <param name="CurrentDiffIndex">The zero-based output diff index within the IC.</param>
+/// <param name="RawBestDiffIndex">The raw seed diff index, or null when absent.</param>
+/// <param name="RawBestRegularPadIndex">The raw seed regular pad ID, or null when absent.</param>
+/// <param name="RawBestRegularCoverage">The raw regular coverage fraction, or null when absent.</param>
+/// <param name="MaskedBestDiffIndex">The mask-filtered seed diff index, or null when absent.</param>
+/// <param name="MaskedBestRegularPadIndex">The mask-filtered regular pad ID, or null when absent.</param>
+/// <param name="MaskedBestRegularCoverage">The mask-filtered regular coverage fraction, or null when absent.</param>
 public sealed record CadOutputFwDiffIndexDuplicateReviewEntry(
     int CadPadId,
     string LayerName,

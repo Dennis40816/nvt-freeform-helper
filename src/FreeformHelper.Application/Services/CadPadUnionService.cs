@@ -4,18 +4,25 @@ using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Outer geometry and path counts from a polygon union.</summary>
+/// <param name="OuterPolygons">Non-hole outlines that passed vertex and area checks.</param>
+/// <param name="InputPolygonCount">The number of input polygons enumerated, including skipped ones.</param>
+/// <param name="OutputPathCount">Union paths with at least three vertices, including holes.</param>
+/// <param name="HolePathCount">Union paths classified as holes and omitted from the outer outlines.</param>
 public sealed record CadPadUnionResult(
     IReadOnlyList<Polygon2> OuterPolygons,
     int InputPolygonCount,
     int OutputPathCount,
     int HolePathCount);
 
+/// <summary>Combines filled polygon regions and returns their outer outlines.</summary>
 public sealed class CadPadUnionService
 {
     private const int UnionPrecisionDigits = 6;
     private const double MinPolygonArea = 1e-9;
     private const double MinDuplicatePointDistanceSquared = 1e-18;
 
+    /// <summary>Unions solid input polygons in source coordinates, regardless of winding. Returns outer outlines without hole paths; an empty input yields no outlines.</summary>
     public static CadPadUnionResult Union(IEnumerable<Polygon2> polygons)
     {
         var inputPaths = BuildInputPaths(polygons, out var inputCount);

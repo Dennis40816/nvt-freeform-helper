@@ -70,6 +70,7 @@ public sealed class IndexMappingSettings
     /// </summary>
     public int MaxReportIssues { get; set; } = 2000;
 
+    /// <summary>Returns a positive explicit candidate count, otherwise derives it from the legacy padding radius.</summary>
     public int GetEffectiveCandidateNumber()
     {
         if (CandidateNumber > 0)
@@ -80,6 +81,7 @@ public sealed class IndexMappingSettings
         return CandidateNumberFromPadding(CandidatePaddingCells);
     }
 
+    /// <summary>Returns the square neighborhood cell count for a padding radius clamped to 0..10 cells.</summary>
     public static int CandidateNumberFromPadding(int padding)
     {
         var clampedPadding = Math.Clamp(padding, 0, 10);
@@ -87,6 +89,7 @@ public sealed class IndexMappingSettings
         return Math.Max(1, span * span);
     }
 
+    /// <summary>Returns the smallest square-neighborhood radius covering at least the requested candidate count, clamped to 0..10 cells. Counts below one use one.</summary>
     public static int PaddingFromCandidateNumber(int candidateNumber)
     {
         var clampedCandidateNumber = Math.Max(1, candidateNumber);
@@ -94,6 +97,7 @@ public sealed class IndexMappingSettings
         return Math.Clamp(padding, 0, 10);
     }
 
+    /// <summary>Throws InvalidOperationException when the assignment mode or numeric settings fail their configured range checks.</summary>
     public void ValidateOrThrow()
     {
         if (!Enum.IsDefined(CadOutputFwDiffAutoMode)) throw new InvalidOperationException("CadOutputFwDiffAutoMode is invalid.");

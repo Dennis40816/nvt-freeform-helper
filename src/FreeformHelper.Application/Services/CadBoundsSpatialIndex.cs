@@ -22,6 +22,7 @@ public sealed class CadBoundsSpatialIndex
     private readonly double _cellWidth;
     private readonly double _cellHeight;
 
+    /// <summary>Indexes the supplied pad bounds in world coordinates. An empty list produces an empty index.</summary>
     public CadBoundsSpatialIndex(IReadOnlyList<CadPad> pads)
     {
         _allPads = pads;
@@ -67,6 +68,7 @@ public sealed class CadBoundsSpatialIndex
         }
     }
 
+    /// <summary>Returns coarse candidates near a world point; callers must check each polygon for an exact hit.</summary>
     public IEnumerable<CadPad> Query(Point2 world)
     {
         if (_allPads.Count == 0 || !_bounds.Contains(world))
@@ -98,6 +100,7 @@ public sealed class CadBoundsSpatialIndex
         }
     }
 
+    /// <summary>Returns pads whose bounds intersect the world rectangle, with each pad ID returned once.</summary>
     public IEnumerable<CadPad> Query(Rect2 worldRect)
     {
         if (_allPads.Count == 0 || !_bounds.Intersects(worldRect))

@@ -26,6 +26,7 @@ public enum DxfOverlapKind
 /// </summary>
 public sealed class DxfOverlapIssue
 {
+    /// <summary>Copies the issue kind and the IDs and layers of the two pads.</summary>
     public DxfOverlapIssue(DxfOverlapKind kind, CadPad a, CadPad b)
     {
         Kind = kind;
@@ -35,10 +36,15 @@ public sealed class DxfOverlapIssue
         LayerB = b.Layer;
     }
 
+    /// <summary>The detected duplicate or overlap category.</summary>
     public DxfOverlapKind Kind { get; }
+    /// <summary>The stable CAD ID of the first pad.</summary>
     public int PadAId { get; }
+    /// <summary>The stable CAD ID of the second pad.</summary>
     public int PadBId { get; }
+    /// <summary>The layer of the first pad.</summary>
     public string LayerA { get; }
+    /// <summary>The layer of the second pad.</summary>
     public string LayerB { get; }
 
     /// <summary>
@@ -56,6 +62,7 @@ public sealed class DxfOverlapIssue
 /// </summary>
 public sealed class DxfOverlapReport
 {
+    /// <summary>Stores the input pad count, pair counts and retained sample issues.</summary>
     public DxfOverlapReport(
         int padCount,
         int duplicateSameLayerPairs,
@@ -70,17 +77,23 @@ public sealed class DxfOverlapReport
         SampleIssues = samples;
     }
 
+    /// <summary>The number of input CAD pads examined.</summary>
     public int PadCount { get; }
+    /// <summary>The number of duplicate pairs on the same layer.</summary>
     public int DuplicateSameLayerPairs { get; }
+    /// <summary>The number of duplicate pairs on different layers.</summary>
     public int DuplicateCrossLayerPairs { get; }
+    /// <summary>The number of nonduplicate overlapping pairs.</summary>
     public int OverlapPairs { get; }
     /// <summary>
     /// A list of sample issues found during analysis.
     /// </summary>
     public IReadOnlyList<DxfOverlapIssue> SampleIssues { get; }
 
+    /// <summary>Whether any duplicate or nonduplicate overlap pair was found.</summary>
     public bool HasIssues => DuplicateSameLayerPairs + DuplicateCrossLayerPairs + OverlapPairs > 0;
 
+    /// <summary>The pair-count summary shown in overlap diagnostics.</summary>
     public string Summary =>
         $"duplicates same-layer={DuplicateSameLayerPairs}, cross-layer={DuplicateCrossLayerPairs}, overlaps={OverlapPairs}";
 }

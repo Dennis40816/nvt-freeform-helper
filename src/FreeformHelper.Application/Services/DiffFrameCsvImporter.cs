@@ -3,8 +3,10 @@ using System.Text;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Parses diff frames and source diagnostics from CSV text.</summary>
 public static class DiffFrameCsvImporter
 {
+    /// <summary>Imports frames from text without opening a file. SourceName identifies diagnostics; null options use default markers. Empty content yields no frames.</summary>
     public static DiffFrameCsvSourceFile ImportContent(string sourceName, string content, DiffFrameCsvImportOptions? options = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);

@@ -2,10 +2,13 @@ using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Shares path sampling and audit projection for copper replay.</summary>
 public static class CopperPillarPathReplayProjection
 {
+    /// <summary>Raises the requested replay sample count to at least one.</summary>
     public static int GetStepCount(int requestedStepCount) => Math.Max(1, requestedStepCount);
 
+    /// <summary>Interpolates at a zero-based sample index, including both endpoints for multiple samples. A count of one or less returns the start.</summary>
     public static Point2 Interpolate(Point2 start, Point2 end, int index, int stepCount)
     {
         if (stepCount <= 1)
@@ -19,6 +22,7 @@ public static class CopperPillarPathReplayProjection
             start.Y + ((end.Y - start.Y) * ratio));
     }
 
+    /// <summary>Projects a simulation review and its safety audit into the specified zero-based replay step at a world position.</summary>
     public static CopperPillarPathReplayStep BuildStep(
         int stepIndex,
         Point2 position,
@@ -50,6 +54,7 @@ public static class CopperPillarPathReplayProjection
         };
     }
 
+    /// <summary>Returns the replay status label, giving unsupported simulation precedence over EMS violations and other audit risks.</summary>
     public static string BuildStatusText(
         bool isSupported,
         bool hasEmsViolations,

@@ -2,8 +2,10 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Builds assignment evidence and audits the effect of a regular visibility mask.</summary>
 public static partial class DxfRegularMaskAuditService
 {
+    /// <summary>Builds one audit row per ordered CAD pad. A null active set uses geometry alone; an empty set admits no active candidates. Supplied decisions are reused instead of recalculated.</summary>
     public static IReadOnlyList<DxfRegularMaskAuditRow> BuildAuditRows(
         IReadOnlyList<CadPad> orderedCadPads,
         IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
@@ -106,6 +108,7 @@ public static partial class DxfRegularMaskAuditService
         return rows;
     }
 
+    /// <summary>Builds per-CAD decisions through seed, segment and local-repair analysis. A null active set uses geometry alone; null assignment or override maps supply no prior values.</summary>
     public static IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> BuildAssignmentDecisions(
         IReadOnlyList<CadPad> orderedCadPads,
         IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
@@ -365,38 +368,85 @@ public static partial class DxfRegularMaskAuditService
     }
 }
 
+/// <summary>How the visibility mask changed the geometry seed.</summary>
 public enum DxfRegularMaskAuditStatus
 {
+    /// <summary>The mask kept the same regular pad and diff index.</summary>
     Unchanged = 0,
+    /// <summary>The mask selected a different regular pad or diff index.</summary>
     ChangedByMask = 1,
+    /// <summary>A raw match exists but no active match remains.</summary>
     MaskRemovedMatch = 2,
+    /// <summary>No raw geometry match exists.</summary>
     NoRawBestMatch = 3,
 }
 
+/// <summary>Which evidence constrains assignment candidates.</summary>
 public enum CadOutputFwDiffAssignmentMode
 {
+    /// <summary>Uses geometry candidates without an active-pad filter.</summary>
     GeometryOnly = 0,
+    /// <summary>Uses candidates whose regular pads are active in the CSV mask.</summary>
     CsvConstrained = 1,
 }
 
+/// <summary>The diagnostic reason attached to an assignment decision.</summary>
 public enum CadOutputFwDiffAssignmentReasonCode
 {
+    /// <summary>The raw match or current assignment is excluded by the active candidates.</summary>
     InactiveBlocked = 0,
+    /// <summary>The current IC and diff index are assigned to more than one CAD pad.</summary>
     DuplicateConflict = 1,
+    /// <summary>A supported nonzero current-minus-seed offset was detected in a segment.</summary>
     SegmentOffsetSuspected = 2,
+    /// <summary>The active seed differs from the raw seed.</summary>
     GapCompensationCandidate = 3,
+    /// <summary>Geometry offers a candidate without an existing primary assignment.</summary>
     GeometryOnlySuggestion = 4,
+    /// <summary>The decision requires review without a more specific reason.</summary>
     NeedsReview = 5,
 }
 
+/// <summary>Where the current assignment decision came from.</summary>
 public enum CadOutputFwDiffAssignmentDecisionSource
 {
+    /// <summary>The decision was derived from candidate seeds.</summary>
     Seed = 0,
+    /// <summary>The decision was marked after automatic repair.</summary>
     AutoRepaired = 1,
+    /// <summary>A manual override exists for the CAD pad.</summary>
     ManualOverride = 2,
+    /// <summary>The decision is labeled as a propagated override.</summary>
     PropagatedOverride = 3,
 }
 
+/// <summary>One CAD pad and its geometry, mask and repair evidence.</summary>
+/// <param name="CadPadId">The stable CAD pad ID.</param>
+/// <param name="OrderedCadIndex">The zero-based position in the ordered CAD input.</param>
+/// <param name="RawSeed">The first eligible geometry seed without mask filtering.</param>
+/// <param name="MaskedSeed">The first eligible seed after active-pad filtering.</param>
+/// <param name="CsvConfirmedCandidates">The candidates allowed by the active mask, or geometry candidates when no mask is supplied.</param>
+/// <param name="CsvConfirmedConfidence">The decision confidence from zero to one, or null when unavailable.</param>
+/// <param name="SuggestedDiffIndex">The leading active-candidate diff index, or null when absent or held by another pad.</param>
+/// <param name="CurrentAssignedDiffIndex">The current zero-based per-IC assigned diff index, or null when unassigned.</param>
+/// <param name="Status">How the mask changed the selected seed.</param>
+/// <param name="Message">The readable mask audit explanation.</param>
+/// <param name="Mode">The candidate evidence mode.</param>
+/// <param name="ReasonCode">The diagnostic reason for the assignment.</param>
+/// <param name="DecisionSource">The origin of the decision.</param>
+/// <param name="PrimaryAssignedDiffIndex">The current primary diff index, or null when unassigned.</param>
+/// <param name="PassiveCompensationDiffIndex">The passive compensation diff index, or null when none is proposed.</param>
+/// <param name="RepairSuggestionDiffIndex">The repair diff index, or null when no repair is proposed.</param>
+/// <param name="RepairCandidateCount">The number of candidates in the effective evidence mode.</param>
+/// <param name="GeometryCandidates">Geometry candidates before filtering, or null when not supplied.</param>
+/// <param name="DetectedOffset">The dominant current-minus-seed diff offset, or null when none was detected.</param>
+/// <param name="OffsetSupportCount">The number of samples supporting the dominant offset.</param>
+/// <param name="OffsetSupportRatio">The supporting fraction of offset samples, or null when none was detected.</param>
+/// <param name="SegmentConfidence">The segment support fraction, or null when none was detected.</param>
+/// <param name="IcIndex">The zero-based IC index, or null when segment membership is unresolved.</param>
+/// <param name="RowIndex">The zero-based regular row, or null when unresolved.</param>
+/// <param name="SegmentIndex">The zero-based contiguous segment index within the IC row, or null when unresolved.</param>
+/// <param name="SegmentMemberCount">The number of pads in the contiguous segment; zero when unresolved.</param>
 public sealed record DxfRegularMaskAuditRow(
     int CadPadId,
     int OrderedCadIndex,
@@ -425,9 +475,16 @@ public sealed record DxfRegularMaskAuditRow(
     int? SegmentIndex = null,
     int SegmentMemberCount = 0)
 {
+    /// <summary>Whether another CAD pad holds the masked seed diff in the same IC.</summary>
     public bool IsMaskedDiffHeldByAnotherPad { get; init; }
 }
 
+/// <summary>A geometric overlap candidate with channel identity.</summary>
+/// <param name="RegularPadIndex">The stable regular pad ID.</param>
+/// <param name="IcIndex">The zero-based IC index.</param>
+/// <param name="DiffIndex">The zero-based diff index within the IC.</param>
+/// <param name="RegularCoverage">The overlap area divided by regular pad area.</param>
+/// <param name="CadCoverage">The overlap area divided by CAD pad area.</param>
 public sealed record DxfRegularMaskAuditCandidate(
     int RegularPadIndex,
     int IcIndex,
@@ -435,6 +492,28 @@ public sealed record DxfRegularMaskAuditCandidate(
     double RegularCoverage,
     double CadCoverage);
 
+/// <summary>Shared assignment evidence before projection into audit rows.</summary>
+/// <param name="CadPadId">The stable CAD pad ID.</param>
+/// <param name="OrderedCadIndex">The zero-based position in the ordered CAD input.</param>
+/// <param name="Mode">The candidate evidence mode.</param>
+/// <param name="RawSeed">The unfiltered geometry seed.</param>
+/// <param name="MaskedSeed">The seed after active-pad filtering.</param>
+/// <param name="GeometryCandidates">All eligible geometry candidates in link order.</param>
+/// <param name="CsvConfirmedCandidates">Active-mask candidates, or geometry candidates when no mask is supplied.</param>
+/// <param name="CurrentPrimaryDiffIndex">The current zero-based per-IC diff index, or null when unassigned.</param>
+/// <param name="PassiveCompensationDiffIndex">The proposed passive compensation diff index, or null when absent.</param>
+/// <param name="RepairSuggestionDiffIndex">The proposed repair diff index, or null when absent.</param>
+/// <param name="ReasonCode">The diagnostic reason for the decision.</param>
+/// <param name="DecisionSource">The origin of the decision.</param>
+/// <param name="Confidence">The decision confidence from zero to one, or null when unavailable.</param>
+/// <param name="DetectedOffset">The dominant current-minus-seed diff offset, or null when none was detected.</param>
+/// <param name="OffsetSupportCount">The number of samples supporting the dominant offset.</param>
+/// <param name="OffsetSupportRatio">The supporting fraction of offset samples, or null when none was detected.</param>
+/// <param name="SegmentConfidence">The segment support fraction, or null when none was detected.</param>
+/// <param name="IcIndex">The zero-based IC index, or null when segment membership is unresolved.</param>
+/// <param name="RowIndex">The zero-based regular row, or null when unresolved.</param>
+/// <param name="SegmentIndex">The zero-based contiguous segment index within the IC row, or null when unresolved.</param>
+/// <param name="SegmentMemberCount">The number of pads in the contiguous segment; zero when unresolved.</param>
 public sealed record CadOutputFwDiffAssignmentDecision(
     int CadPadId,
     int OrderedCadIndex,
@@ -458,10 +537,12 @@ public sealed record CadOutputFwDiffAssignmentDecision(
     int? SegmentIndex = null,
     int SegmentMemberCount = 0)
 {
+    /// <summary>The candidate count from the active-mask list in CSV mode, otherwise from the geometry list.</summary>
     public int RepairCandidateCount => Mode == CadOutputFwDiffAssignmentMode.CsvConstrained
         ? CsvConfirmedCandidates.Count
         : GeometryCandidates.Count;
 
+    /// <summary>Creates an unresolved decision with empty seeds and candidates, no assigned indices and a review reason.</summary>
     public static CadOutputFwDiffAssignmentDecision Empty(
         int cadPadId,
         int orderedCadIndex,
@@ -488,8 +569,10 @@ public sealed record CadOutputFwDiffAssignmentDecision(
     }
 }
 
+/// <summary>Provides stable text values for assignment contracts.</summary>
 public static class CadOutputFwDiffAssignmentContractText
 {
+    /// <summary>Returns the contract mode text, using geometry-only for unrecognized values.</summary>
     public static string ToContractString(this CadOutputFwDiffAssignmentMode mode)
     {
         return mode switch
@@ -499,6 +582,7 @@ public static class CadOutputFwDiffAssignmentContractText
         };
     }
 
+    /// <summary>Returns the contract reason text, using needs-review for unrecognized values.</summary>
     public static string ToContractString(this CadOutputFwDiffAssignmentReasonCode reasonCode)
     {
         return reasonCode switch
@@ -512,6 +596,7 @@ public static class CadOutputFwDiffAssignmentContractText
         };
     }
 
+    /// <summary>Returns the contract source text, using seed for unrecognized values.</summary>
     public static string ToContractString(this CadOutputFwDiffAssignmentDecisionSource decisionSource)
     {
         return decisionSource switch

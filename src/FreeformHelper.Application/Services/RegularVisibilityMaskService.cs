@@ -3,14 +3,26 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>The outcome of loading and projecting a regular visibility mask.</summary>
 public enum RegularVisibilityMaskStatus
 {
+    /// <summary>No mask content was available.</summary>
     NotFound = 0,
+    /// <summary>All frames were projected into the grid.</summary>
     Loaded = 1,
+    /// <summary>A frame has different dimensions from the grid.</summary>
     Incompatible = 2,
+    /// <summary>Reading, parsing or projection failed, or no frames were found.</summary>
     Failed = 3,
 }
 
+/// <summary>The loaded visibility mask and its source diagnostics.</summary>
+/// <param name="Status">The load or compatibility outcome.</param>
+/// <param name="SourcePath">The source name or path, or null when no source was named.</param>
+/// <param name="FrameCount">The parsed frame count; zero when absent or failed.</param>
+/// <param name="ActiveRegularPadIds">Stable regular pad IDs active in any frame; empty for nonloaded results or an all-zero mask.</param>
+/// <param name="InactiveRegularPadIds">Stable regular pad IDs inactive in all frames; empty for nonloaded results.</param>
+/// <param name="Diagnostic">The load or import diagnostic, or null when none was produced.</param>
 public sealed record RegularVisibilityMaskResult(
     RegularVisibilityMaskStatus Status,
     string? SourcePath,
@@ -19,12 +31,16 @@ public sealed record RegularVisibilityMaskResult(
     IReadOnlySet<int> InactiveRegularPadIds,
     string? Diagnostic)
 {
+    /// <summary>Whether the mask was successfully loaded, even if no pad is active.</summary>
     public bool HasLoadedMask => Status == RegularVisibilityMaskStatus.Loaded;
 
+    /// <summary>The number of regular pads active in at least one frame.</summary>
     public int ActiveRegularCount => ActiveRegularPadIds.Count;
 
+    /// <summary>The number of regular pads inactive in every frame.</summary>
     public int InactiveRegularCount => InactiveRegularPadIds.Count;
 
+    /// <summary>Creates an absent-mask result with no frame count, pad sets or diagnostic. The optional source path is retained.</summary>
     public static RegularVisibilityMaskResult NotFound(string? sourcePath = null) =>
         new(
             RegularVisibilityMaskStatus.NotFound,
@@ -34,6 +50,7 @@ public sealed record RegularVisibilityMaskResult(
             new HashSet<int>(),
             null);
 
+    /// <summary>Creates a dimension-mismatch result with the source, parsed frame count and diagnostic, but no pad sets.</summary>
     public static RegularVisibilityMaskResult Incompatible(string sourcePath, int frameCount, string diagnostic) =>
         new(
             RegularVisibilityMaskStatus.Incompatible,
@@ -43,6 +60,7 @@ public sealed record RegularVisibilityMaskResult(
             new HashSet<int>(),
             diagnostic);
 
+    /// <summary>Creates a failed result with the source and diagnostic, zero frames and no pad sets.</summary>
     public static RegularVisibilityMaskResult Failed(string sourcePath, string diagnostic) =>
         new(
             RegularVisibilityMaskStatus.Failed,
@@ -53,10 +71,12 @@ public sealed record RegularVisibilityMaskResult(
             diagnostic);
 }
 
+/// <summary>Loads mask frames and shares their active-pad projection.</summary>
 public static class RegularVisibilityMaskService
 {
     private const double NonZeroEpsilon = 1e-9;
 
+    /// <summary>Reads and disposes the supplied reader, then projects all frames. A pad is active when any absolute value exceeds the nonzero tolerance; recoverable failures become a Failed result.</summary>
     public static RegularVisibilityMaskResult LoadText(
         string sourceName,
         Func<TextReader> openText,
@@ -77,6 +97,7 @@ public static class RegularVisibilityMaskService
             rowOrigin);
     }
 
+    /// <summary>Decodes embedded text and projects all frames. Null or empty content returns NotFound; a blank source name uses an embedded-source label. The default row origin reverses imported rows.</summary>
     public static RegularVisibilityMaskResult LoadEmbedded(
         byte[]? content,
         string? sourceName,

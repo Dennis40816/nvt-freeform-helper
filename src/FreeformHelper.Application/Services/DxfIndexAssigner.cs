@@ -9,6 +9,7 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed class DxfIndexAssigner
 {
+    /// <summary>Returns one-based display indices keyed by CAD ID, ordered left to right and top to bottom. A null grid uses centroid ordering.</summary>
     public static Dictionary<int, int> BuildDisplayIndexMap(IReadOnlyList<CadPad> pads, RegularGrid? grid)
     {
         var ordered = OrderPads(pads, grid, ScanOrder.LeftToRight_TopToBottom);
@@ -21,6 +22,7 @@ public sealed class DxfIndexAssigner
         return displayByCadId;
     }
 
+    /// <summary>Returns zero-based row and column indices for a world centroid, using containing cells or a nearby nearest centroid when needed.</summary>
     public static (int Row, int Col) ResolveGridCell(RegularGrid grid, Point2 centroid)
     {
         ArgumentNullException.ThrowIfNull(grid);
@@ -29,6 +31,7 @@ public sealed class DxfIndexAssigner
         return ResolveGridCell(grid, centroid, rows, cols);
     }
 
+    /// <summary>Orders pads by the requested scan direction with CAD ID tie breaks. A null grid or missing row edges uses centroid ordering.</summary>
     public static IReadOnlyList<CadPad> OrderPads(IReadOnlyList<CadPad> visibleCadPads, RegularGrid? grid, ScanOrder scanOrder)
     {
         ArgumentNullException.ThrowIfNull(visibleCadPads);

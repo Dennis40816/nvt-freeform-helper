@@ -10,6 +10,7 @@ public sealed class LayerImageExportSource
     private readonly Dictionary<string, IReadOnlyList<CadPad>> _pads;
     private readonly (int? X, int? Y) _projectPixels;
 
+    /// <summary>Snapshots pads by exact nonblank layer name and stores optional project pixel dimensions for default sizing. An incomplete or invalid pixel pair uses bounds-based sizing.</summary>
     public LayerImageExportSource(IEnumerable<CadPad> pads, int? projectPixelsX, int? projectPixelsY)
     {
         ArgumentNullException.ThrowIfNull(pads);
@@ -22,10 +23,13 @@ public sealed class LayerImageExportSource
         _projectPixels = (projectPixelsX, projectPixelsY);
     }
 
+    /// <summary>Layer names and pad counts sorted by ordinal name.</summary>
     public IReadOnlyList<LayerListEntry> Entries { get; }
 
+    /// <summary>Returns the snapshot for an exact layer name. Throws when the name is absent.</summary>
     public IReadOnlyList<CadPad> PadsOfLayer(string name) => _pads[name];
 
+    /// <summary>Creates the default pixel size from the selected layers bounds and stored project pixel dimensions.</summary>
     public LayerImageSize CreateDefaultSize(IReadOnlyList<string> layers)
     {
         ArgumentNullException.ThrowIfNull(layers);

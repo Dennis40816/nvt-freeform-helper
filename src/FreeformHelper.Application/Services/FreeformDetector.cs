@@ -11,6 +11,7 @@ public sealed class FreeformDetector
 {
     private const double CoverageNoiseFloor = 1e-6;
 
+    /// <summary>Returns detected tags keyed by regular pad ID without changing pads. Null or empty overlap results yield no assignments; null settings use defaults.</summary>
     public static IReadOnlyDictionary<int, FreeformType> DetectAssignments(
         RegularGrid grid,
         MatchingSettings matchSettings,
@@ -29,6 +30,7 @@ public sealed class FreeformDetector
         return new Dictionary<int, FreeformType>();
     }
 
+    /// <summary>Applies supplied tags to every regular pad, setting pads absent from the map to None.</summary>
     public static void ApplyAssignments(RegularGrid grid, IReadOnlyDictionary<int, FreeformType> assignments)
     {
         ArgumentNullException.ThrowIfNull(grid);

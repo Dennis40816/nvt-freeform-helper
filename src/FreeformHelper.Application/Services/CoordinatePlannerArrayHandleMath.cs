@@ -5,9 +5,11 @@ namespace FreeformHelper.Application.Services;
 /// <summary>Pure rules for the four corner handles of the custom array.</summary>
 public static class CoordinatePlannerArrayHandleMath
 {
+    /// <summary>Returns true only for array-tl, array-tr, array-br and array-bl handle keys.</summary>
     public static bool IsCornerKey(string key) =>
         key is "array-tl" or "array-tr" or "array-br" or "array-bl";
 
+    /// <summary>Rounds a machine coordinate in millimeters to three decimal places, with midpoint values rounded away from zero.</summary>
     public static decimal RoundMachineCoordinate(decimal value) =>
         decimal.Round(value, 3, MidpointRounding.AwayFromZero);
 

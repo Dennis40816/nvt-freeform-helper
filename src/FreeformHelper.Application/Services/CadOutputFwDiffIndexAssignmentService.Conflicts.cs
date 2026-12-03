@@ -4,8 +4,10 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Assigns output diff indices and records rejected duplicate sources.</summary>
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
+    /// <summary>Keeps one assignment per IC and diff index, preferring manual assignments, then greater seed coverage, then lower CAD IDs. Null coverage counts as zero; a null grid omits row details.</summary>
     public static CadOutputFwDiffIndexAssignmentResult ResolveConflicts(
         CadOutputFwDiffIndexAssignmentResult result,
         IReadOnlyList<CadPad> pads,
@@ -64,6 +66,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         };
     }
 
+    /// <summary>Copies decisions and marks the listed existing CAD IDs as automatically repaired.</summary>
     public static Dictionary<int, CadOutputFwDiffAssignmentDecision> MarkAutoRepaired(
         IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
         IReadOnlyList<int> cadPadIds)
@@ -83,6 +86,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         return marked;
     }
 
+    /// <summary>Returns CAD IDs marked automatically repaired that still have an output assignment.</summary>
     public static int[] SelectAssignedAutoRepairedCadPadIds(
         IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
         IReadOnlyDictionary<int, int> assignedDiffByCadId) =>

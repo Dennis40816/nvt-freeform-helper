@@ -134,10 +134,13 @@ public sealed record DxfCombinedPadDefinition(int Id, string Name, string Layer,
 /// <summary>Accepted CAD and source ids, plus original input indexes of rejected groups.</summary>
 public sealed class DxfCombinedGroupReplayOutcome(CadPadSet cad)
 {
+    /// <summary>The original pads plus outputs from accepted groups.</summary>
     public CadPadSet Cad { get; internal set; } = cad;
 
+    /// <summary>Source pad IDs belonging to accepted groups; empty when no group was accepted.</summary>
     public HashSet<int> CombinedSourceCadIds { get; } = [];
 
+    /// <summary>Zero-based positions in the input group list that were not replayed.</summary>
     public List<int> SkippedGroupIndexes { get; } = [];
 }
 

@@ -2,14 +2,17 @@ using FreeformHelper.Application.Settings;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Resolves column allocations and column-to-IC lookup for cascaded grids.</summary>
 public static class GridIcChannelAllocationService
 {
+    /// <summary>Returns per-IC column counts using the configured X channel count as the total.</summary>
     public static IReadOnlyList<int> ResolvePerIcColumns(GridSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         return ResolvePerIcColumns(settings, settings.XChannels);
     }
 
+    /// <summary>Uses configured per-IC counts when their length and sum agree with the total. Otherwise splits columns evenly, giving remainders to earlier ICs; total columns are at least one.</summary>
     public static IReadOnlyList<int> ResolvePerIcColumns(GridSettings settings, int totalColumns)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -33,6 +36,7 @@ public static class GridIcChannelAllocationService
         return result;
     }
 
+    /// <summary>Returns the zero-based IC containing the zero-based column. Columns beyond the allocation use the last IC; an empty allocation returns zero.</summary>
     public static int ResolveIcIndexForColumn(int column, IReadOnlyList<int> perIcColumns)
     {
         ArgumentNullException.ThrowIfNull(perIcColumns);

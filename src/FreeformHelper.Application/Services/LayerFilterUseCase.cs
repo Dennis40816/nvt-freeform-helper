@@ -7,6 +7,7 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public static class LayerFilterUseCase
 {
+    /// <summary>Returns distinct layer names sorted without regard to case. Null CAD yields an empty list.</summary>
     public static IReadOnlyList<string> GetLayerNames(CadPadSet cad)
     {
         if (cad is null)
@@ -21,6 +22,7 @@ public static class LayerFilterUseCase
             .ToList();
     }
 
+    /// <summary>Returns pads on selected layers without regard to case. Empty selections allow all pads; a nonempty list with none selected allows no pads.</summary>
     public static LayerFilterResult Filter(CadPadSet cad, IReadOnlyCollection<(string Name, bool IsSelected)> selections)
     {
         var allowed = selections
@@ -37,6 +39,9 @@ public static class LayerFilterUseCase
     }
 }
 
+/// <summary>The pads and layer names selected for display.</summary>
+/// <param name="VisiblePads">Pads admitted by the layer selection, in source order.</param>
+/// <param name="AllowedLayers">Selected names compared without regard to case; empty for either no selections or no checked layers.</param>
 public sealed record LayerFilterResult(
     IReadOnlyList<CadPad> VisiblePads,
     IReadOnlyCollection<string> AllowedLayers);

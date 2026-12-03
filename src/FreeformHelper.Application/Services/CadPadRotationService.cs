@@ -9,6 +9,7 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public static class CadPadRotationService
 {
+    /// <summary>Rotates the selected pads together about the center of their combined bounds, using degrees in world coordinates. An empty or missing selection leaves the source set unchanged.</summary>
     public static CadPadRotationResult Rotate(CadPadSet cad, IReadOnlySet<int> targetCadPadIds, double rotationDegrees)
     {
         ArgumentNullException.ThrowIfNull(cad);
@@ -105,6 +106,10 @@ public static class CadPadRotationService
     }
 }
 
+/// <summary>The CAD set after a requested group rotation.</summary>
+/// <param name="Cad">The updated CAD set, or the source set when no pad changed.</param>
+/// <param name="ChangedCount">The number of selected pads rebuilt by the rotation.</param>
+/// <param name="AppliedDegrees">The normalized angle in degrees, including when no pad changed.</param>
 public sealed record CadPadRotationResult(
     CadPadSet Cad,
     int ChangedCount,

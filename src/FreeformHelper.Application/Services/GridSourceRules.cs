@@ -8,6 +8,7 @@ namespace FreeformHelper.Application.Services;
 /// <summary>Resolves regular grid sources and their validation and alignment rules.</summary>
 public static class GridSourceRules
 {
+    /// <summary>Selects visible pads on the requested layer, ignoring name case. Rejects missing CAD, blank layers, empty selections or a pad count different from X times Y.</summary>
     public static GridSourceSelection SelectDxfLayer(
         CadPadSet? cad,
         string? layerName,
@@ -50,6 +51,7 @@ public static class GridSourceRules
         return new(new CadPadSet(layerPads), GridAlignmentMode.FromPanelAa, "Ready.", null, null);
     }
 
+    /// <summary>Resolves generated-grid alignment and readiness. Missing CAD falls back to panel bounds; an empty CAD set blocks CAD-bounds alignment.</summary>
     public static GridSourceSelection SelectGeneratedGrid(CadPadSet? cad, GridAlignmentMode alignmentMode)
     {
         if (alignmentMode == GridAlignmentMode.FromCadBounds && cad is not null && cad.Pads.Count == 0)
@@ -67,6 +69,7 @@ public static class GridSourceRules
         return new(cad, alignmentMode, "Ready.", null, null);
     }
 
+    /// <summary>Builds a count-mismatch hint with exact X/Y factor suggestions and cascade column guidance.</summary>
     public static string BuildDxfRegularSourceMismatchHint(int padCount, int x, int y, int cascade)
     {
         var expected = x * y;

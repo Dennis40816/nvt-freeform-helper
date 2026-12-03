@@ -18,27 +18,34 @@ public sealed record PadMatchLink(
     private RegularPadId _regularId = new(RegularPadId);
 
     // All positional properties are declared here, in parameter order, so the JSON order stays unchanged.
+    /// <summary>The stable ID of the CAD pad in this overlap.</summary>
     public int CadPadId
     {
         get => _cadId.Value;
         init => _cadId = new CadPadId(value);
     }
 
+    /// <summary>The stable ID of the regular pad in this overlap.</summary>
     public int RegularPadId
     {
         get => _regularId.Value;
         init => _regularId = new RegularPadId(value);
     }
 
+    /// <summary>The intersection area in square millimeters.</summary>
     public double OverlapArea { get; init; } = OverlapArea;
 
+    /// <summary>The intersection area divided by the regular pad area.</summary>
     public double RegularCoverage { get; init; } = RegularCoverage;
 
+    /// <summary>The intersection area divided by the CAD pad area.</summary>
     public double CadCoverage { get; init; } = CadCoverage;
 
+    /// <summary>The typed CAD pad ID for this overlap.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public CadPadId CadIdentity => _cadId;
 
+    /// <summary>The typed regular pad ID for this overlap.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public RegularPadId RegularIdentity => _regularId;
 
@@ -53,6 +60,7 @@ public sealed record PadMatchLink(
         return true;
     }
 
+    /// <inheritdoc />
     public override string ToString()
     {
         var builder = new StringBuilder("PadMatchLink { ");
@@ -69,13 +77,19 @@ public sealed class PadMatchResult
     private static readonly IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> _emptyMap =
         new ReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>>(new Dictionary<int, IReadOnlyList<PadMatchLink>>());
 
+    /// <summary>A result with no overlap links and zero telemetry.</summary>
     public static readonly PadMatchResult Empty = new(_emptyMap, _emptyMap, PadMatchTelemetry.Empty);
 
+    /// <summary>Overlap links keyed by CAD pad ID, in match ranking order.</summary>
     public IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> CadToRegular { get; }
+    /// <summary>Overlap links keyed by regular pad ID, in match ranking order.</summary>
     public IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> RegularToCad { get; }
+    /// <summary>All links flattened from the CAD lookup.</summary>
     public IReadOnlyList<PadMatchLink> Links { get; }
+    /// <summary>Candidate and intersection counts for the match run.</summary>
     public PadMatchTelemetry Telemetry { get; }
 
+    /// <summary>Stores both overlap lookups and flattens the CAD lookup. Null telemetry uses the empty counters.</summary>
     public PadMatchResult(
         IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
         IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> regularToCad,
@@ -99,6 +113,7 @@ public sealed record PadMatchTelemetry(
     double CandidateCellsPerCadAverage,
     int CandidateCellsPerCadP95)
 {
+    /// <summary>Telemetry with all counts and averages set to zero.</summary>
     public static readonly PadMatchTelemetry Empty = new(
         CadPadCount: 0,
         CandidateCellVisits: 0,

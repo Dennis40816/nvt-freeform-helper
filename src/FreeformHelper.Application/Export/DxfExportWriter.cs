@@ -12,6 +12,7 @@ public static class DxfExportWriter
 {
     private static readonly CultureInfo _invariant = CultureInfo.InvariantCulture;
 
+    /// <summary>Returns an ASCII DXF with closed outlines in source coordinates. Skips outlines with fewer than three normalized vertices; an empty list produces an empty document.</summary>
     public static string ExportAscii(IReadOnlyList<CadPad> pads)
     {
         var sb = new StringBuilder(capacity: Math.Max(512, pads.Count * 128));

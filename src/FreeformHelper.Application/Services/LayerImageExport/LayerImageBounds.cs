@@ -7,6 +7,7 @@ namespace FreeformHelper.Application.Services;
 /// <summary>Computes the common pad bounds used by sizing, preview and export.</summary>
 public static class LayerImageBounds
 {
+    /// <summary>Returns the union of all supplied pad bounds in world coordinates, or the default rectangle when there are no pads.</summary>
     public static Rect2 Compute(IReadOnlyList<LayerImageLayer> layers)
     {
         ArgumentNullException.ThrowIfNull(layers);

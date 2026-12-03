@@ -5,6 +5,7 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
+    /// <summary>Groups pads by zero-based IC index and returns the IC lookup by CAD ID. Without usable grid columns, all pads belong to IC zero.</summary>
     public static Dictionary<int, List<CadPad>> BuildPadsByIc(
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid? grid,
@@ -29,6 +30,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
             static pair => pair.Value.SelectMany(static row => row.Pads).ToList());
     }
 
+    /// <summary>Returns the legacy anchor IC and whether to clear the old anchor. Existing per-IC anchors take precedence; an unresolved legacy ID is retained.</summary>
     public static (int? IcIndex, bool ClearLegacyAnchor) ResolveLegacyAnchor(
         int? legacyAnchorCadId,
         IReadOnlyDictionary<int, int> anchorsByIc,

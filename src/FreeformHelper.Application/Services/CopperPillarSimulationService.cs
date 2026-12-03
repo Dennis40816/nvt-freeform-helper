@@ -4,6 +4,13 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>A circular copper source and the signal it contributes.</summary>
+/// <param name="CenterX">The center X in world millimeters.</param>
+/// <param name="CenterY">The center Y in world millimeters.</param>
+/// <param name="Diameter">The diameter in millimeters; projection requires a positive value.</param>
+/// <param name="PeakValue">The signal increment for full circle coverage.</param>
+/// <param name="BaselineValue">The initial signal value for every regular cell.</param>
+/// <param name="CircleSegmentCount">The circle polygon segment count, clamped to 16..256 during projection.</param>
 public sealed record CopperPillarSimulationRequest(
     double CenterX,
     double CenterY,
@@ -12,6 +19,7 @@ public sealed record CopperPillarSimulationRequest(
     double BaselineValue = 0d,
     int CircleSegmentCount = 96);
 
+/// <summary>Projects copper overlap signal through CAD output channel assignments.</summary>
 public static class CopperPillarSimulationService
 {
     private const double AreaEpsilon = 1e-12;
@@ -19,6 +27,7 @@ public static class CopperPillarSimulationService
     private const int MinimumCircleSegments = 16;
     private const int MaximumCircleSegments = 256;
 
+    /// <summary>Adds the peak signal scaled by each CAD overlap fraction to the mapped regular channel baseline. Rejects empty geometry or mappings and a nonpositive diameter; reports missing touched mappings.</summary>
     public static DiffFrameGridProjectionResult ProjectCadOutputToRegularGrid(
         RegularGrid grid,
         IReadOnlyList<CadPad> cadPads,

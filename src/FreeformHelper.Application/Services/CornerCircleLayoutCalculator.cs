@@ -4,16 +4,30 @@ using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Inputs for placing four corner circles in pixel coordinates.</summary>
+/// <param name="ActiveArea">The active-area polygon in pixels, with Y increasing downward.</param>
+/// <param name="Radius">The finite, nonnegative circle radius in pixels.</param>
 public sealed record CornerCircleLayoutRequest(Polygon2 ActiveArea, double Radius);
 
+/// <summary>Whether four corner circles could be placed in the active area.</summary>
 public enum CornerCircleLayoutStatus
 {
+    /// <summary>A nonempty center rectangle was found.</summary>
     Ok,
+    /// <summary>The radius is negative or not finite.</summary>
     InvalidRadius,
+    /// <summary>The active area lacks finite vertices or nonzero finite area.</summary>
     InvalidActiveArea,
+    /// <summary>No nonempty center rectangle was found for the radius.</summary>
     DoesNotFit,
 }
 
+/// <summary>The placement result, including the reason when placement fails.</summary>
+/// <param name="Status">The placement outcome.</param>
+/// <param name="Radius">The requested circle radius in pixels.</param>
+/// <param name="CenterRectangle">The rectangle of circle centers in pixels; default on failure.</param>
+/// <param name="Centers">Four centers in top-left, top-right, bottom-right, bottom-left order; empty on failure.</param>
+/// <param name="Message">The failure explanation, or empty text on success.</param>
 public sealed record CornerCircleLayoutResult(
     CornerCircleLayoutStatus Status,
     double Radius,
@@ -21,10 +35,12 @@ public sealed record CornerCircleLayoutResult(
     IReadOnlyList<Point2> Centers,
     string Message)
 {
+    /// <inheritdoc />
     public bool Equals(CornerCircleLayoutResult? other) =>
         other is not null && Status == other.Status && Radius.Equals(other.Radius) &&
         CenterRectangle == other.CenterRectangle && Message == other.Message && Centers.SequenceEqual(other.Centers);
 
+    /// <inheritdoc />
     public override int GetHashCode()
     {
         var hash = new HashCode();
@@ -41,6 +57,7 @@ public sealed record CornerCircleLayoutResult(
     }
 }
 
+/// <summary>Finds a large axis-aligned rectangle of circle centers inside an active-area polygon.</summary>
 public static class CornerCircleLayoutCalculator
 {
     private const double Tolerance = 1e-9;

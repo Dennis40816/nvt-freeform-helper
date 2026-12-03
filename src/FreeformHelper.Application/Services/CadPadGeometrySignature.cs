@@ -10,9 +10,11 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public static class CadPadGeometrySignature
 {
+    /// <summary>Returns a start-vertex and winding-independent signature after rounding coordinates to the requested decimal places. Epsilon compares X coordinates when choosing the starting vertex.</summary>
     public static string Build(Polygon2 polygon, int decimals = 6, double epsilon = 1e-9) =>
         BuildCore(polygon, decimals, epsilon);
 
+    /// <summary>Returns a start-vertex and winding-independent signature using round-trip coordinate text without decimal rounding.</summary>
     public static string BuildExact(Polygon2 polygon) =>
         BuildCore(polygon, decimals: null, double.Epsilon);
 

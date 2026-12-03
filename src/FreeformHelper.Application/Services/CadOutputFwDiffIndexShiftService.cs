@@ -1,9 +1,11 @@
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Plans output diff offsets without changing the assignment map.</summary>
 public static class CadOutputFwDiffIndexShiftService
 {
     private const int MaxDiffIndex = 1_000_000;
 
+    /// <summary>Plans an offset for selected pads that have assignments. Truncates the decimal offset toward zero and returns that integer through delta; an empty assigned selection is blocked.</summary>
     public static CadOutputFwDiffIndexShiftResult BuildSelectedShiftPlan(
         IReadOnlyCollection<int> selectedCadIds,
         IReadOnlyDictionary<int, int> currentCadOutputFwDiffByCadId,
@@ -22,6 +24,7 @@ public static class CadOutputFwDiffIndexShiftService
         return BuildShiftPlan(assignedCadIds, currentCadOutputFwDiffByCadId, cadIcIndexByCadId, delta);
     }
 
+    /// <summary>Plans an integer offset of zero-based per-IC diff indices. Blocks empty selections, zero offsets, indices outside 0..1000000 and collisions involving shifted pads.</summary>
     public static CadOutputFwDiffIndexShiftResult BuildShiftPlan(
         IReadOnlyCollection<int> selectedCadIds,
         IReadOnlyDictionary<int, int> currentCadOutputFwDiffByCadId,
@@ -137,22 +140,33 @@ public static class CadOutputFwDiffIndexShiftService
     }
 }
 
+/// <summary>A proposed diff-index offset and its display message.</summary>
+/// <param name="IsSuccessful">Whether the proposed offset may be applied.</param>
+/// <param name="ShiftedDiffByCadId">New zero-based per-IC diff indices keyed by CAD ID; empty for a blocked plan.</param>
+/// <param name="MissingCadPadIds">Selected CAD IDs with no current assignment; empty for a blocked plan.</param>
+/// <param name="Message">The success summary or reason the plan was blocked.</param>
 public sealed record CadOutputFwDiffIndexShiftResult(
     bool IsSuccessful,
     IReadOnlyDictionary<int, int> ShiftedDiffByCadId,
     IReadOnlyList<int> MissingCadPadIds,
     string Message)
 {
+    /// <summary>Creates an accepted plan with the supplied output indices, skipped IDs and display message.</summary>
     public static CadOutputFwDiffIndexShiftResult Success(
         IReadOnlyDictionary<int, int> shiftedDiffByCadId,
         IReadOnlyList<int> missingCadPadIds,
         string message)
         => new(true, shiftedDiffByCadId, missingCadPadIds, message);
 
+    /// <summary>Creates a blocked plan with no shifted indices or missing IDs.</summary>
     public static CadOutputFwDiffIndexShiftResult Blocked(string message)
         => new(false, new Dictionary<int, int>(), Array.Empty<int>(), message);
 }
 
+/// <summary>Pads that would share a channel after an offset.</summary>
+/// <param name="IcIndex">The zero-based IC index.</param>
+/// <param name="DiffIndex">The zero-based diff index within that IC.</param>
+/// <param name="CadPadIds">The competing CAD IDs, sorted in ascending order.</param>
 public sealed record CadOutputFwDiffIndexShiftConflict(
     int IcIndex,
     int DiffIndex,

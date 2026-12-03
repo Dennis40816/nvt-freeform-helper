@@ -78,6 +78,7 @@ public static class ProjectOverrideSavePolicy
             : "Embed SeeRegular mask skipped: source file not available.");
     }
 
+    /// <summary>Joins nonblank warnings with spaces. Returns null when every warning is null, empty or whitespace.</summary>
     public static string? CombineWarnings(params string?[] warnings)
     {
         var activeWarnings = warnings

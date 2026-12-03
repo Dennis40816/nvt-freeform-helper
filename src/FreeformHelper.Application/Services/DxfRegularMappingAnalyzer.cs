@@ -9,6 +9,7 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed partial class DxfRegularMappingAnalyzer
 {
+    /// <summary>Builds one-to-one CAD-to-regular suggestions and diagnostic issues. Null overrides and assignment maps supply no prior choices; a null progress callback disables progress reports.</summary>
     public static DxfRegularMappingResult Analyze(
         CadPadSet cad,
         RegularGrid grid,
@@ -604,10 +605,20 @@ public sealed partial class DxfRegularMappingAnalyzer
     }
 }
 
+/// <summary>Suggested pad pairs and their mapping diagnostics.</summary>
+/// <param name="Pairs">The accepted one-to-one pairs in CAD source order.</param>
+/// <param name="Report">Counts, issues and optional visibility-mask audit rows.</param>
 public sealed record DxfRegularMappingResult(
     IReadOnlyList<DxfRegularMappingPair> Pairs,
     DxfRegularMappingReport Report);
 
+/// <summary>One accepted CAD-to-regular mapping suggestion.</summary>
+/// <param name="DxfIndex">The current output diff index when supplied, otherwise the zero-based CAD input position.</param>
+/// <param name="CadPadId">The stable CAD pad ID.</param>
+/// <param name="RegularPadIndex">The stable regular pad ID.</param>
+/// <param name="IcIndex">The zero-based regular IC index.</param>
+/// <param name="DiffIndex">The zero-based regular diff index within the IC.</param>
+/// <param name="Score">The geometric score from zero to one; higher values rank first.</param>
 public sealed record DxfRegularMappingPair(
     int DxfIndex,
     int CadPadId,
@@ -616,6 +627,24 @@ public sealed record DxfRegularMappingPair(
     int DiffIndex,
     double Score);
 
+/// <summary>Counts and issues shown by the mapping verification report.</summary>
+/// <param name="CadCount">The input CAD pad count.</param>
+/// <param name="RegularCount">The input regular pad count.</param>
+/// <param name="MappedCount">The accepted pair count.</param>
+/// <param name="UnmappedCadCount">The number of CAD pads without a pair.</param>
+/// <param name="UnmappedRegularCount">The number of regular pads without a pair.</param>
+/// <param name="LowConfidenceCount">The count of assigned pairs below the score threshold.</param>
+/// <param name="AmbiguousCount">The count of CAD pads whose leading candidates are too close.</param>
+/// <param name="HasIssues">Whether the retained issue list is nonempty.</param>
+/// <param name="Summary">The readable mapping-count summary.</param>
+/// <param name="TotalIssueCount">The issue count before report truncation.</param>
+/// <param name="IssuesTruncated">Whether issue rows were dropped by the configured limit.</param>
+/// <param name="Issues">Retained issues, with duplicate-diff rows given priority when truncating.</param>
+/// <param name="SampleIssues">The limited leading sample of retained issues.</param>
+/// <param name="MaskAuditRows">Optional visibility-mask audit rows; null when the mask audit was not attached.</param>
+/// <param name="MaskChangedCount">The number of seeds changed by the visibility mask.</param>
+/// <param name="MaskRemovedCount">The number of seeds removed by the visibility mask.</param>
+/// <param name="DuplicateDiffCount">The count of visible CAD pads sharing a current IC and diff index.</param>
 public sealed record DxfRegularMappingReport(
     int CadCount,
     int RegularCount,
@@ -635,16 +664,36 @@ public sealed record DxfRegularMappingReport(
     int MaskRemovedCount = 0,
     int DuplicateDiffCount = 0);
 
+/// <summary>The reason a mapping needs manual review.</summary>
 public enum DxfRegularMappingIssueKind
 {
+    /// <summary>The CAD and regular pad counts differ.</summary>
     CountMismatch = 0,
+    /// <summary>A CAD pad has no assigned regular pad.</summary>
     UnmappedCad = 1,
+    /// <summary>A regular pad with overlap evidence has no assigned CAD pad.</summary>
     UnmappedRegular = 2,
+    /// <summary>The assigned geometric score is below the configured threshold.</summary>
     LowConfidence = 3,
+    /// <summary>The leading candidate scores are too close under the configured margin.</summary>
     Ambiguous = 4,
+    /// <summary>Visible CAD pads share the same current IC and diff index.</summary>
     DuplicateDiff = 5,
 }
 
+/// <summary>A mapping diagnostic with the evidence available for that issue.</summary>
+/// <param name="Kind">The review reason.</param>
+/// <param name="Message">The readable diagnostic message.</param>
+/// <param name="DxfIndex">The current output diff index or zero-based CAD input position; null when not applicable.</param>
+/// <param name="CadPadId">The CAD pad ID, or null when not applicable.</param>
+/// <param name="RegularPadIndex">The regular pad ID, or null when no regular pad is associated.</param>
+/// <param name="IcIndex">The zero-based IC index, or null when not applicable.</param>
+/// <param name="DiffIndex">The zero-based per-IC diff index, or null when not applicable.</param>
+/// <param name="Score">The assigned geometric score from zero to one, or null when absent.</param>
+/// <param name="BestScore">The highest candidate score, or null when not supplied.</param>
+/// <param name="SecondScore">The second-highest candidate score, or null when not supplied.</param>
+/// <param name="Margin">The highest score minus the second-highest score, or null when not supplied.</param>
+/// <param name="TopCandidates">Ranked candidate details, or null when not supplied.</param>
 public sealed record DxfRegularMappingIssue(
     DxfRegularMappingIssueKind Kind,
     string Message,
@@ -659,6 +708,11 @@ public sealed record DxfRegularMappingIssue(
     double? Margin = null,
     IReadOnlyList<DxfRegularMappingCandidate>? TopCandidates = null);
 
+/// <summary>A ranked regular-pad candidate for a CAD pad.</summary>
+/// <param name="RegularPadIndex">The stable regular pad ID.</param>
+/// <param name="IcIndex">The zero-based IC index.</param>
+/// <param name="DiffIndex">The zero-based diff index within the IC.</param>
+/// <param name="Score">The geometric score from zero to one; higher values rank first.</param>
 public sealed record DxfRegularMappingCandidate(
     int RegularPadIndex,
     int IcIndex,

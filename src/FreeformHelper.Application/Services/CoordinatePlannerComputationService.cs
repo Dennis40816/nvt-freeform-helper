@@ -3,8 +3,10 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Projects coordinate recipes into world, pixel and machine geometry.</summary>
 public static class CoordinatePlannerComputationService
 {
+    /// <summary>Builds coordinates using the union of pad bounds for both the active area and guides. Rejects an empty grid.</summary>
     public static CoordinatePlannerSnapshot BuildSnapshot(
         RegularGrid grid,
         CoordinatePlannerRequest request)
@@ -20,6 +22,7 @@ public static class CoordinatePlannerComputationService
         return BuildSnapshot(aaBounds, aaBounds, request);
     }
 
+    /// <summary>Builds coordinates using the supplied world bounds for both the active area and guides.</summary>
     public static CoordinatePlannerSnapshot BuildSnapshot(
         Rect2 activeAreaBounds,
         CoordinatePlannerRequest request)
@@ -27,6 +30,7 @@ public static class CoordinatePlannerComputationService
         return BuildSnapshot(activeAreaBounds, activeAreaBounds, request);
     }
 
+    /// <summary>Builds coordinates with separate world bounds for the active area and guides. Machine and pixel Y increase downward; world Y increases upward. Safety projections account for pillar radius.</summary>
     public static CoordinatePlannerSnapshot BuildSnapshot(
         Rect2 activeAreaBounds,
         Rect2 guideBounds,

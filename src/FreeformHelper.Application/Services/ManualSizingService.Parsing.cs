@@ -4,6 +4,7 @@ namespace FreeformHelper.Application.Services;
 
 public static partial class ManualSizingService
 {
+    /// <summary>Parses comma-separated zero-based display rows and inclusive ranges from top to bottom. Returns sorted internal rows from bottom to top. Blank input returns false with no error; invalid input supplies an error.</summary>
     public static bool TryParseRowRange(string input, int totalRows, out List<int> rows, out string error)
     {
         error = string.Empty;

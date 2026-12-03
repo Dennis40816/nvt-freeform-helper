@@ -3,8 +3,10 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Selects the first eligible overlap link for each CAD pad.</summary>
 public static class CadBestMatchSeedService
 {
+    /// <summary>Returns one seed per CAD ID, using link order and matching ICs. A null active set allows every regular pad; an empty set allows none.</summary>
     public static Dictionary<int, CadBestMatchSeed> BuildSeedDetailsByCadId(
         IReadOnlyList<CadPad> orderedCadPads,
         IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
@@ -32,6 +34,7 @@ public static class CadBestMatchSeedService
         return seedByCadId;
     }
 
+    /// <summary>Projects each selected seed to a zero-based per-IC firmware diff index, or null when no link qualifies. A null active set allows every regular pad.</summary>
     public static Dictionary<int, int?> BuildSeedByCadId(
         IReadOnlyList<CadPad> orderedCadPads,
         IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
@@ -43,6 +46,7 @@ public static class CadBestMatchSeedService
             orderedCadPads, cadToRegular, regularPadById, cadIcIndexByCadId, activeRegularPadIds));
     }
 
+    /// <summary>Returns selected diff indices and regular coverage fractions by CAD ID. A missing grid or empty link map yields null indices and no coverage entries.</summary>
     public static Dictionary<int, int?> BuildCadStrictMatchDiffById(
         IReadOnlyList<CadPad> orderedCadPads,
         RegularGrid? grid,
@@ -112,6 +116,7 @@ public static class CadBestMatchSeedService
     }
 }
 
+/// <summary>The selected regular overlap, or missing values when no eligible link exists.</summary>
 public sealed record CadBestMatchSeed(
     int? RegularPadIndex,
     int? IcIndex,
@@ -124,37 +129,46 @@ public sealed record CadBestMatchSeed(
     private DiffIndex? _diff = BestMatchFwDiffIndex is { } diff ? new DiffIndex(diff) : null;
 
     // All positional properties are declared here, in parameter order, so the JSON order stays unchanged.
+    /// <summary>The stable regular pad ID, or null when no match was selected.</summary>
     public int? RegularPadIndex
     {
         get => _regularId?.Value;
         init => _regularId = value is { } id ? new RegularPadId(id) : null;
     }
 
+    /// <summary>The zero-based IC index of the selected pad, or null when absent.</summary>
     public int? IcIndex
     {
         get => _ic?.Value;
         init => _ic = value is { } ic ? new IcIndex(ic) : null;
     }
 
+    /// <summary>The zero-based firmware diff index within the selected IC, or null when absent.</summary>
     public int? BestMatchFwDiffIndex
     {
         get => _diff?.Value;
         init => _diff = value is { } diff ? new DiffIndex(diff) : null;
     }
 
+    /// <summary>Overlap area divided by regular pad area, or null when no match was selected.</summary>
     public double? RegularCoverage { get; init; } = RegularCoverage;
 
+    /// <summary>Overlap area divided by CAD pad area, or null when no match was selected.</summary>
     public double? CadCoverage { get; init; } = CadCoverage;
 
+    /// <summary>The typed regular pad ID, or null when absent.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public RegularPadId? RegularIdentity => _regularId;
 
+    /// <summary>The typed zero-based IC index, or null when absent.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IcIndex? IcIdentity => _ic;
 
+    /// <summary>The typed zero-based per-IC diff index, or null when absent.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public DiffIndex? DiffIdentity => _diff;
 
+    /// <summary>A seed with no selected pad, IC, diff index or coverage.</summary>
     public static readonly CadBestMatchSeed Empty = new(
         RegularPadIndex: null,
         IcIndex: null,
@@ -162,6 +176,7 @@ public sealed record CadBestMatchSeed(
         RegularCoverage: null,
         CadCoverage: null);
 
+    /// <summary>Whether both a regular pad ID and a diff index are present.</summary>
     public bool HasMatch => RegularIdentity.HasValue && DiffIdentity.HasValue;
 
     // Typed projections must not add fields to the legacy record diagnostic text.
@@ -176,6 +191,7 @@ public sealed record CadBestMatchSeed(
         return true;
     }
 
+    /// <inheritdoc />
     public override string ToString()
     {
         var builder = new StringBuilder("CadBestMatchSeed { ");

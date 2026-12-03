@@ -8,6 +8,7 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed class RegularBoundaryClassifier
 {
+    /// <summary>Returns occupied zero-based row and column pairs. A null or empty active set uses all pads; a stale set that matches none also falls back to all pads.</summary>
     public static IReadOnlySet<(int Row, int Col)> BuildOccupiedGridCells(
         RegularGrid grid,
         IReadOnlySet<int>? activeRegularPadIds = null)
@@ -34,6 +35,7 @@ public sealed class RegularBoundaryClassifier
         return occupied;
     }
 
+    /// <summary>Returns true for an outer-edge pad, a missing occupied cell or any missing cardinal neighbor. An empty occupied set makes every pad a boundary.</summary>
     public static bool IsBoundaryPad(
         RegularPad pad,
         int rows,

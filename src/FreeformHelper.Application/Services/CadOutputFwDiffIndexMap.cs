@@ -3,6 +3,10 @@ using System.Collections.ObjectModel;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>An output assignment rejected because another source kept its channel.</summary>
+/// <param name="CadPadId">The rejected CAD pad ID.</param>
+/// <param name="IcIndex">The zero-based IC index of the rejection.</param>
+/// <param name="DiffIndex">The zero-based diff index within that IC.</param>
 public sealed record CadOutputFwDiffConflict(int CadPadId, int IcIndex, int DiffIndex);
 
 /// <summary>
@@ -14,6 +18,7 @@ public sealed class CadOutputFwDiffIndexMap : ReadOnlyDictionary<int, int>
     private readonly HashSet<(int CadPadId, int IcIndex)> _rejectedSources;
     private readonly Dictionary<int, CadOutputFwDiffConflict> _conflictByCadId;
 
+    /// <summary>Copies accepted output assignments and rejected sources into a read-only map.</summary>
     public CadOutputFwDiffIndexMap(
         IReadOnlyDictionary<int, int> assignments,
         IEnumerable<CadOutputFwDiffConflict> conflicts)
@@ -25,11 +30,14 @@ public sealed class CadOutputFwDiffIndexMap : ReadOnlyDictionary<int, int>
             .ToDictionary(static conflict => conflict.CadPadId);
     }
 
+    /// <summary>Rejected assignments retained for generation diagnostics.</summary>
     public IReadOnlyList<CadOutputFwDiffConflict> Conflicts { get; }
 
+    /// <summary>Returns whether this map rejected the CAD source in the specified zero-based IC. Null or ordinary maps have no rejection metadata.</summary>
     public static bool IsRejectedSource(IReadOnlyDictionary<int, int>? map, int cadPadId, int icIndex) =>
         map is CadOutputFwDiffIndexMap assignmentMap && assignmentMap._rejectedSources.Contains((cadPadId, icIndex));
 
+    /// <summary>Finds the assigned diff index, or the rejected original index when queried from a different IC. Returns false for a missing or locally rejected source; null maps contain no source.</summary>
     public static bool TryGetSourceDiff(IReadOnlyDictionary<int, int>? map, int cadPadId, int icIndex, out int diffIndex)
     {
         if (map is not null && map.TryGetValue(cadPadId, out diffIndex))

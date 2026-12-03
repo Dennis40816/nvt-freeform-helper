@@ -2,8 +2,10 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Builds single-frame simulation inputs from manual values or copper geometry.</summary>
 public static class SimulationDatasetBuilder
 {
+    /// <summary>Builds one frame in internal grid row order. Uses the global signal value unless a stable regular pad ID has a manual override; an empty map overrides nothing.</summary>
     public static NotchApplySimulationImportedDataset BuildManualDataset(
         RegularGrid grid,
         double globalValue,
@@ -69,6 +71,7 @@ public static class SimulationDatasetBuilder
                 : new[] { projection.Diagnostic ?? "Manual baseline is incompatible with the current regular grid." });
     }
 
+    /// <summary>Builds one frame from copper overlap projected through CAD output assignments. Preserves projection compatibility and diagnostic results in the dataset.</summary>
     public static NotchApplySimulationImportedDataset BuildCopperDataset(
         RegularGrid grid,
         IReadOnlyList<CadPad> cadPads,

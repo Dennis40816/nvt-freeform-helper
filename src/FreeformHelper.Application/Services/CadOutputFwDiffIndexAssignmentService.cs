@@ -5,9 +5,11 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
+    /// <summary>Counts supplied pads whose IDs have no output assignment.</summary>
     public static int CountUnassigned(IReadOnlyList<CadPad> pads, IReadOnlyDictionary<int, int> assignedByCadId) =>
         pads.Count(pad => !assignedByCadId.ContainsKey(pad.Id));
 
+    /// <summary>Assigns zero-based output diff indices from manual overrides and strict seeds. A null grid uses the grid-free path; null overrides or coverage supply none. Deferring leaves duplicate resolution to the caller.</summary>
     public static CadOutputFwDiffIndexAssignmentResult Assign(
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid? grid,
@@ -230,6 +232,24 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
     }
 }
 
+/// <summary>Output assignments and diagnostic counts for one assignment pass.</summary>
+/// <param name="AssignedIndexByCadId">Zero-based per-IC output diff indices keyed by CAD pad ID.</param>
+/// <param name="CadIcIndexByCadId">Zero-based IC indices keyed by CAD pad ID.</param>
+/// <param name="SequenceAdjustedCadIds">CAD IDs adjusted by sequence assignment; empty in the current assignment path.</param>
+/// <param name="ConflictSamples">A limited set of readable conflict details.</param>
+/// <param name="UnmatchedSamples">A limited set of readable unmatched-pad details.</param>
+/// <param name="OverrideAssignedCount">Accepted manual assignments.</param>
+/// <param name="AutoAssignedCount">Accepted automatic assignments.</param>
+/// <param name="AutoConflictCount">Automatic conflicts, or rejected assignments after conflict resolution.</param>
+/// <param name="AutoUnmatchedCount">Pads without a usable strict seed.</param>
+/// <param name="DuplicateOverrides">Manual overrides that reused an already held index.</param>
+/// <param name="InvalidOverrides">Manual overrides with negative indices.</param>
+/// <param name="OverrideMismatchCount">Accepted overrides that differ from a present strict seed.</param>
+/// <param name="SequenceAdjustedCount">Sequence adjustment count; zero in the current assignment path.</param>
+/// <param name="AnchorAppliedCount">Applied anchor count; zero in the current assignment path.</param>
+/// <param name="AnchorIgnoredCount">Ignored anchor count; zero in the current assignment path.</param>
+/// <param name="RowSequenceAppliedCount">Applied row sequence count; zero in the current assignment path.</param>
+/// <param name="RowSequenceFallbackCount">Fallback row sequence count; zero in the current assignment path.</param>
 public sealed record CadOutputFwDiffIndexAssignmentResult(
     IReadOnlyDictionary<int, int> AssignedIndexByCadId,
     IReadOnlyDictionary<int, int> CadIcIndexByCadId,
@@ -249,7 +269,9 @@ public sealed record CadOutputFwDiffIndexAssignmentResult(
     int RowSequenceAppliedCount,
     int RowSequenceFallbackCount)
 {
+    /// <summary>Assignments rejected because another CAD pad kept the same IC and diff index; empty when none were rejected.</summary>
     public IReadOnlyList<CadOutputFwDiffConflict> Conflicts { get; init; } = Array.Empty<CadOutputFwDiffConflict>();
 
+    /// <summary>CAD pad IDs projected from the rejected assignments.</summary>
     public IReadOnlyList<int> ConflictCadPadIds => Conflicts.Select(static conflict => conflict.CadPadId).ToArray();
 }
