@@ -22,7 +22,7 @@ public static class SimulationImpactProjector
         {
             var sourceRowsText = BuildSourceRowsText(action.SourceRowNumbers);
             var sourceCadText = FormatCadPadId(action.CadPadId);
-            var sourceDelta = action.SourceAfterValue - action.SourceBeforeValue;
+            var sourceDelta = action.GetSourceDeltaValue();
             if (Math.Abs(sourceDelta) > SignificantDeltaEpsilon)
             {
                 var sourceImpact = new NotchApplySimulationImpactItemViewModel(

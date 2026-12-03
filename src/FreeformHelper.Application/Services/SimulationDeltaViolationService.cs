@@ -22,7 +22,7 @@ public static class SimulationDeltaViolationService
         var expectedDeltaByIcDiff = new Dictionary<(int IcIndex, int DiffIndex), double>();
         foreach (var action in actions)
         {
-            var sourceDelta = action.SourceAfterValue - action.SourceBeforeValue;
+            var sourceDelta = action.GetSourceDeltaValue();
             AddExpectedDelta(action.IcIndex, action.AnchorDiffIndex, sourceDelta, expectedDeltaByIcDiff);
 
             foreach (var leg in action.Legs)
