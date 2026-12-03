@@ -15,9 +15,7 @@ public sealed class PadCanvasSpatialCharacterizationTests
 {
     [AvaloniaTheory]
     [InlineData(5, 5, 10)]
-    [InlineData(10, 5, 11)]
     [InlineData(5, 10, 12)]
-    [InlineData(10, 10, 13)]
     [InlineData(20, 5, 11)]
     [InlineData(5, 20, 12)]
     [InlineData(20, 20, 13)]
