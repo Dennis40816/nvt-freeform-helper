@@ -77,20 +77,9 @@ internal static class NotchToFullDiagnostics
 
     private static string BuildOwnerCadIdsText(NotchV22RegularDebugInfo info)
     {
-        if (info.OwnerCadPadIds.Count == 0)
-        {
-            return "-";
-        }
-
-        const int maxShown = 12;
-        var display = info.OwnerCadPadIds.Take(maxShown);
-        var text = string.Join(";", display);
-        if (info.OwnerCadPadIds.Count > maxShown)
-        {
-            text += $";+{info.OwnerCadPadIds.Count - maxShown}";
-        }
-
-        return text;
+        return info.OwnerCadPadIds.Count == 0
+            ? "-"
+            : string.Join(";", info.OwnerCadPadIds);
     }
 
     private static string ResolveToFullRuleCode(NotchV22RegularDebugInfo info)

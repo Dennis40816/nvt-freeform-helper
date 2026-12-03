@@ -3,6 +3,7 @@
 using System.Globalization;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -105,7 +106,7 @@ public sealed class NotchToFullDiagnosticsTests
     }
 
     [Fact]
-    public void DiagnosticsPreservesOwnerOrderAndTruncatesAfterTwelveIds()
+    public void DiagnosticsListsEveryOwnerInSuppliedOrder()
     {
         var info = CreateDebugInfo() with
         {
@@ -115,9 +116,31 @@ public sealed class NotchToFullDiagnosticsTests
         };
 
         Assert.Equal(
-            "IC2/diff3 reg7 : ov=0, src=0, blk=0, reach=0, blocker=0, owners=13;12;11;10;9;8;7;6;5;4;3;2;+1, "
+            "IC2/diff3 reg7 : ov=0, src=0, blk=0, reach=0, blocker=0, owners=13;12;11;10;9;8;7;6;5;4;3;2;1, "
                 + "ownerCnt=13, ownerShare=-, boundary=N, candidate=Y, tofull=N (RULE)",
             NotchToFullDiagnostics.BuildToFullDiagnosticsText(CreateCompensation(info)));
+    }
+
+    [Fact]
+    public void TwentyOwnersAreAllReadBackByTheDisplays()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var info = CreateDebugInfo() with
+        {
+            OwnerCadPadCount = 20,
+            OwnerCadPadIds = Enumerable.Range(101, 20).ToArray(),
+        };
+        var diagnostics = NotchToFullDiagnostics.BuildToFullDiagnosticsText(CreateCompensation(info));
+
+        var display = NotchDisplayProjector.Build(CreateCompensation(info), diagnostics: diagnostics);
+
+        Assert.Equal(Enumerable.Range(101, 20), display.OwnerCadIds);
+        Assert.Equal("Owners 20: CAD 101, CAD 102, CAD 103, CAD 104 (+16)", display.OwnerSummaryText);
+        Assert.Contains("Owners 20 (101, 102, 103 (+17))", display.ToFullDiagnosticsText, StringComparison.Ordinal);
+        Assert.Contains(
+            "Owners: 20 (101, 102, 103 (+17))",
+            PadInspectorRuleTraceBuilder.BuildToFullDetail(true, diagnostics, 1.0),
+            StringComparison.Ordinal);
     }
 
     [Fact]
