@@ -33,6 +33,14 @@ public static class GridSourceRules
         };
     }
 
+    /// <summary>Checks whether the visible pads on a layer can supply the regular grid. Layer names are matched without regard to case.</summary>
+    /// <param name="cad">The loaded DXF pad set, or null when no DXF is loaded.</param>
+    /// <param name="layerName">The regular source layer name. Null, empty or white space means no layer is selected.</param>
+    /// <param name="hiddenCadPadIds">CAD pad IDs to exclude. An empty set leaves all pads visible.</param>
+    /// <param name="x">The expected number of grid columns.</param>
+    /// <param name="y">The expected number of grid rows.</param>
+    /// <param name="cascade">The number of cascaded ICs, used only for count-mismatch hints.</param>
+    /// <returns>The first failed check, or Ready when the visible pad count equals x times y. Pads are supplied only when ready; a hint is supplied only for a count mismatch.</returns>
     public static DxfRegularSourceValidation ValidateDxfLayer(
         CadPadSet? cad, string? layerName, IReadOnlySet<int> hiddenCadPadIds, int x, int y, int cascade)
     {
@@ -192,10 +200,15 @@ public sealed record GridSourceSelection(
 /// <summary>The outcome of the DXF regular source checks, in the order they are made.</summary>
 public enum DxfRegularSourceState
 {
+    /// <summary>No DXF pad set was supplied. The UI asks the user to load a DXF.</summary>
     MissingDxf,
+    /// <summary>A DXF pad set exists, but the layer name is null, empty or white space. The UI asks the user to select a layer.</summary>
     MissingLayer,
+    /// <summary>The named layer has no pads after hidden IDs are excluded. The UI reports an empty regular source.</summary>
     NoVisiblePads,
+    /// <summary>The layer has visible pads, but their count differs from the grid column count times row count. The UI shows a mismatch hint.</summary>
     CountMismatch,
+    /// <summary>The layer has a nonempty visible pad set whose count matches the grid. Grid creation may proceed.</summary>
     Ready,
 }
 

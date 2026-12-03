@@ -502,6 +502,10 @@ public static class SimulationSafetyAuditService
             .ToArray();
     }
 
+    /// <summary>Selects source and target contributions for the simulation flow details of one diff channel.</summary>
+    /// <param name="actions">The simulated actions in display order. An empty list yields no contributions.</param>
+    /// <param name="selectedDiff">The zero-based IC index and zero-based diff index within that IC.</param>
+    /// <returns>Matching contributions in action order, with the source first and targets in leg order. A null target leg marks the source retain contribution. No matches yields an empty sequence.</returns>
     public static IEnumerable<(NotchApplySimulationAction Action, NotchApplySimulationLeg? TargetLeg)> SelectFlowLegs(
         IReadOnlyList<NotchApplySimulationAction> actions,
         NotchDiffKey selectedDiff)

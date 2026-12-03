@@ -9,6 +9,10 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
     private const double CsvLocalRepairAutoApplyMinConfidence = 0.80;
 
+    /// <summary>Checks whether a CSV-constrained repair has confidence of at least 0.8, changes the current assignment and has no manual override.</summary>
+    /// <param name="decision">The assignment evidence. A missing suggestion or confidence prevents automatic repair; an unassigned pad may be repaired.</param>
+    /// <param name="overrides">Manual diff assignments keyed by CAD pad ID. An empty map leaves all pads eligible.</param>
+    /// <returns>Whether the repair meets these conditions. Conflicts with other pads are checked by <see cref="SelectRepairs"/>.</returns>
     public static bool ShouldAutoApply(
         CadOutputFwDiffAssignmentDecision decision,
         IReadOnlyDictionary<int, int> overrides)
@@ -30,6 +34,12 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         return !overrides.ContainsKey(decision.CadPadId);
     }
 
+    /// <summary>Applies eligible repair suggestions in ascending input order, skipping diff indices held by another pad in the same IC.</summary>
+    /// <param name="decisions">Assignment evidence keyed by CAD pad ID, processed by its zero-based ordered CAD index.</param>
+    /// <param name="overrides">Manual diff assignments keyed by CAD pad ID. These pads are left unchanged; an empty map protects none.</param>
+    /// <param name="diffIndexByCadId">The current zero-based per-IC diff indices keyed by CAD pad ID. Accepted repairs update this map in place.</param>
+    /// <param name="icIndexByCadId">Zero-based IC indices keyed by CAD pad ID. Pads absent from this map are omitted from conflict checks.</param>
+    /// <returns>The stable CAD pad IDs changed, in repair order. Empty when no repair is applied.</returns>
     public static List<int> SelectRepairs(
         IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
         IReadOnlyDictionary<int, int> overrides,

@@ -96,6 +96,8 @@ public sealed record NotchApplySimulationAction(
     double SourceAfterValue,
     IReadOnlyList<NotchApplySimulationLeg> Legs)
 {
+    /// <summary>Returns the signed anchor signal change from this action's retain step, in firmware signal units.</summary>
+    /// <returns>The source value after this action minus its value before the action. Negative means signal loss; zero means no change.</returns>
     public double GetSourceDeltaValue() => SourceAfterValue - SourceBeforeValue;
 }
 

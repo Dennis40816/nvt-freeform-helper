@@ -37,6 +37,8 @@ public sealed class NotchSettings
     /// <summary>Checks an interactive version selection without changing legacy load normalization.</summary>
     public static bool HasEnabledVersion(bool enableV21, bool enableV22) => enableV21 || enableV22;
 
+    /// <summary>Replaces the enabled table-generation versions using the same normalization as the property setter.</summary>
+    /// <param name="versions">The requested versions. Only V21 and V22 are kept, with duplicates removed. Null, empty or unsupported-only input enables both versions.</param>
     public void ReplaceEnabledVersions(IEnumerable<NotchAlgorithmVersion>? versions)
     {
         _enabledVersions = NormalizeEnabledVersions(versions);
