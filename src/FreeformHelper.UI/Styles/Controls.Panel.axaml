@@ -157,10 +157,6 @@
     <Setter Property="BorderThickness" Value="{StaticResource BorderTopThin}"/>
   </Style>
 
-  <Style Selector="StackPanel.workflowOverviewRail">
-    <Setter Property="Spacing" Value="{StaticResource Space8}"/>
-  </Style>
-
   <Style Selector="Border.workflowOverviewSection">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}"/>
@@ -230,24 +226,6 @@
     <Setter Property="MaxLines" Value="2"/>
   </Style>
 
-  <Style Selector="SelectableTextBlock.workflowLegendTitle, TextBlock.workflowLegendTitle">
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="TextWrapping" Value="NoWrap"/>
-    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-  </Style>
-
-  <Style Selector="SelectableTextBlock.workflowLegendMeta, TextBlock.workflowLegendMeta">
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}"/>
-    <Setter Property="TextWrapping" Value="NoWrap"/>
-    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-    <Setter Property="MaxLines" Value="1"/>
-  </Style>
-
-  <Style Selector="Grid.workflowOverviewHeader">
-    <Setter Property="ColumnSpacing" Value="{StaticResource Space6}"/>
-  </Style>
-
   <Style Selector="Grid.workflowOverviewInfoGrid">
     <Setter Property="ColumnSpacing" Value="{StaticResource Space8}"/>
     <Setter Property="RowSpacing" Value="{StaticResource Space4}"/>
@@ -274,61 +252,6 @@
 
   <Style Selector="Button.icon.ghost.workflowOverviewAction:pointerover controls|FontIcon, Button.icon.ghost.workflowStepAction:pointerover controls|FontIcon">
     <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}"/>
-  </Style>
-
-  <Style Selector="Border.workflowOverviewBadge">
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}"/>
-    <Setter Property="BorderThickness" Value="{StaticResource BorderThin}"/>
-    <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>
-    <Setter Property="Padding" Value="{StaticResource Inset10_4}"/>
-    <Setter Property="Margin" Value="{StaticResource InsetRight8Bottom6}"/>
-    <Setter Property="MaxWidth" Value="{StaticResource WorkspaceSummaryChipMaxWidth}"/>
-    <Setter Property="ClipToBounds" Value="True"/>
-  </Style>
-
-  <Style Selector="Border.workflowOverviewBadge.warning">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcWarningTextBrush}"/>
-  </Style>
-
-  <Style Selector="Border.workflowOverviewBadge.warning SelectableTextBlock.workflowOverviewBadgeText, Border.workflowOverviewBadge.warning TextBlock.workflowOverviewBadgeText">
-    <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextBrush}"/>
-  </Style>
-
-  <Style Selector="Border.workflowOverviewBadge.danger">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcDangerTextBrush}"/>
-  </Style>
-
-  <Style Selector="Border.workflowOverviewBadge.danger SelectableTextBlock.workflowOverviewBadgeText, Border.workflowOverviewBadge.danger TextBlock.workflowOverviewBadgeText">
-    <Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}"/>
-  </Style>
-
-  <Style Selector="SelectableTextBlock.workflowOverviewBadgeText, TextBlock.workflowOverviewBadgeText">
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="TextWrapping" Value="NoWrap"/>
-    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-  </Style>
-
-  <Style Selector="SelectableTextBlock.workflowOverviewTitle, TextBlock.workflowOverviewTitle">
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="TextWrapping" Value="NoWrap"/>
-    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-  </Style>
-
-  <Style Selector="SelectableTextBlock.workflowOverviewStatus, TextBlock.workflowOverviewStatus">
-    <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="TextWrapping" Value="NoWrap"/>
-  </Style>
-
-  <Style Selector="SelectableTextBlock.workflowOverviewStatus.warning, TextBlock.workflowOverviewStatus.warning">
-    <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextBrush}"/>
-  </Style>
-
-  <Style Selector="SelectableTextBlock.workflowOverviewStatus.danger, TextBlock.workflowOverviewStatus.danger">
-    <Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}"/>
   </Style>
 
   <Style Selector="SelectableTextBlock.workflowOverviewLabel, TextBlock.workflowOverviewLabel">
