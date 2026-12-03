@@ -1,3 +1,4 @@
+using System.Globalization;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 
@@ -51,24 +52,25 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                 RowSequenceFallbackCount: 0);
         }
 
+        Dictionary<int, List<RowGroup>> rowGroupsByIc;
         if (grid is null || grid.Rows <= 0 || grid.Cols <= 0)
         {
-            var result = AssignWithoutGrid(
-                orderedPads,
-                autoMode,
-                strictDiffByCadId,
-                manualOverrides,
-                assignedByCadId,
-                cadIcIndexByCadId,
-                conflictSamples,
-                unmatchedSamples);
-            return deferConflictResolution ? result : ResolveConflicts(result, orderedPads, null, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
+            grid = null;
+            foreach (var pad in orderedPads)
+            {
+                cadIcIndexByCadId[pad.Id] = 0;
+            }
+
+            rowGroupsByIc = new() { [0] = [new RowGroup(null, 0, orderedPads.ToList())] };
+        }
+        else
+        {
+            var perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
+            rowGroupsByIc = BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId);
         }
 
-        var gridResult = AssignWithGridDirect(
-            orderedPads,
-            grid,
-            gridSettings,
+        var result = AssignGroups(
+            rowGroupsByIc,
             autoMode,
             strictDiffByCadId,
             manualOverrides,
@@ -76,13 +78,11 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
             cadIcIndexByCadId,
             conflictSamples,
             unmatchedSamples);
-        return deferConflictResolution ? gridResult : ResolveConflicts(gridResult, orderedPads, grid, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
+        return deferConflictResolution ? result : ResolveConflicts(result, orderedPads, grid, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
     }
 
-    private static CadOutputFwDiffIndexAssignmentResult AssignWithGridDirect(
-        IReadOnlyList<CadPad> orderedPads,
-        RegularGrid grid,
-        GridSettings gridSettings,
+    private static CadOutputFwDiffIndexAssignmentResult AssignGroups(
+        Dictionary<int, List<RowGroup>> rowGroupsByIc,
         CadOutputFwDiffAutoMode autoMode,
         IReadOnlyDictionary<int, int?> strictDiffByCadId,
         IReadOnlyDictionary<int, int>? manualOverrides,
@@ -91,8 +91,6 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         List<string> conflictSamples,
         List<string> unmatchedSamples)
     {
-        var perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
-        var rowGroupsByIc = BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId);
         var overrideAssignedCount = 0;
         var autoAssignedCount = 0;
         var autoConflictCount = 0;
@@ -207,7 +205,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                     autoUnmatchedCount++;
                     if (unmatchedSamples.Count < 5)
                     {
-                        unmatchedSamples.Add($"IC{icIndex + 1}/R{rowGroup.RowIndex}: CAD {pad.Id}");
+                        unmatchedSamples.Add($"IC{icIndex + 1}/R{rowGroup.RowIndex?.ToString(CultureInfo.CurrentCulture) ?? "?"}: CAD {pad.Id}");
                     }
 
                     continue;
@@ -219,7 +217,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                     autoConflictCount++;
                     if (conflictSamples.Count < 5)
                     {
-                        conflictSamples.Add($"IC{icIndex + 1}/R{rowGroup.RowIndex}: CAD {pad.Id} -> diff {targetIndex}");
+                        conflictSamples.Add($"IC{icIndex + 1}/R{rowGroup.RowIndex?.ToString(CultureInfo.CurrentCulture) ?? "?"}: CAD {pad.Id} -> diff {targetIndex}");
                     }
 
                     continue;

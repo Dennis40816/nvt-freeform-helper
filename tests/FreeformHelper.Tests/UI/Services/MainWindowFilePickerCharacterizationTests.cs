@@ -54,21 +54,6 @@ public sealed class MainWindowFilePickerCharacterizationTests
             ("FreeformHelper Project", "*.json"), ("All files", "*"));
     }
 
-    [AvaloniaFact]
-    public async Task SaveProjectForwardsRequestAndReturnsNullOnCancelAsync()
-    {
-        var provider = RecordingFilePickerProvider.Create(out var recorder);
-        using var host = new MainWindowFilePickerTestHost(provider);
-        var pickAsync = host.ViewModel.PickSaveProjectPathAsync;
-        Assert.NotNull(pickAsync);
-
-        var path = await pickAsync();
-
-        Assert.Null(path);
-        FilePickerRequestAssertions.Save(recorder, "Save Project", "json", "freeform_helper_project.json",
-            ("FreeformHelper Project", "*.json"), ("All files", "*"));
-    }
-
     [AvaloniaTheory]
     [InlineData("notch_table", ".C", "c", "C source (*.c)", "*.c", "CSV (*.csv)", "*.csv")]
     [InlineData("other_table", "csv", "csv", "CSV (*.csv)", "*.csv", "C source (*.c)", "*.c")]

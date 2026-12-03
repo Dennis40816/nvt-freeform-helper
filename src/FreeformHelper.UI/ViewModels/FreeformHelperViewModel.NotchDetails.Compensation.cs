@@ -51,7 +51,7 @@ public sealed partial class FreeformHelperViewModel
     public string? GetCadV22CompensationDiagnostics(int cadPadId)
     {
         var compensation = GetCadV22CompensationResult(cadPadId);
-        return compensation is null ? null : BuildToFullDiagnosticsText(compensation);
+        return compensation is null ? null : NotchToFullDiagnostics.BuildToFullDiagnosticsText(compensation);
     }
 
     public IReadOnlyList<(int CadId, double RatioPercent)> GetCrossIcOwnerSharesForRegularPad(

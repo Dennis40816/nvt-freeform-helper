@@ -42,6 +42,23 @@ public sealed class ManualSizingParsingBehaviorTests
         }
     }
 
+    [Theory]
+    [InlineData("   ", "")]
+    [InlineData("1-2-3", "Invalid range format: '1-2-3'. Expected 'start-end'.")]
+    [InlineData("A-2", "Invalid numbers in range: 'A-2'.")]
+    [InlineData("0,2-4", "Index 4 in range '2-4' is out of bounds (0-3).")]
+    [InlineData("2,pad", "Invalid index format: 'pad'.")]
+    public void TryParseRowRange_InvalidInput_ReturnsDiagnosticWithoutPartiallySelectedRows(string input, string expectedError)
+    {
+        using var culture = TestCulture.UseEnUs();
+
+        var success = ManualSizingService.TryParseRowRange(input, totalRows: 4, out var rows, out var error);
+
+        Assert.False(success);
+        Assert.Empty(rows);
+        Assert.Equal(expectedError, error);
+    }
+
     [Fact]
     public void TryParseColRange_PastedListWithEmptySegments_ReturnsSortedUniqueColumns()
     {

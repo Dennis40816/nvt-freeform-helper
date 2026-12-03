@@ -33,7 +33,7 @@ public sealed partial class FreeformHelperViewModel
                 () => _notchComputationSession.Revision),
             new InspectorDeferredResultPorts(
                 BuildDeferredInspectorResolvedAsync,
-                BuildToFullDiagnosticsText,
+                NotchToFullDiagnostics.BuildToFullDiagnosticsText,
                 (id, diagnostics) => BuildCadPadInspectorSnapshot(
                     id, includeExpensiveNotchDetails: true, precomputedDiagnostics: diagnostics),
                 () => PadInspectorUi.Snapshot,

@@ -419,7 +419,7 @@ internal sealed class IndexAssignmentOwner
             return decisions;
         }
 
-        var appliedCadIds = DxfCsvRepairRule.SelectRepairs(
+        var appliedCadIds = CadOutputFwDiffIndexAssignmentService.SelectRepairs(
             decisions,
             _inputs.Project().CadOutputFwDiffIndexOverrides,
             _cadOutputFwDiffIndexByCadId,

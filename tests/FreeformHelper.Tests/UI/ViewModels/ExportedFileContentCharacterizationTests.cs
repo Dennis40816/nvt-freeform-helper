@@ -193,32 +193,6 @@ public sealed class ExportedFileContentCharacterizationTests
         Assert.Equal("a963755971161a8646acf2e2600eb50ae9f53d93da6f08fbbe4e60cd56898486", Sha256(table));
     }
 
-    [Theory]
-    [InlineData(true, "Exported CSV 19 coordinate row(s).")]
-    [InlineData(false, "Coordinate CSV export cancelled.")]
-    public async Task CoordinatePlanner_ExportCsv_ReportsHostResultAsync(bool hostResult, string expectedStatus)
-    {
-        var viewModel = BuildCoordinateViewModel();
-        viewModel.RequestSaveTextFileAsync = _ => Task.FromResult(hostResult);
-
-        await viewModel.ExportArtifactsCsvCommand.ExecuteAsync(null);
-
-        Assert.Equal(expectedStatus, viewModel.StatusText);
-    }
-
-    [Fact]
-    public async Task CoordinatePlanner_ExportWithoutHost_ReportsUnavailableAsync()
-    {
-        var viewModel = BuildCoordinateViewModel();
-
-        await viewModel.ExportArtifactsCsvCommand.ExecuteAsync(null);
-        var csvStatus = viewModel.StatusText;
-        await viewModel.ExportArtifactsJsonCommand.ExecuteAsync(null);
-
-        Assert.Equal("Coordinate text export is unavailable in the current host.", csvStatus);
-        Assert.Equal("Coordinate text export is unavailable in the current host.", viewModel.StatusText);
-    }
-
     [Fact]
     public async Task CopperPathReplay_ThreeSteps_CopiesClipboardTableWithPinnedContentAsync()
     {

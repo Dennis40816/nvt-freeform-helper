@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
-using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -32,11 +31,11 @@ public sealed class DxfCsvRepairRuleTests
             : new Dictionary<int, int>();
         var diffs = new Dictionary<int, int> { [101] = primary };
 
-        var applied = DxfCsvRepairRule.SelectRepairs(
+        var applied = CadOutputFwDiffIndexAssignmentService.SelectRepairs(
             new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [101] = decision },
             overrides, diffs, new Dictionary<int, int> { [101] = 0 });
 
-        Assert.False(DxfCsvRepairRule.ShouldAutoApply(decision, overrides));
+        Assert.False(CadOutputFwDiffIndexAssignmentService.ShouldAutoApply(decision, overrides));
         Assert.Empty(applied);
         Assert.Equal(new Dictionary<int, int> { [101] = primary }, diffs);
     }
@@ -48,11 +47,11 @@ public sealed class DxfCsvRepairRuleTests
         var overrides = new Dictionary<int, int>();
         var diffs = new Dictionary<int, int>();
 
-        var applied = DxfCsvRepairRule.SelectRepairs(
+        var applied = CadOutputFwDiffIndexAssignmentService.SelectRepairs(
             new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [101] = decision },
             overrides, diffs, new Dictionary<int, int> { [101] = 0 });
 
-        Assert.True(DxfCsvRepairRule.ShouldAutoApply(decision, overrides));
+        Assert.True(CadOutputFwDiffIndexAssignmentService.ShouldAutoApply(decision, overrides));
         Assert.Equal(101, Assert.Single(applied));
         Assert.Equal(new KeyValuePair<int, int>(101, 7), Assert.Single(diffs));
     }
@@ -69,7 +68,7 @@ public sealed class DxfCsvRepairRuleTests
         var diffs = new Dictionary<int, int> { [101] = 2, [102] = 3, [103] = 4 };
         var ics = new Dictionary<int, int> { [101] = 0, [102] = 0, [103] = 1 };
 
-        var applied = DxfCsvRepairRule.SelectRepairs(decisions, new Dictionary<int, int>(), diffs, ics);
+        var applied = CadOutputFwDiffIndexAssignmentService.SelectRepairs(decisions, new Dictionary<int, int>(), diffs, ics);
 
         Assert.Equal(_expectedAppliedCadIds, applied);
         Assert.Equal(new Dictionary<int, int> { [101] = 7, [102] = 3, [103] = 7 }, diffs);
@@ -79,12 +78,13 @@ public sealed class DxfCsvRepairRuleTests
     [InlineData(101, false)]
     [InlineData(102, true)]
     [InlineData(105, false)]
-    public void WouldCreateSameIcDuplicateRequiresAnotherMatchingDiffAndKnownIc(int cadPadId, bool expected)
+    public void IsHeldByAnotherPadRequiresAnotherMatchingDiffAndKnownIc(int cadPadId, bool expected)
     {
         var diffs = new Dictionary<int, int> { [101] = 7, [102] = 8, [103] = 7, [104] = 7 };
         var ics = new Dictionary<int, int> { [101] = 0, [102] = 0, [103] = 1 };
 
-        var actual = DxfCsvRepairRule.WouldCreateSameIcDuplicate(cadPadId, 7, diffs, ics);
+        var held = CadOutputFwDiffIndexAssignmentService.BuildHeldDiffLookup(diffs, ics);
+        var actual = CadOutputFwDiffIndexAssignmentService.IsHeldByAnotherPad(cadPadId, 7, ics, held);
 
         Assert.Equal(expected, actual);
     }

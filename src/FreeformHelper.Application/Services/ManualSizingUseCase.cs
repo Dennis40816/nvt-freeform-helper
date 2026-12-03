@@ -15,12 +15,12 @@ public static class ManualSizingUseCase
         decimal pendingWidth,
         decimal pendingHeight)
     {
-        if (!TryParseRowRange(grid, manualRowsRange, out var rows, out var rowError))
+        if (!ManualSizingService.TryParseRowRange(manualRowsRange, grid.Rows, out var rows, out var rowError))
         {
             return ManualSizingPlan.Invalid(rowError);
         }
 
-        if (!TryParseColRange(grid, manualColsRange, out var cols, out var colError))
+        if (!ManualSizingService.TryParseColRange(manualColsRange, grid.Cols, out var cols, out var colError))
         {
             return ManualSizingPlan.Invalid(colError);
         }
@@ -36,16 +36,6 @@ public static class ManualSizingUseCase
         var widthValue = pendingWidth > 0 ? (decimal?)pendingWidth : null;
         var heightValue = pendingHeight > 0 ? (decimal?)pendingHeight : null;
         return ManualSizingPlan.ApplySizing(rows, cols, widthValue, heightValue);
-    }
-
-    private static bool TryParseRowRange(RegularGrid grid, string input, out List<int> rows, out string error)
-    {
-        return ManualSizingService.TryParseRowRange(input, grid.Rows, out rows, out error);
-    }
-
-    private static bool TryParseColRange(RegularGrid grid, string input, out List<int> cols, out string error)
-    {
-        return ManualSizingService.TryParseColRange(input, grid.Cols, out cols, out error);
     }
 }
 

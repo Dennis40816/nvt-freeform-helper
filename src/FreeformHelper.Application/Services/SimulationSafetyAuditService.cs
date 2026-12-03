@@ -373,7 +373,7 @@ public static class SimulationSafetyAuditService
         var actionNetFlowTotal = 0d;
         foreach (var action in result.Actions)
         {
-            actionNetFlowTotal += action.SourceAfterValue - action.SourceBeforeValue;
+            actionNetFlowTotal += action.GetSourceDeltaValue();
             actionNetFlowTotal += action.Legs.Sum(static leg => leg.DeltaValue);
         }
 
@@ -502,13 +502,39 @@ public static class SimulationSafetyAuditService
             .ToArray();
     }
 
+    public static IEnumerable<(NotchApplySimulationAction Action, NotchApplySimulationLeg? TargetLeg)> SelectFlowLegs(
+        IReadOnlyList<NotchApplySimulationAction> actions,
+        NotchDiffKey selectedDiff)
+    {
+        foreach (var action in actions)
+        {
+            if (action.IcIndex != selectedDiff.IcIndex)
+            {
+                continue;
+            }
+
+            if (action.AnchorDiffIndex == selectedDiff.DiffIndex)
+            {
+                yield return (action, null);
+            }
+
+            foreach (var leg in action.Legs)
+            {
+                if (leg.TargetDiffIndex == selectedDiff.DiffIndex)
+                {
+                    yield return (action, leg);
+                }
+            }
+        }
+    }
+
     private static ReadOnlyDictionary<NotchDiffKey, SimulationDiffFlow> BuildFlowByDiff(
         IReadOnlyList<NotchApplySimulationAction> actions)
     {
         var flowByDiff = new Dictionary<NotchDiffKey, SimulationDiffFlow>();
         foreach (var action in actions)
         {
-            var sourceDelta = action.SourceAfterValue - action.SourceBeforeValue;
+            var sourceDelta = action.GetSourceDeltaValue();
             var sourceKey = new NotchDiffKey(action.IcIndex, action.AnchorDiffIndex);
             flowByDiff.TryGetValue(sourceKey, out var sourceFlow);
             flowByDiff[sourceKey] = sourceFlow with { SourceDelta = sourceFlow.SourceDelta + sourceDelta };

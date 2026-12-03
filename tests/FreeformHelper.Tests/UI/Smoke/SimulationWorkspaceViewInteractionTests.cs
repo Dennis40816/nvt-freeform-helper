@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.ViewModels;
@@ -247,6 +248,104 @@ public sealed class SimulationWorkspaceViewInteractionTests
             Assert.True(card.IsVisible);
             Assert.False(editAction.IsVisible);
             AssertInsideCanvasWithGap(view, card);
+
+            var close = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
+                static button => ToolTip.GetTip(button) is TextBlock { Text: "Close manual editor" });
+            close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.False(card.IsVisible);
+            Assert.True(editAction.IsVisible);
+            AssertInsideCanvasWithGap(view, editAction);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ReattachedEditorUpdatesCurrentWorkspaceAndReturnsFocusToCanvasAsync()
+    {
+        var original = CreateWorkspace();
+        var view = new SimulationWorkspaceView { DataContext = original };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            original.SelectRegularPad(0);
+            await HeadlessUiPump.FlushQueueAsync();
+            var editAction = Assert.IsType<Button>(view.FindControl<Button>("SimulationInlineEditAction"));
+            editAction.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await HeadlessUiPump.FlushQueueAsync();
+            var originalValue = original.SelectedManualValue;
+
+            window.Content = null;
+            await HeadlessUiPump.FlushQueueAsync();
+            var current = CreateWorkspace();
+            view.DataContext = current;
+            window.Content = view;
+            await HeadlessUiPump.FlushQueueAsync();
+            var canvas = Assert.IsType<PadCanvas>(view.FindControl<PadCanvas>("SimulationPadCanvas"));
+            canvas.SetSelection([], [1]);
+            await HeadlessUiPump.FlushQueueAsync();
+            var card = Assert.IsType<Border>(view.FindControl<Border>("SimulationInlineEditorCard"));
+            Assert.False(card.IsVisible);
+            Assert.True(editAction.IsEffectivelyVisible);
+
+            editAction.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(card.IsEffectivelyVisible);
+            AssertInsideCanvasWithGap(view, card);
+            var input = Assert.IsType<NumberScrubber>(view.FindControl<NumberScrubber>("SimulationInlineEditorValueInput"));
+            input.Value = 42m;
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.Equal(42d, current.SelectedManualValue);
+            Assert.Equal(originalValue, original.SelectedManualValue);
+
+            var close = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
+                static button => ToolTip.GetTip(button) is TextBlock { Text: "Close manual editor" });
+            close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.False(card.IsVisible);
+            Assert.True(editAction.IsEffectivelyVisible);
+            Assert.True(canvas.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(-1, SimulationInputSourceMode.Manual)]
+    [InlineData(999, SimulationInputSourceMode.Manual)]
+    [InlineData(0, SimulationInputSourceMode.Csv)]
+    [InlineData(0, SimulationInputSourceMode.Copper)]
+    public async Task InlineEditorHidesWhenSelectionOrSourceCannotBeEditedAsync(int regularPadId, SimulationInputSourceMode sourceMode)
+    {
+        var viewModel = CreateWorkspace();
+        var view = new SimulationWorkspaceView { DataContext = viewModel };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            viewModel.SelectRegularPad(0);
+            await HeadlessUiPump.FlushQueueAsync();
+            var overlay = Assert.IsType<Canvas>(view.FindControl<Canvas>("SimulationInlineEditorOverlay"));
+            var card = Assert.IsType<Border>(view.FindControl<Border>("SimulationInlineEditorCard"));
+            var editAction = Assert.IsType<Button>(view.FindControl<Button>("SimulationInlineEditAction"));
+            editAction.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(card.IsEffectivelyVisible);
+
+            viewModel.SelectedRegularPadId = regularPadId;
+            viewModel.SelectedInputSourceOption = viewModel.SourceOptions.Single(option => option.Value == sourceMode);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.False(overlay.IsEffectivelyVisible);
+            Assert.False(card.IsEffectivelyVisible);
+            Assert.False(editAction.IsEffectivelyVisible);
         }
         finally
         {

@@ -94,7 +94,10 @@ public sealed record NotchApplySimulationAction(
     int SourceRetainedPercent,
     double SourceBeforeValue,
     double SourceAfterValue,
-    IReadOnlyList<NotchApplySimulationLeg> Legs);
+    IReadOnlyList<NotchApplySimulationLeg> Legs)
+{
+    public double GetSourceDeltaValue() => SourceAfterValue - SourceBeforeValue;
+}
 
 /// <summary>One value range of a histogram.</summary>
 /// <param name="Index">The zero-based position of the bin.</param>

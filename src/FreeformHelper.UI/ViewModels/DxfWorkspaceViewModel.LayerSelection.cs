@@ -62,6 +62,7 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void NotifyCadLayerAggregateStateChanged()
     {
+        DxfEdit.RefreshLayerCategoryRows();
         OnPropertyChanged(nameof(AreAllCadLayersSelected));
         OnPropertyChanged(nameof(AreNoCadLayersSelected));
         OnPropertyChanged(nameof(AreSomeCadLayersSelected));

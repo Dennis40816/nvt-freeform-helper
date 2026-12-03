@@ -88,7 +88,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                 .ToList());
     }
 
-    private sealed record RowGroup(int RowIndex, int FirstOrder, List<CadPad> Pads);
+    private sealed record RowGroup(int? RowIndex, int FirstOrder, List<CadPad> Pads);
 
     internal static IReadOnlySet<(int IcIndex, int DiffIndex)> BuildAssignedElectrodeTargets(
         IReadOnlyList<CadPad> cadPads,

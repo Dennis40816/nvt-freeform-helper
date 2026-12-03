@@ -107,7 +107,7 @@
                   Grid.Column="0"
                   Classes="settingsFieldTile">
             <StackPanel Classes="panelFormField">
-              <corePrimitives:InfoLabel Text="CAD Output FW Diff strategy" Tip="Strategy used to assign CAD Output FW Diff indices from geometry seed and overrides. Future validation path: reserved for CSV-confirmed geometry seed."/>
+              <corePrimitives:InfoLabel Text="CAD Output FW Diff strategy" Tip="Assign CAD Output FW Diff indices from geometry and overrides."/>
               <ComboBox ItemsSource="{Binding CadOutputFwDiffAutoModeOptions}"
                         SelectedItem="{Binding SelectedCadOutputFwDiffAutoModeOption, Mode=TwoWay}"
                         ToolTip.Tip="{Binding SelectedCadOutputFwDiffAutoModeOption.Description}">
@@ -151,6 +151,38 @@
             </Grid>
           </Border>
         </Grid>
+      </StackPanel>
+    </Border>
+    <Border Classes="settingsSectionBlock">
+      <StackPanel Spacing="{StaticResource Space12}">
+        <Grid ColumnDefinitions="1*,1*"
+              ColumnSpacing="{StaticResource Space12}">
+          <StackPanel Grid.Column="0"
+                      Classes="panelFormField">
+            <corePrimitives:InfoLabel Text="Use Expand to empty rules" Tip="ON decides Expand to empty with the newer shared rules; OFF uses the older built-in check."/>
+            <ToggleSwitch Classes="settingsColumnSwitch"
+                          IsChecked="{Binding EnableToFullRuleEngine, Mode=TwoWay}"
+                          OnContent=""
+                          OffContent=""
+                          MinWidth="{StaticResource ViewMenuSwitchMinWidth}"
+                          Height="{StaticResource FormControlHeight}"
+                          HorizontalAlignment="Left"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1"
+                      Classes="panelFormField">
+            <corePrimitives:InfoLabel Text="Expand reasons" Tip="Store per-regular Expand to empty rule decisions for diagnostics and runtime query payloads. Adds diagnostics only; notch output is unchanged."/>
+            <ToggleSwitch Classes="settingsColumnSwitch"
+                          IsEnabled="{Binding EnableToFullRuleEngine}"
+                          IsChecked="{Binding EnableToFullRuleTrace, Mode=TwoWay}"
+                          OnContent=""
+                          OffContent=""
+                          MinWidth="{StaticResource ViewMenuSwitchMinWidth}"
+                          Height="{StaticResource FormControlHeight}"
+                          HorizontalAlignment="Left"/>
+          </StackPanel>
+        </Grid>
+        <SelectableTextBlock Classes="stepNote"
+                             Text="{Binding ToFullRuleEngineSummary}"/>
       </StackPanel>
     </Border>
   </StackPanel>

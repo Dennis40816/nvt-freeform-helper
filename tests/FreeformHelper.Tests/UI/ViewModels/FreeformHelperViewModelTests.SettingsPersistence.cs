@@ -41,7 +41,7 @@ public sealed partial class FreeformHelperViewModelTests
                 vm.SelectAllLayers();
             }
             vm.HasUnsavedChanges = false;
-            var settings = vm.CreateSettingsWindowViewModel();
+            var settings = vm.DxfEdit;
             var row = Assert.Single(settings.LayerCategoryRows, item => item.Category == category);
             Assert.Equal(layerCount, row.TotalCount);
 

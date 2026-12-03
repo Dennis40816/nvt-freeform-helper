@@ -68,6 +68,12 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyCadLoadOutcomeAsync")]
     public static extern Task ApplyCadLoadOutcomeAsync(FreeformHelperViewModel viewModel, CadLoadOutcome outcome, UiViewSnapshot? snapshot);
 
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "RefreshDxfRegularSourceHint")]
+    public static extern void RefreshDxfRegularSourceHint(FreeformHelperViewModel viewModel);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateGridRebuildBuildRequestSnapshot")]
+    public static extern GridRebuildBuildRequest CreateGridRebuildBuildRequestSnapshot(FreeformHelperViewModel viewModel);
+
     public static List<DxfEditChangeListEntry> BuildDxfEditChangeEntries(FreeformHelperViewModel viewModel) =>
         viewModel.DxfEdit.BuildDxfEditChangeEntries();
 

@@ -80,6 +80,7 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         NotchTable table, CadPadSet cad, RegularGrid grid, NotchExportStatus status, string baseName,
         (string ExportKind, string Extension, Func<NotchTable, CadPadSet, RegularGrid, string> Serialize) target)
     {
+        var isCurrent = _ports.CaptureGenerationCurrency();
         ReportExportStage(target.ExportKind, 4, "Waiting save path dialog...");
         var suggestedBaseName = NotchExportText.ResolveSuggestedNotchExportBaseName(baseName, target.Extension, table);
         var path = await _ports.GetSavePicker()!(suggestedBaseName, target.Extension);
@@ -89,10 +90,10 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
             return;
         }
 
-        if (!TryReadNotchExportSource(target.ExportKind, status)) return;
+        if (!TryReadNotchExportSource(target.ExportKind, status, isCurrent)) return;
         ReportExportStage(target.ExportKind, 5, $"Writing file to '{path}'");
         var payload = await Task.Run(() => target.Serialize(table, cad, grid));
-        if (!TryReadNotchExportSource(target.ExportKind, status)) return;
+        if (!TryReadNotchExportSource(target.ExportKind, status, isCurrent)) return;
         await _ports.WriteAsync(path, payload);
         ReportNotchExportSucceeded(status, target.ExportKind, path, table);
     }
@@ -165,6 +166,16 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         }
 
         return true;
+    }
+
+    public Func<bool> CaptureGenerationCurrency() => _ports.CaptureGenerationCurrency();
+
+    public bool TryReadNotchExportSource(string exportKind, NotchExportStatus status, Func<bool> isCurrent)
+    {
+        if (!TryReadNotchExportSource(exportKind, status)) return false;
+        if (isCurrent()) return true;
+        ReportNotchExportCanceled(status, "Notch table changed. Export again.");
+        return false;
     }
 
     public void ReportNotchExportStage2Summary(

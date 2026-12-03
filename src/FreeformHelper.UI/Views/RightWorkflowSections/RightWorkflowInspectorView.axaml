@@ -2,8 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
              xmlns:panels="clr-namespace:Nvt.Core.Avalonia.Panels;assembly=Nvt.Core.Avalonia"
-             xmlns:converters="clr-namespace:FreeformHelper.UI.Converters"
-             xmlns:icons="using:Nvt.Core.Avalonia.Icons"
+             xmlns:stepViews="clr-namespace:FreeformHelper.UI.Views.WorkflowSteps"
              xmlns:vm="clr-namespace:FreeformHelper.UI.ViewModels"
              x:Class="FreeformHelper.UI.Views.RightWorkflowSections.RightWorkflowInspectorView">
     <UserControl.Resources>
@@ -40,12 +39,62 @@
           </StackPanel>
         </Grid>
       </DataTemplate>
-      <converters:BooleanGlyphConverter x:Key="AccordionExpandGlyph"
-                                        FalseGlyph="{x:Static icons:NvtIcons.ExpandMore}"
-                                        TrueGlyph="{x:Static icons:NvtIcons.ExpandLess}"/>
+    <DataTemplate x:Key="NotchValidationRowTemplate">
+      <Button Classes="validationTraceRow"
+              Command="{Binding DataContext.FocusNotchValidationItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+              CommandParameter="{Binding}"
+              Margin="{StaticResource InsetBottom6}"
+              ToolTip.Tip="Focus this validation row on canvas.">
+        <StackPanel Spacing="{StaticResource Space4}">
+          <Grid ColumnDefinitions="Auto,8,Auto,8,Auto,8,Auto,*,Auto">
+            <Border Classes="validationRowKindTag"
+                    Classes.direct="{Binding IsDirect}"
+                    Classes.incoming="{Binding IsIncoming}"
+                    Classes.outgoing="{Binding IsOutgoing}">
+              <SelectableTextBlock Classes="validationRowKindText"
+                                   Text="{Binding KindText}"/>
+            </Border>
+            <SelectableTextBlock Grid.Column="2" Classes="stepNote" Text="{Binding RowText}"/>
+            <SelectableTextBlock Grid.Column="4" Classes="stepNote" Text="{Binding VersionText}"/>
+            <SelectableTextBlock Grid.Column="6" Classes="stepNote" Text="{Binding IcText}"/>
+            <SelectableTextBlock Grid.Column="8"
+                                 Classes="stepNote"
+                                 Text="{Binding NoteText}"
+                                 TextTrimming="CharacterEllipsis"
+                                 MaxWidth="{StaticResource ValidationTraceNoteMaxWidth}"/>
+          </Grid>
+          <Grid ColumnDefinitions="1*,1*,Auto,Auto">
+            <StackPanel Spacing="{StaticResource Space1}">
+              <SelectableTextBlock Classes="stepNote" Text="Source diff"/>
+              <SelectableTextBlock Text="{Binding SourceText}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="{StaticResource InsetLeft8}" Spacing="{StaticResource Space1}">
+              <SelectableTextBlock Classes="stepNote" Text="Target diff"/>
+              <SelectableTextBlock Text="{Binding TargetText}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="{StaticResource InsetLeft8}" Spacing="{StaticResource Space1}">
+              <SelectableTextBlock Classes="stepNote" Text="Ratio"/>
+              <SelectableTextBlock Text="{Binding RatioText}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="3" Margin="{StaticResource InsetLeft8}" Spacing="{StaticResource Space1}">
+              <SelectableTextBlock Classes="stepNote" Text="Area"/>
+              <SelectableTextBlock Text="{Binding AreaText}"/>
+            </StackPanel>
+          </Grid>
+          <StackPanel Spacing="{StaticResource Space1}">
+            <SelectableTextBlock Classes="stepNote" Text="Values"/>
+            <SelectableTextBlock Text="{Binding ValuesText}" TextWrapping="Wrap"/>
+          </StackPanel>
+          <StackPanel Spacing="{StaticResource Space1}">
+            <SelectableTextBlock Classes="stepNote" Text="Comment"/>
+            <SelectableTextBlock Text="{Binding CommentText}" TextWrapping="Wrap"/>
+          </StackPanel>
+        </StackPanel>
+      </Button>
+    </DataTemplate>
     </UserControl.Resources>
+    <StackPanel Spacing="{StaticResource Space10}" IsVisible="{Binding IsRightPanelInspectorTab}">
     <controls:HidePanelBlock Title="Inspector snapshot"
-                             IsVisible="{Binding IsRightPanelInspectorTab}"
                              IsExpanded="True"
                              IsCollapsible="False">
       <StackPanel Spacing="{StaticResource Space8}"
@@ -267,4 +316,113 @@
         </panels:CollapsiblePanel>
       </StackPanel>
     </controls:HidePanelBlock>
+    <SelectableTextBlock Classes="settingsSectionTitle" Text="Diagnostics"/>
+    <stepViews:RightWorkflowStep4View x:Name="Step4Block"
+                                      OpenSettingsRequested="OnStepOpenSettingsRequested"/>
+
+    <panels:CollapsiblePanel x:Name="Step6Block"
+                             Title="Validation Quick Trace"
+                             IsExpanded="{Binding IsStep6Expanded, Mode=TwoWay}">
+      <StackPanel Spacing="{StaticResource Space8}" HorizontalAlignment="Stretch">
+        <SelectableTextBlock Classes="stepNote" Text="{Binding ValidationTraceHint}" TextWrapping="Wrap"/>
+        <Button Classes="actionNeutral" Content="Use Selected REG" Command="{Binding UseSelectedRegularForNotchValidationCommand}"
+                ToolTip.Tip="Copy currently selected REG id and run validation."/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource Space6}">
+          <controls:NumberScrubber Minimum="0" Maximum="2000000000" SmallChange="1" FormatString="0"
+                                   Value="{Binding NotchValidationRegularPadId, Mode=TwoWay}"
+                                   ToolTip.Tip="Target REG id to inspect row/flow trace."/>
+          <Button Classes="actionNeutral" Grid.Column="1" Content="Analyze" Command="{Binding AnalyzeNotchValidationCommand}"
+                  ToolTip.Tip="Analyze direct rows and incoming/outgoing allocations for this REG."/>
+        </Grid>
+
+        <SelectableTextBlock Classes="stepNote"
+                             IsVisible="{Binding HasNotchValidationItems}"
+                             Text="Click one row to focus source/target pads on AA canvas."/>
+        <StackPanel Spacing="{StaticResource Space6}"
+                    IsVisible="{Binding HasNotchValidationItems}">
+          <panels:CollapsiblePanel Title="DIRECT details"
+                                   IsExpanded="False"
+                                   IsCollapsible="True">
+            <panels:CollapsiblePanel.HeaderRight>
+              <Border Classes="validationCountPill">
+                <SelectableTextBlock Classes="validationCountText"
+                                     Text="{Binding NotchValidationDirectCount, StringFormat='x{0}'}"/>
+              </Border>
+            </panels:CollapsiblePanel.HeaderRight>
+            <StackPanel Spacing="{StaticResource Space6}">
+              <SelectableTextBlock Classes="stepNote"
+                                   IsVisible="{Binding IsNotchValidationDirectEmpty}"
+                                   Text="No DIRECT rows for current REG."/>
+              <ScrollViewer Classes="viewportBoundScroll"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            MaxHeight="{StaticResource NotchDetailListMaxHeight}"
+                            IsVisible="{Binding HasNotchValidationDirectItems}">
+                <Border Classes="viewportBoundContent">
+                  <ItemsControl ItemsSource="{Binding NotchValidationDirectItems}"
+                                ItemTemplate="{StaticResource NotchValidationRowTemplate}"/>
+                </Border>
+              </ScrollViewer>
+            </StackPanel>
+          </panels:CollapsiblePanel>
+          <panels:CollapsiblePanel Title="IN details"
+                                   IsExpanded="False"
+                                   IsCollapsible="True">
+            <panels:CollapsiblePanel.HeaderRight>
+              <Border Classes="validationCountPill">
+                <SelectableTextBlock Classes="validationCountText"
+                                     Text="{Binding NotchValidationIncomingCount, StringFormat='x{0}'}"/>
+              </Border>
+            </panels:CollapsiblePanel.HeaderRight>
+            <StackPanel Spacing="{StaticResource Space6}">
+              <SelectableTextBlock Classes="stepNote"
+                                   IsVisible="{Binding IsNotchValidationIncomingEmpty}"
+                                   Text="No IN rows for current REG."/>
+              <ScrollViewer Classes="viewportBoundScroll"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            MaxHeight="{StaticResource NotchDetailListMaxHeight}"
+                            IsVisible="{Binding HasNotchValidationIncomingItems}">
+                <Border Classes="viewportBoundContent">
+                  <ItemsControl ItemsSource="{Binding NotchValidationIncomingItems}"
+                                ItemTemplate="{StaticResource NotchValidationRowTemplate}"/>
+                </Border>
+              </ScrollViewer>
+            </StackPanel>
+          </panels:CollapsiblePanel>
+          <panels:CollapsiblePanel Title="OUT details"
+                                   IsExpanded="False"
+                                   IsCollapsible="True">
+            <panels:CollapsiblePanel.HeaderRight>
+              <Border Classes="validationCountPill">
+                <SelectableTextBlock Classes="validationCountText"
+                                     Text="{Binding NotchValidationOutgoingCount, StringFormat='x{0}'}"/>
+              </Border>
+            </panels:CollapsiblePanel.HeaderRight>
+            <StackPanel Spacing="{StaticResource Space6}">
+              <SelectableTextBlock Classes="stepNote"
+                                   IsVisible="{Binding IsNotchValidationOutgoingEmpty}"
+                                   Text="No OUT rows for current REG."/>
+              <ScrollViewer Classes="viewportBoundScroll"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            MaxHeight="{StaticResource NotchDetailListMaxHeight}"
+                            IsVisible="{Binding HasNotchValidationOutgoingItems}">
+                <Border Classes="viewportBoundContent">
+                  <ItemsControl ItemsSource="{Binding NotchValidationOutgoingItems}"
+                                ItemTemplate="{StaticResource NotchValidationRowTemplate}"/>
+                </Border>
+              </ScrollViewer>
+            </StackPanel>
+          </panels:CollapsiblePanel>
+        </StackPanel>
+        <SelectableTextBlock Classes="stepNote"
+                             IsVisible="{Binding IsNotchValidationItemsEmpty}"
+                             Text="No rows yet. Run Analyze for current REG."/>
+        <Separator/>
+        <Button Classes="actionDanger" Content="Clear trace" HorizontalAlignment="Right"
+                Command="{Binding ClearNotchValidationCommand}" ToolTip.Tip="Clear validation trace."/>
+      </StackPanel>
+    </panels:CollapsiblePanel>
+    </StackPanel>
 </UserControl>

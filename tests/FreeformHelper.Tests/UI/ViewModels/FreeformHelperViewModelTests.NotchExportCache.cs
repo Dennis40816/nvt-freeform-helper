@@ -330,8 +330,18 @@ public sealed partial class FreeformHelperViewModelTests
         FreeformHelperViewModel vm,
         NotchAlgorithmVersion version)
     {
-        vm.EnableV21 = version == NotchAlgorithmVersion.V21;
-        vm.EnableV22 = version == NotchAlgorithmVersion.V22;
+        // The requested version goes on first: the last enabled version cannot be turned off.
+        if (version == NotchAlgorithmVersion.V21)
+        {
+            vm.EnableV21 = true;
+            vm.EnableV22 = false;
+        }
+        else
+        {
+            vm.EnableV22 = true;
+            vm.EnableV21 = false;
+        }
+
         var fileType = version switch
         {
             NotchAlgorithmVersion.V21 => FreeformHelperViewModel.NotchExportFileType.Cv21,

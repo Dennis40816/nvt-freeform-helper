@@ -7,6 +7,57 @@ namespace FreeformHelper.Application.Services;
 /// <summary>Assigns output diff indices and records rejected duplicate sources.</summary>
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
+    private const double CsvLocalRepairAutoApplyMinConfidence = 0.80;
+
+    public static bool ShouldAutoApply(
+        CadOutputFwDiffAssignmentDecision decision,
+        IReadOnlyDictionary<int, int> overrides)
+    {
+        if (decision.Mode != CadOutputFwDiffAssignmentMode.CsvConstrained ||
+            decision.RepairSuggestionDiffIndex is null ||
+            !decision.Confidence.HasValue ||
+            decision.Confidence.Value < CsvLocalRepairAutoApplyMinConfidence)
+        {
+            return false;
+        }
+
+        if (decision.CurrentPrimaryDiffIndex.HasValue &&
+            decision.CurrentPrimaryDiffIndex.Value == decision.RepairSuggestionDiffIndex.Value)
+        {
+            return false;
+        }
+
+        return !overrides.ContainsKey(decision.CadPadId);
+    }
+
+    public static List<int> SelectRepairs(
+        IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions,
+        IReadOnlyDictionary<int, int> overrides,
+        Dictionary<int, int> diffIndexByCadId,
+        IReadOnlyDictionary<int, int> icIndexByCadId)
+    {
+        var appliedCadIds = new List<int>();
+        foreach (var decision in decisions.Values.OrderBy(static row => row.OrderedCadIndex))
+        {
+            if (!ShouldAutoApply(decision, overrides))
+            {
+                continue;
+            }
+
+            var targetDiff = decision.RepairSuggestionDiffIndex!.Value;
+            var held = BuildHeldDiffLookup(diffIndexByCadId, icIndexByCadId);
+            if (IsHeldByAnotherPad(decision.CadPadId, targetDiff, icIndexByCadId, held))
+            {
+                continue;
+            }
+
+            diffIndexByCadId[decision.CadPadId] = targetDiff;
+            appliedCadIds.Add(decision.CadPadId);
+        }
+
+        return appliedCadIds;
+    }
+
     /// <summary>Keeps one assignment per IC and diff index, preferring manual assignments, then greater seed coverage, then lower CAD IDs. Null coverage counts as zero; a null grid omits row details.</summary>
     public static CadOutputFwDiffIndexAssignmentResult ResolveConflicts(
         CadOutputFwDiffIndexAssignmentResult result,
