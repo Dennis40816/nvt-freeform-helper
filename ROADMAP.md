@@ -399,12 +399,13 @@ Starting point at `8abf3c53`, with the 2026-11-01 value at `60c07be9` in bracket
 - [x] **LY5 Move the coordinate array math to the Application calculation boundary** · Target: 1.0.0 · Status: Done · PR: [#792](https://github.com/Dennis40816/nvt-freeform-helper/pull/792), [#842](https://github.com/Dennis40816/nvt-freeform-helper/pull/842)
   - #792 moved the calculation boundary on 2026-12-01.
   - #842 replaces eight corner coordinates with four `Point2` values in the planner request.
-- [ ] **LY6 Move the rules inside `IndexAssignmentOwner` and `SimulationSelectionOwner` to Application** · Target: 1.0.0 · Status: In progress · PR: [#823](https://github.com/Dennis40816/nvt-freeform-helper/pull/823), [#829](https://github.com/Dennis40816/nvt-freeform-helper/pull/829), [#835](https://github.com/Dennis40816/nvt-freeform-helper/pull/835)
+- [x] **LY6 Move the rules inside `IndexAssignmentOwner` and `SimulationSelectionOwner` to Application** · Target: 1.0.0 · Status: Done: merged on 2026-12-03 (merge commit `b8249c8`) · PR: [#823](https://github.com/Dennis40816/nvt-freeform-helper/pull/823), [#829](https://github.com/Dennis40816/nvt-freeform-helper/pull/829), [#835](https://github.com/Dennis40816/nvt-freeform-helper/pull/835), [#870](https://github.com/Dennis40816/nvt-freeform-helper/pull/870)
   - This item follows R13.402, R13.403 and ST4.
   - #823 moves repair-source rules into Application.
   - #829 moves simulation impact rules and gives the selection panel the audit's complete flow result.
   - #835 moves index maps, grouping, anchor decisions, counts and shift plans into Application.
-  - Checking the remaining UI members against the full inventory remains open.
+  - #870 moves the last two rules of the two owners and finds no other result rule in them.
+  - The CSV repair auto apply rule sat outside both owners. It now lives in `CadOutputFwDiffIndexAssignmentService`.
 - [x] **LY8 Move grid source rules and construction to Application** · Target: 1.0.0 · Status: Done. Merged on 2026-12-02 · PR: [#824](https://github.com/Dennis40816/nvt-freeform-helper/pull/824)
   - Source selection, validation, alignment, correction hints, grid construction and override restore now live in Application.
   - The duplicate source validation in the UI hint refresh is a follow-up in `TODO.md`.
