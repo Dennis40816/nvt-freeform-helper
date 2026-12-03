@@ -655,7 +655,7 @@ The seven UseCases listed in the original draft are not currently "all complete"
 
 ## Current workflow and target
 
-- Current navigation is still Step1 -> Step2 -> Step3 -> Step4 -> Step5; the Right panel also presents numbered Step6. Step4 diagnostics are optional, and Step5 in `WorkflowStepGateService` does not depend on Step4.
+- Current navigation is still Step1 -> Step2 -> Step3 -> Step4 -> Step5; the Right panel also presents numbered Step6. Step4 diagnostics are optional, and Step5 in `WorkflowStepGateService` does not depend on Step4. A successful Step4 analysis keeps its card open and moves to no other step.
 - `RunWorkflowStepAsync` still delegates to underlying handlers through a switch; the documentation may only claim that UI/CLI share handlers/policy, not that the switch has been eliminated or that there is already a unique execution entry.
 - R13.305a target: successful Step3 proceeds directly to Step5, with Step4 mapping and Step6 validation moved to unnumbered Diagnostics/Inspector; R13.302a first replaces readiness guesses based on row count, preview count, freeform value, or summary string with revisioned `Completed/Stale`.
 - Regular Visibility Mask is a required explicit input of Step1 and may remain in the normal flow; Step4 Analyze is the optional diagnostics.

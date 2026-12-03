@@ -36,7 +36,7 @@ public sealed partial class FreeformHelperViewModel
             () => OnWorkflowStepChanged(WorkflowStepId.Step4IndexDiagnostics), AnalyzeIndexMappingReportAsync,
             () => OpenIndexMappingReportAsync is not null, DxfWorkspace.OpenMappingReportAsync,
             () => OnWorkflowStepCompleted(WorkflowStepId.Step4IndexDiagnostics,
-                invalidateDownstream: false, moveToNextStep: true));
+                invalidateDownstream: false, moveToNextStep: false));
         return new IndexMappingOwner(inputs, ports, effects, notifications,
             new IndexAssignmentOwner(inputs, assignmentPorts, effects, notifications),
             _workflowDispatch.Execution(WorkflowStepId.Step4IndexDiagnostics));

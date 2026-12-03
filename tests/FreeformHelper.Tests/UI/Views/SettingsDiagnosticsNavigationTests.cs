@@ -77,9 +77,12 @@ public sealed class SettingsDiagnosticsNavigationTests
         using var scope = new SettingsDraftTestScope(await files.CreateAsync());
         var owner = scope.Owner;
         owner.ApplyCanvasSelection([], []);
+        owner.IsStep4Expanded = true;
         Assert.True(owner.AnalyzeIndexMappingCommand.CanExecute(null));
         await owner.AnalyzeIndexMappingCommand.ExecuteAsync(null);
         Assert.True(owner.GetWorkflowStateSnapshot().HasStep4Result);
+        Assert.True(owner.IsStep4Expanded);
+        Assert.False(owner.IsStep5Expanded);
         Assert.NotNull(await owner.CreateSimulationWorkspaceSessionAsync(silent: true));
         owner.NotchValidationRegularPadId = owner.RegularPads[0].RegularPadId;
         Assert.True(owner.AnalyzeNotchValidationCommand.CanExecute(null));
