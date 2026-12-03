@@ -9,6 +9,23 @@ namespace FreeformHelper.Application.Export;
 /// <summary>The V22 firmware projection and profile policy, shared by export and row explanations.</summary>
 public static class NotchV22ExportRows
 {
+    /// <summary>Converts the v2.2 rows of a table into the rows as the firmware export orders and limits them.</summary>
+    /// <param name="rows">The table rows. Rows of other versions are ignored.</param>
+    /// <param name="nullValue">The value that marks an unused target diff index, 0 to 65535.</param>
+    /// <param name="profile">
+    /// <see cref="NotchExportProfile.Release"/> omits no-op rows: combine 100 percent, no targets and zero ratios.
+    /// Other profiles keep them.
+    /// </param>
+    /// <returns>
+    /// New v2.2 rows grouped by ascending IC index and ordered by source diff index and then flags within an IC.
+    /// The row diff index is the table diff index; the node anchor diff index is the source diff index.
+    /// The combine percent is limited to 0 to 255 and each target ratio to -100 to 100. Rows with a negative
+    /// IC index are dropped.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// <paramref name="nullValue"/> is out of range, or a row without a typed node and with fewer than seven values
+    /// has a combined ratio above 255 percent.
+    /// </exception>
     public static ImmutableArray<NotchTableRow> Project(IReadOnlyList<NotchTableRow> rows, int nullValue,
         NotchExportProfile profile)
     {

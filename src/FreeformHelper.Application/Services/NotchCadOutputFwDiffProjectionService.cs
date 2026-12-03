@@ -3,8 +3,23 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Moves notch rows and their grid to the CAD output FW diff indices.</summary>
 public static class NotchCadOutputFwDiffProjectionService
 {
+    /// <summary>
+    /// Replaces the diff index of each row that has a mapped CAD pad, and removes rows whose CAD pad assignment the map
+    /// rejected for the row's IC.
+    /// </summary>
+    /// <param name="grid">The regular grid. It is not changed.</param>
+    /// <param name="table">The notch table. It is not changed.</param>
+    /// <param name="cadOutputFwDiffByCadId">
+    /// The output FW diff index by CAD pad ID. Pass a <see cref="CadOutputFwDiffIndexMap"/> to apply its rejections.
+    /// </param>
+    /// <returns>
+    /// The projected grid and table with change counts. When no row changes and no anchor is shifted, they are the
+    /// given instances.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
     public static NotchCadOutputFwDiffProjectionResult Project(
         RegularGrid grid,
         NotchTable table,
@@ -158,6 +173,17 @@ public static class NotchCadOutputFwDiffProjectionService
     }
 }
 
+/// <summary>The outcome of a CAD output diff projection.</summary>
+/// <param name="Grid">The input grid, or a copy in which one regular pad per shifted CAD pad has the output diff index.</param>
+/// <param name="Table">The input table, or a new table with the projected rows.</param>
+/// <param name="ChangedRowCount">The number of rows that were removed as rejected or that got another diff index.</param>
+/// <param name="ChangedAnchorCount">
+/// The number of CAD pads with a row whose regular pad has a diff index other than the resolved row diff index.
+/// </param>
+/// <param name="ConflictedRawDiffKeyCount">
+/// The number of IC and row diff index pairs, among the kept rows, whose CAD pads resolve to different output diff
+/// indices.
+/// </param>
 public sealed record NotchCadOutputFwDiffProjectionResult(
     RegularGrid Grid,
     NotchTable Table,

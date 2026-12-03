@@ -5,8 +5,17 @@ using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Takes copies of the project settings that notch computation and export use.</summary>
 public static class NotchComputationSettingsSnapshotFactory
 {
+    /// <summary>Creates new project settings that carry over only selected notch settings of the source.</summary>
+    /// <param name="source">The settings to copy from. They are not changed or validated.</param>
+    /// <returns>
+    /// New settings with the computation, compensation, version, threshold, null value, ToRegular, ToFull, overlap,
+    /// guard and export profile values of the source. The enabled version set is a separate copy. All other settings
+    /// have their defaults.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> is null.</exception>
     public static ProjectSettings Create(ProjectSettings source)
     {
         ArgumentNullException.ThrowIfNull(source);

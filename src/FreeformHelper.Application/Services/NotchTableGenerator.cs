@@ -29,13 +29,33 @@ public sealed partial class NotchTableGenerator
             SelectedSparseResult = selectedSparseResult;
         }
 
+        /// <summary>
+        /// The resolved v2.2 result for the CAD pad and anchor named by the sparse result request of the batch. Null when
+        /// there was no request or no candidate matched it.
+        /// </summary>
         public CadAllocationSparseResult? SelectedSparseResult { get; }
     }
 
+    /// <summary>Asks a batch resolution to keep the full v2.2 result of one CAD pad and anchor.</summary>
+    /// <param name="CadPadId">The ID of the CAD pad.</param>
+    /// <param name="AnchorIcIndex">The zero-based IC index of the anchor.</param>
+    /// <param name="AnchorDiffIndex">
+    /// The source diff index within that IC: the output FW diff index of the CAD pad when mapped, otherwise the diff
+    /// index of the anchor regular pad.
+    /// </param>
+    /// <param name="ReusableResult">
+    /// An earlier result to use instead of computing it again, or null. Resolution fails when its identity does not
+    /// match the current computation inputs.
+    /// </param>
     public sealed record CadAllocationSparseResultRequest(
         int CadPadId, int AnchorIcIndex, int AnchorDiffIndex,
         NotchV22ResolvedResult? ReusableResult = null);
 
+    /// <summary>The v2.2 result kept for a sparse result request.</summary>
+    /// <param name="CadPadId">The ID of the CAD pad.</param>
+    /// <param name="AnchorIcIndex">The zero-based IC index of the anchor.</param>
+    /// <param name="AnchorDiffIndex">The source diff index within that IC.</param>
+    /// <param name="ResolvedResult">The resolved result, either computed or reused from the request.</param>
     public sealed record CadAllocationSparseResult(
         int CadPadId, int AnchorIcIndex, int AnchorDiffIndex,
         NotchV22ResolvedResult ResolvedResult);

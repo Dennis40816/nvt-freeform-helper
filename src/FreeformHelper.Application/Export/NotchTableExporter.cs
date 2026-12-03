@@ -6,10 +6,19 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Export;
 
+/// <summary>Serializes a notch table to text: a CSV listing or FW-style C source.</summary>
 public sealed class NotchTableExporter
 {
     private const int CsvPayloadColumnCount = 9;
 
+    /// <summary>Writes all rows of the table as CSV text with one header line.</summary>
+    /// <param name="table">The table to write. A table without rows gives only the header line.</param>
+    /// <returns>
+    /// The rows ordered by IC index, diff index, version, regular pad ID and CAD pad ID, rows without a CAD pad last.
+    /// <c>row_number</c> and <c>ic_number</c> are one-based; <c>ic_index</c> is zero-based. <c>payload_width</c> is the
+    /// number of row values. There are nine payload columns: missing values stay empty and further values are not written.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="table"/> is null.</exception>
     public static string ExportAsCsv(NotchTable table)
     {
         ArgumentNullException.ThrowIfNull(table);

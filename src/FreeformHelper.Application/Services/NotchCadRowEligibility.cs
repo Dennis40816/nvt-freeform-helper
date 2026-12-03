@@ -12,5 +12,6 @@ public readonly record struct NotchCadRowEligibility(
     int? AnchorRegularPadId,
     string Reason)
 {
+    /// <summary>Whether at least one row is expected for the CAD pad.</summary>
     public bool HasRows => EstimatedRowCount > 0;
 }
