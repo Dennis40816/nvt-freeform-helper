@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -222,15 +223,18 @@ public sealed partial class SimulationWorkspaceView : UserControl
         UpdateInlineEditorVisibility();
     }
 
-    private void UpdateInlineEditorVisibility()
+    private RegularPad? UpdateInlineEditorVisibility()
     {
         var overlay = FindInlineEditorOverlay();
         var card = FindInlineEditorCard();
-        var canEdit = DataContext is SimulationWorkspaceViewModel viewModel &&
-                      viewModel.ShowSelectedOverrideEditor && viewModel.HasSelectedRegular;
+        var regularPad = DataContext is SimulationWorkspaceViewModel { ShowSelectedOverrideEditor: true } viewModel
+            ? viewModel.RegularPads.FirstOrDefault(pad => pad.RegularPadId == viewModel.SelectedRegularPadId)
+            : null;
+        var canEdit = regularPad is not null;
         overlay.IsVisible = canEdit;
         card.IsVisible = canEdit && _isInlineEditorOpen;
         SimulationInlineEditAction.IsVisible = canEdit && !_isInlineEditorOpen;
+        return regularPad;
     }
 
     private void QueueInlineEditorLayoutUpdate()
@@ -250,31 +254,16 @@ public sealed partial class SimulationWorkspaceView : UserControl
 
     private void UpdateInlineEditorLayout()
     {
-        var overlay = FindInlineEditorOverlay();
-        var card = FindInlineEditorCard();
-        var viewportAdapter = FindViewportAdapter();
-        var canvas = FindCanvas();
-        if (DataContext is not SimulationWorkspaceViewModel viewModel ||
-            !viewModel.ShowSelectedOverrideEditor ||
-            !viewModel.HasSelectedRegular)
-        {
-            overlay.IsVisible = false;
-            card.IsVisible = false;
-            return;
-        }
-
-        var regularPad = viewModel.RegularPads.FirstOrDefault(pad => pad.RegularPadId == viewModel.SelectedRegularPadId);
+        var regularPad = UpdateInlineEditorVisibility();
         if (regularPad is null)
         {
-            overlay.IsVisible = false;
-            card.IsVisible = false;
             return;
         }
 
-        overlay.IsVisible = true;
-        card.IsVisible = _isInlineEditorOpen;
-        SimulationInlineEditAction.IsVisible = !_isInlineEditorOpen;
-        Control editor = _isInlineEditorOpen ? card : SimulationInlineEditAction;
+        var overlay = FindInlineEditorOverlay();
+        var viewportAdapter = FindViewportAdapter();
+        var canvas = FindCanvas();
+        Control editor = _isInlineEditorOpen ? FindInlineEditorCard() : SimulationInlineEditAction;
         var panelSize = MeasureOverlayCard(editor, overlay.Bounds.Size);
         var canvasOrigin = canvas.TranslatePoint(new Point(0, 0), overlay) ?? new Point(0, 0);
         var canvasRect = new Rect(canvasOrigin, canvas.Bounds.Size);

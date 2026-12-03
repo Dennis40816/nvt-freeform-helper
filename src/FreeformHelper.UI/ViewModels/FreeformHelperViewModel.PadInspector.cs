@@ -61,7 +61,7 @@ public sealed partial class FreeformHelperViewModel
             resolved,
             includeExpensiveNotchDetails,
             precomputedDiagnostics,
-            BuildToFullDiagnosticsText,
+            NotchToFullDiagnostics.BuildToFullDiagnosticsText,
             CurrentNotchComputationMode);
     }
 
