@@ -15,14 +15,11 @@ internal static class NotchToFullDiagnostics
             return null;
         }
 
-        const int maxRows = 8;
         var builder = new StringBuilder();
         var rows = compensation.RegularDebugInfos
             .OrderBy(info => info.IcIndex)
             .ThenBy(info => info.DiffIndex)
-            .ThenBy(info => info.RegularPadId)
-            .Take(maxRows)
-            .ToList();
+            .ThenBy(info => info.RegularPadId);
         foreach (var info in rows)
         {
             if (builder.Length > 0)
@@ -61,15 +58,6 @@ internal static class NotchToFullDiagnostics
                 .Append(" (")
                 .Append(ResolveToFullRuleCode(info))
                 .Append(')');
-        }
-
-        var hidden = compensation.RegularDebugInfos.Count - rows.Count;
-        if (hidden > 0)
-        {
-            builder.AppendLine()
-                .Append('+')
-                .Append(hidden)
-                .Append(" more regular(s)");
         }
 
         return builder.ToString();

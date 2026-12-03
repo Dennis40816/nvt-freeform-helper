@@ -332,8 +332,7 @@ internal static partial class NotchDisplayProjector
                 builder.AppendLine().AppendLine();
             }
 
-            // A line that starts with "+" or that does not parse is kept as it is.
-            if (line.StartsWith('+') || !NotchToFullDiagnosticLine.TryParse(line, out var parsed))
+            if (!NotchToFullDiagnosticLine.TryParse(line, out var parsed))
             {
                 builder.Append(line);
                 continue;

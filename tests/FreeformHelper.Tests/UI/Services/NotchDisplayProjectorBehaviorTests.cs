@@ -60,13 +60,12 @@ public sealed class NotchDisplayProjectorBehaviorTests
     }
 
     [Fact]
-    public void Build_TruncatedDiagnosticsWithoutAppliedEntry_UsesFirstAvailableReason()
+    public void Build_DiagnosticsWithoutAppliedEntry_UsesFirstAvailableReason()
     {
         using var culture = TestCulture.UseEnUs();
-        // The applied regular is outside the truncated diagnostics preview.
         const string diagnostics =
             "IC1/diff7 reg42: ov=1, src=1, blk=1, reach=1, blocker=1, " +
-            "boundary=Y, candidate=N, tofull=N (GATE_MULTI_OWNER)\n+ 3 more";
+            "boundary=Y, candidate=N, tofull=N (GATE_MULTI_OWNER)\nunparsed diagnostic line";
 
         var display = NotchDisplayProjector.Build(
             toRegularRatio: 0.5, toFullRatio: 1.5, combinedRatio: 0.75,
@@ -75,7 +74,7 @@ public sealed class NotchDisplayProjectorBehaviorTests
         Assert.False(Assert.Single(display.DiagnosticEntries).IsToFull);
         Assert.Equal("Expansion blocked by neighboring CAD owners.", display.ToFullReasonShortText);
         Assert.Equal("Expansion blocked by neighboring CAD owners. (GATE_MULTI_OWNER)", display.ToFullReasonFullText);
-        Assert.Contains("+ 3 more", display.ToFullDiagnosticsText, StringComparison.Ordinal);
+        Assert.Contains("unparsed diagnostic line", display.ToFullDiagnosticsText, StringComparison.Ordinal);
         Assert.Equal("To Full: 150.00% (enabled)", display.ToFullRatioText);
     }
 
