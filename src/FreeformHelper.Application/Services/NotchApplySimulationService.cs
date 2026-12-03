@@ -2,11 +2,13 @@ using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Simulates how a notch table changes the diff signals of a regular grid.</summary>
 public static class NotchApplySimulationService
 {
     private const int HistogramBinCount = 12;
     private const int HeatmapHotspotCount = 12;
 
+    /// <summary>Applies the table rows of the requested version to the selected frame values. Returns an unsupported result with diagnostics when no usable frame is selected or the version is neither v2.1 nor v2.2.</summary>
     public static NotchApplySimulationResult Simulate(NotchApplySimulationRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

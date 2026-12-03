@@ -5,11 +5,14 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
 
+/// <summary>Prepares imported frames for simulation review and runs the simulation on them.</summary>
 public static class NotchApplySimulationReviewService
 {
     // CSV frame rows are user-facing top-down data; map them to the AA visual top row.
+    /// <summary>The row origin for CSV frames: the first frame row maps to the last regular row.</summary>
     public static DiffFrameGridRowOrigin CsvProjectionRowOrigin => DiffFrameGridRowOrigin.TopRowIsRegularLastRow;
 
+    /// <summary>Projects every frame of the sources onto the grid with the given row origin. Incompatible frames stay in the dataset and add a diagnostic. No sources give an empty dataset.</summary>
     public static NotchApplySimulationImportedDataset ProjectSources(
         IReadOnlyList<DiffFrameCsvSourceFile> sources,
         RegularGrid grid,
@@ -74,6 +77,7 @@ public static class NotchApplySimulationReviewService
         return new NotchApplySimulationImportedDataset(files, frames, diagnostics);
     }
 
+    /// <summary>Simulates the dataset frames with the table rows of the given version and returns the input, those rows, the result and the combined diagnostics. The other arguments have the meaning of the matching <see cref="NotchApplySimulationRequest"/> members.</summary>
     public static NotchApplySimulationReviewSnapshot BuildSnapshot(
         NotchApplySimulationImportedDataset dataset,
         RegularGrid grid,
