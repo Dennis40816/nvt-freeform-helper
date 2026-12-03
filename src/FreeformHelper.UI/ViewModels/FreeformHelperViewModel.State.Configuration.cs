@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.UI.Logging;
@@ -284,53 +283,44 @@ public sealed partial class FreeformHelperViewModel
     public bool HasFreeformAutoDetectRows => Matching.HasFreeformAutoDetectRows;
     // Index mapping settings
     /// <summary>
-    /// Holds the index mapping numbers. The view model replaces the whole value. The properties
-    /// below forward to it and raise their change notification when their own value changed.
-    /// </summary>
-    private IndexMappingTuning _indexMappingTuning
-    {
-        get => _calculationAndPreview.IndexMappingTuning;
-        set => _calculationAndPreview.IndexMappingTuning = value;
-    }
-    /// <summary>
     /// Gets or sets the IoU weight used for DXF/Regular mapping scoring.
     /// </summary>
     public decimal MappingWeightIou
     {
-        get => _indexMappingTuning.WeightIou;
-        set => SetIndexMappingTuning(_indexMappingTuning with { WeightIou = value });
+        get => DxfWorkspace.MappingWeightIou;
+        set => DxfWorkspace.MappingWeightIou = value;
     }
     /// <summary>
     /// Gets or sets the centroid distance weight used for DXF/Regular mapping scoring.
     /// </summary>
     public decimal MappingWeightCentroidDistance
     {
-        get => _indexMappingTuning.WeightCentroidDistance;
-        set => SetIndexMappingTuning(_indexMappingTuning with { WeightCentroidDistance = value });
+        get => DxfWorkspace.MappingWeightCentroidDistance;
+        set => DxfWorkspace.MappingWeightCentroidDistance = value;
     }
     /// <summary>
     /// Gets or sets the area ratio weight used for DXF/Regular mapping scoring.
     /// </summary>
     public decimal MappingWeightAreaRatio
     {
-        get => _indexMappingTuning.WeightAreaRatio;
-        set => SetIndexMappingTuning(_indexMappingTuning with { WeightAreaRatio = value });
+        get => DxfWorkspace.MappingWeightAreaRatio;
+        set => DxfWorkspace.MappingWeightAreaRatio = value;
     }
     /// <summary>
     /// Gets or sets the low-confidence score threshold for mapping suggestions.
     /// </summary>
     public decimal MappingLowConfidenceThreshold
     {
-        get => _indexMappingTuning.LowConfidenceThreshold;
-        set => SetIndexMappingTuning(_indexMappingTuning with { LowConfidenceThreshold = value });
+        get => DxfWorkspace.MappingLowConfidenceThreshold;
+        set => DxfWorkspace.MappingLowConfidenceThreshold = value;
     }
     /// <summary>
     /// Gets or sets the ambiguity margin threshold (best - secondBest) for mapping suggestions.
     /// </summary>
     public decimal MappingAmbiguousMargin
     {
-        get => _indexMappingTuning.AmbiguousMargin;
-        set => SetIndexMappingTuning(_indexMappingTuning with { AmbiguousMargin = value });
+        get => DxfWorkspace.MappingAmbiguousMargin;
+        set => DxfWorkspace.MappingAmbiguousMargin = value;
     }
     /// <summary>
     /// Gets or sets the legacy number of candidate padding cells used for mapping.
@@ -338,27 +328,16 @@ public sealed partial class FreeformHelperViewModel
     /// </summary>
     public decimal MappingCandidatePaddingCells
     {
-        get => _indexMappingTuning.CandidatePaddingCells;
-        set => SetIndexMappingTuning(_indexMappingTuning with { CandidatePaddingCells = value });
+        get => DxfWorkspace.MappingCandidatePaddingCells;
+        set => DxfWorkspace.MappingCandidatePaddingCells = value;
     }
     /// <summary>
     /// Gets or sets the number of retained candidates per CAD pad used for mapping.
     /// </summary>
     public decimal MappingCandidateNumber
     {
-        get => _indexMappingTuning.CandidateNumber;
-        set => SetIndexMappingTuning(_indexMappingTuning with { CandidateNumber = value });
-    }
-    private void SetIndexMappingTuning(IndexMappingTuning next, [CallerMemberName] string? propertyName = null)
-    {
-        if (_indexMappingTuning == next)
-        {
-            return;
-        }
-
-        OnPropertyChanging(propertyName);
-        _indexMappingTuning = next;
-        OnPropertyChanged(propertyName);
+        get => DxfWorkspace.MappingCandidateNumber;
+        set => DxfWorkspace.MappingCandidateNumber = value;
     }
     /// <summary>
     /// Gets or sets the CAD output ids that currently use manual CAD Output FW Diff override.

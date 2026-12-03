@@ -80,6 +80,7 @@ public sealed partial class DxfWorkspaceViewModel
         var (display, _) = GetLayerCategoryMeta(category);
         var action = isSelected ? "On" : "Off";
         operations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot, operations), $"DXF layer category {display} {action}");
+        DxfEdit.RefreshLayerCategoryRows();
     }
 
     private List<LayerToggle> GetLayerTogglesForCategory(DxfLayerCategory category, DxfLayerCatalog catalog)

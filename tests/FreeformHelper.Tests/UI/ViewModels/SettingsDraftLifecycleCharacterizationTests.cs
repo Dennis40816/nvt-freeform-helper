@@ -88,7 +88,7 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]
-    public async Task CategoryCommandsReplaceRowsAfterChangingLiveSelectionAndSurviveCancelAsync()
+    public async Task DxfCategoryActionsStayIndependentOfSettingsCancelAndRefreshAfterUndoAsync()
     {
         using var files = new LoadingModeTestScope();
         using var scope = new SettingsDraftTestScope(files.CreateViewModel());
@@ -96,26 +96,25 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
         await owner.OpenDxfCommand.ExecuteAsync(null);
         await owner.WaitForGridRebuildIdleAsync();
         var draft = owner.CreateSettingsWindowViewModel();
-        var rows = draft.LayerCategoryRows;
-        var category = rows.Single(row => row.Category == FreeformHelperViewModel.DxfLayerCategory.Polyline);
+        var originalThreshold = owner.MatchThreshold;
+        draft.MatchThreshold = 0.37m;
+        var category = Assert.Single(owner.DxfEdit.LayerCategoryRows);
         var layer = Assert.Single(owner.LayerToggles, toggle => toggle.Name == "signal");
         Assert.True(layer.IsSelected);
         Assert.Equal(1, category.SelectedCount);
-        var trace = new SettingsDraftTrace<(bool, bool, int)>(draft,
-            () => (layer.IsSelected, ReferenceEquals(rows, draft.LayerCategoryRows),
-                draft.LayerCategoryRows.Single(row => row.Category == category.Category).SelectedCount));
 
         category.DisableCommand.Execute(null);
-
-        trace.Expect(
-            ("changing:LayerCategoryRows", (false, true, 1)),
-            ("changed:LayerCategoryRows", (false, false, 0)),
-            ("changed:HasLayerCategoryRows", (false, false, 0)));
         draft.CancelCommand.Execute(null);
         await owner.WaitForGridRebuildIdleAsync();
+
         Assert.False(layer.IsSelected);
+        Assert.Equal(originalThreshold, owner.MatchThreshold);
         Assert.True(owner.HasUnsavedChanges);
-        Assert.Equal(0, owner.CreateSettingsWindowViewModel().LayerCategoryRows.Single(row => row.Category == category.Category).SelectedCount);
+        Assert.Equal(0, Assert.Single(owner.DxfEdit.LayerCategoryRows).SelectedCount);
+        owner.Undo();
+        await owner.WaitForGridRebuildIdleAsync();
+        Assert.True(layer.IsSelected);
+        Assert.Equal(1, Assert.Single(owner.DxfEdit.LayerCategoryRows).SelectedCount);
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]

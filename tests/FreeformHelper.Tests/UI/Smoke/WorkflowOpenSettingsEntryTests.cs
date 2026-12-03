@@ -43,6 +43,10 @@ public sealed class WorkflowOpenSettingsEntryTests
                 view, owner, SettingsWindowSection.Step3NotchCompensation, "Step3");
             await AssertStepOpensSettingsAsync<RightWorkflowStep4View>(
                 view, owner, SettingsWindowSection.Step4IndexDiagnostics, "Step4");
+            // Diagnostics sits on the Inspector tab, and expanding it showed that tab.
+            Assert.True(vm.IsRightPanelInspectorTab);
+            vm.IsRightPanelSettingsTab = true;
+            await HeadlessUiPump.FlushQueueAsync();
             await AssertStepOpensSettingsAsync<RightWorkflowStep5View>(
                 view, owner, SettingsWindowSection.Step5NotchExport, "Step5");
         }

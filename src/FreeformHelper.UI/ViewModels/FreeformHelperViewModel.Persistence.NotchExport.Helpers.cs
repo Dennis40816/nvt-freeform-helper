@@ -33,13 +33,29 @@ public sealed partial class FreeformHelperViewModel
             return;
         }
 
-        EnableV21 = nextEnableV21;
-        EnableV22 = nextEnableV22;
+        SetEnabledVersions(nextEnableV21, nextEnableV22);
+
         _logger.Info(
             CultureInfo.InvariantCulture,
             "{0} export stage 3 switched notch version scope to {1} (persist-on-save).",
             exportKind,
             selectedOption.Display);
+    }
+
+    // The version that stays on is set first: no observer sees both versions off,
+    // and the guard on the last enabled version never rejects the change.
+    private void SetEnabledVersions(bool enableV21, bool enableV22)
+    {
+        if (enableV21)
+        {
+            EnableV21 = true;
+            EnableV22 = enableV22;
+        }
+        else
+        {
+            EnableV22 = enableV22;
+            EnableV21 = false;
+        }
     }
 
     private void PreviewNotchExportRowSelection(NotchTableRow row)
