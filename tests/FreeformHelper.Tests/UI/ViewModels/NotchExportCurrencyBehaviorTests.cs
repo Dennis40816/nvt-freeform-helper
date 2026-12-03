@@ -23,12 +23,14 @@ public sealed class NotchExportCurrencyBehaviorTests
         var vm = await CreateReadyAsync(files, dxf);
         using var dialog = new SavePathGate();
         NotchTable? reviewedTable = null;
-        vm.OpenNotchExportSelectionAsync = async selection =>
+        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
         {
             reviewedTable = selection.BuildSelectedTable();
             if (!saveDialog) await dialog.PickAsync(string.Empty, string.Empty);
             return reviewedTable;
-        };
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAsync;
         vm.PickSaveNotchPathAsync = saveDialog
             ? dialog.PickAsync
             : (_, _) => Task.FromResult<string?>(files.ExportPath);
@@ -121,11 +123,13 @@ public sealed class NotchExportCurrencyBehaviorTests
         using var dxf = new DxfEditingBehaviorTestScope();
         var vm = await CreateReadyAsync(files, dxf);
         using var dialog = new SavePathGate();
-        vm.OpenNotchExportSelectionAsync = async selection =>
+        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
         {
             await dialog.PickAsync(string.Empty, string.Empty);
             return selection.BuildSelectedTable();
-        };
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAsync;
         vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
         var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
         try
@@ -160,12 +164,14 @@ public sealed class NotchExportCurrencyBehaviorTests
         var open = vm.OpenNotchExportSelectionAsync;
         Assert.NotNull(open);
         using var dialog = new SavePathGate();
-        vm.OpenNotchExportSelectionAsync = async selection =>
+        async Task<NotchTable?> ReviewAfterDialogAsync(NotchExportSelectionViewModel selection)
         {
             var pending = open(selection);
             await dialog.PickAsync(string.Empty, string.Empty);
             return await pending;
-        };
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAfterDialogAsync;
         vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
         var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
         var window = fixture.Window;
