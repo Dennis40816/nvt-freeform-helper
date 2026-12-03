@@ -74,8 +74,8 @@ public static partial class ManualSizingService
         var snapshot = CaptureSnapshot(grid);
 
         // The heights are only reset when the widths succeeded. Either failure restores the whole grid.
-        var error = TryResetAxis(grid, alignmentMode, cad, rows, cols, useWidth: true)
-            ?? TryResetAxis(grid, alignmentMode, cad, rows, cols, useWidth: false);
+        var error = TryApplyAxis(grid, alignmentMode, cad, rows, cols, size: null, useWidth: true)
+            ?? TryApplyAxis(grid, alignmentMode, cad, rows, cols, size: null, useWidth: false);
         if (error is not null)
         {
             RestoreSnapshot(grid, snapshot);
@@ -83,71 +83,6 @@ public static partial class ManualSizingService
         }
 
         return ManualSizingResult.Ok(snapshot);
-    }
-
-    // One axis: resets the selection and redistributes. Returns null, or the error; the caller restores the snapshot.
-    private static string? TryResetAxis(
-        GridSettings grid,
-        GridAlignmentMode alignmentMode,
-        CadPadSet? cad,
-        IReadOnlyCollection<int> rows,
-        IReadOnlyCollection<int> cols,
-        bool useWidth)
-    {
-        var target = GetTargetGridSize(grid, alignmentMode, cad);
-        var total = useWidth ? target.width : target.height;
-        if (useWidth ? grid.WidthScope == WidthAdjustmentScope.ColumnGlobal : grid.HeightScope == HeightAdjustmentScope.RowGlobal)
-        {
-            var sizes = useWidth ? grid.ColumnWidths : grid.RowHeights;
-            var flags = useWidth ? grid.ColumnOverrides : grid.RowOverrides;
-            foreach (var index in (useWidth ? cols : rows).Distinct())
-            {
-                if (index < 0 || index >= sizes.Count) continue;
-                sizes[index] = 0.0;
-                flags[index] = false;
-            }
-
-            ClearFreeSizes(sizes, flags);
-            return TryDistributeSizesWithOverrides(sizes, flags, total, out var error) ? null : error;
-        }
-
-        var localSizes = useWidth ? grid.RowWidthOverrides : grid.ColumnHeightOverrides;
-        var localFlags = useWidth ? grid.RowWidthOverrideFlags : grid.ColumnHeightOverrideFlags;
-        var outerCount = useWidth ? grid.YChannels : grid.XChannels;
-        var innerCount = useWidth ? grid.XChannels : grid.YChannels;
-        foreach (var outer in (useWidth ? rows : cols).Distinct())
-        {
-            if (outer < 0 || outer >= outerCount) continue;
-            var sizes = localSizes[outer];
-            var flags = localFlags[outer];
-            foreach (var inner in (useWidth ? cols : rows).Distinct())
-            {
-                if (inner < 0 || inner >= innerCount) continue;
-                sizes[inner] = 0.0;
-                flags[inner] = false;
-            }
-
-            // With no fixed cell left, follow the global sizes, including global fixed ones.
-            if (!flags.Contains(true))
-            {
-                ClearFreeSizes(sizes, flags);
-                continue;
-            }
-
-            var composed = useWidth
-                ? RegularGridBuilder.GetRowWidths(grid, outer, Math.Max(1, innerCount))
-                : RegularGridBuilder.GetColumnHeights(grid, outer, Math.Max(1, innerCount));
-            ClearFreeSizes(composed, flags);
-            if (!TryDistributeSizesWithOverrides(composed, flags, total, out var error))
-            {
-                return error;
-            }
-
-            localSizes[outer] = composed;
-            localFlags[outer] = flags;
-        }
-
-        return null;
     }
 
     // A zero size gets an equal share when the distribution has no current sizes to scale.
@@ -162,14 +97,14 @@ public static partial class ManualSizingService
         }
     }
 
-    // One axis: applies the size on the selection and redistributes. Returns null, or the error; the caller restores the snapshot.
+    // A null size releases the selected overrides; otherwise it fixes their size. The caller restores failures.
     private static string? TryApplyAxis(
         GridSettings grid,
         GridAlignmentMode alignmentMode,
         CadPadSet? cad,
         IReadOnlyCollection<int> rows,
         IReadOnlyCollection<int> cols,
-        double size,
+        double? size,
         bool useWidth)
     {
         var target = GetTargetGridSize(grid, alignmentMode, cad);
@@ -181,10 +116,14 @@ public static partial class ManualSizingService
             foreach (var index in (useWidth ? cols : rows).Distinct())
             {
                 if (index < 0 || index >= sizes.Count) continue;
-                sizes[index] = size;
-                flags[index] = true;
+                sizes[index] = size ?? 0.0;
+                flags[index] = size.HasValue;
             }
 
+            if (size is null)
+            {
+                ClearFreeSizes(sizes, flags);
+            }
             return TryDistributeSizesWithOverrides(sizes, flags, total, out var error) ? null : error;
         }
 
@@ -200,13 +139,24 @@ public static partial class ManualSizingService
             foreach (var inner in (useWidth ? cols : rows).Distinct())
             {
                 if (inner < 0 || inner >= innerCount) continue;
-                sizes[inner] = size;
-                flags[inner] = true;
+                sizes[inner] = size ?? 0.0;
+                flags[inner] = size.HasValue;
+            }
+
+            // With no fixed cell left, follow the global sizes, including global fixed ones.
+            if (size is null && !flags.Contains(true))
+            {
+                ClearFreeSizes(sizes, flags);
+                continue;
             }
 
             var composed = useWidth
                 ? RegularGridBuilder.GetRowWidths(grid, outer, Math.Max(1, innerCount))
                 : RegularGridBuilder.GetColumnHeights(grid, outer, Math.Max(1, innerCount));
+            if (size is null)
+            {
+                ClearFreeSizes(composed, flags);
+            }
             if (!TryDistributeSizesWithOverrides(composed, flags, total, out var error))
             {
                 return error;
