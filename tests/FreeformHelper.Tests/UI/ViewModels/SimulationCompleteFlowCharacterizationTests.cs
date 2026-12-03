@@ -42,6 +42,32 @@ public sealed class SimulationCompleteFlowCharacterizationTests
     }
 
     [Fact]
+    public void SelectedFlowWhenActionTargetsItsOwnSourceKeepsSourceBeforeTarget()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var table = new NotchTable(
+        [
+            new NotchTableRow(NotchAlgorithmVersion.V21, 0, 10, 0, 313,
+                [10, 100, 100, 10, 2, 64, 65535, 0, 0], "self subtract"),
+        ]);
+        var vm = SimulationWorkspaceTestData.CreateViewModel(SimulationWorkspaceTestData.CreateSession(
+            TestGeometryFactory.CreateLinearRegularGrid([10]), table));
+        vm.GlobalValue = 100d;
+
+        vm.SelectRegularPad(0);
+
+        Assert.Equal("100", vm.SelectedAfterText);
+        Assert.Equal("NetFlow 0 · source +50 · target -50", vm.SelectedNetFlowText);
+        Assert.True(vm.HasSelectedFlowLegs);
+        Assert.Equal("2 source/target leg(s) touch this selected FW diff.", vm.SelectedFlowLegSummaryText);
+        Assert.Collection(vm.SelectedFlowLegs,
+            leg => Assert.Equal(new SimulationSelectedFlowLegViewModel(
+                "Source retain", "FW Diff 10 keeps 150%", "Total 100% · CAD 313", "+50", "Rows: #1"), leg),
+            leg => Assert.Equal(new SimulationSelectedFlowLegViewModel(
+                "Target receive", "From FW Diff 10 at -50%", "Anchor REG 0 · CAD 313", "-50", "Rows: #1"), leg));
+    }
+
+    [Fact]
     public void OverlayNotificationReadsFlowFromTheNewlyAcceptedResult()
     {
         using var culture = TestCulture.UseEnUs();
