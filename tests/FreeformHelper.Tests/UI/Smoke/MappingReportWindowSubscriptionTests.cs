@@ -84,6 +84,12 @@ public sealed class MappingReportWindowSubscriptionTests
 
         Assert.True(currentNotifications > 0);
         Assert.Equal(replacedNotifications, notifications);
+
+        window.Close();
+        var currentAtClose = currentNotifications;
+        vm.MappingWeightIou += 1m;
+
+        Assert.Equal(currentAtClose, currentNotifications);
     }
 
     [AvaloniaFact]
@@ -107,6 +113,7 @@ public sealed class MappingReportWindowSubscriptionTests
         var notifications = 0;
         current.PropertyChanged += (_, _) => notifications++;
 
+        Assert.True(first.IsVisible);
         first.Close();
         vm.MappingWeightIou += 1m;
 
