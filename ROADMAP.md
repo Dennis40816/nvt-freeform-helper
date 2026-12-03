@@ -334,6 +334,7 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
 
 - [x] **UI-NAMES Rename the algorithm and mode names** · Target: 1.0.0 · Status: Done: merged on 2026-12-01 (merge commit `f983e0f8`) · PR: [#777](https://github.com/Dennis40816/nvt-freeform-helper/pull/777)
   - Owner decision, 2026-11-28: change screen text and six documents only. Project file fields, C output, firmware fields and Runtime CLI keys stay unchanged.
+  - #777 adds the old-to-new name table to the six documents: five Markdown files and How To Use. It also renames terms line for line in five other Markdown files.
 - [ ] **UI-TEXT1 Shorten the resident texts of the right panel, Step 4 first** · Target: - · Status: In progress · PR: [#724](https://github.com/Dennis40816/nvt-freeform-helper/pull/724), [#720](https://github.com/Dennis40816/nvt-freeform-helper/pull/720)
   - #724 shortens the Step 4 Index diagnostics card and its report. Explanations moved to tooltips.
   - #720 shortens Step 2 and Step 3. The full item remains open.
