@@ -105,7 +105,7 @@ public static class NotchToFullDiagnosticLine
 /// <param name="BlockerCount">The <c>blocker</c> field. The application writes the number of blocker candidate CAD pads.</param>
 /// <param name="OwnerCadPadIds">
 /// Integer tokens of the <c>owners</c> field, split at <c>|</c> or <c>;</c>. Empty when the field is absent or <c>-</c>.
-/// Other tokens are skipped. A signed token such as a <c>+N</c> truncation marker is read as a number.
+/// Other tokens are skipped.
 /// </param>
 /// <param name="OwnerShareText">The trimmed <c>ownerShare</c> text, kept unparsed; empty when the field is absent.</param>
 /// <param name="IsBoundary">True when the <c>boundary</c> flag is Y.</param>
