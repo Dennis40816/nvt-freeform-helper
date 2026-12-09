@@ -45,7 +45,7 @@ public sealed class NotchCompensationDiagnosticsBehaviorTests
     }
 
     [AvaloniaFact]
-    public async Task Diagnostics_NineRegulars_ShowsEightRowsInDiffOrderAndReportsOverflowAsync()
+    public async Task Diagnostics_NineRegulars_ShowsEveryRowInDiffOrderAsync()
     {
         using var culture = TestCulture.UseEnUs();
         var vm = await CreateGridAsync(channels: 3);
@@ -54,7 +54,7 @@ public sealed class NotchCompensationDiagnosticsBehaviorTests
             vm.RegularPads[index].DiffIndex = 8 - index;
         }
 
-        var expectedPrefixes = vm.RegularPads.Reverse().Take(8)
+        var expectedPrefixes = vm.RegularPads.Reverse()
             .Select(pad => $"IC1/diff{pad.DiffIndex} reg{pad.RegularPadId} : ").ToArray();
         vm.CadPads = new ObservableCollection<CadPad>([TestGeometryFactory.CreateCadPad(7, "signal", 0, 0, 30, 30)]);
 
@@ -67,8 +67,6 @@ public sealed class NotchCompensationDiagnosticsBehaviorTests
         {
             Assert.StartsWith(expectedPrefixes[index], lines[index], StringComparison.Ordinal);
         }
-
-        Assert.Equal("+1 more regular(s)", lines[8]);
     }
 
     [AvaloniaFact]
