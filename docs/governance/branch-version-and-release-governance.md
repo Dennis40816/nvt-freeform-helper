@@ -26,6 +26,10 @@ Each PR describes the outcome, associated issue/TODO, affected workflow/contract
 
 This repository's release workflow, rehearsal, recovery steps, and release notes format have not yet been implemented under `S15.005e`. Current work may report only completed local verification and CI evidence; do not treat the template tag recovery, signing, package, or release closure procedures as approved repository policy.
 
+## Release Approval
+
+A release needs the owner's agreement in chat (owner decision, 2026-12-15). The repository has no `release` environment and no environment-gated release check. The release PR or the release notes quote the owner's own words and the time. A message relayed by another session counts only when it quotes the owner's words. Without that quote the release does not start.
+
 ## Post-Release PR and Branch Cleanup
 
-This repository has not yet decided the authorization and steps for bulk PR closure, remote branch deletion, and release merge-back; also see `ROADMAP.md S15.005d` and `S15.005e`.
+This repository has not yet decided the authorization and steps for bulk PR closure, remote branch deletion, and release merge-back; also see `ROADMAP.md S15.005e`.

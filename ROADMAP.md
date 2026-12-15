@@ -321,9 +321,12 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
   - Four ordering tests were added; all 65 spinner tests passed. With a slow send, the median time for `Show` to return fell from 264 ms to 0.008 ms in the headless harness.
 - [ ] **S15.005c Review infrastructure: R0–R3 authority policy, CODEOWNERS, PR and issue templates, review records** · Target: - · Status: Blocked: waits for the shared CI pilot · PR: -
   - The report-only path guard merged in [#21](https://github.com/Dennis40816/nvt-freeform-helper/pull/21) but is not wired into CI. Waiting for owner: the exception and calibration policy, and when it starts to block.
-- [ ] **S15.005d Owner-only settings: the `release` environment** · Target: - · Status: Waiting for owner · PR: -
+- [x] **S15.005d Owner-only settings: the `release` environment** · Target: - · Status: Done: dropped by the owner decision of 2026-12-15. NFH builds no `release` environment and no environment-gated release check · PR: -
+  - Owner, 2026-12-15: 「release 我同意就可以 不需要一個rgithub elease check」 ("My agreement is enough for a release; no GitHub release check is needed").
+  - A release starts only after the owner agrees in chat. The release PR or the release notes quote the owner's own words and the time. A message relayed by another session counts only when it quotes the owner's words. Without that quote the release does not start; the author and the reviewer check that the quote is there.
 - [ ] **S15.005e Release and rehearsal workflows; tags** · Target: - · Status: Blocked: waits for the first successful manual release · PR: -
   - The first public release tag also starts the fix line (section 1).
+  - The release step needs the owner's quoted approval (see S15.005d).
 - [ ] **SHARED-CI Shared CI pilot: NFH replaces NFU** · Target: - · Status: Not started; NVT Core will contact NFH · PR: -
 - [ ] **GOV-REQ Make the report-only governance checks required** · Target: - · Status: Blocked: deferred by the owner on 2026-12-15 · PR: -
 - [ ] **S15.009e Issue migration: rewrite the parent-spec links and final status** · Target: - · Status: Not started: the owner decided on 2026-12-15; NFH is paused · PR: -
