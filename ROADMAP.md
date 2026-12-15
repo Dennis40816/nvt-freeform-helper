@@ -26,9 +26,10 @@ Links of the form `Dennis40816/FreeformHelper/issues/N` point to the archived pr
 | Item | Value |
 |---|---|
 | Development line | Version line `1.0.x` (`VERSION` = 1.0.0-g.5). The branch is `main` |
-| Next customer release | `1.0.0`, after handoff group g8 and the items of section 2.7; no fixed date (owner decision, 2026-11-30; it replaces the 2026-11-27 target before 2026-12-10) |
+| Next customer release | `1.0.0`, after handoff group g8, the items of section 2.7 and UI-REDESIGN (owner decision, 2026-12-15); no fixed date (owner decision, 2026-11-30; it replaces the 2026-11-27 target before 2026-12-10) |
 | Latest customer release in this repository | None yet |
 | Latest release overall | `1.2`, tagged only in the archived private repository. It was never shipped to customers |
+| Work state | NFH has been paused since 2026-12-04 (owner decision). Nothing starts until the owner lifts the pause. The owner answers of 2026-12-15 are recorded below and not started |
 
 ### Version rules
 
@@ -69,7 +70,7 @@ Groups g1 to g7 were named 1.3.0 to 1.3.5 before 2026-10-07. Older commits, PRs 
 
 A B-level change with no screen difference may merge before the exit of the group in front of it (owner decision, 2026-11-30).
 
-`1.0.0` ships after g8 and the items of section 2.7. g5 to g8 are all part of `1.0.0` (owner decisions, 2026-11-27 16:3x and 16:54). The code size and layering items of section 2.7 are also part of `1.0.0`, and the release has no fixed date (owner decision, 2026-11-30). g8 no longer waits for the NVT Core 1.0.0 release (owner decision, 2026-11-27 16:54).
+`1.0.0` ships after g8, the items of section 2.7 and UI-REDESIGN (owner decision, 2026-12-15). g5 to g8 are all part of `1.0.0` (owner decisions, 2026-11-27 16:3x and 16:54). The code size and layering items of section 2.7 are also part of `1.0.0`, and the release has no fixed date (owner decision, 2026-11-30). g8 no longer waits for the NVT Core 1.0.0 release (owner decision, 2026-11-27 16:54).
 
 Order rules:
 
@@ -110,9 +111,12 @@ One concept has one implementation. Every pull request, feature work included, m
 
 The owner closed these parents on 2026-10-07 because their work is delivered: R13.101, R13.102 and R13.103 (parent spec [#27](https://github.com/Dennis40816/nvt-freeform-helper/issues/27)), S15.005 with S15.005a, and S15.009 with S15.009d. V21 firmware output remains supported. [#747](https://github.com/Dennis40816/nvt-freeform-helper/pull/747) removes `LegacyRegularAnchor`, its generator path and `LenScale`.
 
-- [ ] **R13.104 Converge the Notch display and EMS safety predicate and text** · Target: g2 · Status: Waiting for owner · PR: -
-  - R13.104a-1 to a-14 are done. Decide whether the remaining follow-up scope is open work: the `255` cap spread over Step 3 XAML, settings sync, generator, exporter and formatter, and separate Simulation, replay and Dev texts.
-- [ ] **P-MASK Behavior for a missing saved mask path and for importing a mask while enabled** · Target: - · Status: Waiting for owner · PR: [#22](https://github.com/Dennis40816/nvt-freeform-helper/pull/22) (characterization tests only)
+- [ ] **R13.104 Converge the Notch display and EMS safety predicate and text** · Target: g2 · Status: Not started: the owner decided the scope on 2026-12-15; NFH is paused · PR: -
+  - R13.104a-1 to a-14 are done.
+  - Owner, 2026-12-15: the remaining scope is one source for the `255` cap now spread over Step 3 XAML, settings sync, generator, exporter and formatter. The item closes when that is done. The separate Simulation, replay and Dev texts are not part of it.
+- [ ] **P-MASK Behavior for a missing saved mask path and for importing a mask while enabled** · Target: - · Status: Not started: the owner decided on 2026-12-15; NFH is paused · PR: [#22](https://github.com/Dennis40816/nvt-freeform-helper/pull/22) (merged, characterization tests only)
+  - Owner, 2026-12-15: fix both as defects. (a) A saved mask file that is missing and not embedded: warn the user on load. Today the mask stays enabled with 0 active regular rows and the simulation uses the full grid. (b) Importing a new mask while one is enabled: apply it at once and update the CAD output diff index.
+  - Before the work starts, post before and after images (light and dark) for the owner. The tests of #22 change to the new behavior (tier A).
 - [ ] **P-V21 Remove V21 firmware output** · Target: after g7 · Status: Waiting for owner (scope) · PR: -
   - V21 firmware removal still waits for an owner decision. The legacy computation removal in [#747](https://github.com/Dennis40816/nvt-freeform-helper/pull/747) converts old project mode `0` to `CadAllocation` with a load notice. Planning notes: `docs/reviews/v21-*-2026-10.md`.
 - [x] **NOTCH-EXPORT-RANGE The Notch C export wrote wrong firmware data for out-of-range input** · Target: - · Status: Done: merged on 2026-11-05 (merge commit `a9e9689`) · PR: [#265](https://github.com/Dennis40816/nvt-freeform-helper/pull/265)
@@ -317,12 +321,16 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
   - Four ordering tests were added; all 65 spinner tests passed. With a slow send, the median time for `Show` to return fell from 264 ms to 0.008 ms in the headless harness.
 - [ ] **S15.005c Review infrastructure: R0–R3 authority policy, CODEOWNERS, PR and issue templates, review records** · Target: - · Status: Blocked: waits for the shared CI pilot · PR: -
   - The report-only path guard merged in [#21](https://github.com/Dennis40816/nvt-freeform-helper/pull/21) but is not wired into CI. Waiting for owner: the exception and calibration policy, and when it starts to block.
-- [ ] **S15.005d Owner-only settings: the `release` environment** · Target: - · Status: Waiting for owner · PR: -
+- [x] **S15.005d Owner-only settings: the `release` environment** · Target: - · Status: Done: dropped by the owner decision of 2026-12-15. NFH builds no `release` environment and no environment-gated release check · PR: -
+  - Owner, 2026-12-15: 「release 我同意就可以 不需要一個rgithub elease check」 ("My agreement is enough for a release; no GitHub release check is needed").
+  - A release starts only after the owner agrees in chat. The release PR or the release notes quote the owner's own words and the time. A message relayed by another session counts only when it quotes the owner's words. Without that quote the release does not start; the author and the reviewer check that the quote is there.
 - [ ] **S15.005e Release and rehearsal workflows; tags** · Target: - · Status: Blocked: waits for the first successful manual release · PR: -
   - The first public release tag also starts the fix line (section 1).
+  - The release step needs the owner's quoted approval (see S15.005d).
 - [ ] **SHARED-CI Shared CI pilot: NFH replaces NFU** · Target: - · Status: Not started; NVT Core will contact NFH · PR: -
-- [ ] **GOV-REQ Make the report-only governance checks required** · Target: after g3 · Status: Waiting for owner (g3 has ended) · PR: -
-- [ ] **S15.009e Issue migration: rewrite the parent-spec links and final status** · Target: - · Status: Waiting for owner · PR: -
+- [ ] **GOV-REQ Make the report-only governance checks required** · Target: - · Status: Blocked: deferred by the owner on 2026-12-15 · PR: -
+- [ ] **S15.009e Issue migration: rewrite the parent-spec links and final status** · Target: - · Status: Not started: the owner decided on 2026-12-15; NFH is paused · PR: -
+  - First step after the pause: list the issues to change and send the list to the owner before any issue is edited.
 - [ ] **S15.009e Archive the private FreeformHelper repository** · Target: - · Status: Waiting for owner; both preconditions are met · PR: -
 - [ ] **S15.009f Move the test data into `Dennis40816/nvt-private-assets` under `nfh/`, then archive `FreeformHelper-testdata`** · Target: - · Status: Not started; after C-CONSOLE and C-THEME2 · PR: -
   - A submodule links a whole repository, so decide first how `example/` reads the `nfh/` folder.
@@ -378,7 +386,9 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
 - [x] **DXF-IMPORT-ROBUSTNESS The DXF importer hung or aborted on malformed input** · Target: - · Status: Done: merged on 2026-11-05 (merge commit `b165ed7`) · PR: [#266](https://github.com/Dennis40816/nvt-freeform-helper/pull/266)
   - Found by the cloud malformed-input run (2026-11-05). A bad number aborted the whole import with a bare `FormatException`, and `0,5` was read as 5. Infinity and overflowing literals reached the pads, a ring that collapsed to two vertices threw, and an INSERT array count or a nested INSERT chain could expand to billions of pads (hang or out-of-memory).
   - The importer now parses numbers with invariant rules and throws `InvalidDataException` with the group code and text, drops non-finite vertices like NaN, checks the vertex count after the closing vertex is removed, and caps INSERT expansion per axis, per INSERT and per import. A layer table cut before `ENDTAB` (low) is still open.
-- [ ] **UI-REDESIGN Redesign the whole NFH UI** · Target: - · Status: Waiting for owner (scope and timing) · PR: -
+- [ ] **UI-REDESIGN Redesign the whole NFH UI** · Target: 1.0.0 · Status: Not started: the owner decided on 2026-12-15 that it finishes before `1.0.0`; NFH is paused · PR: -
+  - Owner, 2026-12-15: 「我希望是在 1.0.0 前完成」 ("I want it finished before 1.0.0").
+  - Estimate (2026-12-15): 6 to 8 weeks from the day the owner lifts the pause. About 2 weeks to agree the scope and the mocks, then 4 to 6 weeks to build. Basis: the repository merged 167 PRs in the 6 days from 2026-11-28 to 2026-12-03, and the UI has 74,919 lines of C# and 12,771 lines of axaml (section 2.7). The estimate covers UI-REDESIGN only, not the open g5 to g8 items.
   - Owner, 2026-10-18, on the right-panel text proposal: 「可以，但由於 NFH 是很久之前設計，理論上是整個都要大改」 ("Yes, but NFH was designed long ago, so in principle all of it needs a major redesign").
 
 ### 2.7 Code size and layering
@@ -432,7 +442,7 @@ Theme adoption follows two steps (owner decision, 2026-10-07): step 1 pins the C
 - [x] **C-PKG1 Core packages 0.1.0 and the Core UI-thread helper; NFH's copy deleted** · Target: g4 · Status: Done · PR: [#44](https://github.com/Dennis40816/nvt-freeform-helper/pull/44)
 - [x] **R13.307-Q0 Runtime Query characterization tests before the Core move** · Target: g4 · Status: Done · PR: [#47](https://github.com/Dennis40816/nvt-freeform-helper/pull/47)
 - [x] **C-THEME1 Theme step 1: pin Core 0.2.0 with no visual change** · Target: g4 · Status: Done · PR: [#50](https://github.com/Dennis40816/nvt-freeform-helper/pull/50)
-- [x] **R13.306 Upgrade to Avalonia 12 and net10** · Target: g4 · Status: Done: the owner passed the g4 exit on 2026-11-30. The middle-button drag was not tested; it does not block · PR: [#41](https://github.com/Dennis40816/nvt-freeform-helper/pull/41)
+- [x] **R13.306 Upgrade to Avalonia 12 and net10** · Target: g4 · Status: Done: the owner passed the g4 exit on 2026-11-30. The middle-button drag was not tested; it does not block. Issue [#40](https://github.com/Dennis40816/nvt-freeform-helper/issues/40) was closed on 2026-12-15 (owner decision) · PR: [#41](https://github.com/Dennis40816/nvt-freeform-helper/pull/41)
 - [x] **R13.307-Q7 Switch to the Core Runtime Query layers; the test list and outcomes stay equal to 847cc453** · Target: g4 · Status: Done · PR: [#55](https://github.com/Dennis40816/nvt-freeform-helper/pull/55), [#861](https://github.com/Dennis40816/nvt-freeform-helper/pull/861)
   - Same-user pipe access with network logons denied, bounded in-flight shutdown, and pipe-creation failure diagnostic timing are owner-approved behavior changes (owner decision, 2026-10-07: 「接受 Core 的行為 (Recommended)」); every other behavior is unchanged.
   - [#861](https://github.com/Dennis40816/nvt-freeform-helper/pull/861) later replaces the local `query` command line parser with the Core handler.
