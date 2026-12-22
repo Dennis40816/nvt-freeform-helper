@@ -1,13 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 
 namespace FreeformHelper.UI.Views.WorkflowSteps;
 
 public partial class RightWorkflowStep3View : UserControl
 {
-    public event EventHandler<OpenSettingsRequestedEventArgs>? OpenSettingsRequested;
-
     public RightWorkflowStep3View()
     {
         InitializeComponent();
@@ -23,7 +20,4 @@ public partial class RightWorkflowStep3View : UserControl
             e.Handled = true;
         }
     }
-
-    private void OpenSettingsButton_Click(object? sender, RoutedEventArgs e) =>
-        SettingsSectionLink.Raise(this, sender, OpenSettingsRequested);
 }

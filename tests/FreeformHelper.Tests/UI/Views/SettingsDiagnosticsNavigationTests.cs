@@ -54,7 +54,7 @@ public sealed class SettingsDiagnosticsNavigationTests
         var mapping = Assert.Single(inspector.GetVisualDescendants().OfType<RightWorkflowStep4View>());
         panel.OpenSettingsRequested += (_, args) => settings.NavigateToSection(args.Section);
         var link = Assert.Single(mapping.GetVisualDescendants().OfType<Button>(),
-            button => Equals(button.Tag, nameof(SettingsWindowSection.Step4IndexDiagnostics)));
+            button => Equals(button.Tag, SettingsWindowSection.Step4IndexDiagnostics));
         link.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         HeadlessUiPump.Drain(settings);
         var draft = Assert.IsType<SettingsWindowViewModel>(settings.DataContext);

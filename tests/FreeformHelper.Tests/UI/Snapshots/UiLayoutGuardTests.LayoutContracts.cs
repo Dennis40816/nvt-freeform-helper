@@ -167,7 +167,7 @@ public sealed partial class UiLayoutGuardTests
         Assert.DoesNotContain("<Expander", workspaceHeader, StringComparison.OrdinalIgnoreCase);
 
         var rightPanel = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "RightWorkflowPanel.axaml"));
-        Assert.Contains("<views:RightWorkflowInspectorView OpenSettingsRequested=\"OnStepOpenSettingsRequested\"/>",
+        Assert.Contains("<views:RightWorkflowInspectorView/>",
             rightPanel, StringComparison.Ordinal);
         Assert.Contains("<views:RightWorkflowSettingsTabView", rightPanel, StringComparison.Ordinal);
         var inspector = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "RightWorkflowSections", "RightWorkflowInspectorView.axaml"));
@@ -336,7 +336,7 @@ public sealed partial class UiLayoutGuardTests
         Assert.Contains("ToolTip.Tip=\"Loaded CAD pad count after DXF import and current DXF edits.\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"Generated regular-grid pad count.\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.Matches(@"<Border Classes=""chipStatus warning""[^>]*>\s*<ToolTip\.Tip>[\s\S]*?Text=""\{Binding SimulationSafetyOverview\.Current\.SummaryText\}""", rightWorkflowSettings);
-        Assert.Contains("Tag=\"General\"", rightWorkflowSettings, StringComparison.Ordinal);
+        Assert.Contains("Tag=\"{x:Static vm:SettingsWindowSection.General}\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.DoesNotContain("Value=\"{Binding CascadeNum, Mode=TwoWay}\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.DoesNotContain("ComboBox Classes=\"regularLayerSelector\"", rightWorkflowSettings, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding IsRightPanelSettingsTab}\"", rightWorkflowSettings, StringComparison.Ordinal);

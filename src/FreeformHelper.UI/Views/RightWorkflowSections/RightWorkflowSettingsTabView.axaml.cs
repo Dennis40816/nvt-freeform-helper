@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using FreeformHelper.UI.ViewModels;
 
@@ -7,8 +6,6 @@ namespace FreeformHelper.UI.Views.RightWorkflowSections;
 
 public sealed partial class RightWorkflowSettingsTabView : UserControl
 {
-    public event EventHandler<OpenSettingsRequestedEventArgs>? OpenSettingsRequested;
-
     public RightWorkflowSettingsTabView()
     {
         InitializeComponent();
@@ -19,14 +16,6 @@ public sealed partial class RightWorkflowSettingsTabView : UserControl
     {
         AvaloniaXamlLoader.Load(this);
     }
-
-    private void OnStepOpenSettingsRequested(object? sender, OpenSettingsRequestedEventArgs e)
-    {
-        OpenSettingsRequested?.Invoke(this, e);
-    }
-
-    private void OpenSettingsButton_Click(object? sender, RoutedEventArgs e) =>
-        SettingsSectionLink.Raise(this, sender, OpenSettingsRequested);
 
     private Control? FindExpandedBlock(FreeformHelperViewModel vm, string? propertyName) => propertyName switch
     {

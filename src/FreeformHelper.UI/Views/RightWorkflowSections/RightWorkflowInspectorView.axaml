@@ -317,8 +317,7 @@
       </StackPanel>
     </controls:HidePanelBlock>
     <SelectableTextBlock Classes="settingsSectionTitle" Text="Diagnostics"/>
-    <stepViews:RightWorkflowStep4View x:Name="Step4Block"
-                                      OpenSettingsRequested="OnStepOpenSettingsRequested"/>
+    <stepViews:RightWorkflowStep4View x:Name="Step4Block"/>
 
     <panels:CollapsiblePanel x:Name="Step6Block"
                              Title="Validation Quick Trace"

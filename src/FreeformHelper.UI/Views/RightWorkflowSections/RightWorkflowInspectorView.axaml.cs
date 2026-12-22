@@ -6,16 +6,11 @@ namespace FreeformHelper.UI.Views.RightWorkflowSections;
 
 public sealed partial class RightWorkflowInspectorView : UserControl
 {
-    public event EventHandler<OpenSettingsRequestedEventArgs>? OpenSettingsRequested;
-
     public RightWorkflowInspectorView()
     {
         AvaloniaXamlLoader.Load(this);
         ExpandedStepScroll.Attach(this, FindExpandedBlock);
     }
-
-    private void OnStepOpenSettingsRequested(object? sender, OpenSettingsRequestedEventArgs e) =>
-        OpenSettingsRequested?.Invoke(this, e);
 
     private Control? FindExpandedBlock(FreeformHelperViewModel vm, string? propertyName)
     {
