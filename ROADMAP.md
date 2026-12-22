@@ -29,7 +29,7 @@ Links of the form `Dennis40816/FreeformHelper/issues/N` point to the archived pr
 | Next customer release | `1.0.0`, after handoff group g8, the items of section 2.7 and UI-REDESIGN (owner decision, 2026-12-15); no fixed date (owner decision, 2026-11-30; it replaces the 2026-11-27 target before 2026-12-10) |
 | Latest customer release in this repository | None yet |
 | Latest release overall | `1.2`, tagged only in the archived private repository. It was never shipped to customers |
-| Work state | NFH has been paused since 2026-12-04 (owner decision). Nothing starts until the owner lifts the pause. The owner answers of 2026-12-15 are recorded below and not started |
+| Work state | Active since 2026-12-22 (owner decision: 「另外額度有剩下的話，請也納入 NFH 作為開工範圍」, "if there is quota left, include NFH in the work"). NFH was paused from 2026-12-04. It runs after NFC in priority |
 
 ### Version rules
 
@@ -111,10 +111,10 @@ One concept has one implementation. Every pull request, feature work included, m
 
 The owner closed these parents on 2026-10-07 because their work is delivered: R13.101, R13.102 and R13.103 (parent spec [#27](https://github.com/Dennis40816/nvt-freeform-helper/issues/27)), S15.005 with S15.005a, and S15.009 with S15.009d. V21 firmware output remains supported. [#747](https://github.com/Dennis40816/nvt-freeform-helper/pull/747) removes `LegacyRegularAnchor`, its generator path and `LenScale`.
 
-- [ ] **R13.104 Converge the Notch display and EMS safety predicate and text** · Target: g2 · Status: Not started: the owner decided the scope on 2026-12-15; NFH is paused · PR: -
+- [ ] **R13.104 Converge the Notch display and EMS safety predicate and text** · Target: g2 · Status: In progress: the owner decided the scope on 2026-12-15 · PR: -
   - R13.104a-1 to a-14 are done.
   - Owner, 2026-12-15: the remaining scope is one source for the `255` cap now spread over Step 3 XAML, settings sync, generator, exporter and formatter. The item closes when that is done. The separate Simulation, replay and Dev texts are not part of it.
-- [ ] **P-MASK Behavior for a missing saved mask path and for importing a mask while enabled** · Target: - · Status: Not started: the owner decided on 2026-12-15; NFH is paused · PR: [#22](https://github.com/Dennis40816/nvt-freeform-helper/pull/22) (merged, characterization tests only)
+- [ ] **P-MASK Behavior for a missing saved mask path and for importing a mask while enabled** · Target: 1.0.0 · Status: Not started: the owner decided on 2026-12-15 · PR: [#22](https://github.com/Dennis40816/nvt-freeform-helper/pull/22) (merged, characterization tests only)
   - Owner, 2026-12-15: fix both as defects. (a) A saved mask file that is missing and not embedded: warn the user on load. Today the mask stays enabled with 0 active regular rows and the simulation uses the full grid. (b) Importing a new mask while one is enabled: apply it at once and update the CAD output diff index.
   - Before the work starts, post before and after images (light and dark) for the owner. The tests of #22 change to the new behavior (tier A).
 - [ ] **P-V21 Remove V21 firmware output** · Target: after g7 · Status: Waiting for owner (scope) · PR: -
@@ -132,7 +132,7 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
   - The load showed no warning, and saving again cleared the saved DXF edits. The load now warns, and saving keeps the edits. Found by the project round trip tests (2026-11-08).
 - [x] **P-LAYERIMG-CANCEL Cancel in the DXF layer image export gives no message** · Target: - · Status: Done: merged on 2026-11-29 (merge commit `245829f`) · PR: [#756](https://github.com/Dennis40816/nvt-freeform-helper/pull/756)
   - Cancel closed the window, wrote no file and kept the old status text. The status bar now says `Layer image export cancelled.` Found by the window tests (2026-11-08).
-- [ ] **P-PREVIEW-WRAP Notch preview previous and next stage wrap around** · Target: - · Status: Waiting for owner · PR: -
+- [x] **P-PREVIEW-WRAP Notch preview previous and next stage wrap around** · Target: - · Status: Done: no change. The owner decided on 2026-11-18 to keep the wrap · PR: -
   - Today Previous on stage 1 goes to stage 3 and Next on stage 3 goes to stage 1. The tests lock this. Suggested: keep the wrap, because three stages are few and the buttons stay always usable. Stopping at the ends would disable a button. Changing it changes visible behaviour (tier A).
 - [ ] **P-PREVIEW-TICK A queued auto-play tick can still advance the Notch preview after a restart** · Target: after 1.0.0 · Status: Not started · PR: -
   - The work that auto-play queues on the UI thread checks only that auto-play is on and the preview is visible. It does not check that its own loop is still the current one. So a stop and restart can be followed by one extra step from the old loop. Found in the review of the R13.404 plan (2026-11-30), from reading the code. It was not reproduced.
@@ -329,9 +329,9 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
   - The release step needs the owner's quoted approval (see S15.005d).
 - [ ] **SHARED-CI Shared CI pilot: NFH replaces NFU** · Target: - · Status: Not started; NVT Core will contact NFH · PR: -
 - [ ] **GOV-REQ Make the report-only governance checks required** · Target: - · Status: Blocked: deferred by the owner on 2026-12-15 · PR: -
-- [ ] **S15.009e Issue migration: rewrite the parent-spec links and final status** · Target: - · Status: Not started: the owner decided on 2026-12-15; NFH is paused · PR: -
+- [ ] **S15.009e Issue migration: rewrite the parent-spec links and final status** · Target: - · Status: Not started: the owner decided on 2026-12-15 · PR: -
   - First step after the pause: list the issues to change and send the list to the owner before any issue is edited.
-- [ ] **S15.009e Archive the private FreeformHelper repository** · Target: - · Status: Waiting for owner; both preconditions are met · PR: -
+- [x] **S15.009e Archive the private FreeformHelper repository** · Target: - · Status: Done: the private repository is archived (checked on 2026-12-22) · PR: -
 - [ ] **S15.009f Move the test data into `Dennis40816/nvt-private-assets` under `nfh/`, then archive `FreeformHelper-testdata`** · Target: - · Status: Not started; after C-CONSOLE and C-THEME2 · PR: -
   - A submodule links a whole repository, so decide first how `example/` reads the `nfh/` folder.
   - Update the CI deploy key `TESTDATA_DEPLOY_KEY` and the data checks in `scripts/tests/assert-example-data.ps1`.
@@ -386,9 +386,9 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
 - [x] **DXF-IMPORT-ROBUSTNESS The DXF importer hung or aborted on malformed input** · Target: - · Status: Done: merged on 2026-11-05 (merge commit `b165ed7`) · PR: [#266](https://github.com/Dennis40816/nvt-freeform-helper/pull/266)
   - Found by the cloud malformed-input run (2026-11-05). A bad number aborted the whole import with a bare `FormatException`, and `0,5` was read as 5. Infinity and overflowing literals reached the pads, a ring that collapsed to two vertices threw, and an INSERT array count or a nested INSERT chain could expand to billions of pads (hang or out-of-memory).
   - The importer now parses numbers with invariant rules and throws `InvalidDataException` with the group code and text, drops non-finite vertices like NaN, checks the vertex count after the closing vertex is removed, and caps INSERT expansion per axis, per INSERT and per import. A layer table cut before `ENDTAB` (low) is still open.
-- [ ] **UI-REDESIGN Redesign the whole NFH UI** · Target: 1.0.0 · Status: Not started: the owner decided on 2026-12-15 that it finishes before `1.0.0`; NFH is paused · PR: -
+- [ ] **UI-REDESIGN Redesign the whole NFH UI** · Target: 1.0.0 · Status: Not started: the owner decided on 2026-12-15 that it finishes before `1.0.0` · PR: -
   - Owner, 2026-12-15: 「我希望是在 1.0.0 前完成」 ("I want it finished before 1.0.0").
-  - Estimate (2026-12-15): 6 to 8 weeks from the day the owner lifts the pause. About 2 weeks to agree the scope and the mocks, then 4 to 6 weeks to build. Basis: the repository merged 167 PRs in the 6 days from 2026-11-28 to 2026-12-03, and the UI has 74,919 lines of C# and 12,771 lines of axaml (section 2.7). The estimate covers UI-REDESIGN only, not the open g5 to g8 items.
+  - Estimate (2026-12-15): 6 to 8 weeks of UI-REDESIGN work, counted from the day that work starts. About 2 weeks to agree the scope and the mocks, then 4 to 6 weeks to build. Basis: the repository merged 167 PRs in the 6 days from 2026-11-28 to 2026-12-03, and the UI has 74,919 lines of C# and 12,771 lines of axaml (section 2.7). The estimate covers UI-REDESIGN only, not the open g5 to g8 items.
   - Owner, 2026-10-18, on the right-panel text proposal: 「可以，但由於 NFH 是很久之前設計，理論上是整個都要大改」 ("Yes, but NFH was designed long ago, so in principle all of it needs a major redesign").
 
 ### 2.7 Code size and layering
@@ -486,7 +486,7 @@ Theme adoption follows two steps (owner decision, 2026-10-07): step 1 pins the C
   - Shared changes that change the screen come before the g6 integrated acceptance.
   - Features that NFH and NFC both have (report list, message center, settings save, startup) change after NFC uses Core. The file picker and the clipboard move into Core first, with NFH as the source.
 - [ ] **C-CARDS Move the cards to Core and delete the NFH copies** · Target: after Core has a card style · Status: Not started · PR: -
-- [ ] **R13.307-GUARD Should Core ship test helpers such as the headless session guard?** · Target: - · Status: Waiting for owner · PR: -
+- [x] **R13.307-GUARD Should Core ship test helpers such as the headless session guard?** · Target: - · Status: Done: the owner decided on 2026-10-06 that Core ships no test helpers in this round; each tool keeps its own (Core `docs/decisions.md`) · PR: -
 - [x] **R13.307-HL Test whether an exception in test setup stops the headless loop on Avalonia 12.1.1** · Target: - · Status: Done · PR: [Core commit 9dafc4c](https://github.com/Dennis40816/nvt_fw_core/commit/9dafc4c09822e2b517c7b92542ad131a6b2da16d)
   - Recorded in Core `docs/core/modules/Testing.md`: in both setup-failure probes, the first test failed and the next 15 passed without blocking. Teardown exceptions were not tested.
 - Parked: nine more shareable UI candidates stay on the Core candidate list until a second tool needs them.
