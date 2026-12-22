@@ -141,7 +141,8 @@ public sealed partial class FreeformHelperViewModel
         publishEmptyCadPads: () => CadPads = new ObservableCollection<CadPad>(),
         detachLayerToggles: DetachAndClearLayerToggles,
         runCadOverlayAsync: RunWithCadLoadCanvasOverlayAsync,
-        rebuildGridAsync: () => TriggerGridRebuildAsync(requestFit: true));
+        rebuildGridAsync: () => TriggerGridRebuildAsync(requestFit: true),
+        getMaskWarning: () => RegularMask.MissingFileWarning);
 
     private ProjectReplayPorts CreateProjectReplayPorts() => new(
         isStep2Enabled: () => AutoReplayStep2AfterProjectLoad,

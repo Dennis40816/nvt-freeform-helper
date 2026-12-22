@@ -79,6 +79,8 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
   - After `Load Project`, `SeeRegular.csv` is no longer automatically searched for or loaded from the same folder; only the mask path / embedded mask explicitly saved in the project snapshot can be restored.
 - The regular visibility mask state is project-restored workflow state:
   - `Load Project` can restore the mask path / toggle in the project snapshot; an embed project prefers the embedded SeeRegular mask, which can still be restored when the path is invalid.
+  - When the saved mask file is missing and the project has no embedded mask, `Load Project` reports a warning in the status text and in the Step 1 note. The toggle keeps its saved value, and `Step 4` and `Simulation` use the full grid.
+  - Importing a mask while another one is enabled updates the CAD Output FW Diff assignment at once. Importing a mask with the same active pads keeps the current results.
   - After `Open DXF` succeeds, it clears the previously manually selected mask path and loaded result.
   - `Step 4` reads the current workflow snapshot mask directly; Notch generation consumes the CAD Output FW Diff assignment after the mask has been applied.
   - `Simulation` also uses the jointly generated notch table and intersects regular grid IDs with the active mask to form the active surface; it cannot currently be described as "Simulation only reads the table".
@@ -86,6 +88,7 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
   - `not loaded`: not yet manually imported
   - `loaded but disabled`: imported, but the toggle is off
   - `enabled`: imported and currently constraining `Step 4 / Simulation`
+  - `not found`: the selected mask file no longer exists and no embedded copy is available
   - `incompatible / failed`: CSV dimensions or parsing failed; this is diagnostic only and should not silently fall back to enabled
 
 ## S11 draw pipeline rewrite（2026-03-08）

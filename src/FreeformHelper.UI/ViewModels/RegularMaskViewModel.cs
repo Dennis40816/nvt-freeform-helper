@@ -21,6 +21,10 @@ public sealed partial class RegularMaskViewModel : ObservableObject, IRegularMas
 
     internal IRegularMaskWorkflow Workflow { get; }
 
+    /// <summary>Gets the project load warning when the saved mask file is missing and no embedded copy exists.</summary>
+    internal string? MissingFileWarning =>
+        Workflow.Mask.Status == RegularVisibilityMaskStatus.MissingFile ? Summary : null;
+
     /// <summary>Gets or sets whether the imported mask constrains Step 4 and Simulation.</summary>
     [ObservableProperty] private bool _isEnabled;
 
@@ -56,7 +60,8 @@ public sealed partial class RegularMaskViewModel : ObservableObject, IRegularMas
     void IRegularMaskPresentation.UpdateSummary(RegularVisibilityMaskResult result, RegularGrid? grid, bool isEnabled)
     {
         Summary = BuildSummary(result, grid, isEnabled);
-        HasLoadProblem = result.Status is RegularVisibilityMaskStatus.Incompatible or RegularVisibilityMaskStatus.Failed;
+        HasLoadProblem = result.Status is RegularVisibilityMaskStatus.Incompatible or RegularVisibilityMaskStatus.Failed
+            or RegularVisibilityMaskStatus.MissingFile;
     }
 
     partial void OnIsEnabledChanged(bool value) => Workflow.OnEnabledChanged(value);
@@ -73,6 +78,8 @@ public sealed partial class RegularMaskViewModel : ObservableObject, IRegularMas
                 $"Regular visibility mask: {Path.GetFileName(result.SourcePath)} incompatible with current grid {grid?.Rows ?? 0}x{grid?.Cols ?? 0}. Ignored. {result.Diagnostic}",
             RegularVisibilityMaskStatus.Failed =>
                 $"Regular visibility mask: failed to load {Path.GetFileName(result.SourcePath)}. Ignored. {result.Diagnostic}",
+            RegularVisibilityMaskStatus.MissingFile =>
+                $"Regular visibility mask: {Path.GetFileName(result.SourcePath)} not found. Ignored. Step 4 and Simulation use the full grid. Import the mask again or clear it.",
             _ => NotLoadedSummary,
         };
     }

@@ -56,13 +56,20 @@ internal sealed class RegularMaskWorkflow(
         }
 
         // Preserve the characterized acceptance against the current project/grid after the picker completes.
+        var previousActiveIds = ActiveRegularPadIds;
         var result = Load(sourcePath, _effects.GetGrid());
         if (!TryApplyLoad(result, _effects.GetGrid(), importSourcePath: sourcePath))
         {
             return;
         }
 
-        SetEnabled(value: true, refreshAssignment: true);
+        SetEnabled(value: true, refreshAssignment: false);
+        // The mapping depends on the active pads, not on the toggle, so a new mask also applies while one is enabled.
+        if (previousActiveIds?.SetEquals(Mask.ActiveRegularPadIds) != true)
+        {
+            RefreshMappingAndSimulation();
+        }
+
         _effects.SetStatus(
             string.Format(
                 CultureInfo.InvariantCulture,
@@ -99,7 +106,7 @@ internal sealed class RegularMaskWorkflow(
         {
             if (!result.HasLoadedMask)
             {
-                var failure = result.Status == RegularVisibilityMaskStatus.NotFound
+                var failure = result.Status == RegularVisibilityMaskStatus.MissingFile
                     ? RegularVisibilityMaskResult.Failed(importSourcePath, "File not found or unreadable.")
                     : result;
                 _presentation.UpdateSummary(failure, grid, _presentation.IsEnabled);
@@ -119,9 +126,14 @@ internal sealed class RegularMaskWorkflow(
 
     private static RegularVisibilityMaskResult Load(string? sourcePath, RegularGrid? grid)
     {
-        if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
+        if (string.IsNullOrWhiteSpace(sourcePath))
         {
             return RegularVisibilityMaskResult.NotFound(sourcePath);
+        }
+
+        if (!File.Exists(sourcePath))
+        {
+            return RegularVisibilityMaskResult.MissingFile(sourcePath);
         }
 
         ArgumentNullException.ThrowIfNull(grid);
@@ -220,6 +232,10 @@ internal sealed class RegularMaskWorkflow(
                 result.SourcePath,
                 result.Diagnostic ?? "-");
         }
+        else if (result.Status == RegularVisibilityMaskStatus.MissingFile)
+        {
+            _logger.Warn(CultureInfo.InvariantCulture, "Regular visibility mask file not found: source={0}.", result.SourcePath);
+        }
         else if (result.Status == RegularVisibilityMaskStatus.Failed)
         {
             _logger.Warn(
@@ -251,7 +267,6 @@ internal sealed class RegularMaskWorkflow(
 
     public void SetEnabled(bool value, bool refreshAssignment)
     {
-        // Reimporting while enabled keeps the existing same-value no-op, including its stale mapping behavior.
         if (_presentation.IsEnabled == value)
         {
             return;

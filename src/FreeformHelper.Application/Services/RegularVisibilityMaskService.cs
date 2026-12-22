@@ -9,6 +9,7 @@ public enum RegularVisibilityMaskStatus
     Loaded = 1,
     Incompatible = 2,
     Failed = 3,
+    MissingFile = 4,
 }
 
 public sealed record RegularVisibilityMaskResult(
@@ -33,6 +34,9 @@ public sealed record RegularVisibilityMaskResult(
             new HashSet<int>(),
             new HashSet<int>(),
             null);
+
+    public static RegularVisibilityMaskResult MissingFile(string sourcePath) =>
+        NotFound(sourcePath) with { Status = RegularVisibilityMaskStatus.MissingFile };
 
     public static RegularVisibilityMaskResult Incompatible(string sourcePath, int frameCount, string diagnostic) =>
         new(
