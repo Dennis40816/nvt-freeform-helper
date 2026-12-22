@@ -151,7 +151,8 @@ public sealed class CoordinatePlannerIntegratedLayoutTests
             Assert.Equal(HorizontalAlignment.Right, footer.HorizontalAlignment);
             Assert.Equal(_footerLabels, footer.Children.OfType<Button>().Select(static button => button.Content));
             Assert.Contains("actionPrimary", Assert.IsType<Button>(footer.Children[^1]).Classes);
-            var dismiss = Assert.IsType<StackPanel>(detail.FindControl<StackPanel>("DetailFooterActions"));
+            var dismiss = Assert.Single(detail.GetVisualDescendants().OfType<StackPanel>(),
+                static panel => panel.Name == "DetailFooterActions");
             Assert.Equal(HorizontalAlignment.Right, dismiss.HorizontalAlignment);
             Assert.Equal(_dismissLabels, dismiss.Children.OfType<Button>().Select(static button => button.Content));
             Assert.DoesNotContain(dismiss.Children.OfType<Button>(), static button => button.Classes.Contains("actionPrimary"));

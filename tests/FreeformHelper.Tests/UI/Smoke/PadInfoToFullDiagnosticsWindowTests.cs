@@ -52,8 +52,7 @@ public sealed class PadInfoToFullDiagnosticsWindowTests
             Assert.False(dialog.ShowInTaskbar);
             Assert.Equal(WindowStartupLocation.CenterOwner, dialog.WindowStartupLocation);
             var modalText = dialog.GetVisualDescendants().OfType<SelectableTextBlock>().ToArray();
-            Assert.Contains(modalText, block => block.Text == info.Title);
-            Assert.Contains(modalText, block => block.Text == info.Subtitle);
+            Assert.Contains(modalText, block => block.Text == info.PanelIdentityText);
             var body = Assert.Single(modalText, block => block.Text == info.ToFullDiagnosticsText);
             Assert.Equal(TextWrapping.Wrap, body.TextWrapping);
             Assert.NotNull(body.FindAncestorOfType<ScrollViewer>());
