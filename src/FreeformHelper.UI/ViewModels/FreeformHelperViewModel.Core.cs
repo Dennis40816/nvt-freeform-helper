@@ -95,7 +95,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     private RegularGrid? _grid => Matching.Grid; // Compatibility getter for shared session readers.
     private readonly WorkflowDataState _workflowData = new(); // Holds the latest pad match result and the cached workflow data snapshot built from it.
 
-    private int _workflowDataSnapshotRevision = 1;
     private readonly SelectionCoordinator _selectionCoordinator;
     private readonly CadLoadUseCase _cadLoadUseCase;
     private readonly CadLoadWorkflowService _cadLoadWorkflowService;
@@ -307,10 +306,9 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
 
     private WorkflowDataSnapshot BuildWorkflowDataSnapshot()
     {
-        if (_workflowData.SnapshotCache is { } cached &&
-            cached.Revision == _workflowDataSnapshotRevision)
+        if (_workflowData.SnapshotCache is { } cached)
         {
-            return cached.Snapshot;
+            return cached;
         }
 
         var activeMask = RegularMask.Workflow.ActiveRegularPadIds?.ToFrozenSet();
@@ -329,14 +327,14 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             cadToRegular,
             _projectFile.CadOutputFwDiffIndexOverrides.ToFrozenDictionary(),
             activeMask);
-        _workflowData.SnapshotCache = (_workflowDataSnapshotRevision, snapshot);
+        _workflowData.SnapshotCache = snapshot;
         WorkflowDataSnapshotBuildCount++;
         return snapshot;
     }
 
     internal void InvalidateWorkflowDataSnapshot()
     {
-        _workflowDataSnapshotRevision++;
+        _workflowData.SnapshotCache = null;
     }
 
     private void SetLatestPadMatchResult(PadMatchResult result)
@@ -346,14 +344,17 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     }
 
     /// <summary>
-    /// Holds the latest pad match result and the cached workflow data snapshot with the revision it was built for, for the main view model.
+    /// Holds the latest pad match result and the cached workflow data snapshot, for the main view model.
     /// </summary>
     internal sealed class WorkflowDataState
     {
         /// <summary>Gets or sets the pad match result of the last match run.</summary>
         internal PadMatchResult LatestPadMatch { get; set; } = PadMatchResult.Empty;
 
-        /// <summary>Gets or sets the last built workflow data snapshot with the revision it was built for.</summary>
-        internal (int Revision, WorkflowDataSnapshot Snapshot)? SnapshotCache { get; set; }
+        /// <summary>
+        /// Gets or sets the workflow data snapshot that is current; <see langword="null"/> after an invalidation.
+        /// A deferred reader keeps the instance it started with and compares it with this one.
+        /// </summary>
+        internal WorkflowDataSnapshot? SnapshotCache { get; set; }
     }
 }

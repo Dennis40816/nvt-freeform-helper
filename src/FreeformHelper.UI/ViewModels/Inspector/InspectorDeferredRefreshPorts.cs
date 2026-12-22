@@ -31,7 +31,8 @@ internal readonly record struct InspectorDeferredContextPorts(
     Func<double> ReadStrictOverlapRatio,
     Func<InspectorDeferredCadWorkflow> CaptureWorkflow,
     Func<RegularGrid, ulong> GetGridFingerprint,
-    Func<int> ReadWorkflowRevision,
+    // Identity of the current workflow data, or null after an invalidation. Only compared by reference.
+    Func<object?> ReadCurrentWorkflow,
     Func<int> ReadCacheRevision);
 
 internal readonly record struct InspectorDeferredResultPorts(
@@ -60,5 +61,5 @@ internal sealed record DeferredCadInspectorContext(
     int ActiveRegularHash,
     ulong GridFingerprint,
     NotchV22ResolvedResult? PrewarmedResolved,
-    int WorkflowDataSnapshotRevision,
+    object? Workflow,
     int CacheRevision);
