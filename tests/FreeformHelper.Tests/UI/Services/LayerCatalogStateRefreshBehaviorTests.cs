@@ -51,6 +51,115 @@ public sealed class LayerCatalogStateRefreshBehaviorTests
         Assert.Equal("GROUND_B", Assert.Single(service.Catalog.Layers).Name);
     }
 
+    [Fact]
+    public void TryLoadFromPath_HitIgnoresPathCase_AndAnotherPathOrLengthMisses()
+    {
+        var reads = 0;
+        var service = CountingService(() => reads++);
+        var writeTime = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var path = WriteFile("abc", writeTime);
+        var twin = WriteFile("abc", writeTime);
+
+        service.TryLoadFromPath(path);
+        service.TryLoadFromPath(path.ToUpperInvariant());
+        Assert.Equal(1, reads);
+
+        service.TryLoadFromPath(twin);
+        Assert.Equal(2, reads);
+
+        TestFiles.WriteText(twin, "abcd");
+        File.SetLastWriteTimeUtc(twin, writeTime);
+        service.TryLoadFromPath(twin);
+        Assert.Equal(3, reads);
+    }
+
+    [Fact]
+    public void LoadFromTheOtherSource_ForgetsThePreviousKey()
+    {
+        var reads = 0;
+        var service = CountingService(() => reads++);
+        var path = WriteFile("abc", DateTime.UtcNow);
+        byte[] bytes = [1, 2, 3];
+
+        service.TryLoadFromPath(path);
+        service.TryLoadFromEmbedded(bytes);
+        service.TryLoadFromPath(path);
+        service.TryLoadFromEmbedded(bytes);
+
+        Assert.Equal(4, reads);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FailedRead_ForgetsTheCatalogCachedFromTheOtherSource(bool failPath)
+    {
+        var reads = 0;
+        var fail = false;
+        var service = CountingService(() =>
+        {
+            reads++;
+            if (fail)
+            {
+                throw new InvalidOperationException("read failed");
+            }
+        });
+        var path = WriteFile("abc", DateTime.UtcNow);
+        Action loadPath = () => service.TryLoadFromPath(path);
+        Action loadEmbedded = () => service.TryLoadFromEmbedded([1, 2, 3]);
+        var (loadCached, loadFailing) = failPath ? (loadEmbedded, loadPath) : (loadPath, loadEmbedded);
+
+        loadCached();
+        fail = true;
+        loadFailing();
+        fail = false;
+        loadCached();
+
+        Assert.Equal(3, reads);
+        Assert.NotEmpty(service.Catalog.Layers);
+    }
+
+    [Fact]
+    public void SetFromPath_SeedsTheCache_AndAnEmptyCatalogNeverHits()
+    {
+        var reads = 0;
+        var service = CountingService(() => reads++);
+        var path = WriteFile("abc", DateTime.UtcNow);
+        var seeded = CreateCatalog();
+
+        service.SetFromPath(path, seeded);
+        service.Clear();
+        service.TryLoadFromPath(path);
+        Assert.Same(seeded, service.Catalog);
+        Assert.Equal(0, reads);
+
+        service.SetFromPath(path, DxfLayerCatalog.Empty);
+        service.TryLoadFromPath(path);
+        Assert.Equal(1, reads);
+    }
+
+    private static LayerCatalogStateService CountingService(Action onRead)
+    {
+        DxfLayerCatalog Read()
+        {
+            onRead();
+            return CreateCatalog();
+        }
+
+        return new LayerCatalogStateService(_ => Read(), _ => Read());
+    }
+
+    private static DxfLayerCatalog CreateCatalog() =>
+        new([new DxfLayerCatalogItem("SIGNAL_A", true, default, 1)]);
+
+    private static string WriteFile(string content, DateTime writeTimeUtc)
+    {
+        var path = TestFiles.NewTempFilePath("layer-cache-", ".dxf");
+        TestFiles.WriteText(path, content);
+        File.SetLastWriteTimeUtc(path, writeTimeUtc);
+        return path;
+    }
+
     private static string CreateDxf(string layer) =>
         "0\r\nSECTION\r\n2\r\nENTITIES\r\n0\r\nLINE\r\n8\r\n" + layer +
         "\r\n10\r\n0\r\n20\r\n0\r\n11\r\n1\r\n21\r\n1\r\n0\r\nENDSEC\r\n0\r\nEOF\r\n";
