@@ -7,6 +7,7 @@ using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -167,15 +168,5 @@ public sealed class LayerImageExportWindowHostEntryTests
         var dialog = Assert.Single(window.OwnedWindows.OfType<LayerImageExportSettingsDialog>());
         Assert.True(dialog.IsVisible);
         return dialog;
-    }
-
-    private static void CloseWindows(Window window)
-    {
-        foreach (var ownedWindow in window.OwnedWindows.ToArray())
-        {
-            CloseWindows(ownedWindow);
-        }
-
-        window.Close();
     }
 }

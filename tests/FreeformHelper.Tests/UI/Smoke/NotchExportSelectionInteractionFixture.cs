@@ -11,6 +11,7 @@ using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -104,14 +105,4 @@ internal sealed class NotchExportSelectionInteractionFixture : IAsyncDisposable
     private static NotchTableRow CreateRow(int icIndex, int diffIndex) =>
         new(icIndex, diffIndex, 100 + diffIndex, 200 + diffIndex,
             new NotchV22Node(diffIndex, 95, diffIndex + 1, 5, 65535, 0, 0), "synthetic transfer");
-
-    public static void CloseWindows(Window window)
-    {
-        foreach (var child in window.OwnedWindows.ToArray())
-        {
-            CloseWindows(child);
-        }
-
-        window.Close();
-    }
 }

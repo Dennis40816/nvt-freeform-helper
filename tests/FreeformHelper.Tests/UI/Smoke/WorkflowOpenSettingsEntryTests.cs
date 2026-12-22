@@ -14,6 +14,7 @@ using FreeformHelper.UI.Views.RightWorkflowSections;
 using FreeformHelper.UI.Views.WorkflowSteps;
 using Nvt.Core.Avalonia.Panels;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -150,15 +151,5 @@ public sealed class WorkflowOpenSettingsEntryTests
         }
 
         return window;
-    }
-
-    private static void CloseWindows(Window owner)
-    {
-        foreach (var window in owner.OwnedWindows.ToArray())
-        {
-            window.Close();
-        }
-
-        owner.Close();
     }
 }

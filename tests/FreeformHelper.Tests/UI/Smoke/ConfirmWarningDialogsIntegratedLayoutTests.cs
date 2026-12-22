@@ -15,6 +15,7 @@ using FreeformHelper.UI;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -292,13 +293,6 @@ public sealed class ConfirmWarningDialogsIntegratedLayoutTests
 
     private static Rect BoundsIn(Window dialog, Control control) =>
         new(Assert.IsType<Point>(control.TranslatePoint(default, dialog)), control.Bounds.Size);
-
-    private static string? TipText(Control control) => ToolTip.GetTip(control) switch
-    {
-        string text => text,
-        TextBlock block => block.Text,
-        _ => null,
-    };
 
     private static string LongMessage() => string.Join(Environment.NewLine,
         Enumerable.Repeat("Review the DXF layers and pad edits in this project before continuing.", 60));
