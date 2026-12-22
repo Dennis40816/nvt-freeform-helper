@@ -274,7 +274,7 @@ public sealed class RegularMaskCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task ImportWhileEnabledAcceptsMaskWithoutUpdatingMappingOrPublishingAsync()
+    public async Task ImportWhileEnabledUpdatesMappingAndPublishesOnceAsync()
     {
         using var files = new IoFailureScope();
         var vm = await CreateWorkspaceAsync(files);
@@ -289,20 +289,109 @@ public sealed class RegularMaskCharacterizationTests
 
         await ImportMaskAsync(vm, path);
 
-        // KNOWN DEFECT: Replacing an enabled mask accepts new data but leaves the old mapping, export and simulation revision.
         Assert.True(vm.RegularMask.IsEnabled);
         Assert.NotSame(previousMask, vm.RegularMask.Workflow.Mask);
         Assert.Equal(path, vm.RegularMask.Workflow.SourcePath);
         Assert.Equal(0, Assert.Single(vm.RegularMask.Workflow.Mask.ActiveRegularPadIds));
-        Assert.Equal(1, ReadDiff(vm));
-        Assert.Equal("Previous export completed.", vm.NotchExportSummary);
+        Assert.Equal(0, ReadDiff(vm));
+        Assert.Equal("Notch export: not run.", vm.NotchExportSummary);
         Assert.Equal(new[]
         {
             new MaskNotification("changing:Summary", true, previousSummary, 1, revision),
             new MaskNotification("changed:Summary", true, EnabledSummary("replacement.csv"), 1, revision),
+            new MaskNotification("source", true, EnabledSummary("replacement.csv"), 0, revision + 1),
         }, notifications);
-        Assert.Equal(revision, vm.SimulationWorkspaceSourceRevision);
+        Assert.Equal(revision + 1, vm.SimulationWorkspaceSourceRevision);
         Assert.StartsWith("Regular visibility mask imported: replacement.csv.", vm.StatusText, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task ReimportingTheSameMaskKeepsMappingExportAndRevisionAsync()
+    {
+        using var files = new IoFailureScope();
+        var vm = await CreateWorkspaceAsync(files);
+        var path = WriteMask(files, "same.csv", "0,10");
+        await ImportMaskAsync(vm, path);
+        vm.NotchExportSummary = "Previous export completed.";
+        var revision = vm.SimulationWorkspaceSourceRevision;
+
+        await ImportMaskAsync(vm, path);
+
+        Assert.Equal(1, ReadDiff(vm));
+        Assert.Equal("Previous export completed.", vm.NotchExportSummary);
+        Assert.Equal(revision, vm.SimulationWorkspaceSourceRevision);
+        Assert.StartsWith("Regular visibility mask imported: same.csv.", vm.StatusText, StringComparison.Ordinal);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("none", 0)]
+    [InlineData("disabled", 0)]
+    [InlineData("file", 1)]
+    [InlineData("embedded", 1)]
+    public async Task ProjectLoadWithAvailableOrNoMaskKeepsDiffAndDoesNotWarnAsync(string saved, int expectedDiff)
+    {
+        using var files = new IoFailureScope();
+        var source = await CreateWorkspaceAsync(files);
+        var maskPath = WriteMask(files, "saved.csv", "0,10");
+        if (saved != "none")
+        {
+            await ImportMaskAsync(source, maskPath);
+            source.RegularMask.IsEnabled = saved != "disabled";
+        }
+
+        Assert.Equal(expectedDiff, ReadDiff(source));
+        var projectPath = await SaveProjectAsync(source, files.PathFor("saved.json"), embed: saved == "embedded");
+        if (saved == "embedded")
+        {
+            File.Delete(maskPath);
+        }
+
+        var vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(projectPath)).IsLoaded);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Equal(expectedDiff, ReadDiff(vm));
+        Assert.Equal(expectedDiff == 1, vm.RegularMask.IsEnabled);
+        Assert.False(vm.RegularMask.HasLoadProblem);
+        Assert.DoesNotContain("visibility mask", vm.StatusText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task MissingSavedMaskWarnsWithoutHidingTheDxfWarningAndTheNextImportAppliesAsync(bool enabled, bool missingDxf)
+    {
+        using var files = new IoFailureScope();
+        var source = await CreateWorkspaceAsync(files);
+        var maskPath = WriteMask(files, "gone.csv", "0,10");
+        await ImportMaskAsync(source, maskPath);
+        source.RegularMask.IsEnabled = enabled;
+        var projectPath = await SaveProjectAsync(source, files.PathFor("gone.json"), embed: missingDxf);
+        if (missingDxf)
+        {
+            var project = JsonProjectStore.Load(projectPath);
+            project.LastDxfPath = files.PathFor("gone.dxf");
+            project.EmbeddedRegularVisibilityMask = null;
+            await new JsonProjectStore().SaveAsync(projectPath, project, TestContext.Current.CancellationToken);
+        }
+
+        File.Delete(maskPath);
+        var vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(projectPath)).IsLoaded);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.StartsWith("Regular visibility mask: gone.csv not found.", vm.RegularMask.Summary, StringComparison.Ordinal);
+        Assert.StartsWith("Warning: ", vm.StatusText, StringComparison.Ordinal);
+        Assert.EndsWith(vm.RegularMask.Summary, vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal(missingDxf, vm.StatusText.Contains("Using the DXF copy stored in the project.", StringComparison.Ordinal));
+        Assert.Equal(enabled, vm.RegularMask.IsEnabled);
+        Assert.Equal(0, ReadDiff(vm));
+
+        await ImportMaskAsync(vm, WriteMask(files, "new.csv", "0,10"));
+
+        Assert.Equal(1, ReadDiff(vm));
+        Assert.False(vm.RegularMask.HasLoadProblem);
     }
 
     [AvaloniaTheory]
@@ -416,11 +505,17 @@ public sealed class RegularMaskCharacterizationTests
         return vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
     }
 
-    private static async Task<string> SaveEmbeddedProjectAsync(FreeformHelperViewModel vm, string path)
+    private static async Task<string> SaveProjectAsync(FreeformHelperViewModel vm, string path, bool embed)
     {
         vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
-        vm.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        vm.ConfirmEmbedDxfAsync = () => Task.FromResult(embed);
         Assert.True(await vm.SaveProjectAsync());
+        return path;
+    }
+
+    private static async Task<string> SaveEmbeddedProjectAsync(FreeformHelperViewModel vm, string path)
+    {
+        await SaveProjectAsync(vm, path, embed: true);
         var project = JsonProjectStore.Load(path);
         Assert.NotNull(project.EmbeddedDxf);
         Assert.NotNull(project.EmbeddedRegularVisibilityMask);

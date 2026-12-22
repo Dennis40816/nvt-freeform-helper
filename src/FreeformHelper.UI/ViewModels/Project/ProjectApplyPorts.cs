@@ -29,7 +29,8 @@ internal sealed class ProjectApplyPorts(
     Action publishEmptyCadPads,
     Action detachLayerToggles,
     Func<Func<Task>, Task> runCadOverlayAsync,
-    Func<Task> rebuildGridAsync)
+    Func<Task> rebuildGridAsync,
+    Func<string?> getMaskWarning)
 {
     public Func<bool> GetSuppressPersistence { get; } = getSuppressPersistence;
     public Action<bool> SetSuppressPersistence { get; } = setSuppressPersistence;
@@ -54,6 +55,7 @@ internal sealed class ProjectApplyPorts(
     public Action DetachLayerToggles { get; } = detachLayerToggles;
     public Func<Func<Task>, Task> RunCadOverlayAsync { get; } = runCadOverlayAsync;
     public Func<Task> RebuildGridAsync { get; } = rebuildGridAsync;
+    public Func<string?> GetMaskWarning { get; } = getMaskWarning;
 }
 
 internal sealed class ProjectCadPorts(

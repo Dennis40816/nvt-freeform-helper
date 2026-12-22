@@ -13,7 +13,7 @@ namespace FreeformHelper.Tests;
 public sealed class MaskCurrentBehaviorTests
 {
     [Fact]
-    public async Task LoadProject_CurrentBehavior_MissingMaskStaysEnabledWithNoMaskAndFullSimulationGrid()
+    public async Task LoadProject_MissingMask_WarnsAndStaysEnabledWithFullSimulationGrid()
     {
         var directory = TestFiles.CreateTempDirectory();
         try
@@ -33,11 +33,13 @@ public sealed class MaskCurrentBehaviorTests
 
             Assert.True(vm.RegularMask.IsEnabled);
             var mask = vm.RegularMask.Workflow.Mask;
-            Assert.Equal(RegularVisibilityMaskStatus.NotFound, mask.Status);
+            Assert.Equal(RegularVisibilityMaskStatus.MissingFile, mask.Status);
             Assert.False(mask.HasLoadedMask);
             Assert.Equal(missingMaskPath, mask.SourcePath);
             Assert.Equal(0, mask.ActiveRegularCount);
-            Assert.Contains("not loaded", vm.RegularMask.Summary, StringComparison.Ordinal);
+            Assert.StartsWith("Regular visibility mask: missing.csv not found.", vm.RegularMask.Summary, StringComparison.Ordinal);
+            Assert.True(vm.RegularMask.HasLoadProblem);
+            Assert.Equal($"Warning: {vm.RegularMask.Summary}", vm.StatusText);
 
             var grid = Assert.IsType<RegularGrid>(FreeformHelperViewModelPrivateAccess.Grid(vm));
             Assert.Equal(1, grid.Rows);
@@ -122,7 +124,7 @@ public sealed class MaskCurrentBehaviorTests
     }
 
     [Fact]
-    public async Task ImportMask_CurrentBehavior_AlreadyEnabledKeepsGeometryDiffUntilToggledOffAndOn()
+    public async Task ImportMask_AlreadyEnabled_UpdatesDiffAtOnceAndMatchesToggleOffAndOn()
     {
         var initialPath = TestFiles.WriteTempCsv("Xch:\"2\",Ych:\"1\"\ntimestamp(0:0:0),DiffData,10,0\n");
         var changedPath = TestFiles.WriteTempCsv("Xch:\"2\",Ych:\"1\"\ntimestamp(0:0:0),DiffData,0,10\n");
@@ -162,8 +164,8 @@ public sealed class MaskCurrentBehaviorTests
             Assert.Equal(changedPath, changedMask.SourcePath);
             Assert.Equal(1, changedMask.ActiveRegularCount);
             Assert.Equal(1, Assert.Single(changedMask.ActiveRegularPadIds));
-            Assert.True(vm.TryGetCadOutputFwDiffIndex(pad.Id, out var staleDiff));
-            Assert.Equal(10, staleDiff);
+            Assert.True(vm.TryGetCadOutputFwDiffIndex(pad.Id, out var importedDiff));
+            Assert.Equal(20, importedDiff);
 
             vm.RegularMask.IsEnabled = false;
             Assert.True(vm.TryGetCadOutputFwDiffIndex(pad.Id, out var disabledDiff));

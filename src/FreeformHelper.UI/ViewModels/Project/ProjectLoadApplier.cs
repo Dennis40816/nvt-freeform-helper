@@ -36,12 +36,25 @@ internal sealed class ProjectLoadApplier(
 
             var cadReload = await ReloadCadAfterProjectLoadAsync(file, path, status);
 
-            cadReload.CombinedGroupReplay?.ReportWarnings(status.ReportWarning, message => _operations.WarnFormat("{0}", message));
+            string? warning = null;
+            cadReload.CombinedGroupReplay?.ReportWarnings(message => warning = message, message => _operations.WarnFormat("{0}", message));
             if (file.MigrationNotice is { } notice)
             {
-                status.ReportWarning(notice);
+                warning = notice;
                 _operations.Warn(notice);
             }
+
+            if (_apply.GetMaskWarning() is { } maskWarning)
+            {
+                // The status holds one message, so the mask warning joins the other warning instead of replacing it.
+                warning = warning is null ? $"Warning: {maskWarning}" : $"{warning} {maskWarning}";
+            }
+
+            if (warning is not null)
+            {
+                status.ReportWarning(warning);
+            }
+
             totalSw.Stop();
             LogProjectLoadTiming(path, persistenceElapsedMs, totalSw.ElapsedMilliseconds, applyStateSw.ElapsedMilliseconds, cadReload);
 
