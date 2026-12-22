@@ -123,11 +123,11 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             CaptureCadEditNotifications, SyncRelayeredCadState, SyncRotatedCadState,
             SyncHiddenCadIdsToProject, SyncCombinedCadState, SyncDuplicateCadState);
         var layers = new CadEditLayers(
-            CaptureLayerSelectionSnapshot, PreserveDxfDependentLayerSelections, UpdateLayerToggles,
-            RestoreLayerSelectionAfterCadLayerEdit, CadLayersMatchDocument, name => DxfEditTargetLayerName = name);
+            DxfWorkspace.CaptureLayerSelectionSnapshot, DxfWorkspace.PreserveDxfDependentLayerSelections, UpdateLayerToggles,
+            DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit, CadLayersMatchDocument, name => DxfEditTargetLayerName = name);
         var effects = new CadEditEffects(
             InteractionState.ClosePadInfo, () => _selectionCoordinator.ClearSelection(CanvasHost),
-            FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved, PushUndo);
+            DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved, PushUndo);
         var interaction = CreateDxfEditInteraction();
         var workflow = new CadEditWorkflow(CadDocument, publication, layers, effects, interaction);
         var actions = new DxfEditWorkflow(CadDocument, workflow, publication, layers, effects, interaction);
@@ -145,7 +145,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var child = new DxfEditViewModel(
             CadDocument, actions, interaction,
             new CadEditPersistence(ids => _projectFile.HiddenCadPadIds = ids, ids => _projectFile.VisibleDuplicateCadPadIds = ids),
-            () => _projectEditingSession.IsProjectEditingEnabled, GetDxfLayerCategoryStates, ApplyLayerCategorySelection);
+            () => _projectEditingSession.IsProjectEditingEnabled, DxfWorkspace.GetDxfLayerCategoryStates, DxfWorkspace.ApplyLayerCategorySelection);
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
         child.PropertyChanged += (_, args) =>
         {
@@ -222,7 +222,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         NotchCompensationModelOptions = BuildNotchCompensationModelOptions();
         _selectedNotchCompensationModelOption = NotchCompensationModelOptions[0];
         _selectedLogLevelOption = ResolveInitialLogLevelOption();
-        InitializeLayerSelectionOptions();
+        DxfWorkspace.InitializeLayerSelectionOptions();
         StartupPerfTracker.Mark("workspace.vm-options-initialized");
         // Layered settings precedence: Project > App General > Built-in defaults.
         // At startup without a project file loaded, app general overrides default values.
@@ -267,7 +267,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var effects = new RegularMaskEffects(
             GetGrid: Matching.ReadGrid,
             HasCad: () => _cad is not null,
-            GetVisiblePads: () => CadPads.Count > 0 ? CadPads.ToList() : BuildFilteredCadPadSet()?.Pads.ToList(),
+            GetVisiblePads: () => CadPads.Count > 0 ? CadPads.ToList() : DxfWorkspace.BuildFilteredCadPadSet()?.Pads.ToList(),
             UpdateMapping: UpdateCadOutputFwDiffIndexing,
             InvalidateCanvas: () => CanvasHost?.Invalidate(),
             InvalidateDownstream: () => InvalidateDownstreamFromStep4(showStatus: false),

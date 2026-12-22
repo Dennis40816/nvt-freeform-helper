@@ -57,7 +57,7 @@
   `RefreshDxfRegularSourceHint` repeats the missing-DXF, missing-layer, visible-pad and X*Y checks in `GridSourceRules.SelectDxfLayer`.
   The mismatch text already uses the shared builder.
   Keep the existing messages while sharing the source facts.
-  Source: [FreeformHelperViewModel.Operations.LayerSelection.Options.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerSelection.Options.cs#L59) and [GridSourceRules.cs](src/FreeformHelper.Application/Services/GridSourceRules.cs#L11).
+  Source: [DxfWorkspaceViewModel.LayerFiltering.cs](src/FreeformHelper.UI/ViewModels/DxfWorkspaceViewModel.LayerFiltering.cs#L167) and [GridSourceRules.cs](src/FreeformHelper.Application/Services/GridSourceRules.cs#L11).
 - [x] No deadline. Investigate a loaded project becoming unsaved during background Notch table prewarm.
   Simulation prewarm reached `PrepareNotchGenerationInputs`, which called `ApplyUiToSettings` with `markUnsaved: true`.
   Fixed: generation no longer marks the project unsaved, and a bounds source layer edit marks it by itself.

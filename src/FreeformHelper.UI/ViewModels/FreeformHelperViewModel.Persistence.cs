@@ -67,7 +67,7 @@ public sealed partial class FreeformHelperViewModel
         error: (exception, message, arguments) => _logger.Error(exception, message, arguments));
 
     private bool TryGetNotchExportInputs(string missingStatus, out CadPadSet cad, out RegularGrid grid)
-        => TryGetOperationCadAndGrid(BuildFilteredCadPadSet, missingStatus, out cad, out grid);
+        => TryGetOperationCadAndGrid(DxfWorkspace.BuildFilteredCadPadSet, missingStatus, out cad, out grid);
 
     private NotchExportStatus CreateNotchExportStatus(string operationName)
     {

@@ -51,7 +51,7 @@ Each decision node must clearly answer:
   - `GenerateAsync(...)`
 - `src/FreeformHelper.Application/Services/NotchCadOutputFwDiffProjectionService.cs`
   - `Project(...)`
-- `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerFiltering.cs`
+- `src/FreeformHelper.UI/ViewModels/Mapping/IndexAssignmentOwner.cs`
   - `RebuildVisibleDxfIndexMap(...)`
 
 ### 2.2 Overview Flowchart (Flow + Side Notes)

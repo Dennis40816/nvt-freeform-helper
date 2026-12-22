@@ -11,7 +11,7 @@
     "bareCatch": 0,
     "catchException": 1,
     "suppressFlagFields": 0,
-    "freeformViewModelStateMembers": 13,
+    "freeformViewModelStateMembers": 12,
     "shellNavigationBooleans": 0,
     "noWarnIds": 1
   },
@@ -32,7 +32,6 @@
     ],
     "suppressFlagFields": [],
     "freeformViewModelStateMembers": [
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerFiltering.cs:60",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.PadInspector.cs:11",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.CanvasAndMapping.cs:51",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:35", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:154", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:261", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:345", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:349",

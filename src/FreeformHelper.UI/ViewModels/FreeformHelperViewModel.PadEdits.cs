@@ -19,7 +19,7 @@ public sealed partial class FreeformHelperViewModel
         IReadOnlyList<int> rows, IReadOnlyList<int> cols, decimal? widthMm, decimal? heightMm)
     {
         var result = PadEditUseCase.ApplySizing(
-            _projectFile.Settings.Grid, GridAlignmentMode, BuildCadPadSetForBounds(), rows, cols, widthMm, heightMm);
+            _projectFile.Settings.Grid, GridAlignmentMode, DxfWorkspace.BuildCadPadSetForBounds(), rows, cols, widthMm, heightMm);
         return new SizingMutationOutcome(result.Success, result.Error,
             () => ManualSizingService.RestoreSnapshot(_projectFile.Settings.Grid, result.Snapshot));
     }
@@ -27,7 +27,7 @@ public sealed partial class FreeformHelperViewModel
     private SizingMutationOutcome ResetSizingMutation(IReadOnlyList<int> rows, IReadOnlyList<int> cols)
     {
         var result = PadEditUseCase.ResetSizing(
-            _projectFile.Settings.Grid, GridAlignmentMode, BuildCadPadSetForBounds(), rows, cols);
+            _projectFile.Settings.Grid, GridAlignmentMode, DxfWorkspace.BuildCadPadSetForBounds(), rows, cols);
         return new SizingMutationOutcome(result.Success, result.Error,
             () => ManualSizingService.RestoreSnapshot(_projectFile.Settings.Grid, result.Snapshot));
     }

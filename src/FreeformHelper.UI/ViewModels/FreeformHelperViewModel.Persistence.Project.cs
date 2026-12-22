@@ -202,7 +202,7 @@ public sealed partial class FreeformHelperViewModel
 
     private void DetachAndClearLayerToggles()
     {
-        DxfWorkspace.DetachLayerToggles(OnLayerToggleChanging, OnLayerToggleChanged);
+        DxfWorkspace.DetachLayerToggles();
         LayerToggles.Clear();
     }
 }

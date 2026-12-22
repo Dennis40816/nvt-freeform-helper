@@ -31,7 +31,7 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.Contains("Merged DXF groups could not be restored: 101", vm.StatusText, StringComparison.Ordinal);
         vm.ApplySizingToCells([0], [0], 6m, 7m);
         await WaitForGridRebuildAsync(vm);
-        vm.FilterCadPadsByLayer();
+        vm.DxfWorkspace.FilterCadPadsByLayer();
         await vm.SaveProjectCommand.ExecuteAsync(null);
         var saved = JsonProjectStore.Load(path);
         AssertDxfEditsEqual(project, saved);

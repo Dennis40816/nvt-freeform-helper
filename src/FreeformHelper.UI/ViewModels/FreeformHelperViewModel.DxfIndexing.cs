@@ -81,9 +81,6 @@ public sealed partial class FreeformHelperViewModel
     public bool TryGetCadDisplayIndex(int cadPadId, out int displayIndex)
         => IndexMapping.Assignment.TryGetCadDisplayIndex(cadPadId, out displayIndex);
 
-    private void SetLatestCadOutputFwDiffAssignmentDecisions(IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> decisions)
-        => IndexMapping.Assignment.SetLatestCadOutputFwDiffAssignmentDecisions(decisions);
-
     private static List<CadOutputFwDiffAutoModeOption> BuildCadOutputFwDiffAutoModeOptions() =>
         new List<CadOutputFwDiffAutoModeOption>
         {

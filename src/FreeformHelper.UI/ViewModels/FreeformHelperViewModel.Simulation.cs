@@ -50,14 +50,14 @@ public sealed partial class FreeformHelperViewModel
         if (silent)
         {
             grid = _grid;
-            cad = BuildFilteredCadPadSet();
+            cad = DxfWorkspace.BuildFilteredCadPadSet();
             if (grid is null || cad is null || cad.Pads.Count == 0)
             {
                 return null;
             }
         }
         else if (!TryGetOperationCadAndGrid(
-                     BuildFilteredCadPadSet,
+                     DxfWorkspace.BuildFilteredCadPadSet,
                      "Simulation: import DXF and build grid first.",
                      out cad!,
                      out grid!))
