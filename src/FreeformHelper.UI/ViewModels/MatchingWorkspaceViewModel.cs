@@ -4,11 +4,12 @@ using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
+using FreeformHelper.UI.Workspaces;
 
 namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>Owns matching progress, mask and sizing lifetimes, freeform results, canvas links and commands.</summary>
-internal sealed partial class MatchingWorkspaceViewModel
+internal sealed partial class MatchingWorkspaceViewModel : IMatchingWorkspace
 {
     private readonly MatchingWorkspaceNotifications _notifications;
     private readonly MatchingWorkflowOperations _operations;

@@ -324,9 +324,9 @@ Navigation takes `IDxfWorkspace`, `IMatchingWorkspace` and `INotchWorkspace` for
 original async command instances. `WorkflowDispatchCoordinator` takes the same
 operation contracts for run/clear; `IWorkflowDispatchPort` retains only snapshot,
 status, readiness, expansion, status publication and canvas invalidation.
-`DxfWorkspaceViewModel` implements `IDxfWorkspace` and `NotchWorkspaceViewModel`
-implements `INotchWorkspace`. The root still implements `IMatchingWorkspace`; bindings
-and RuntimeQuery keep the root facade.
+`DxfWorkspaceViewModel` implements `IDxfWorkspace`, `MatchingWorkspaceViewModel`
+implements `IMatchingWorkspace` and `NotchWorkspaceViewModel` implements
+`INotchWorkspace`. Bindings and RuntimeQuery keep the root facade.
 
 ### FreeformHelperViewModel compatibility facade
 

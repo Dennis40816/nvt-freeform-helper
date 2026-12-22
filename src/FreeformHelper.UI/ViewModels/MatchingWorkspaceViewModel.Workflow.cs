@@ -55,17 +55,17 @@ internal sealed partial class MatchingWorkspaceViewModel
             plan.Rows, plan.Cols, plan.Width, plan.Height);
     }
 
-    internal Task MatchAsync() => Workflow.MatchAsync();
+    public Task MatchAsync() => Workflow.MatchAsync();
 
-    internal Task AutoDetectFreeformsAsync() => Workflow.AutoDetectFreeformsAsync();
+    public Task AutoDetectFreeformsAsync() => Workflow.AutoDetectFreeformsAsync();
 
-    internal void ClearStep1Result()
+    public void ClearStep1Result()
     {
         _operations.ClearNotchCanvasPreview();
         ClearPadMatchResult(clearRegularAssignments: true);
     }
 
-    internal void ClearStep2Result() => Workflow.ClearStep2Result();
+    public void ClearStep2Result() => Workflow.ClearStep2Result();
 
     internal Task<bool> RestoreStep1MatchAfterProjectLoadAsync() => Workflow.RestoreStep1MatchAfterProjectLoadAsync();
 
