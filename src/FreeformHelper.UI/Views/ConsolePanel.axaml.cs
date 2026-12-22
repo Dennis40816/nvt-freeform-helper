@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -84,17 +83,8 @@ public partial class ConsolePanel : UserControl
         }
     }
 
-    private async Task<bool> SetClipboardTextAsync(string text)
-    {
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is null)
-        {
-            return false;
-        }
-
-        await clipboard.SetTextAsync(text);
-        return true;
-    }
+    private Task<bool> SetClipboardTextAsync(string text) =>
+        TextExportHost.TrySetClipboardTextAsync(TopLevel.GetTopLevel(this), text);
 
     private async Task<Stream?> OpenLogStreamAsync()
     {
