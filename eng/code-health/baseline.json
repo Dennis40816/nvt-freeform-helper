@@ -51,9 +51,9 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "stateMembers": 43,
+        "stateMembers": 40,
         "partialFiles": 27,
-        "viewTypeLines": 4706
+        "viewTypeLines": 4684
       },
       "owner": "NFH",
       "locations": [
