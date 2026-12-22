@@ -133,7 +133,7 @@ public sealed class CoordinatePlannerRenderStateCharacterizationTests
     }
 
     [Fact]
-    public void RebuildNotifications_PublishNewRenderBeforeSelectionStatusAndInputEvents()
+    public void RebuildNotifications_PublishNewRenderAndRowsBeforeSelectionAndInputEvents()
     {
         using var culture = TestCulture.UseEnUs();
         var viewModel = CreateViewModel();
@@ -145,9 +145,10 @@ public sealed class CoordinatePlannerRenderStateCharacterizationTests
 
         string[] expectedNames =
         [
-            "HasSelectedArtifact", "SelectedArtifactRow", "BistGenerationStatusText", "StatusText",
+            "BistGenerationStatusText", "StatusText",
             "Snapshot", "PreviewBounds", "AaCornerRows", "CustomArrayCornerRows", "CustomArrayPointRows",
-            "HorizontalGuideRows", "VerticalGuideRows", "ArtifactRows", "HasBistRectangle", "MachineSummaryText",
+            "HorizontalGuideRows", "VerticalGuideRows", "ArtifactRows", "HasSelectedArtifact", "SelectedArtifactRow",
+            "HasBistRectangle", "MachineSummaryText",
             "PixelSummaryText", "CopperSummaryText", "GuideSummaryText", "ArtifactSummaryText", "ArtifactSortStatusText",
             "SafeCoordinatePolicyText", "BistRectangleSummaryText", "CustomArraySummaryText",
             "SelectedCustomArrayCornerMachineX", "SelectedCustomArrayCornerMachineY", "SelectedCustomArrayCornerSummaryText",
@@ -159,10 +160,11 @@ public sealed class CoordinatePlannerRenderStateCharacterizationTests
         var after = CaptureRender(viewModel);
         Assert.NotSame(before[0], after[0]);
         Assert.All(changes, change => AssertRenderSame(after, change.Render));
-        Assert.All(changes, static change => Assert.Null(change.Selection));
-        Assert.Equal("Coordinate planner ready. Corners 4, guides 10, BIST on, array dots 0.", changes[0].Status);
-        Assert.Equal("Coordinate planner ready. Corners 4, guides 10, BIST on, array dots 0.", changes[1].Status);
-        Assert.All(changes.Skip(2), static change => Assert.Equal(
+        // The old selection stays until the new rows are out, so a table can drop it before it is restored.
+        var rowsPublished = Array.IndexOf(expectedNames, "ArtifactRows");
+        Assert.All(changes.Take(rowsPublished + 1), static change => Assert.Equal("bist-center", change.Selection?.Key));
+        Assert.All(changes.Skip(rowsPublished + 1), static change => Assert.Null(change.Selection));
+        Assert.All(changes, static change => Assert.Equal(
             "Coordinate planner ready. Corners 4, guides 10, BIST off, array dots 0.", change.Status));
     }
 

@@ -166,7 +166,6 @@ internal sealed class CoordinatePresentationOwner<TGuideBasisKind> where TGuideB
         var result = _build(request, outlineLayer, guideBasisKind);
         var artifactRows = _sortRows(result.ArtifactRows);
         _render = result with { CadPads = _render.CadPads, ArtifactRows = artifactRows };
-        _restoreSelection(selectedArtifactKey);
 
         _setStatus(string.Format(
             CultureInfo.InvariantCulture,
@@ -184,6 +183,8 @@ internal sealed class CoordinatePresentationOwner<TGuideBasisKind> where TGuideB
         _propertyChanged(nameof(CoordinatePlannerWorkspaceViewModel.HorizontalGuideRows));
         _propertyChanged(nameof(CoordinatePlannerWorkspaceViewModel.VerticalGuideRows));
         _propertyChanged(nameof(CoordinatePlannerWorkspaceViewModel.ArtifactRows));
+        // Restore only after the table has the new rows: it writes null back when its selected row is replaced.
+        _restoreSelection(selectedArtifactKey);
         _propertyChanged(nameof(CoordinatePlannerWorkspaceViewModel.HasBistRectangle));
         _propertyChanged(nameof(CoordinatePlannerWorkspaceViewModel.MachineSummaryText));
         _propertyChanged(nameof(CoordinatePlannerWorkspaceViewModel.PixelSummaryText));
