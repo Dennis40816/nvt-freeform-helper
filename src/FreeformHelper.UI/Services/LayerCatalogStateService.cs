@@ -15,6 +15,7 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
     private readonly Func<string, DxfLayerCatalog> _readFromPath;
     private readonly Func<Stream, DxfLayerCatalog> _readFromStream;
     private DxfLayerCatalog _catalog = DxfLayerCatalog.Empty;
+    // Loads write this on a thread-pool thread without a lock. The entry is immutable and each check reads it once.
     private CacheEntry? _cache;
 
     public LayerCatalogStateService(DxfLayerCatalogReader reader)

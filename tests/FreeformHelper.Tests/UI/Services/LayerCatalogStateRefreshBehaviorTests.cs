@@ -78,7 +78,7 @@ public sealed class LayerCatalogStateRefreshBehaviorTests
     {
         var reads = 0;
         var service = CountingService(() => reads++);
-        var path = WriteFile("abc", DateTime.UtcNow);
+        var path = WriteFile("abc", DateTime.UnixEpoch);
         byte[] bytes = [1, 2, 3];
 
         service.TryLoadFromPath(path);
@@ -104,7 +104,7 @@ public sealed class LayerCatalogStateRefreshBehaviorTests
                 throw new InvalidOperationException("read failed");
             }
         });
-        var path = WriteFile("abc", DateTime.UtcNow);
+        var path = WriteFile("abc", DateTime.UnixEpoch);
         Action loadPath = () => service.TryLoadFromPath(path);
         Action loadEmbedded = () => service.TryLoadFromEmbedded([1, 2, 3]);
         var (loadCached, loadFailing) = failPath ? (loadEmbedded, loadPath) : (loadPath, loadEmbedded);
@@ -124,7 +124,7 @@ public sealed class LayerCatalogStateRefreshBehaviorTests
     {
         var reads = 0;
         var service = CountingService(() => reads++);
-        var path = WriteFile("abc", DateTime.UtcNow);
+        var path = WriteFile("abc", DateTime.UnixEpoch);
         var seeded = CreateCatalog();
 
         service.SetFromPath(path, seeded);
@@ -136,6 +136,24 @@ public sealed class LayerCatalogStateRefreshBehaviorTests
         service.SetFromPath(path, DxfLayerCatalog.Empty);
         service.TryLoadFromPath(path);
         Assert.Equal(1, reads);
+    }
+
+    [Fact]
+    public void TryLoadFromEmbedded_AnEmptyCatalogNeverHits()
+    {
+        var reads = 0;
+        DxfLayerCatalog Read()
+        {
+            reads++;
+            return DxfLayerCatalog.Empty;
+        }
+
+        var service = new LayerCatalogStateService(_ => Read(), _ => Read());
+
+        service.TryLoadFromEmbedded([1, 2, 3]);
+        service.TryLoadFromEmbedded([1, 2, 3]);
+
+        Assert.Equal(2, reads);
     }
 
     private static LayerCatalogStateService CountingService(Action onRead)
