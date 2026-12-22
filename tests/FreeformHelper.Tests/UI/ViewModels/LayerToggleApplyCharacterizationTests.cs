@@ -85,6 +85,7 @@ public sealed class LayerToggleApplyCharacterizationTests
         var vm = await fixture.OpenAsync();
         var outside = new LayerToggle("outside");
         vm.HasUnsavedChanges = false;
+        Assert.False(vm.CanUndo);
 
         vm.ApplyLayerSelection(outside, soloSelect: false);
 
