@@ -108,22 +108,23 @@ public sealed class LayerFilterSequenceCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task RegularSourceChosenWhileSettingsLoad_HidesTheLayerWithoutMarkingDirty()
+    public async Task RegularSourceLayerShownWhileSettingsLoad_IsHiddenAgainWithoutMarkingDirty()
     {
         using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
         var vm = await fixture.OpenAsync();
         vm.RecalcBoundsOnLayerFilter = false;
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
+        vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == "alpha");
         await vm.WaitForGridRebuildIdleAsync();
-        vm.HasUnsavedChanges = false;
         var source = vm.LayerToggles.Single(static toggle => toggle.Name == "alpha");
+        Assert.False(source.IsSelected);
+        vm.HasUnsavedChanges = false;
 
         using (((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading())
         {
-            vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == "alpha");
+            source.IsSelected = true;
         }
 
-        await vm.WaitForGridRebuildIdleAsync();
         Assert.False(source.IsSelected);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
         Assert.False(vm.HasUnsavedChanges);
