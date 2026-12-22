@@ -29,6 +29,9 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_undoSuppression")]
     public static extern ref UndoSuppression UndoSuppression(FreeformHelperViewModel viewModel);
 
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_settingsSuppression")]
+    public static extern ref SettingsSuppressionScopes SettingsSuppression(FreeformHelperViewModel viewModel);
+
     public static LayerCatalogStateService LayerCatalogState(FreeformHelperViewModel viewModel) =>
         (LayerCatalogStateService)viewModel.DxfWorkspace.CatalogSource;
 
