@@ -3,8 +3,8 @@
 using System.Collections.ObjectModel;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
