@@ -1,5 +1,5 @@
-using FreeformHelper.UI.Controls;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.UI.Controls;
 
 namespace FreeformHelper.UI.Interaction;
 
