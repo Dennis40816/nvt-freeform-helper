@@ -215,8 +215,8 @@ public sealed class Tm81NotchAcceptanceMatrixTests
         {
             RuleCodeReg291 = reg291Info.ToFullRuleCode,
             IsBoundaryReg291 = reg291Info.IsBoundaryRegular,
-            Stage2CoverageReg291 = ComputeRectCoverage(overlay!.Value.Stage2Candidate, reg291.Bounds),
-            Stage3CoverageReg291 = ComputeRectCoverage(overlay.Value.Stage3Final, reg291.Bounds),
+            Stage2CoverageReg291 = TestGeometryFactory.AreaInsideRect(overlay!.Value.Stage2Candidate, reg291.Bounds),
+            Stage3CoverageReg291 = TestGeometryFactory.AreaInsideRect(overlay.Value.Stage3Final, reg291.Bounds),
             Reg291Area = reg291.Area,
         };
     }
@@ -365,17 +365,6 @@ public sealed class Tm81NotchAcceptanceMatrixTests
         }
 
         return normalized;
-    }
-
-    private static double ComputeRectCoverage(IReadOnlyList<Polygon2> polygons, Rect2 rect)
-    {
-        var area = 0.0;
-        foreach (var polygon in polygons)
-        {
-            area += Polygon2.IntersectionAreaWithRect(polygon, rect);
-        }
-
-        return area;
     }
 
     private static double ComputeRectangleIntersectionArea(

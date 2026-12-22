@@ -310,7 +310,7 @@ public sealed class UiRenderedVisualSnapshotTests
                         var blue = bgra[pixelOffset];
                         var green = bgra[pixelOffset + 1];
                         var red = bgra[pixelOffset + 2];
-                        var luma = (0.299 * red) + (0.587 * green) + (0.114 * blue);
+                        var luma = FramePixels.Luma(red, green, blue);
                         sum += luma;
                         count++;
                     }
