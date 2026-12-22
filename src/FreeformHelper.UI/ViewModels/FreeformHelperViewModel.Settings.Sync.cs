@@ -12,8 +12,9 @@ public sealed partial class FreeformHelperViewModel
         {
             LoadGridSettingsToUi(s.Grid);
 
-            // --- Matching Settings ---
-            LoadMatchingAndIndexMappingSettingsToUi(s);
+            // --- Matching and Index Mapping Settings ---
+            Matching.LoadSettings(s);
+            LoadIndexMappingSettingsToUi(s);
 
             // --- Notch Settings ---
             LoadNotchSettingsToUi(s.Notch);
@@ -90,15 +91,8 @@ public sealed partial class FreeformHelperViewModel
         _pendingLayerSelection.RegularSourceLayerName = grid.RegularSourceLayerName;
     }
 
-    private void LoadMatchingAndIndexMappingSettingsToUi(ProjectSettings s)
+    private void LoadIndexMappingSettingsToUi(ProjectSettings s)
     {
-        MatchThreshold = (decimal)s.Matching.MatchThreshold;
-        FreeformAxisThreshold = (decimal)s.Matching.FreeformAxisThreshold;
-        EnableAutoDetectXy = s.Matching.EnableAutoDetectXy;
-        EnableFreeformEdgeSpecialization = s.Matching.EnableFreeformEdgeSpecialization;
-        AutoReplayStep2AfterProjectLoad = s.View.AutoReplayStep2AfterProjectLoad;
-
-        // --- Index Mapping Settings ---
         MappingWeightIou = (decimal)s.IndexMapping.WeightIou;
         MappingWeightCentroidDistance = (decimal)s.IndexMapping.WeightCentroidDistance;
         MappingWeightAreaRatio = (decimal)s.IndexMapping.WeightAreaRatio;
@@ -219,10 +213,7 @@ public sealed partial class FreeformHelperViewModel
         ApplyUiToGridSettings(s.Grid);
 
         // --- Matching Settings ---
-        s.Matching.MatchThreshold = Math.Clamp((double)MatchThreshold, 0.0, 1.0);
-        s.Matching.FreeformAxisThreshold = Math.Clamp((double)FreeformAxisThreshold, 0.0, 1.0);
-        s.Matching.EnableAutoDetectXy = EnableAutoDetectXy;
-        s.Matching.EnableFreeformEdgeSpecialization = EnableFreeformEdgeSpecialization;
+        Matching.WriteSettings(s);
 
         // --- Index Mapping Settings ---
         s.IndexMapping.WeightIou = Math.Max(0.0, (double)MappingWeightIou);
@@ -243,7 +234,6 @@ public sealed partial class FreeformHelperViewModel
         s.View.CadLineOpacity = Math.Clamp((double)CadLineOpacity, 0.0, 1.0);
         s.View.RegularFillOpacity = Math.Clamp((double)RegularFillOpacity, 0.0, 1.0);
         s.View.RegularLineOpacity = Math.Clamp((double)RegularLineOpacity, 0.0, 1.0);
-        s.View.AutoReplayStep2AfterProjectLoad = AutoReplayStep2AfterProjectLoad;
         s.View.AreaBucketTolerance = Math.Max(0.0, (double)AreaBucketTolerance);
         s.View.MaxAreaBuckets = ClampToInt(MaxAreaBuckets, 1, 1024);
 

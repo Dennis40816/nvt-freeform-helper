@@ -1,5 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Application.Settings;
+using FreeformHelper.Infrastructure.Project;
+
 namespace FreeformHelper.UI.ViewModels;
 
 internal sealed partial class MatchingWorkspaceViewModel
@@ -227,6 +230,37 @@ internal sealed partial class MatchingWorkspaceViewModel
             _notifications.Changed(nameof(AutoReplayStep2AfterProjectLoad));
         }
     }
+
+    // The caller holds the settings-loading scope, so these writes record no edit.
+    internal void LoadSettings(ProjectSettings settings)
+    {
+        MatchThreshold = (decimal)settings.Matching.MatchThreshold;
+        FreeformAxisThreshold = (decimal)settings.Matching.FreeformAxisThreshold;
+        EnableAutoDetectXy = settings.Matching.EnableAutoDetectXy;
+        EnableFreeformEdgeSpecialization = settings.Matching.EnableFreeformEdgeSpecialization;
+        AutoReplayStep2AfterProjectLoad = settings.View.AutoReplayStep2AfterProjectLoad;
+    }
+
+    internal void WriteSettings(ProjectSettings settings)
+    {
+        settings.Matching.MatchThreshold = Math.Clamp((double)MatchThreshold, 0.0, 1.0);
+        settings.Matching.FreeformAxisThreshold = Math.Clamp((double)FreeformAxisThreshold, 0.0, 1.0);
+        settings.Matching.EnableAutoDetectXy = EnableAutoDetectXy;
+        settings.Matching.EnableFreeformEdgeSpecialization = EnableFreeformEdgeSpecialization;
+        settings.View.AutoReplayStep2AfterProjectLoad = AutoReplayStep2AfterProjectLoad;
+    }
+
+    // The UI copy is not clamped. Values without a control come from the previous copy.
+    internal UiMatchingSnapshot CreateUiSnapshot(UiMatchingSnapshot previous) => new()
+    {
+        MatchMode = previous.MatchMode,
+        MatchThreshold = (double)MatchThreshold,
+        FreeformAxisThreshold = (double)FreeformAxisThreshold,
+        EnableAutoDetectXy = EnableAutoDetectXy,
+        EnableFreeformEdgeSpecialization = EnableFreeformEdgeSpecialization,
+        EnableCentroidFallback = previous.EnableCentroidFallback,
+        NearestK = previous.NearestK
+    };
 
     private void TrackMatchThresholdUndo()
     {

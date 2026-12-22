@@ -2,6 +2,8 @@
 
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
+using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.ViewModelPropertyTestHarness;
@@ -174,6 +176,110 @@ public sealed class MatchingSettingsOwnerBehaviorTests
         Assert.Equal(replay, reloaded.AutoReplayStep2AfterProjectLoad);
         AssertValues(reloaded, _settings.Select(static setting => (setting.Name, setting.Value)));
     }
+
+    [AvaloniaFact]
+    public async Task LoadTakesMatchingValuesFromSettingsBetweenGridAndMappingValues()
+    {
+        using var scope = new ProjectLoadCharacterizationScope();
+        await new JsonProjectStore().SaveAsync(scope.PathFor("stored.json"), StoredProject(), CancellationToken.None);
+        var vm = scope.CreateViewModel();
+        string[] observed =
+        [
+            nameof(vm.PanelBiasY), .. _settings.Select(static setting => setting.Name),
+            nameof(vm.AutoReplayStep2AfterProjectLoad), nameof(vm.MappingWeightIou),
+        ];
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (observed.Contains(args.PropertyName))
+            {
+                changes.Add(args.PropertyName);
+            }
+        };
+
+        var result = await vm.LoadProjectFromPathAsync(scope.PathFor("stored.json"));
+
+        Assert.True(result.IsLoaded, result.Message);
+        Assert.Equal(observed, changes);
+        AssertValues(vm,
+        [
+            (nameof(vm.MatchThreshold), 0.7m), (nameof(vm.FreeformAxisThreshold), 0.2m),
+            (nameof(vm.EnableAutoDetectXy), true), (nameof(vm.EnableFreeformEdgeSpecialization), true),
+            (nameof(vm.AutoReplayStep2AfterProjectLoad), false),
+        ]);
+        Assert.False(vm.CanUndo);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task SaveWritesClampedSettingsAndUnclampedUiCopyWithoutMixingRetiredValues()
+    {
+        using var scope = new ProjectLoadCharacterizationScope();
+        var path = scope.PathFor("stored.json");
+        await new JsonProjectStore().SaveAsync(path, StoredProject(), CancellationToken.None);
+        var vm = scope.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        vm.MatchThreshold = 1.7m;
+        vm.FreeformAxisThreshold = -0.2m;
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(scope.PathFor("saved.json"));
+
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+
+        var saved = JsonProjectStore.Load(scope.PathFor("saved.json"));
+        Assert.Equivalent(new MatchingSettings
+        {
+            Mode = MatchMode.RegularToCad,
+            MatchThreshold = 1.0,
+            FreeformAxisThreshold = 0.0,
+            EnableAutoDetectXy = true,
+            EnableFreeformEdgeSpecialization = true,
+            EnableCentroidFallback = true,
+            NearestK = 9,
+        }, saved.Settings.Matching, strict: true);
+        Assert.False(saved.Settings.View.AutoReplayStep2AfterProjectLoad);
+        Assert.Equivalent(new UiMatchingSnapshot
+        {
+            MatchMode = "legacy-mode",
+            MatchThreshold = 1.7,
+            FreeformAxisThreshold = -0.2,
+            EnableAutoDetectXy = true,
+            EnableFreeformEdgeSpecialization = true,
+            EnableCentroidFallback = false,
+            NearestK = 17,
+        }, saved.UiSnapshot.Matching, strict: true);
+    }
+
+    // The UI copy disagrees with the settings, so a test can tell which one a value came from.
+    private static ProjectFile StoredProject() => new()
+    {
+        Settings = new ProjectSettings
+        {
+            Grid = new GridSettings { PanelBiasY = 1.5 },
+            Matching = new MatchingSettings
+            {
+                Mode = MatchMode.RegularToCad,
+                MatchThreshold = 0.7,
+                FreeformAxisThreshold = 0.2,
+                EnableAutoDetectXy = true,
+                EnableFreeformEdgeSpecialization = true,
+                EnableCentroidFallback = true,
+                NearestK = 9,
+            },
+            IndexMapping = new IndexMappingSettings { WeightIou = 0.9 },
+            View = new ViewSettings { AutoReplayStep2AfterProjectLoad = false },
+        },
+        UiSnapshot = new ProjectUiSnapshot
+        {
+            Matching = new UiMatchingSnapshot
+            {
+                MatchMode = "legacy-mode",
+                MatchThreshold = 0.11,
+                FreeformAxisThreshold = 0.12,
+                EnableCentroidFallback = false,
+                NearestK = 17,
+            },
+        },
+    };
 
     private sealed record Observation(object? Sender, string Event, object Value, bool CanUndo, bool Dirty, bool HasStatistics);
 
