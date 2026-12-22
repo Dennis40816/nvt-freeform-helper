@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.VisualTree;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
@@ -217,7 +216,7 @@ public sealed class WorkspaceIntegratedLayoutTests
 
     private static void SupplyCad(FreeformHelperViewModel vm)
     {
-        var polygon = new Polygon2([new Point2(0, 0), new Point2(10, 0), new Point2(10, 10), new Point2(0, 10)]);
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
         var pads = new[] { new CadPad(101, "First", "PAD", polygon), new CadPad(102, "Second", "PAD", polygon) };
         FreeformHelperViewModelPrivateAccess.Cad(vm) = new CadPadSet(pads);
         vm.CadPads = new(pads);

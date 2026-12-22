@@ -1,5 +1,4 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadExport;
@@ -190,13 +189,7 @@ public sealed class DxfLayerImageExportServiceTests
 
     private static CadPad CreateSquareCad(int id, string layer, double x, double y, double size)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(x, y),
-            new Point2(x + size, y),
-            new Point2(x + size, y + size),
-            new Point2(x, y + size),
-        });
+        var polygon = TestGeometryFactory.CreateRect(x, y, x + size, y + size);
 
         return new CadPad(id, $"CAD{id}", layer, polygon);
     }

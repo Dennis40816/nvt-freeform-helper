@@ -249,24 +249,12 @@ public sealed partial class NotchTableGeneratorTests
                 1,
                 "C1",
                 "PAD",
-                new Polygon2(new[]
-                {
-                    new Point2(0, 0),
-                    new Point2(10, 0),
-                    new Point2(10, 20),
-                    new Point2(0, 20),
-                })),
+                TestGeometryFactory.CreateRect(0, 0, 10, 20)),
             new CadPad(
                 2,
                 "C2",
                 "PAD",
-                new Polygon2(new[]
-                {
-                    new Point2(10, 0),
-                    new Point2(20, 0),
-                    new Point2(20, 20),
-                    new Point2(10, 20),
-                })),
+                TestGeometryFactory.CreateRect(10, 0, 20, 20)),
         });
 
         foreach (var regular in grid.Pads)
@@ -322,13 +310,7 @@ public sealed partial class NotchTableGeneratorTests
                 var y0 = yEdges[row];
                 var y1 = yEdges[row + 1];
 
-                var poly = new Polygon2(new[]
-                {
-                    new Point2(x0, y0),
-                    new Point2(x1, y0),
-                    new Point2(x1, y1),
-                    new Point2(x0, y1),
-                });
+                var poly = TestGeometryFactory.CreateRect(x0, y0, x1, y1);
 
                 var pad = new RegularPad(row, col, index, poly)
                 {
@@ -401,13 +383,7 @@ public sealed partial class NotchTableGeneratorTests
 
     private static CadPadSet CreateCadWithBounds(double minX, double minY, double maxX, double maxY)
     {
-        var poly = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
+        var poly = TestGeometryFactory.CreateRect(minX, minY, maxX, maxY);
 
         var cad = new CadPad(1, "C1", "PAD", poly);
         return new CadPadSet(new[] { cad });

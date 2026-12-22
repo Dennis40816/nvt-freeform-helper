@@ -1,7 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -32,13 +32,7 @@ public sealed class RegularGridBuilderTests
     public void BuildFromCadBounds_UsesCadExtents()
     {
         var pad = new CadPad(0, "P1", "PAD",
-            new Polygon2(new[]
-            {
-                new Point2(0, 0),
-                new Point2(10, 0),
-                new Point2(10, 5),
-                new Point2(0, 5),
-            }));
+            TestGeometryFactory.CreateRect(0, 0, 10, 5));
         var cad = new CadPadSet(new[] { pad });
 
         var settings = new GridSettings

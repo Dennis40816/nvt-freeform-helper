@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -257,13 +258,7 @@ public sealed class DxfRegularMaskAuditSegmentContextTests
 
     private static CadPad BuildCad(int id) => new(id, $"CAD{id}", "L1", BuildRect());
 
-    private static Polygon2 BuildRect() => new(new[]
-    {
-        new Point2(0, 0),
-        new Point2(1, 0),
-        new Point2(1, 1),
-        new Point2(0, 1),
-    });
+    private static Polygon2 BuildRect() => TestGeometryFactory.CreateRect(0, 0, 1, 1);
 
     private static RegularPad BuildRegular(int regularPadId, int diffIndex, int icIndex, int row) =>
         new(row, col: 0, index: regularPadId, polygon: BuildRect())

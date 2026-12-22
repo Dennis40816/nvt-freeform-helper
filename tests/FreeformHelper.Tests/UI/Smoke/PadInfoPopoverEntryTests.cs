@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
@@ -111,13 +110,7 @@ public sealed class PadInfoPopoverEntryTests
 
     private static FreeformHelperViewModel CreateWorkspace()
     {
-        var pad = new RegularPad(0, 0, 42, new Polygon2(
-        [
-            new Point2(0, 0),
-            new Point2(10, 0),
-            new Point2(10, 8),
-            new Point2(0, 8),
-        ]))
+        var pad = new RegularPad(0, 0, 42, TestGeometryFactory.CreateRect(0, 0, 10, 8))
         {
             IcIndex = 0,
             DiffIndex = 42,

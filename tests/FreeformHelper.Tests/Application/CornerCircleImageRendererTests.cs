@@ -2,7 +2,7 @@
 
 using System.Text;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -123,7 +123,7 @@ public sealed class CornerCircleImageRendererTests
 
     private static CornerCircleLayoutResult LayoutFor(int width, int height, double radius)
     {
-        var area = new Polygon2([new Point2(0, 0), new Point2(width, 0), new Point2(width, height), new Point2(0, height)]);
+        var area = TestGeometryFactory.CreateRect(0, 0, width, height);
         return CornerCircleLayoutCalculator.Calculate(new CornerCircleLayoutRequest(area, radius));
     }
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 using Xunit;
@@ -52,11 +52,7 @@ public sealed class NotchCrossIcMismatchTests
         var pads = new List<RegularPad>();
         for (var index = 0; index < matches.Length; index++)
         {
-            var polygon = new Polygon2(
-            [
-                new Point2(index, 0), new Point2(index + 1, 0),
-                new Point2(index + 1, 1), new Point2(index, 1),
-            ]);
+            var polygon = TestGeometryFactory.CreateRect(index, 0, index + 1, 1);
             var pad = new RegularPad(0, index, index, polygon)
             {
                 MatchedCadPadId = matches[index].CadId,

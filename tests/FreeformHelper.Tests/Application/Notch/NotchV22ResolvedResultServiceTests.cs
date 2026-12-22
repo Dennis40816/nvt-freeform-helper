@@ -1,5 +1,4 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
@@ -89,13 +88,7 @@ public sealed class NotchV22ResolvedResultServiceTests
                 var x1 = xEdges[col + 1];
                 var y0 = yEdges[row];
                 var y1 = yEdges[row + 1];
-                var polygon = new Polygon2(new[]
-                {
-                    new Point2(x0, y0),
-                    new Point2(x1, y0),
-                    new Point2(x1, y1),
-                    new Point2(x0, y1),
-                });
+                var polygon = TestGeometryFactory.CreateRect(x0, y0, x1, y1);
                 pads.Add(new RegularPad(row, col, index, polygon)
                 {
                     DiffIndex = index,

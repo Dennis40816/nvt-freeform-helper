@@ -4,6 +4,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -68,10 +69,6 @@ public sealed class DxfIndexAssignerScanDirectionTests
     private static CadPad CreateCadPad(int id, double x, double y)
     {
         const double halfSize = 0.0625;
-        return new CadPad(id, "CAD", "PAD", new Polygon2(
-        [
-            new Point2(x - halfSize, y - halfSize), new Point2(x + halfSize, y - halfSize),
-            new Point2(x + halfSize, y + halfSize), new Point2(x - halfSize, y + halfSize),
-        ]));
+        return new CadPad(id, "CAD", "PAD", TestGeometryFactory.CreateRect(x - halfSize, y - halfSize, x + halfSize, y + halfSize));
     }
 }

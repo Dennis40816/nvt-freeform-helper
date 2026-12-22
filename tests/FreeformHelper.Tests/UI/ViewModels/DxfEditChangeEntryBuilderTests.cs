@@ -297,10 +297,7 @@ public sealed class DxfEditChangeEntryBuilderTests
     }
 
     private static CadPad CreatePad(int id, string layer = "A", double width = 2, double height = 1)
-        => new(id, $"Pad {id}", layer, new Polygon2(
-        [
-            new Point2(0, 0), new Point2(width, 0), new Point2(width, height), new Point2(0, height),
-        ]));
+        => new(id, $"Pad {id}", layer, TestGeometryFactory.CreateRect(0, 0, width, height));
 
     private static bool PolygonsEquivalent(Polygon2 left, Polygon2 right)
         => left.Vertices.SequenceEqual(right.Vertices);

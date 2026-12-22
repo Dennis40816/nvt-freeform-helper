@@ -498,13 +498,7 @@ public sealed class ProjectPersistenceUseCaseTests
             for (var c = 0; c < cols; c++)
             {
                 var idx = r * cols + c;
-                var poly = new Polygon2(new[]
-                {
-                    new Point2(xEdges[c], yEdges[r]),
-                    new Point2(xEdges[c + 1], yEdges[r]),
-                    new Point2(xEdges[c + 1], yEdges[r + 1]),
-                    new Point2(xEdges[c], yEdges[r + 1]),
-                });
+                var poly = TestGeometryFactory.CreateRect(xEdges[c], yEdges[r], xEdges[c + 1], yEdges[r + 1]);
                 pads.Add(new RegularPad(r, c, idx, poly));
             }
         }

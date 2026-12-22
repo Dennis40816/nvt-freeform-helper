@@ -6,7 +6,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -30,13 +29,7 @@ public sealed class ManualFreeformTaggingTests
 
     private static RegularPad CreateRectRegular(int row, int col, int index, double minX, double minY, double maxX, double maxY)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(minX, minY, maxX, maxY);
 
         return new RegularPad(row, col, index, polygon);
     }

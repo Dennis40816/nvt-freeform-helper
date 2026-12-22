@@ -10,7 +10,6 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI;
@@ -687,13 +686,7 @@ public sealed class HeadlessUiSmokeTests
             row,
             col,
             index,
-            new Polygon2(new[]
-            {
-                new Point2(col, row),
-                new Point2(col + 1, row),
-                new Point2(col + 1, row + 1),
-                new Point2(col, row + 1),
-            }))
+            TestGeometryFactory.CreateRect(col, row, col + 1, row + 1))
         {
             IcIndex = 0,
             DiffIndex = diffIndex,

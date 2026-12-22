@@ -1,7 +1,6 @@
 using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -101,13 +100,7 @@ public sealed class NotchNullValueCollisionCharacterizationTests
 
     private static CadPadSet CreateCadSet()
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(10, 0),
-            new Point2(10, 10),
-            new Point2(0, 10),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
         return new CadPadSet(new[] { new CadPad(1, "L", "P", polygon) });
     }
 

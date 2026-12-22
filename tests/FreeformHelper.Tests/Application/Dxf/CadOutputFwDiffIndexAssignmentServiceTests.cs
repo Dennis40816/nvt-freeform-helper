@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -318,13 +319,7 @@ public sealed class CadOutputFwDiffIndexAssignmentServiceTests
 
     private static CadPad BuildCad(int id, Rect2 bounds)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(bounds.MinX, bounds.MinY),
-            new Point2(bounds.MaxX, bounds.MinY),
-            new Point2(bounds.MaxX, bounds.MaxY),
-            new Point2(bounds.MinX, bounds.MaxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(bounds.MinX, bounds.MinY, bounds.MaxX, bounds.MaxY);
 
         return new CadPad(id, $"C{id}", "L1", polygon);
     }

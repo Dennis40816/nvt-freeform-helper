@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -530,13 +531,7 @@ public sealed class CoordinatePlannerComputationServiceTests
                     row,
                     col,
                     row * cols + col,
-                    new Polygon2(new[]
-                    {
-                        new Point2(left, top),
-                        new Point2(left + cellWidth, top),
-                        new Point2(left + cellWidth, top + cellHeight),
-                        new Point2(left, top + cellHeight),
-                    })));
+                    TestGeometryFactory.CreateRect(left, top, left + cellWidth, top + cellHeight)));
             }
         }
 

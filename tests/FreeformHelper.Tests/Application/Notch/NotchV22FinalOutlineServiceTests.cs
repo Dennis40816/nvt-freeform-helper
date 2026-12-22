@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -25,13 +26,7 @@ public sealed class NotchV22FinalOutlineServiceTests
             }));
         var appliedToFullPolygons = new[]
         {
-            new Polygon2(new[]
-            {
-                new Point2(2.94776, 15.82673),
-                new Point2(5.49116, 15.82673),
-                new Point2(5.49116, 20.34833),
-                new Point2(2.94776, 20.34833),
-            }),
+            TestGeometryFactory.CreateRect(2.94776, 15.82673, 5.49116, 20.34833),
         };
 
         var result = NotchV22FinalOutlineService.Build(cadPad, appliedToFullPolygons, isToFullEnabled: true);
