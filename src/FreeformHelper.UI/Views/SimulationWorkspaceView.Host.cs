@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 
@@ -17,16 +16,7 @@ public sealed partial class SimulationWorkspaceView
             return Array.Empty<string>();
         }
 
-        var result = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            AllowMultiple = true,
-            Title = "Import Diff CSV",
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                new("CSV") { Patterns = _csvFilePatterns },
-                new("All files") { Patterns = _allFilesPatterns },
-            },
-        });
+        var result = await storage.OpenFilePickerAsync(FilePickerOptionFactory.OpenDiffCsv());
 
         return result is { Count: > 0 }
             ? result.Select(static file => file.Path.LocalPath).ToArray()

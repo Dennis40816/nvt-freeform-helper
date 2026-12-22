@@ -16,8 +16,6 @@ public sealed partial class SimulationWorkspaceView : UserControl
 {
     private UiEventRunner? _uiEvents => (DataContext as SimulationWorkspaceViewModel)?.UiEvents;
 
-    private static readonly string[] _csvFilePatterns = ["*.csv"];
-    private static readonly string[] _allFilesPatterns = ["*"];
     private SimulationWorkspaceViewModel? _attachedViewModel;
     private int _hoveredRegularPadId = -1;
     private bool _isInlineEditorOpen;
