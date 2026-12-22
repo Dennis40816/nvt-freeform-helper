@@ -16,6 +16,9 @@ internal static class TestGeometryFactory
         });
     }
 
+    public static double AreaInsideRect(IReadOnlyList<Polygon2> polygons, Rect2 rect) =>
+        polygons.Sum(polygon => Polygon2.IntersectionAreaWithRect(polygon, rect));
+
     public static RegularPad CreateRegularPad(
         int row,
         int col,
