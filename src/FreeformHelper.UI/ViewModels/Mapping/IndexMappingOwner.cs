@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -29,6 +31,41 @@ internal sealed class IndexMappingOwner
     }
 
     public IndexAssignmentOwner Assignment { get; }
+
+    public IndexMappingTuning Tuning { get; private set; } = IndexMappingTuning.Initial;
+
+    // The root properties forward here, so the caller name is the property the bindings listen to.
+    public void SetTuning(IndexMappingTuning next, [CallerMemberName] string propertyName = "")
+    {
+        if (Tuning == next) return;
+        _notifications.Changing(propertyName);
+        Tuning = next;
+        _notifications.Changed(propertyName);
+    }
+
+    // The caller holds the settings-loading scope, so these writes record no edit.
+    public void LoadTuning(IndexMappingSettings settings)
+    {
+        SetTuning(Tuning with { WeightIou = (decimal)settings.WeightIou }, nameof(FreeformHelperViewModel.MappingWeightIou));
+        SetTuning(Tuning with { WeightCentroidDistance = (decimal)settings.WeightCentroidDistance }, nameof(FreeformHelperViewModel.MappingWeightCentroidDistance));
+        SetTuning(Tuning with { WeightAreaRatio = (decimal)settings.WeightAreaRatio }, nameof(FreeformHelperViewModel.MappingWeightAreaRatio));
+        SetTuning(Tuning with { LowConfidenceThreshold = (decimal)settings.LowConfidenceThreshold }, nameof(FreeformHelperViewModel.MappingLowConfidenceThreshold));
+        SetTuning(Tuning with { AmbiguousMargin = (decimal)settings.AmbiguousMargin }, nameof(FreeformHelperViewModel.MappingAmbiguousMargin));
+        SetTuning(Tuning with { CandidatePaddingCells = settings.CandidatePaddingCells }, nameof(FreeformHelperViewModel.MappingCandidatePaddingCells));
+        SetTuning(Tuning with { CandidateNumber = settings.GetEffectiveCandidateNumber() }, nameof(FreeformHelperViewModel.MappingCandidateNumber));
+    }
+
+    // The legacy padding is derived from the candidate number. The padding value in the UI is not saved.
+    public void WriteTuning(IndexMappingSettings settings)
+    {
+        settings.WeightIou = Math.Max(0.0, (double)Tuning.WeightIou);
+        settings.WeightCentroidDistance = Math.Max(0.0, (double)Tuning.WeightCentroidDistance);
+        settings.WeightAreaRatio = Math.Max(0.0, (double)Tuning.WeightAreaRatio);
+        settings.LowConfidenceThreshold = Math.Clamp((double)Tuning.LowConfidenceThreshold, 0.0, 1.0);
+        settings.AmbiguousMargin = Math.Clamp((double)Tuning.AmbiguousMargin, 0.0, 1.0);
+        settings.CandidateNumber = FreeformHelperViewModel.ClampToInt(Tuning.CandidateNumber, 1, 400);
+        settings.CandidatePaddingCells = IndexMappingSettings.PaddingFromCandidateNumber(settings.CandidateNumber);
+    }
 
     // Only the latest report stays subscribed. Its window releases it when the window closes.
     public void TrackReportExecution(IndexMappingReportViewModel report)
