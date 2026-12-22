@@ -81,12 +81,8 @@ internal sealed class RuntimeQueryStatusCommands
 
     private async Task<RuntimeQueryResponseEnvelope> QueryTerminalAsync(IReadOnlyDictionary<string, string>? args)
     {
-        var tail = RuntimeQueryLimits.DefaultTerminalTail;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "tail", 1, RuntimeQueryLimits.MaxTerminalTail, out var parsedTail, out var tailError))
-        {
-            tail = parsedTail;
-        }
-        else if (tailError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "tail", 1, RuntimeQueryLimits.MaxTerminalTail, RuntimeQueryLimits.DefaultTerminalTail, out var tail) is { } tailError)
         {
             return tailError;
         }
@@ -104,22 +100,14 @@ internal sealed class RuntimeQueryStatusCommands
 
     private async Task<RuntimeQueryResponseEnvelope> QueryTerminalLinksAsync(IReadOnlyDictionary<string, string>? args)
     {
-        var tail = RuntimeQueryLimits.DefaultTerminalTail;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "tail", 1, RuntimeQueryLimits.MaxTerminalTail, out var parsedTail, out var tailError))
-        {
-            tail = parsedTail;
-        }
-        else if (tailError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "tail", 1, RuntimeQueryLimits.MaxTerminalTail, RuntimeQueryLimits.DefaultTerminalTail, out var tail) is { } tailError)
         {
             return tailError;
         }
 
-        var limit = RuntimeQueryLimits.DefaultTerminalLinkLimit;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "limit", 1, RuntimeQueryLimits.MaxTerminalLinkLimit, out var parsedLimit, out var limitError))
-        {
-            limit = parsedLimit;
-        }
-        else if (limitError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "limit", 1, RuntimeQueryLimits.MaxTerminalLinkLimit, RuntimeQueryLimits.DefaultTerminalLinkLimit, out var limit) is { } limitError)
         {
             return limitError;
         }

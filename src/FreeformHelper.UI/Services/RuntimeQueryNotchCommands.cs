@@ -29,37 +29,23 @@ internal sealed class RuntimeQueryNotchCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetIntArg(args, "cad-id", 0, int.MaxValue, out var cadPadId, out var cadIdError) || cadIdError is not null)
         {
-            return cadIdError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--cad-id' is required for query notch.");
+            return cadIdError ?? RuntimeQueryCommandArguments.Missing("cad-id", "notch");
         }
 
-        var limit = RuntimeQueryLimits.DefaultNotchRegularLimit;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "limit", 1, RuntimeQueryLimits.MaxNotchRegularLimit, out var parsedLimit, out var limitError))
-        {
-            limit = parsedLimit;
-        }
-        else if (limitError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "limit", 1, RuntimeQueryLimits.MaxNotchRegularLimit, RuntimeQueryLimits.DefaultNotchRegularLimit, out var limit) is { } limitError)
         {
             return limitError;
         }
 
-        var targetLimit = RuntimeQueryLimits.DefaultNotchTargetLimit;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "target-limit", 1, RuntimeQueryLimits.MaxNotchTargetLimit, out var parsedTargetLimit, out var targetLimitError))
-        {
-            targetLimit = parsedTargetLimit;
-        }
-        else if (targetLimitError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "target-limit", 1, RuntimeQueryLimits.MaxNotchTargetLimit, RuntimeQueryLimits.DefaultNotchTargetLimit, out var targetLimit) is { } targetLimitError)
         {
             return targetLimitError;
         }
 
-        var polygonLimit = RuntimeQueryLimits.DefaultNotchPolygonLimit;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "polygon-limit", 1, RuntimeQueryLimits.MaxNotchPolygonLimit, out var parsedPolygonLimit, out var polygonLimitError))
-        {
-            polygonLimit = parsedPolygonLimit;
-        }
-        else if (polygonLimitError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "polygon-limit", 1, RuntimeQueryLimits.MaxNotchPolygonLimit, RuntimeQueryLimits.DefaultNotchPolygonLimit, out var polygonLimit) is { } polygonLimitError)
         {
             return polygonLimitError;
         }
@@ -71,17 +57,11 @@ internal sealed class RuntimeQueryNotchCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetIntArg(args, "cad-id", 0, int.MaxValue, out var cadPadId, out var cadIdError) || cadIdError is not null)
         {
-            return cadIdError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--cad-id' is required for query notch-stage.");
+            return cadIdError ?? RuntimeQueryCommandArguments.Missing("cad-id", "notch-stage");
         }
 
-        var polygonLimit = RuntimeQueryLimits.DefaultNotchPolygonLimit;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "polygon-limit", 1, RuntimeQueryLimits.MaxNotchPolygonLimit, out var parsedPolygonLimit, out var polygonLimitError))
-        {
-            polygonLimit = parsedPolygonLimit;
-        }
-        else if (polygonLimitError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "polygon-limit", 1, RuntimeQueryLimits.MaxNotchPolygonLimit, RuntimeQueryLimits.DefaultNotchPolygonLimit, out var polygonLimit) is { } polygonLimitError)
         {
             return polygonLimitError;
         }
@@ -93,9 +73,7 @@ internal sealed class RuntimeQueryNotchCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetIntArg(args, "regular-id", 0, int.MaxValue, out var regularPadId, out var regularIdError) || regularIdError is not null)
         {
-            return regularIdError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--regular-id' is required for query notch-validation.");
+            return regularIdError ?? RuntimeQueryCommandArguments.Missing("regular-id", "notch-validation");
         }
 
         var helper = _context.Shell.FreeformHelper;

@@ -32,9 +32,7 @@ internal sealed class RuntimeQueryWorkflowCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetStringArg(args, "path", out var path, out var error) || error is not null)
         {
-            return error ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--path' is required for query load-project.");
+            return error ?? RuntimeQueryCommandArguments.Missing("path", "load-project");
         }
 
         var helper = _context.Shell.FreeformHelper;
@@ -76,9 +74,7 @@ internal sealed class RuntimeQueryWorkflowCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetIntArg(args, "step", 1, 4, out var step, out var stepError) || stepError is not null)
         {
-            return stepError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--step' is required for query run-step.");
+            return stepError ?? RuntimeQueryCommandArguments.Missing("step", "run-step");
         }
 
         var helper = _context.Shell.FreeformHelper;
@@ -137,9 +133,7 @@ internal sealed class RuntimeQueryWorkflowCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetIntArg(args, "step", 1, 5, out var step, out var stepError) || stepError is not null)
         {
-            return stepError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--step' is required for query clear-step.");
+            return stepError ?? RuntimeQueryCommandArguments.Missing("step", "clear-step");
         }
 
         var helper = _context.Shell.FreeformHelper;
@@ -255,9 +249,7 @@ internal sealed class RuntimeQueryWorkflowCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetBoolArg(args, "enable", out var enable, out var error) || error is not null)
         {
-            return error ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--enable' is required for query set-tofull.");
+            return error ?? RuntimeQueryCommandArguments.Missing("enable", "set-tofull");
         }
 
         var helper = _context.Shell.FreeformHelper;
