@@ -51,19 +51,6 @@ internal readonly record struct SimulationRegularQuerySnapshot(
     string InputSourceText,
     IReadOnlyList<NotchApplySimulationImpactItemViewModel> ImpactItems);
 
-internal readonly record struct SimulationCadOutputFwDiffAssignmentDecisionSummarySnapshot(
-    int DecisionCount,
-    string Mode,
-    IReadOnlyDictionary<string, int> ReasonCounts,
-    IReadOnlyDictionary<string, int> DecisionSourceCounts)
-{
-    public static readonly SimulationCadOutputFwDiffAssignmentDecisionSummarySnapshot Empty = new(
-        DecisionCount: 0,
-        Mode: "unknown",
-        ReasonCounts: new Dictionary<string, int>(StringComparer.Ordinal),
-        DecisionSourceCounts: new Dictionary<string, int>(StringComparer.Ordinal));
-}
-
 public sealed partial class SimulationWorkspaceViewModel : ObservableObject
 {
     internal UiEventRunner? UiEvents { get; init; }
@@ -566,37 +553,8 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
     public string CopperPathReplaySummaryText => _copper.CopperPathReplaySummaryText;
     public string CopperPathReplayArtifactSummaryText => _copper.CopperPathReplayArtifactSummaryText;
 
-    internal SimulationCadOutputFwDiffAssignmentDecisionSummarySnapshot BuildCadOutputFwDiffAssignmentDecisionSummarySnapshot()
-    {
-        var decisions = _session.CadOutputFwDiffAssignmentDecisions.Values.ToArray();
-        if (decisions.Length == 0)
-        {
-            return SimulationCadOutputFwDiffAssignmentDecisionSummarySnapshot.Empty;
-        }
-
-        var mode = decisions
-            .GroupBy(static decision => decision.Mode)
-            .OrderByDescending(static group => group.Count())
-            .ThenBy(static group => group.Key)
-            .Select(static group => group.Key.ToContractString())
-            .FirstOrDefault() ?? "unknown";
-        var reasonCounts = decisions
-            .GroupBy(static decision => decision.ReasonCode.ToContractString())
-            .OrderByDescending(static group => group.Count())
-            .ThenBy(static group => group.Key, StringComparer.Ordinal)
-            .ToDictionary(static group => group.Key, static group => group.Count(), StringComparer.Ordinal);
-        var sourceCounts = decisions
-            .GroupBy(static decision => decision.DecisionSource.ToContractString())
-            .OrderByDescending(static group => group.Count())
-            .ThenBy(static group => group.Key, StringComparer.Ordinal)
-            .ToDictionary(static group => group.Key, static group => group.Count(), StringComparer.Ordinal);
-
-        return new SimulationCadOutputFwDiffAssignmentDecisionSummarySnapshot(
-            DecisionCount: decisions.Length,
-            Mode: mode,
-            ReasonCounts: reasonCounts,
-            DecisionSourceCounts: sourceCounts);
-    }
+    internal CadOutputFwDiffAssignmentDecisionSummarySnapshot BuildCadOutputFwDiffAssignmentDecisionSummarySnapshot() =>
+        DxfAssignmentSummaryBuilder.Build(_session.CadOutputFwDiffAssignmentDecisions.Values.ToArray());
 
     public void SetCanvasViewMode(NotchApplySimulationCanvasViewMode mode) => _canvas.SetCanvasViewMode(mode);
 

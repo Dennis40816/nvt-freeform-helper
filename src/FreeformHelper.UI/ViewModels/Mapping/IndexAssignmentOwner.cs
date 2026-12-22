@@ -454,15 +454,8 @@ internal sealed class IndexAssignmentOwner
     }
 
     public CadOutputFwDiffAssignmentDecisionSummarySnapshot GetCadOutputFwDiffAssignmentDecisionSummarySnapshot()
-    {
-        var snapshot = _ports.ReadSnapshot();
-        if (snapshot.CadOutputFwDiffAssignmentDecisionsByCadId.Count == 0)
-        {
-            return CadOutputFwDiffAssignmentDecisionSummarySnapshot.Empty;
-        }
-
-        return DxfAssignmentSummaryBuilder.Build(snapshot.CadOutputFwDiffAssignmentDecisionsByCadId.Values.ToArray());
-    }
+        => DxfAssignmentSummaryBuilder.Build(
+            _ports.ReadSnapshot().CadOutputFwDiffAssignmentDecisionsByCadId.Values.ToArray());
 
     public void RefreshStep4DuplicateDiffGroups(
         IReadOnlyList<CadPad>? orderedVisiblePads = null,
