@@ -79,6 +79,27 @@ public sealed class FilePickerOptionFactoryTests
         AssertFilters(options.FileTypeChoices, (typeName, $"*.{expectedExt}"), ("All files", "*"));
     }
 
+    [Fact]
+    public void OpenDiffCsv_AllowsSeveralFiles()
+    {
+        var options = FilePickerOptionFactory.OpenDiffCsv();
+
+        Assert.Equal("Import Diff CSV", options.Title);
+        Assert.True(options.AllowMultiple);
+        AssertFilters(options.FileTypeFilter, ("CSV", "*.csv"), ("All files", "*"));
+    }
+
+    [Fact]
+    public void SaveConsoleLog_OffersOnlyTheLogType()
+    {
+        var options = FilePickerOptionFactory.SaveConsoleLog();
+
+        Assert.Equal("Save console log", options.Title);
+        Assert.Equal("log", options.DefaultExtension);
+        Assert.Equal("freeform-helper-console.log", options.SuggestedFileName);
+        AssertFilters(options.FileTypeChoices, ("Log file", "*.log"));
+    }
+
     private static void AssertFilters(
         IReadOnlyList<FilePickerFileType>? actual, params (string Name, string Pattern)[] expected)
     {

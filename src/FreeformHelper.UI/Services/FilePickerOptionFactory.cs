@@ -4,7 +4,7 @@ namespace FreeformHelper.UI.Services;
 
 /// <summary>
 /// Builds the file picker options (title, default extension, suggested name and file type filters)
-/// for every open and save dialog of the main view. The view only passes the options to the platform picker.
+/// for every open and save dialog of the app. A view only passes the options to the platform picker.
 /// </summary>
 internal static class FilePickerOptionFactory
 {
@@ -12,73 +12,45 @@ internal static class FilePickerOptionFactory
     private static readonly string[] _jsonFilePatterns = ["*.json"];
     private static readonly string[] _cFilePatterns = ["*.c"];
     private static readonly string[] _csvFilePatterns = ["*.csv"];
+    private static readonly string[] _logFilePatterns = ["*.log"];
     private static readonly string[] _allFilesPatterns = ["*"];
 
     /// <summary>
     /// Builds <see cref="FilePickerOpenOptions"/> for opening a DXF file.
     /// </summary>
-    public static FilePickerOpenOptions OpenDxf()
-    {
-        return new FilePickerOpenOptions
-        {
-            AllowMultiple = false,
-            Title = "Open DXF",
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                new FilePickerFileType("DXF") { Patterns = _dxfFilePatterns },
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
-    }
+    public static FilePickerOpenOptions OpenDxf() => Open("Open DXF", "DXF", _dxfFilePatterns);
 
     /// <summary>
     /// Builds <see cref="FilePickerOpenOptions"/> for opening a project file.
     /// </summary>
-    public static FilePickerOpenOptions OpenProject()
-    {
-        return new FilePickerOpenOptions
-        {
-            AllowMultiple = false,
-            Title = "Open Project",
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                new FilePickerFileType("FreeformHelper Project") { Patterns = _jsonFilePatterns }, // Custom project file extension.
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
-    }
+    public static FilePickerOpenOptions OpenProject() =>
+        Open("Open Project", "FreeformHelper Project", _jsonFilePatterns); // Custom project file extension.
 
-    public static FilePickerOpenOptions OpenRegularVisibilityMask()
-    {
-        return new FilePickerOpenOptions
-        {
-            AllowMultiple = false,
-            Title = "Import Regular Visibility Mask (SeeRegular.csv)",
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                new FilePickerFileType("CSV") { Patterns = _csvFilePatterns },
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
-    }
+    public static FilePickerOpenOptions OpenRegularVisibilityMask() =>
+        Open("Import Regular Visibility Mask (SeeRegular.csv)", "CSV", _csvFilePatterns);
+
+    public static FilePickerOpenOptions OpenDiffCsv() =>
+        Open("Import Diff CSV", "CSV", _csvFilePatterns, allowMultiple: true);
 
     /// <summary>
     /// Builds <see cref="FilePickerSaveOptions"/> for saving a project file.
     /// </summary>
-    public static FilePickerSaveOptions SaveProject()
+    public static FilePickerSaveOptions SaveProject() => Save(
+        "Save Project",
+        "json",
+        "freeform_helper_project.json",
+        new FilePickerFileType("FreeformHelper Project") { Patterns = _jsonFilePatterns });
+
+    /// <summary>
+    /// Builds <see cref="FilePickerSaveOptions"/> for saving the console log. It offers no "All files" entry.
+    /// </summary>
+    public static FilePickerSaveOptions SaveConsoleLog() => new()
     {
-        return new FilePickerSaveOptions
-        {
-            Title = "Save Project",
-            DefaultExtension = "json",
-            SuggestedFileName = "freeform_helper_project.json",
-            FileTypeChoices = new List<FilePickerFileType>
-            {
-                new FilePickerFileType("FreeformHelper Project") { Patterns = _jsonFilePatterns },
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
-    }
+        Title = "Save console log",
+        SuggestedFileName = "freeform-helper-console.log",
+        DefaultExtension = "log",
+        FileTypeChoices = new[] { new FilePickerFileType("Log file") { Patterns = _logFilePatterns } },
+    };
 
     /// <summary>
     /// Builds <see cref="FilePickerSaveOptions"/> for notch table exports.
@@ -96,18 +68,7 @@ internal static class FilePickerOptionFactory
             _ => "csv",
         });
 
-        return new FilePickerSaveOptions
-        {
-            Title = "Save Notch Table",
-            DefaultExtension = normalizedExt,
-            SuggestedFileName = $"{baseName}.{normalizedExt}",
-            FileTypeChoices = new List<FilePickerFileType>
-            {
-                primary,
-                secondary,
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
+        return Save("Save Notch Table", normalizedExt, $"{baseName}.{normalizedExt}", primary, secondary);
     }
 
     private static FilePickerFileType NotchFileTypeChoice(string ext)
@@ -141,18 +102,50 @@ internal static class FilePickerOptionFactory
         var title = ResolveExportDialogTitle(normalizedExt);
         var typeDisplay = ResolveExportFileTypeDisplay(normalizedExt);
 
+        return Save(
+            title,
+            normalizedExt,
+            $"{baseName}.{normalizedExt}",
+            new FilePickerFileType(typeDisplay) { Patterns = new[] { pattern } });
+    }
+
+    /// <summary>
+    /// Builds save options that offer <paramref name="choices"/> in order, then "All files".
+    /// </summary>
+    public static FilePickerSaveOptions Save(
+        string title,
+        string defaultExtension,
+        string suggestedFileName,
+        params FilePickerFileType[] choices)
+    {
         return new FilePickerSaveOptions
         {
             Title = title,
-            DefaultExtension = normalizedExt,
-            SuggestedFileName = $"{baseName}.{normalizedExt}",
-            FileTypeChoices = new List<FilePickerFileType>
-            {
-                new FilePickerFileType(typeDisplay) { Patterns = new[] { pattern } },
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
+            DefaultExtension = defaultExtension,
+            SuggestedFileName = suggestedFileName,
+            FileTypeChoices = new List<FilePickerFileType>(choices) { AllFiles() },
         };
     }
+
+    private static FilePickerOpenOptions Open(
+        string title,
+        string typeName,
+        IReadOnlyList<string> patterns,
+        bool allowMultiple = false)
+    {
+        return new FilePickerOpenOptions
+        {
+            AllowMultiple = allowMultiple,
+            Title = title,
+            FileTypeFilter = new List<FilePickerFileType>
+            {
+                new FilePickerFileType(typeName) { Patterns = patterns },
+                AllFiles(),
+            },
+        };
+    }
+
+    private static FilePickerFileType AllFiles() => new("All files") { Patterns = _allFilesPatterns };
 
     private static string ResolveExportDialogTitle(string ext)
     {
