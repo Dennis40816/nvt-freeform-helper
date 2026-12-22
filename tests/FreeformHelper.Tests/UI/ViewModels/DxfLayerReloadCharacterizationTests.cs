@@ -105,8 +105,8 @@ public sealed class DxfLayerReloadCharacterizationTests
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
-        vm.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, false);
-        vm.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, true);
+        vm.DxfWorkspace.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, false);
+        vm.DxfWorkspace.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, true);
 
         vm.Undo();
 

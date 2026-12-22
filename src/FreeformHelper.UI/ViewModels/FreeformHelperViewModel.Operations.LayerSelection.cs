@@ -72,7 +72,4 @@ public sealed partial class FreeformHelperViewModel
 
     // Compatibility adapter for the protected settings sync callback; the child owns the state.
     private PendingLayerSelectionState _pendingLayerSelection => DxfWorkspace.PendingLayerSelection;
-
-    internal void ApplyLayerCategorySelection(DxfLayerCategory category, bool isSelected) =>
-        DxfWorkspace.ApplyLayerCategorySelection(category, isSelected);
 }

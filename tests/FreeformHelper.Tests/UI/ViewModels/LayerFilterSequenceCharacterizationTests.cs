@@ -2,6 +2,8 @@
 
 using System.Collections.ObjectModel;
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
@@ -28,15 +30,23 @@ public sealed class LayerFilterSequenceCharacterizationTests
         vm.CadIndexMaps.DisplayIndexByCadId[7] = 1;
         vm.CadIndexMaps.IcIndexByCadId[7] = 0;
         vm.MappingDiagnosticsResult = new MappingDiagnosticsResult("seeded", ["old issue"], true);
+        vm.CadDocument.PublishFilteredCad(new CadPadSet([]));
+        vm.CadIndexMaps.AssignmentConflicts = [new CadOutputFwDiffConflict(7, 0, 3)];
+        vm.CadIndexMaps.LatestAssignmentDecisionsByCadId = new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [7] = null! };
+        vm.MatchLinksForCanvas = [new PadMatchLink(11, 101, 4, 0.5, 1)];
         vm.HasUnsavedChanges = false;
         var events = RecordFirstChanges(vm, nameof(vm.HasUnsavedChanges), nameof(vm.CadPads), nameof(vm.DxfEditLayerOptions),
-            nameof(vm.HiddenDxfEditBadgeTooltip), nameof(vm.MappingDiagnosticsResult), nameof(vm.CanUndo));
+            nameof(vm.HiddenDxfEditBadgeTooltip), nameof(vm.MatchLinksForCanvas), nameof(vm.MappingDiagnosticsResult), nameof(vm.CanUndo));
 
         vm.DeselectAllLayers();
 
         Assert.True(vm.WaitForGridRebuildIdleAsync().IsCompleted);
         Assert.Equal([nameof(vm.HasUnsavedChanges), nameof(vm.CadPads), nameof(vm.DxfEditLayerOptions),
-            nameof(vm.HiddenDxfEditBadgeTooltip), nameof(vm.MappingDiagnosticsResult), nameof(vm.CanUndo)], events);
+            nameof(vm.HiddenDxfEditBadgeTooltip), nameof(vm.MatchLinksForCanvas), nameof(vm.MappingDiagnosticsResult), nameof(vm.CanUndo)], events);
+        Assert.Null(vm.CadDocument.FilteredCad);
+        Assert.Empty(vm.CadIndexMaps.AssignmentConflicts);
+        Assert.Empty(vm.CadIndexMaps.LatestAssignmentDecisionsByCadId);
+        Assert.Empty(vm.MatchLinksForCanvas);
         Assert.Empty(vm.DxfEditLayerOptions);
         Assert.Empty(vm.CadIndexMaps.OutputFwDiffIndexByCadId);
         Assert.Empty(vm.CadIndexMaps.DisplayIndexByCadId);
@@ -95,6 +105,28 @@ public sealed class LayerFilterSequenceCharacterizationTests
         Assert.Same(seeded, vm.MappingDiagnosticsResult);
         Assert.False(vm.HasUnsavedChanges);
         Assert.Equal(canUndo, vm.CanUndo);
+    }
+
+    [AvaloniaFact]
+    public async Task RegularSourceChosenWhileSettingsLoad_HidesTheLayerWithoutMarkingDirty()
+    {
+        using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
+        var vm = await fixture.OpenAsync();
+        vm.RecalcBoundsOnLayerFilter = false;
+        vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.HasUnsavedChanges = false;
+        var source = vm.LayerToggles.Single(static toggle => toggle.Name == "alpha");
+
+        using (((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading())
+        {
+            vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == "alpha");
+        }
+
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.False(source.IsSelected);
+        Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
+        Assert.False(vm.HasUnsavedChanges);
     }
 
     [AvaloniaFact]
