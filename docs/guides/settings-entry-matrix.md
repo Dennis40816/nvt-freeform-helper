@@ -62,8 +62,8 @@ Current documentation baseline: R13.305 after the merged R13.301/R13.302 draft a
 ## S4.6 stale-check (2026-03-05)
 1. This refactor iteration only splits structure (selection/notch services into partials), without changing settings entry roles or the single source.
 2. The app-level settings deferred policy remains unchanged:
-   - Defer after `Load Project`: `MarkProjectLoadedForAppGeneralPersistence()` (called in `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Persistence.Project.cs`, defined in `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.AppSettings.cs`)
-   - Flush after successful `Save Project`: `FlushDeferredAppGeneralSettingsIfNeeded()` (called in `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Persistence.Project.cs`, defined in `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.AppSettings.cs`)
+   - Defer after `Load Project`: `MarkProjectLoadedForAppGeneralPersistence()` (called in `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Persistence.Project.cs`, defined in `src/FreeformHelper.UI/Services/AppGeneralPersistenceCoordinator.cs`)
+   - Flush after successful `Save Project`: `FlushDeferredAppGeneralSettingsIfNeeded()` (called in `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Persistence.Project.cs`, defined in `src/FreeformHelper.UI/Services/AppGeneralPersistenceCoordinator.cs`)
 3. The `Ctrl+S -> SaveProjectAsync() -> top toast` contract remains unchanged (shortcut handler: `src/FreeformHelper.UI/Views/FreeformHelperView.InputAndShortcuts.cs`).
 4. The runtime query single-entry (IPC -> `RuntimeQueryUseCase.ExecuteAsync`) remains unchanged: `src/FreeformHelper.UI/Services/RuntimeQueryIpcHost.cs`.
 

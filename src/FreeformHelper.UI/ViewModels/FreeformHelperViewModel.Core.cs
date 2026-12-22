@@ -73,7 +73,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     private readonly NotchExportService _notchExportService = new();
 
     // --- Internal State Management ---
-    private readonly Dictionary<int, double> _cadPadCustomValues = new(); // Stores custom user-defined values for CAD pads.
     // Independent nesting-safe suppression counters; UI-thread-only access.
     private readonly SettingsSuppressionScopes _settingsSuppression = new();
     private ProjectFile _projectFile { get => _projectSession.Document; set => _projectSession.Document = value; }
@@ -216,8 +215,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         Matching.RegularMask = CreateRegularMask();
         UiEvents = uiEvents ?? new UiEventRunner(new UiEventFailureReporter(_statusReporter).Report, EmergencyLogSink.Report);
         _appGeneralSettingsStore = appGeneralSettingsStore ?? new AppGeneralSettingsStore();
-        _appGeneralPersistenceCoordinator = new AppGeneralPersistenceCoordinator(this, _appGeneralPersistence);
-        InitializeAppGeneralSettingsPersistence();
+        _appGeneralPersistenceCoordinator = new AppGeneralPersistenceCoordinator(this);
+        _appGeneralPersistenceCoordinator.InitializeAppGeneralSettingsPersistence();
         LogLevelOptions = BuildLogLevelOptions();
         CadOutputFwDiffAutoModeOptions = BuildCadOutputFwDiffAutoModeOptions();
         NotchWorkspace.InitializeExportOptions();
@@ -228,14 +227,14 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         StartupPerfTracker.Mark("workspace.vm-options-initialized");
         // Layered settings precedence: Project > App General > Built-in defaults.
         // At startup without a project file loaded, app general overrides default values.
-        TryApplyAppGeneralSettingsLayer();
-        _appGeneralPersistence.SuppressPersistence = true;
+        _appGeneralPersistenceCoordinator.TryApplyAppGeneralSettingsLayer();
+        _appGeneralPersistenceCoordinator.SuppressPersistence = true;
         ApplyCanvasColorDefaultsFromTokens();
         // Load initial settings to UI properties from layered settings snapshot.
         LoadSettingsToUi(_projectFile.Settings);
         ApplyViewSnapshot(_projectFile.UiSnapshot.View);
         ApplyImportSnapshot(_projectFile.UiSnapshot.Import);
-        _appGeneralPersistence.SuppressPersistence = false;
+        _appGeneralPersistenceCoordinator.SuppressPersistence = false;
         StartupPerfTracker.Mark("workspace.vm-settings-loaded");
         _workspaceToggleRegistry.InitializeWorkspaceHeaderItems(_canvasAppearance);
         StartupPerfTracker.Mark("workspace.vm-header-initialized");

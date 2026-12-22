@@ -109,7 +109,7 @@ public sealed partial class FreeformHelperViewModel
         _projectFile.CadOutputFwDiffIndexAnchorCadPadByIc.Clear();
         _projectFile.CadOutputFwDiffIndexAnchorCadPadId = null;
 
-        _appGeneralPersistence.SuppressPersistence = true;
+        _appGeneralPersistenceCoordinator.SuppressPersistence = true;
         try
         {
             ApplyAppVisualPreferencesOnProjectLoad = true;
@@ -120,7 +120,7 @@ public sealed partial class FreeformHelperViewModel
         }
         finally
         {
-            _appGeneralPersistence.SuppressPersistence = false;
+            _appGeneralPersistenceCoordinator.SuppressPersistence = false;
         }
 
         ApplySettingsWindowOrchestration([nameof(ResetAllSettingsToDefaults)]);

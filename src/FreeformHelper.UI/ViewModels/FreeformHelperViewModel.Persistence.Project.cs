@@ -61,7 +61,7 @@ public sealed partial class FreeformHelperViewModel
         captureCadEdits: () => DxfEditStateCapture.Capture(CadDocument, _projectFile),
         setDirty: value => HasUnsavedChanges = value,
         setLastSavedPath: path => _projectSession.LastSavedPath = path,
-        flushDeferredAppSettings: FlushDeferredAppGeneralSettingsIfNeeded);
+        flushDeferredAppSettings: _appGeneralPersistenceCoordinator.FlushDeferredAppGeneralSettingsIfNeeded);
 
     private async Task<(bool IsCancelled, string? Path, string? EmbedWarning)> SaveCurrentProjectStateAsync(
         ProjectPersistenceUseCase useCase, Func<Task<string?>> pickPathAsync, Func<Task<bool>>? confirmEmbedAsync)
@@ -69,7 +69,7 @@ public sealed partial class FreeformHelperViewModel
         var result = await useCase.SaveAsync(new ProjectSaveRequest(
             Project: _projectFile,
             Grid: _grid,
-            CadPadCustomValues: _cadPadCustomValues,
+            CadPadCustomValues: ManualSizing.CadPadCustomValues,
             PickSaveProjectPathAsync: pickPathAsync,
             ConfirmEmbedDxfAsync: confirmEmbedAsync,
             BuildUiSnapshot: BuildUiSnapshot,
@@ -119,27 +119,20 @@ public sealed partial class FreeformHelperViewModel
         error: (exception, message) => _logger.Error(exception, message));
 
     private ProjectApplyPorts CreateProjectApplyPorts() => new(
-        getSuppressPersistence: () => _appGeneralPersistence.SuppressPersistence,
-        setSuppressPersistence: value => _appGeneralPersistence.SuppressPersistence = value,
+        getSuppressPersistence: () => _appGeneralPersistenceCoordinator.SuppressPersistence,
+        setSuppressPersistence: value => _appGeneralPersistenceCoordinator.SuppressPersistence = value,
         installDocument: file => _projectFile = file,
         invalidateWorkflowSnapshot: InvalidateWorkflowDataSnapshot,
         setPath: path => _projectSession.LastSavedPath = path,
         beginSourceChangeBatch: () => _simulationSessionBuilder.SourceChanges.Begin(),
-        replaceCustomPadValues: file =>
-        {
-            _cadPadCustomValues.Clear();
-            foreach (var kv in file.CadPadCustomValues)
-            {
-                _cadPadCustomValues[kv.Key] = kv.Value;
-            }
-        },
+        replaceCustomPadValues: file => ManualSizing.ReplaceCadPadCustomValues(file.CadPadCustomValues),
         loadSettings: LoadSettingsToUi,
         applyView: ApplyViewSnapshot,
         applyImport: (snapshot, file) => ApplyImportSnapshot(snapshot, file),
-        applyAppVisualPreferences: TryApplyAppGeneralVisualPreferencesAfterProjectLoad,
+        applyAppVisualPreferences: _appGeneralPersistenceCoordinator.TryApplyAppGeneralVisualPreferencesAfterProjectLoad,
         clearStep5: ClearStep5ResultCore,
         setDirty: value => HasUnsavedChanges = value,
-        deferAppPersistence: MarkProjectLoadedForAppGeneralPersistence,
+        deferAppPersistence: _appGeneralPersistenceCoordinator.MarkProjectLoadedForAppGeneralPersistence,
         enterSettingsLoading: () => _settingsSuppression.EnterSettingsLoading(),
         resetCad: () => _cad = null,
         resetCadEditBaseline: () => ResetDxfEditBaseline(null),

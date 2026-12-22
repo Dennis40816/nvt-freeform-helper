@@ -11,7 +11,7 @@
     "bareCatch": 0,
     "catchException": 1,
     "suppressFlagFields": 0,
-    "freeformViewModelStateMembers": 15,
+    "freeformViewModelStateMembers": 14,
     "shellNavigationBooleans": 0,
     "noWarnIds": 1
   },
@@ -32,7 +32,7 @@
     ],
     "suppressFlagFields": [],
     "freeformViewModelStateMembers": [
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:76", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:99",
+      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs:98",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerFiltering.cs:60",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.PadInspector.cs:11",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.CanvasAndMapping.cs:51",
@@ -50,7 +50,7 @@
     "domainAndApplicationAvalonia": [],
     "domainAndApplicationPlatformIo": [],
     "viewModelsAvalonia": [
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.AppSettings.cs", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.CadLoadOverlay.cs",
+      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.CadLoadOverlay.cs",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.PadInspectorDeferred.cs", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Persistence.cs",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Selection.NotchPreview.cs",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.CanvasAndMapping.cs",

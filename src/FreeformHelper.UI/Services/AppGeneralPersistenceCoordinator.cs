@@ -7,19 +7,28 @@ using Nvt.Core.Avalonia.Threading;
 
 namespace FreeformHelper.UI.Services;
 
-/// <summary>Coordinates app preference persistence using the workspace's existing holder and snapshot path.</summary>
+/// <summary>Owns the app general settings save state and coordinates its load, deferral and write. UI thread only after construction.</summary>
 internal sealed class AppGeneralPersistenceCoordinator
 {
     private static readonly TimeSpan _appGeneralSettingsPersistDebounce = TimeSpan.FromMilliseconds(450);
     private readonly IAppGeneralPersistenceHost _host;
-    // UI thread only after construction. The port refers to the original holder, never a second snapshot cache.
-    private readonly IAppGeneralPersistenceState _state;
 
-    internal AppGeneralPersistenceCoordinator(IAppGeneralPersistenceHost host, IAppGeneralPersistenceState state)
-    {
-        _host = host;
-        _state = state;
-    }
+    internal AppGeneralPersistenceCoordinator(IAppGeneralPersistenceHost host) => _host = host;
+
+    /// <summary>Gets the debounce timer that writes the app general settings. It is created on first use on the UI thread.</summary>
+    internal DispatcherTimer? PersistTimer { get; private set; }
+
+    /// <summary>Gets or sets a value indicating whether writes wait for the next successful project save after a project load.</summary>
+    internal bool DeferAfterProjectLoad { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether changes are not persisted, for example while settings are applied in bulk.</summary>
+    internal bool SuppressPersistence { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a change waited for the next successful project save.</summary>
+    internal bool HasDeferredChanges { get; set; }
+
+    /// <summary>Gets the view and import snapshots of the last loaded or saved app general settings.</summary>
+    internal AppGeneralSettingsSnapshot Snapshot { get; private set; } = new(new(), new());
 
     internal void InitializeAppGeneralSettingsPersistence()
     {
@@ -28,9 +37,9 @@ internal sealed class AppGeneralPersistenceCoordinator
 
     private DispatcherTimer? EnsureAppGeneralSettingsPersistTimer()
     {
-        if (_state.PersistTimer is not null)
+        if (PersistTimer is not null)
         {
-            return _state.PersistTimer;
+            return PersistTimer;
         }
 
         if (!UiThread.IsCurrent(out _, out _))
@@ -43,26 +52,26 @@ internal sealed class AppGeneralPersistenceCoordinator
             Interval = _appGeneralSettingsPersistDebounce,
         };
         timer.Tick += OnAppGeneralSettingsPersistTimerTick;
-        _state.PersistTimer = timer;
+        PersistTimer = timer;
         return timer;
     }
 
     private void OnAppGeneralSettingsPersistTimerTick(object? sender, EventArgs e)
     {
-        _state.PersistTimer?.Stop();
+        PersistTimer?.Stop();
         PersistAppGeneralSettingsNow();
     }
 
     internal void SchedulePersistAppGeneralSettings()
     {
-        if (_state.SuppressPersistence || _host.IsLoadingSettings)
+        if (SuppressPersistence || _host.IsLoadingSettings)
         {
             return;
         }
 
         if (ShouldDeferAppGeneralSettingsPersistence())
         {
-            _state.HasDeferredChanges = true;
+            HasDeferredChanges = true;
             return;
         }
 
@@ -73,14 +82,14 @@ internal sealed class AppGeneralPersistenceCoordinator
 
     internal void PersistAppGeneralSettingsNow(bool forceWhenDeferred = false)
     {
-        if (_state.SuppressPersistence || _host.IsLoadingSettings)
+        if (SuppressPersistence || _host.IsLoadingSettings)
         {
             return;
         }
 
         if (!forceWhenDeferred && ShouldDeferAppGeneralSettingsPersistence())
         {
-            _state.HasDeferredChanges = true;
+            HasDeferredChanges = true;
             return;
         }
 
@@ -97,10 +106,10 @@ internal sealed class AppGeneralPersistenceCoordinator
                 }
             };
             _host.SaveAppGeneralSettings(document);
-            _state.Snapshot = new(
+            Snapshot = new(
                 CloneViewSnapshot(document.View),
                 CloneImportSnapshot(document.Import));
-            _state.HasDeferredChanges = false;
+            HasDeferredChanges = false;
             _host.ReportAppGeneralSettingsPersisted();
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
@@ -111,18 +120,18 @@ internal sealed class AppGeneralPersistenceCoordinator
 
     private bool ShouldDeferAppGeneralSettingsPersistence()
     {
-        return _state.DeferAfterProjectLoad;
+        return DeferAfterProjectLoad;
     }
 
     internal void MarkProjectLoadedForAppGeneralPersistence()
     {
-        _state.DeferAfterProjectLoad = true;
-        _state.PersistTimer?.Stop();
+        DeferAfterProjectLoad = true;
+        PersistTimer?.Stop();
     }
 
     internal void FlushDeferredAppGeneralSettingsIfNeeded()
     {
-        if (!_state.DeferAfterProjectLoad || !_state.HasDeferredChanges)
+        if (!DeferAfterProjectLoad || !HasDeferredChanges)
         {
             return;
         }
@@ -138,7 +147,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             return;
         }
 
-        _state.Snapshot = new(
+        Snapshot = new(
             CloneViewSnapshot(document.View),
             CloneImportSnapshot(document.Import));
         using (_host.EnterSettingsLoading())
@@ -147,8 +156,8 @@ internal sealed class AppGeneralPersistenceCoordinator
         }
         _host.ReplaceProjectUiSnapshot(new ProjectUiSnapshot
         {
-            View = CloneViewSnapshot(_state.Snapshot.View),
-            Import = CloneImportSnapshot(_state.Snapshot.Import)
+            View = CloneViewSnapshot(Snapshot.View),
+            Import = CloneImportSnapshot(Snapshot.Import)
         });
         _host.ReportAppGeneralSettingsLoaded();
     }
@@ -160,7 +169,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             return;
         }
 
-        _host.ApplyViewSnapshot(CloneViewSnapshot(_state.Snapshot.View));
+        _host.ApplyViewSnapshot(CloneViewSnapshot(Snapshot.View));
         _host.ReportAppVisualPreferencesApplied();
     }
 

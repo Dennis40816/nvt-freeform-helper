@@ -13,6 +13,12 @@ internal sealed class ManualSizingOwner
     // UI thread only. The existing holder retains one input record and its latest error.
     private readonly ManualSizingState _state = new();
 
+    // UI thread only. Undo actions edit this same dictionary, so a project load replaces its content and not the instance.
+    private readonly Dictionary<int, double> _cadPadCustomValues = new();
+
+    /// <summary>Gets the custom values by CAD pad ID, for the project save.</summary>
+    public IReadOnlyDictionary<int, double> CadPadCustomValues => _cadPadCustomValues;
+
     public decimal PendingColumnWidth
     {
         get => _state.Input.PendingColumnWidth;
@@ -325,6 +331,16 @@ internal sealed class ManualSizingOwner
         await Task.CompletedTask;
     }
 
+    /// <summary>Replaces all custom values with the values of a loaded project.</summary>
+    public void ReplaceCadPadCustomValues(IReadOnlyDictionary<int, double> values)
+    {
+        _cadPadCustomValues.Clear();
+        foreach (var kv in values)
+        {
+            _cadPadCustomValues[kv.Key] = kv.Value;
+        }
+    }
+
     public void SetCadPadCustomValues(IReadOnlyList<int> cadIds, decimal value)
     {
         if (cadIds.Count == 0)
@@ -335,12 +351,12 @@ internal sealed class ManualSizingOwner
         // Capture the previous values for undo functionality.
         var previous = cadIds.ToDictionary(
             id => id,
-            id => _ports.Edit.CustomValues().TryGetValue(id, out var v) ? (double?)v : null);
+            id => _cadPadCustomValues.TryGetValue(id, out var v) ? (double?)v : null);
 
         // Apply the new value to each specified CAD pad.
         foreach (var id in cadIds)
         {
-            _ports.Edit.CustomValues()[id] = (double)value;
+            _cadPadCustomValues[id] = (double)value;
         }
 
         // Push an undo action onto the undo stack.
@@ -351,11 +367,11 @@ internal sealed class ManualSizingOwner
             {
                 if (kv.Value is null)
                 {
-                    _ports.Edit.CustomValues().Remove(kv.Key); // Remove if it was new.
+                    _cadPadCustomValues.Remove(kv.Key); // Remove if it was new.
                 }
                 else
                 {
-                    _ports.Edit.CustomValues()[kv.Key] = kv.Value.Value; // Restore old value.
+                    _cadPadCustomValues[kv.Key] = kv.Value.Value; // Restore old value.
                 }
             }
         }, "CAD custom value"); // Description for the undo action.
@@ -461,7 +477,7 @@ internal sealed class ManualSizingOwner
     }
 
     public double GetCadPadCustomValue(int cadId) =>
-        _ports.Edit.CustomValues().TryGetValue(cadId, out var value) ? value : 0.0;
+        _cadPadCustomValues.TryGetValue(cadId, out var value) ? value : 0.0;
 
     public int ToDisplayRow(int actualRow) => _ports.Range.ToDisplayRow(actualRow);
 

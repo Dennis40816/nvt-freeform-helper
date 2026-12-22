@@ -40,7 +40,6 @@ internal readonly record struct SizingEditPorts(
     Action ApplyUiSettings,
     Func<IReadOnlyList<int>, IReadOnlyList<int>, decimal?, decimal?, SizingMutationOutcome> Apply,
     Func<IReadOnlyList<int>, IReadOnlyList<int>, SizingMutationOutcome> Reset,
-    Func<Dictionary<int, double>> CustomValues,
     Action<Action, string> PushUndo,
     Func<bool, Task> RebuildAsync,
     Action PreserveSelection,
