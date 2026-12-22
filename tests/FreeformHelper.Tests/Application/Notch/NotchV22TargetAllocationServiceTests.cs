@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -391,14 +392,7 @@ public sealed class NotchV22TargetAllocationServiceTests
 
     private static CadPad CreateRectangleCadPad(int id, double minX, double minY, double maxX, double maxY)
     {
-        return new CadPad(id, $"CAD{id}", "PAD", new Polygon2(
-            new[]
-            {
-                new Point2(minX, minY),
-                new Point2(maxX, minY),
-                new Point2(maxX, maxY),
-                new Point2(minX, maxY),
-            }));
+        return new CadPad(id, $"CAD{id}", "PAD", TestGeometryFactory.CreateRect(minX, minY, maxX, maxY));
     }
 
     private static NotchV22TargetAllocation CreateTarget(

@@ -3,6 +3,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -23,10 +24,7 @@ public sealed class AlgorithmCleanupCharacterizationTests
         };
         var grid = RegularGridBuilder.BuildFromSettings(settings);
         DiffIndexMapper.ApplyMapping(grid, settings);
-        var cad = new CadPadSet(new[] { new CadPad(100, "CAD", "PAD", new Polygon2(new[]
-        {
-            new Point2(0, 0), new Point2(cols, 0), new Point2(cols, cadHeight), new Point2(0, cadHeight),
-        })) });
+        var cad = new CadPadSet(new[] { new CadPad(100, "CAD", "PAD", TestGeometryFactory.CreateRect(0, 0, cols, cadHeight)) });
 
         var match = PadMatcher.Match(cad, grid);
         var regulars = grid.Pads.ToDictionary(pad => pad.RegularPadId);
@@ -105,8 +103,5 @@ public sealed class AlgorithmCleanupCharacterizationTests
 
     private static RegularPad Regular(int id, double minX, double maxX) => new(0, id, id, Rect(minX, maxX)) { DiffIndex = id };
 
-    private static Polygon2 Rect(double minX, double maxX) => new(new[]
-    {
-        new Point2(minX, 0), new Point2(maxX, 0), new Point2(maxX, 1), new Point2(minX, 1),
-    });
+    private static Polygon2 Rect(double minX, double maxX) => TestGeometryFactory.CreateRect(minX, 0, maxX, 1);
 }

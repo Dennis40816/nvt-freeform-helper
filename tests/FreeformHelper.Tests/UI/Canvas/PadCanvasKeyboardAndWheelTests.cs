@@ -25,7 +25,7 @@ public sealed class PadCanvasKeyboardAndWheelTests
             row,
             col,
             index,
-            new Polygon2([new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY)]));
+            TestGeometryFactory.CreateRect(minX, minY, maxX, maxY));
     }
 
     private static CadPad Cad(int id, double minX, double minY, double maxX, double maxY)
@@ -34,7 +34,7 @@ public sealed class PadCanvasKeyboardAndWheelTests
             id,
             $"pad-{id}",
             "SIG",
-            new Polygon2([new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY)]));
+            TestGeometryFactory.CreateRect(minX, minY, maxX, maxY));
     }
 
     [AvaloniaFact]

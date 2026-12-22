@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -29,10 +28,7 @@ public sealed class PadInfoViewModelTests
         try
         {
             window.Show();
-            var pad = new CadPad(274, "CAD274", "AA", new Polygon2(
-            [
-                new Point2(0, 0), new Point2(10, 0), new Point2(10, 8), new Point2(0, 8),
-            ]));
+            var pad = new CadPad(274, "CAD274", "AA", TestGeometryFactory.CreateRect(0, 0, 10, 8));
             vm.CadPads.Add(pad);
             vm.ApplyCanvasSelection(_inspectorCadSelection, Array.Empty<int>());
             var snapshot = Assert.IsType<PadInspectorSnapshot>(vm.PadInspectorUi.Snapshot);
@@ -490,13 +486,7 @@ public sealed class PadInfoViewModelTests
             row: 1,
             col: 2,
             index: 42,
-            polygon: new Polygon2(new[]
-            {
-                new Point2(0, 0),
-                new Point2(10, 0),
-                new Point2(10, 8),
-                new Point2(0, 8),
-            }))
+            polygon: TestGeometryFactory.CreateRect(0, 0, 10, 8))
         {
             IcIndex = 0,
             DiffIndex = 42,
@@ -540,13 +530,7 @@ public sealed class PadInfoViewModelTests
             274,
             "CAD274",
             "AA",
-            new Polygon2(new[]
-            {
-                new Point2(0, 0),
-                new Point2(10, 0),
-                new Point2(10, 8),
-                new Point2(0, 8),
-            }));
+            TestGeometryFactory.CreateRect(0, 0, 10, 8));
 
         var snapshot = CreateCadPadInspectorSnapshot(cadPad, notchDiagnostics);
 

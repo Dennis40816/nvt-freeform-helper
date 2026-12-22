@@ -1,6 +1,6 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -83,13 +83,7 @@ public sealed class CadAreaBucketServiceTests
 
     private static CadPad CreatePad(int id, double area)
     {
-        var polygon = new Polygon2(
-        [
-            new Point2(0, 0),
-            new Point2(area, 0),
-            new Point2(area, 1),
-            new Point2(0, 1),
-        ]);
+        var polygon = TestGeometryFactory.CreateRect(0, 0, area, 1);
 
         return new CadPad(id, $"C{id}", "L1", polygon);
     }
@@ -97,13 +91,7 @@ public sealed class CadAreaBucketServiceTests
     private static CadPad CreateSquarePad(int id, double area)
     {
         var side = System.Math.Sqrt(area);
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(side, 0),
-            new Point2(side, side),
-            new Point2(0, side),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, side, side);
 
         return new CadPad(id, $"C{id}", "L1", polygon);
     }

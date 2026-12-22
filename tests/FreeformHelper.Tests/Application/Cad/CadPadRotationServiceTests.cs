@@ -1,5 +1,4 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
@@ -15,13 +14,7 @@ public sealed class CadPadRotationServiceTests
             1,
             "CAD1",
             "L1",
-            new Polygon2(
-            [
-                new Point2(0, 0),
-                new Point2(4, 0),
-                new Point2(4, 2),
-                new Point2(0, 2),
-            ]));
+            TestGeometryFactory.CreateRect(0, 0, 4, 2));
         var cad = new CadPadSet([pad]);
 
         var result = CadPadRotationService.Rotate(cad, new HashSet<int> { 1 }, 90);

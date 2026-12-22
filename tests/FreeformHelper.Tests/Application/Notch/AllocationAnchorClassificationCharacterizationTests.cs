@@ -3,6 +3,7 @@ using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -195,11 +196,5 @@ public sealed class AllocationAnchorClassificationCharacterizationTests
         return (cad, grid, left, right);
     }
 
-    private static Polygon2 Rectangle(double minX, double maxX) => new(
-    [
-        new Point2(minX, 0),
-        new Point2(maxX, 0),
-        new Point2(maxX, 10),
-        new Point2(minX, 10),
-    ]);
+    private static Polygon2 Rectangle(double minX, double maxX) => TestGeometryFactory.CreateRect(minX, 0, maxX, 10);
 }

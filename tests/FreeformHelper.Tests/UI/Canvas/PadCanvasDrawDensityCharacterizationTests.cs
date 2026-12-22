@@ -265,6 +265,6 @@ public sealed class PadCanvasDrawDensityCharacterizationTests
 
     private static Polygon2 CreateRectangle(double width, double height)
     {
-        return new Polygon2([new Point2(0, 0), new Point2(width, 0), new Point2(width, height), new Point2(0, height)]);
+        return TestGeometryFactory.CreateRect(0, 0, width, height);
     }
 }

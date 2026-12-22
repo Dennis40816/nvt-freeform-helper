@@ -210,13 +210,7 @@ public sealed class NotchV22ReachabilityBlockedCellCharacterizationTests
 
     private static RegularGrid CreateSingleRegularGrid()
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(10, 0),
-            new Point2(10, 10),
-            new Point2(0, 10),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
         var pad = new RegularPad(0, 0, 0, polygon)
         {
             DiffIndex = 0,

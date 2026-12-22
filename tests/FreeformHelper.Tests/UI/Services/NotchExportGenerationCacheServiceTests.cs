@@ -1,7 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using Xunit;
 
@@ -265,26 +265,14 @@ public sealed class NotchExportGenerationCacheServiceTests
 
     private static CadPadSet BuildCadSet(double offsetX = 0.0)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0 + offsetX, 0),
-            new Point2(10 + offsetX, 0),
-            new Point2(10 + offsetX, 10),
-            new Point2(0 + offsetX, 10),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0 + offsetX, 0, 10 + offsetX, 10);
         var cadPad = new CadPad(10, "CAD10", "L1", polygon);
         return new CadPadSet(new[] { cadPad });
     }
 
     private static RegularGrid BuildGrid()
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(10, 0),
-            new Point2(10, 10),
-            new Point2(0, 10),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
         var pad = new RegularPad(0, 0, 100, polygon);
         return new RegularGrid(
             rows: 1,

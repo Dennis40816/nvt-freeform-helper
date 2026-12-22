@@ -3,6 +3,7 @@
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -118,10 +119,7 @@ public sealed class DxfCombinedGroupRulesTests
         Assert.Equal(7, combinedCad.GroupIdByOutputCadId[14]);
     }
 
-    private static Polygon2 CreatePolygon(double x = 0) => new(
-    [
-        new Point2(x, 0), new Point2(x + 2, 0), new Point2(x + 2, 1), new Point2(x, 1),
-    ]);
+    private static Polygon2 CreatePolygon(double x = 0) => TestGeometryFactory.CreateRect(x, 0, x + 2, 1);
 
     private static CadPad CreatePad(int id) => new(id, "Pad", "Source", CreatePolygon());
 }
