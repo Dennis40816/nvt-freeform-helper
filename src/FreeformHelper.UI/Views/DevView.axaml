@@ -67,6 +67,9 @@
         </Border>
         <!-- Preview only: its Close button would close the hosting window. -->
         <Border Classes="workspaceSectionCard">
+          <Border.Styles>
+            <StyleInclude Source="avares://FreeformHelper.UI/Styles/DetailWindow.axaml"/>
+          </Border.Styles>
           <controls:DetailWindowLayout x:Name="DevDetailWindowLayout" Heading="Detail window"
                                        Subheading="Heading, scrolling content and Close" FooterNote="Footer note"
                                        Width="{DynamicResource PanelRightWidth}" HorizontalAlignment="Left"

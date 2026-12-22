@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Nvt.Core.Avalonia.Panels;
@@ -109,6 +110,27 @@ public sealed class PadInfoToFullDiagnosticsWindowTests
         finally
         {
             owner.Close();
+            await HeadlessUiPump.FlushQueueAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task DevPagePreviewsTheDetailWindowLayoutAsync()
+    {
+        var view = new DevView { DataContext = new DevViewModel() };
+        var window = new Window { Width = 1200, Height = 1000, Content = view };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var preview = view.FindControl<DetailWindowLayout>("DevDetailWindowLayout");
+            Assert.NotNull(preview);
+            Assert.False(preview.IsHitTestVisible);
+            Assert.Single(preview.GetVisualDescendants().OfType<Button>(), static button => button.Name == "PART_CloseButton");
+        }
+        finally
+        {
+            window.Close();
             await HeadlessUiPump.FlushQueueAsync();
         }
     }
