@@ -18,11 +18,19 @@ internal sealed class RegularMaskWorkflow(
     private readonly RegularMaskEffects _effects = effects;
     private readonly Logger _logger = logger;
 
+    /// <summary>Where the mask comes from. The three values are only replaced together.</summary>
+    private sealed record MaskSource(string? Path, byte[]? Embedded, string? Name)
+    {
+        public static MaskSource None { get; } = new(Path: null, Embedded: null, Name: null);
+    }
+
+    private MaskSource _source = MaskSource.None;
+
     // Accepted evidence and provenance survive a failed import; project reset and snapshot replay replace them.
     public RegularVisibilityMaskResult Mask { get; set; } = RegularVisibilityMaskResult.NotFound();
-    public string? SourcePath { get; private set; }
-    public byte[]? EmbeddedMask { get; private set; }
-    public string? EmbeddedName { get; private set; }
+    public string? SourcePath => _source.Path;
+    public byte[]? EmbeddedMask => _source.Embedded;
+    public string? EmbeddedName => _source.Name;
 
     public IReadOnlySet<int>? ActiveRegularPadIds =>
         _presentation.IsEnabled && Mask.HasLoadedMask ? Mask.ActiveRegularPadIds : null;
@@ -114,9 +122,7 @@ internal sealed class RegularMaskWorkflow(
                 return false;
             }
 
-            SourcePath = importSourcePath;
-            EmbeddedMask = null;
-            EmbeddedName = null;
+            _source = MaskSource.None with { Path = importSourcePath };
             _effects.ClearProjectEmbeddedMask();
         }
 
@@ -151,13 +157,10 @@ internal sealed class RegularMaskWorkflow(
         byte[]? embeddedMask = null,
         string? embeddedMaskName = null)
     {
-        SourcePath = string.IsNullOrWhiteSpace(sourcePath)
-            ? null
-            : sourcePath.Trim();
-        EmbeddedMask = embeddedMask?.ToArray();
-        EmbeddedName = string.IsNullOrWhiteSpace(embeddedMaskName)
-            ? null
-            : embeddedMaskName.Trim();
+        _source = new MaskSource(
+            string.IsNullOrWhiteSpace(sourcePath) ? null : sourcePath.Trim(),
+            embeddedMask?.ToArray(),
+            string.IsNullOrWhiteSpace(embeddedMaskName) ? null : embeddedMaskName.Trim());
 
         if (allowRuntimeRefresh && _effects.GetGrid() is { } grid)
         {
@@ -178,9 +181,7 @@ internal sealed class RegularMaskWorkflow(
                       Mask.HasLoadedMask ||
                       _presentation.IsEnabled;
 
-        SourcePath = null;
-        EmbeddedMask = null;
-        EmbeddedName = null;
+        _source = MaskSource.None;
         _effects.ClearProjectEmbeddedMask();
         ApplyResult(RegularVisibilityMaskResult.NotFound(), _effects.GetGrid());
         SetEnabled(value: false, refreshAssignment: false);
@@ -194,9 +195,7 @@ internal sealed class RegularMaskWorkflow(
 
     public void ResetSelection(bool clearProjectEmbeddedMask)
     {
-        SourcePath = null;
-        EmbeddedMask = null;
-        EmbeddedName = null;
+        _source = MaskSource.None;
         if (clearProjectEmbeddedMask)
         {
             _effects.ClearProjectEmbeddedMask();
