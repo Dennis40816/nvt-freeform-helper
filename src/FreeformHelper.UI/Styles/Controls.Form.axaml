@@ -125,6 +125,13 @@
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
   </Style>
 
+  <Style Selector="controls|NumberScrubber.cascadeCount">
+    <Setter Property="Minimum" Value="1"/>
+    <Setter Property="Maximum" Value="{StaticResource NumericInputMaximum}"/>
+    <Setter Property="SmallChange" Value="1"/>
+    <Setter Property="FormatString" Value="0"/>
+  </Style>
+
   <Style Selector="controls|NumberScrubber.highlightStrokeWidthAdjust">
     <Setter Property="Minimum" Value="{x:Static vm:CanvasStrokeFillState.HighlightStrokeWidthAdjustMin}"/>
     <Setter Property="Maximum" Value="{x:Static vm:CanvasStrokeFillState.HighlightStrokeWidthAdjustMax}"/>

@@ -24,10 +24,7 @@
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="{StaticResource Space8}">
               <controls:NumberScrubber Grid.Column="0"
-                                       Minimum="1"
-                                       Maximum="{StaticResource NumericInputMaximum}"
-                                       SmallChange="1"
-                                       FormatString="0"
+                                       Classes="cascadeCount"
                                        Value="{Binding CascadeNum, Mode=TwoWay}"/>
               <Button Grid.Column="1"
                       Classes="actionIconButton actionGhost"

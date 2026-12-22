@@ -35,10 +35,7 @@
                       Classes="panelFormField">
             <corePrimitives:InfoLabel Text="Cascade"
                                         Tip="Adjust IC count. The per-IC rows below update immediately."/>
-            <controls:NumberScrubber Minimum="1"
-                                     Maximum="{StaticResource NumericInputMaximum}"
-                                     SmallChange="1"
-                                     FormatString="0"
+            <controls:NumberScrubber Classes="cascadeCount"
                                      Value="{Binding CascadeNum, Mode=TwoWay}"/>
           </StackPanel>
         </Grid>
@@ -77,16 +74,10 @@
                                                Classes="settingsPassiveValue"
                                                Text="{Binding IcLabel}"/>
                           <controls:NumberScrubber Grid.Column="1"
-                                                   Minimum="1"
-                                                   Maximum="{StaticResource NumericInputMaximum}"
-                                                   SmallChange="1"
-                                                   FormatString="0"
+                                                   Classes="cascadeCount"
                                                    Value="{Binding XChannels, Mode=TwoWay}"/>
                           <controls:NumberScrubber Grid.Column="2"
-                                                   Minimum="1"
-                                                   Maximum="{StaticResource NumericInputMaximum}"
-                                                   SmallChange="1"
-                                                   FormatString="0"
+                                                   Classes="cascadeCount"
                                                    Value="{Binding YChannels, Mode=TwoWay}"/>
                         </Grid>
                       </Border>
