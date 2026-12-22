@@ -165,7 +165,7 @@ public sealed class CoordinatePublicationOwnerCharacterizationTests
     }
 
     [Fact]
-    public void Rebuild_SelectionChangingSeesNewRenderAndOldSelectionBeforeStatus()
+    public void Rebuild_SelectionChangingSeesNewRenderAndOldSelectionAfterStatus()
     {
         var vm = CreateViewModel();
         vm.SelectedArtifactRow = Assert.Single(vm.ArtifactRows, static row => row.Key == "h-2");
@@ -179,7 +179,7 @@ public sealed class CoordinatePublicationOwnerCharacterizationTests
             Assert.Same(vm, sender);
             Assert.NotSame(snapshot, vm.Snapshot);
             Assert.Same(selection, vm.SelectedArtifactRow);
-            Assert.Equal(status, vm.StatusText);
+            Assert.NotEqual(status, vm.StatusText);
             events.Add("selection changing");
         };
         vm.PropertyChanged += (_, e) =>
@@ -188,7 +188,7 @@ public sealed class CoordinatePublicationOwnerCharacterizationTests
             {
                 Assert.NotSame(selection, vm.SelectedArtifactRow);
                 Assert.Same(Assert.Single(vm.ArtifactRows, static row => row.Key == "h-2"), vm.SelectedArtifactRow);
-                Assert.Equal(status, vm.StatusText);
+                Assert.NotEqual(status, vm.StatusText);
                 events.Add("selection changed");
             }
             if (e.PropertyName is "StatusText" or "Snapshot") events.Add(e.PropertyName);
@@ -196,7 +196,7 @@ public sealed class CoordinatePublicationOwnerCharacterizationTests
 
         vm.HorizontalGuideCount = 3m;
 
-        Assert.Equal(["selection changing", "selection changed", "StatusText", "Snapshot"], events);
+        Assert.Equal(["StatusText", "Snapshot", "selection changing", "selection changed"], events);
     }
 
     [Fact]

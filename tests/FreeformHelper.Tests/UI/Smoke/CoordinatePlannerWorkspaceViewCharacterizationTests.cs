@@ -61,7 +61,7 @@ public sealed class CoordinatePlannerWorkspaceViewCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task AnotherSettingThatChangesTheSelectedRowClearsTheSelectionAsync()
+    public async Task ASettingThatChangesTheSelectedRowKeepsItSelectedAndAVanishedRowClearsItAsync()
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var viewModel = CreateViewModel();
@@ -82,10 +82,19 @@ public sealed class CoordinatePlannerWorkspaceViewCharacterizationTests
             viewModel.CopperPillarDiameter = 2m;
             await HeadlessUiPump.FlushQueueAsync();
 
-            Assert.NotEqual(before, Assert.Single(viewModel.ArtifactRows, static row => row.Key == "aa-tl"));
-            // Current behavior: selection is restored before the table receives the new rows,
-            // so the table writes null back when the selected row's content changed.
+            var changed = Assert.Single(viewModel.ArtifactRows, static row => row.Key == "aa-tl");
+            Assert.NotEqual(before, changed);
+            Assert.Same(changed, viewModel.SelectedArtifactRow);
+            Assert.Same(changed, table.SelectedItem);
+
+            table.SelectedItem = Assert.Single(viewModel.ArtifactRows, static row => row.Key == "bist-center");
+            await HeadlessUiPump.FlushQueueAsync();
+            viewModel.ShowBistRectangle = false;
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.DoesNotContain(viewModel.ArtifactRows, static row => row.Key == "bist-center");
             Assert.Null(viewModel.SelectedArtifactRow);
+            Assert.Null(table.SelectedItem);
         }
         finally
         {
