@@ -29,7 +29,6 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
     private readonly Func<int, int?>? _getOverrideRegularIndex;
     private readonly Func<Action<string, DxfRegularMappingReport>, Task>? _reanalyze;
     private IndexMappingVerificationWorkspaceSnapshot _workspaceSnapshot;
-    private List<IndexMappingDecisionRowViewModel> _allDecisionSeedRows;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<IndexMappingAlgorithmTraceEntryViewModel>> _traceCache = new(StringComparer.Ordinal);
     private int _traceRequestVersion;
 
@@ -88,13 +87,10 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    [MemberNotNull(nameof(_workspaceSnapshot), nameof(_allDecisionSeedRows))]
+    [MemberNotNull(nameof(_workspaceSnapshot))]
     private void LoadRows(DxfRegularMappingReport report)
     {
         _workspaceSnapshot = IndexMappingVerificationWorkspaceProjector.Build(report, _getOverrideRegularIndex);
-        _allDecisionSeedRows = _workspaceSnapshot.DecisionRowContracts
-            .Select(IndexMappingDecisionRowViewModel.FromContract)
-            .ToList();
     }
 
     private readonly MappingReportPresentation _presentation;
@@ -118,7 +114,7 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
     public bool HasAggregateDecisionRows => AggregateDecisionRows.Count > 0;
     public int VisibleDecisionCount => DecisionRows.Count;
     public int VisibleAggregateDecisionCount => AggregateDecisionRows.Count;
-    public int TotalDecisionCount => _allDecisionSeedRows.Count;
+    public int TotalDecisionCount => _workspaceSnapshot.DecisionRows.Count;
     public int OpenIssueCount => CountMismatchDecisionCount +
                                  UnmappedDecisionCount +
                                  LowConfidenceDecisionCount +

@@ -50,7 +50,7 @@ public sealed partial class IndexMappingReportViewModel
             return new List<IndexMappingDecisionRowViewModel>();
         }
 
-        return _allDecisionSeedRows
+        return _workspaceSnapshot.DecisionRows
             .Where(row =>
                 row.CanApplyDiffOverride &&
                 row.IcIndex == SelectedDecision.IcIndex &&
