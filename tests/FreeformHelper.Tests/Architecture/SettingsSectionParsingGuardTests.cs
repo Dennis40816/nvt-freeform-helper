@@ -9,7 +9,7 @@ public sealed class SettingsSectionParsingGuardTests
     public void SettingsSectionParsingCountCanOnlyGoDown()
     {
         // Ratchet: lower this ceiling when parsing is removed; never increase it.
-        const int maxParsers = 1;
+        const int maxParsers = 0;
         const string sectionType = @"(?:global::)?(?:\w+\s*\.\s*)*SettingsWindowSection\b";
         var parsers = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs")
             .SelectMany(source => source.Find(

@@ -1,5 +1,6 @@
 <UserControl x:CompileBindings="False" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FreeformHelper.UI.ViewModels"
              xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
              xmlns:panels="clr-namespace:Nvt.Core.Avalonia.Panels;assembly=Nvt.Core.Avalonia"
              xmlns:icons="using:Nvt.Core.Avalonia.Icons"
@@ -22,9 +23,8 @@
             <SelectableTextBlock Text="!"/>
           </Border>
               <Button Grid.Column="1"
-                      Tag="General"
+                      Tag="{x:Static vm:SettingsWindowSection.General}"
                       Classes="actionIconButton actionGhost workflowOverviewAction"
-                      Click="OpenSettingsButton_Click"
                       ToolTip.Tip="Open Settings > General.">
                 <controls:FontIcon Classes="symbols iconSm"
                                    Glyph="{x:Static icons:NvtIcons.Settings}"/>
@@ -97,16 +97,13 @@
         </Border>
     </panels:CollapsiblePanel>
 
-    <stepViews:RightWorkflowStep1View OpenSettingsRequested="OnStepOpenSettingsRequested"/>
+    <stepViews:RightWorkflowStep1View/>
 
-    <stepViews:RightWorkflowStep2View x:Name="Step2Block"
-                                      OpenSettingsRequested="OnStepOpenSettingsRequested"/>
+    <stepViews:RightWorkflowStep2View x:Name="Step2Block"/>
 
-    <stepViews:RightWorkflowStep3View x:Name="Step3Block"
-                                      OpenSettingsRequested="OnStepOpenSettingsRequested"/>
+    <stepViews:RightWorkflowStep3View x:Name="Step3Block"/>
 
-    <stepViews:RightWorkflowStep5View x:Name="Step5Block"
-                                      OpenSettingsRequested="OnStepOpenSettingsRequested"/>
+    <stepViews:RightWorkflowStep5View x:Name="Step5Block"/>
 
     </StackPanel>
 </UserControl>

@@ -1,5 +1,6 @@
 <UserControl x:CompileBindings="False" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FreeformHelper.UI.ViewModels"
              xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
              xmlns:icons="using:Nvt.Core.Avalonia.Icons"
              xmlns:panels="clr-namespace:Nvt.Core.Avalonia.Panels;assembly=Nvt.Core.Avalonia"
@@ -9,8 +10,8 @@
     <panels:CollapsiblePanel x:Name="Step3Block" Title="Step 3 · Notch compensation"
                              IsExpanded="{Binding IsStep3Expanded, Mode=TwoWay}">
       <panels:CollapsiblePanel.HeaderRight>
-        <Button Tag="Step3NotchCompensation"
-                Classes="actionIconButton actionGhost workflowStepAction" Click="OpenSettingsButton_Click"
+        <Button Tag="{x:Static vm:SettingsWindowSection.Step3NotchCompensation}"
+                Classes="actionIconButton actionGhost workflowStepAction"
                 ToolTip.Tip="Open Settings at Step 3 section.">
           <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Settings}"/>
         </Button>

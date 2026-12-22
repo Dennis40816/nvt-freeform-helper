@@ -5,8 +5,8 @@
              xmlns:views="clr-namespace:FreeformHelper.UI.Views.RightWorkflowSections"
              mc:Ignorable="d"
              x:Class="FreeformHelper.UI.Views.RightWorkflowPanel">
-  <StackPanel Spacing="{StaticResource Space10}" Classes="panelForm">
-    <views:RightWorkflowInspectorView OpenSettingsRequested="OnStepOpenSettingsRequested"/>
-    <views:RightWorkflowSettingsTabView OpenSettingsRequested="OnStepOpenSettingsRequested"/>
+  <StackPanel Spacing="{StaticResource Space10}" Classes="panelForm" Button.Click="OnButtonClick">
+    <views:RightWorkflowInspectorView/>
+    <views:RightWorkflowSettingsTabView/>
   </StackPanel>
 </UserControl>

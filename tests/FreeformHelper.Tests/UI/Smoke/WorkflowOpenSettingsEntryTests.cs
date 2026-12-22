@@ -74,6 +74,18 @@ public sealed class WorkflowOpenSettingsEntryTests
             overview.IsExpanded = true;
             await HeadlessUiPump.FlushQueueAsync();
 
+            // The right panel sees every click inside it, so a button that is not a link must not open Settings.
+            var others = settingsTab.GetVisualDescendants().OfType<Button>()
+                .Where(static button => button.Tag is not SettingsWindowSection).ToArray();
+            Assert.NotEmpty(others);
+            foreach (var other in others)
+            {
+                other.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.Empty(owner.OwnedWindows);
+
             var window = await ClickOpenSettingsAsync(overview, owner, SettingsWindowSection.General, "General");
             Assert.Same(window, await ClickOpenSettingsAsync(
                 Assert.Single(view.GetVisualDescendants().OfType<RightWorkflowStep3View>()), owner, SettingsWindowSection.Step3NotchCompensation, "Step3"));
@@ -115,7 +127,7 @@ public sealed class WorkflowOpenSettingsEntryTests
         Control source, Window owner, SettingsWindowSection section, string sectionName)
     {
         var button = Assert.Single(source.GetVisualDescendants().OfType<Button>(),
-            button => button.Tag is string tag && string.Equals(tag, section.ToString(), StringComparison.Ordinal));
+            button => Equals(button.Tag, section));
         Assert.True(button.IsEffectivelyVisible);
         Assert.True(button.IsEffectivelyEnabled);
 

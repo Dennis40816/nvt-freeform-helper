@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Views;
@@ -12,18 +13,17 @@ public partial class RightWorkflowPanel : UserControl
         InitializeComponent();
     }
 
-    private void OnStepOpenSettingsRequested(object? sender, OpenSettingsRequestedEventArgs e)
+    // A settings link is a button tagged with its section. Its click bubbles to here from any depth.
+    private void OnButtonClick(object? sender, RoutedEventArgs e)
     {
-        OpenSettingsRequested?.Invoke(this, e);
+        if (e.Source is Button { Tag: SettingsWindowSection section })
+        {
+            OpenSettingsRequested?.Invoke(this, new OpenSettingsRequestedEventArgs(section));
+        }
     }
 }
 
-public sealed class OpenSettingsRequestedEventArgs : EventArgs
+public sealed class OpenSettingsRequestedEventArgs(SettingsWindowSection section) : EventArgs
 {
-    public OpenSettingsRequestedEventArgs(SettingsWindowSection? section)
-    {
-        Section = section;
-    }
-
-    public SettingsWindowSection? Section { get; }
+    public SettingsWindowSection Section { get; } = section;
 }
