@@ -5,7 +5,6 @@ using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Logging;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
-using Nvt.Core.Threading;
 
 namespace FreeformHelper.UI.Views;
 
@@ -20,9 +19,8 @@ internal static class LayerImageExportWindowHost
         var previewContext = context with { RenderPngAsync = LayerImagePreviewService.RenderPngAsync };
         using var viewModel = new LayerImageExportViewModel(previewContext);
         var window = new LayerImageExportWindow { DataContext = viewModel };
-        var events = new UiEventRunner(EmergencyLogSink.Report, EmergencyLogSink.Report);
         void Close(bool confirmed) => window.Close(confirmed);
-        void OpenSettings() => events.Run("LayerImageExportSettings", _ =>
+        void OpenSettings() => EmergencyLogSink.UiEvents.Run("LayerImageExportSettings", _ =>
             ShowSettingsAsync(window, viewModel, previewContext));
         viewModel.RequestClose += Close;
         viewModel.RequestExportSettings += OpenSettings;

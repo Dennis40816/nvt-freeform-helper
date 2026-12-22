@@ -38,7 +38,7 @@ public sealed class PadInfoToFullDiagnosticsWindowTests
             Assert.Contains(panelText, static block => block.IsEffectivelyVisible && block.Text == "Expand reasons");
             Assert.Contains(panelText, static block => block.IsEffectivelyVisible && block.Text == "9 regular rows");
             Assert.DoesNotContain(panelText, block => block.Text == info.ToFullDiagnosticsText);
-            var details = Action(popover, "Details");
+            var details = CoordinatePlannerIntegratedLayoutTests.Action(popover, "Details");
             Assert.True(details.IsEffectivelyVisible);
             Assert.Contains("actionNeutral", details.Classes);
 
@@ -60,7 +60,7 @@ public sealed class PadInfoToFullDiagnosticsWindowTests
             Assert.Contains("IC1/diff9  REG109", body.Text, StringComparison.Ordinal);
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             dialog.Closed += (_, _) => closed.SetResult();
-            var close = Action(dialog, "Close");
+            var close = CoordinatePlannerIntegratedLayoutTests.Action(dialog, "Close");
             Assert.Contains("actionNeutral", close.Classes);
 
             UiEventProbe.Click(close);
@@ -88,7 +88,7 @@ public sealed class PadInfoToFullDiagnosticsWindowTests
         {
             owner.Show();
             await HeadlessUiPump.FlushQueueAsync();
-            var details = Action(popover, "Details");
+            var details = CoordinatePlannerIntegratedLayoutTests.Action(popover, "Details");
             Assert.True(details.IsEffectivelyVisible);
             Assert.True(details.IsEffectivelyEnabled);
 
@@ -112,9 +112,6 @@ public sealed class PadInfoToFullDiagnosticsWindowTests
             await HeadlessUiPump.FlushQueueAsync();
         }
     }
-
-    private static Button Action(Control root, string label) =>
-        Assert.Single(root.GetVisualDescendants().OfType<Button>(), button => button.Content is string text && text == label);
 
     private static CadPadInfoViewModel CreateInfo(string diagnostics) => new(
         pads: [TestGeometryFactory.CreateCadPad(10, "signal", 0, 0, 10, 10)],

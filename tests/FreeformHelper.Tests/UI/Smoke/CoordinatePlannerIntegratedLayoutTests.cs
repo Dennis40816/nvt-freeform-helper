@@ -287,7 +287,7 @@ public sealed class CoordinatePlannerIntegratedLayoutTests
     private static Button OnlyPrimary(Control root) => Assert.Single(root.GetVisualDescendants().OfType<Button>(),
         static button => button.IsEffectivelyVisible && button.Classes.Contains("actionPrimary"));
 
-    private static Button Action(Control root, string label) => Assert.Single(root.GetVisualDescendants().OfType<Button>(),
+    internal static Button Action(Control root, string label) => Assert.Single(root.GetVisualDescendants().OfType<Button>(),
         button => button.Content as string == label);
 
     private static CollapsiblePanel Section(Control root, string title) => Assert.Single(root.GetVisualDescendants().OfType<CollapsiblePanel>(),
