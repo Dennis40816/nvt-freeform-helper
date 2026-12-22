@@ -67,7 +67,7 @@ public sealed partial class FreeformHelperViewModel
             }
         }
         if (changedProperties.Contains(nameof(CadOutputFwDiffIndexAnchorCadId)) &&
-            !TryCommitCadOutputFwDiffIndexAnchorCadIdFromCurrentValue())
+            !FwAssignmentSettings.TryCommitAnchor())
         {
             changedProperties.Remove(nameof(CadOutputFwDiffIndexAnchorCadId));
         }

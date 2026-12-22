@@ -93,9 +93,4 @@ public sealed partial class FreeformHelperViewModel
                 "Geometry seed (unique per IC)",
                 "Use geometry seed directly, but keep diff idx unique within each IC. Conflicts stay unresolved instead of shifting other CAD pads."),
         };
-
-    partial void OnShowDiffIndexOverlayChanging(bool value) => TrackUndo(ShowDiffIndexOverlay, value, v => ShowDiffIndexOverlay = v, "Toggle CAD Output FW Diff overlay");
-    partial void OnCadOutputFwDiffIndexStartChanging(decimal value) => TrackUndo(CadOutputFwDiffIndexStart, value, v => CadOutputFwDiffIndexStart = v, "CAD Output FW Diff start");
-    partial void OnCadOutputFwDiffAutoModeChanging(CadOutputFwDiffAutoMode value) => TrackUndo(CadOutputFwDiffAutoMode, value, v => CadOutputFwDiffAutoMode = v, "CAD Output FW Diff auto mode");
-    partial void OnCadOutputFwDiffIndexAnchorCadIdChanging(decimal value) => TrackUndo(CadOutputFwDiffIndexAnchorCadId, value, v => CadOutputFwDiffIndexAnchorCadId = v, "CAD Output FW Diff anchor");
 }

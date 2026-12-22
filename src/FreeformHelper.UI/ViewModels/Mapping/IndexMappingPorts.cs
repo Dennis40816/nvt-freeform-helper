@@ -28,7 +28,6 @@ internal readonly record struct IndexAssignmentInputs(
     Func<IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>>> MatchLinks,
     Func<IReadOnlySet<int>?> ActiveMask,
     Func<ScanOrder> ScanOrder,
-    Func<CadOutputFwDiffAutoMode> AutoMode,
     Func<IReadOnlyCollection<int>> SelectedCadIds);
 
 internal readonly record struct IndexMappingEffects(
@@ -48,13 +47,9 @@ internal readonly record struct IndexAssignmentPorts(
     Action BumpCadFingerprint,
     Action BumpIndexFingerprint,
     Action InvalidateSnapshot,
-    Action<ObservableCollection<int>> SetOverrideHints,
-    Action<ObservableCollection<int>> SetAnchorHints,
-    Action<string> SetAssignmentSummary,
-    Func<decimal> ReadAnchor,
-    Action<decimal> SetAnchor,
-    Func<IDisposable> SuppressAnchorChange,
-    Func<IDisposable> SuppressUndo);
+    SettingsSuppressionScopes Suppression,
+    Func<IDisposable> SuppressUndo,
+    Action<string, bool> ApplySettings);
 
 internal readonly record struct IndexMappingAnalysisInput(CadPadSet Cad, RegularGrid Grid);
 

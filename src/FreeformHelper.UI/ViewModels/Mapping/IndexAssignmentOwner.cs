@@ -23,9 +23,13 @@ internal sealed class IndexAssignmentOwner
         _ports = ports;
         _effects = effects;
         _notifications = notifications;
+        Settings = new(inputs, ports, effects, notifications, Maps.IcIndexByCadId);
     }
 
     public CadIndexMaps Maps { get; } = new();
+    public FwAssignmentSettingsViewModel Settings { get; }
+    public ObservableCollection<int> OverrideHintCadIds { get; private set; } = new();
+    public ObservableCollection<int> AnchorHintCadIds { get; private set; } = new();
     public Step4IndexState Step4Index => _step4Index ??= new Step4IndexState(OnStep4ShiftDeltaChanged);
     public IReadOnlyList<Step4DuplicateDiffGroupViewModel> Step4DuplicateDiffGroups => Step4Index.DuplicateGroups.Groups;
     public bool HasStep4DuplicateDiffGroups => Step4DuplicateDiffGroups.Count > 0;
@@ -131,7 +135,7 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        _ports.SetAnchor(cadPadId);
+        Settings.CadOutputFwDiffIndexAnchorCadId = cadPadId;
     }
 
     public void ClearCadOutputFwDiffIndexAnchorCadPad(int cadPadId)
@@ -149,15 +153,9 @@ internal sealed class IndexAssignmentOwner
         }
 
         // Keep the stored selection in step with the project anchors, so selecting the same CAD again commits it.
-        if (_ports.ReadAnchor() == cadPadId)
+        if (Settings.CadOutputFwDiffIndexAnchorCadId == cadPadId)
         {
-            using (_ports.SuppressAnchorChange())
-            {
-                using (_ports.SuppressUndo())
-                {
-                    _ports.SetAnchor(-1);
-                }
-            }
+            Settings.ResetAnchorSelection();
         }
 
         UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
@@ -216,7 +214,7 @@ internal sealed class IndexAssignmentOwner
 
         var padsByIc = BuildPadsByIc(ordered);
         MigrateLegacyAnchorToPerIc();
-        var autoMode = _inputs.AutoMode();
+        var autoMode = Settings.CadOutputFwDiffAutoMode;
         var strictMatchDiffByCadId = BuildCadStrictMatchDiffById(ordered, out var seedRegularCoverageByCadId);
 
         var assignment = CadOutputFwDiffIndexAssignmentService.Assign(
@@ -302,9 +300,7 @@ internal sealed class IndexAssignmentOwner
 
     private void ResetVisibleDxfIndexMapToEmpty()
     {
-        _ports.SetOverrideHints(new ObservableCollection<int>());
-        _ports.SetAnchorHints(new ObservableCollection<int>());
-        _ports.SetAssignmentSummary("CAD Output FW Diff assignment: no CAD output pads.");
+        PublishVisualHints([], [], "CAD Output FW Diff assignment: no CAD output pads.");
         Step4Index.AssignmentCountText = "CAD Output FW Diff: no CAD output pads.";
         SetLatestCadOutputFwDiffAssignmentDecisions(new Dictionary<int, CadOutputFwDiffAssignmentDecision>());
         RefreshStep4DuplicateDiffGroups(Array.Empty<CadPad>());
@@ -361,11 +357,21 @@ internal sealed class IndexAssignmentOwner
             padsByIc.Count,
             autoMode,
             assignment);
-        _ports.SetOverrideHints(new ObservableCollection<int>(hints.OverrideCadIds));
-        _ports.SetAnchorHints(new ObservableCollection<int>(hints.AnchorCadIdsForCanvas));
-        _ports.SetAssignmentSummary(hints.Summary);
+        PublishVisualHints(hints.OverrideCadIds, hints.AnchorCadIdsForCanvas, hints.Summary);
         var unassigned = CadOutputFwDiffIndexAssignmentService.CountUnassigned(ordered, _cadOutputFwDiffIndexByCadId);
         Step4Index.AssignmentCountText = hints.AssignmentCountText + (unassigned > 0 ? $" · {unassigned} unresolved" : string.Empty);
+    }
+
+    // Each publication replaces both lists, so the canvas bindings refresh even when the content is equal.
+    private void PublishVisualHints(IEnumerable<int> overrideCadIds, IEnumerable<int> anchorCadIds, string summary)
+    {
+        _notifications.Changing(nameof(FreeformHelperViewModel.CadOutputFwDiffIndexOverrideCadIds));
+        OverrideHintCadIds = new(overrideCadIds);
+        _notifications.Changed(nameof(FreeformHelperViewModel.CadOutputFwDiffIndexOverrideCadIds));
+        _notifications.Changing(nameof(FreeformHelperViewModel.CadOutputFwDiffIndexAnchorCadIdsForCanvas));
+        AnchorHintCadIds = new(anchorCadIds);
+        _notifications.Changed(nameof(FreeformHelperViewModel.CadOutputFwDiffIndexAnchorCadIdsForCanvas));
+        Settings.CadOutputFwDiffAssignmentSummary = summary;
     }
 
     private void RefreshLatestCadOutputFwDiffAssignmentDecisions(
@@ -400,7 +406,7 @@ internal sealed class IndexAssignmentOwner
         }
 
         SetLatestCadOutputFwDiffAssignmentDecisions(CadOutputFwDiffIndexAssignmentService.DropHeldRepairSuggestions(
-            decisions, _cadOutputFwDiffIndexByCadId, _cadIcIndexByCadId, Maps.AssignmentConflicts, _inputs.AutoMode()));
+            decisions, _cadOutputFwDiffIndexByCadId, _cadIcIndexByCadId, Maps.AssignmentConflicts, Settings.CadOutputFwDiffAutoMode));
     }
 
     private IReadOnlyDictionary<int, CadOutputFwDiffAssignmentDecision> TryAutoApplyCsvRepairSuggestions(

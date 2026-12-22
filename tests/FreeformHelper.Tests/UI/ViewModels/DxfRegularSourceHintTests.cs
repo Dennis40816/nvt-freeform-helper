@@ -6,7 +6,6 @@ using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
-using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -26,7 +25,7 @@ public sealed class DxfRegularSourceHintTests
     {
         using var lifetime = new SettingsDraftTestScope();
         var vm = lifetime.Owner;
-        using var loading = ((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading();
+        using var loading = FreeformHelperViewModelPrivateAccess.SettingsSuppression(vm).EnterSettingsLoading();
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         vm.SelectedRegularSourceLayerOption = new(layer, layer ?? "Select layer");
         vm.XChannels = vm.YChannels = 1;
@@ -51,7 +50,7 @@ public sealed class DxfRegularSourceHintTests
         using var culture = TestCulture.UseEnUs();
         using var lifetime = new SettingsDraftTestScope();
         var vm = lifetime.Owner;
-        using var loading = ((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading();
+        using var loading = FreeformHelperViewModelPrivateAccess.SettingsSuppression(vm).EnterSettingsLoading();
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         vm.GridAlignmentMode = GridAlignmentMode.FromPanelAa;
         vm.SelectedRegularSourceLayerOption = new("regular", "regular");
@@ -83,7 +82,7 @@ public sealed class DxfRegularSourceHintTests
     {
         using var lifetime = new SettingsDraftTestScope();
         var vm = lifetime.Owner;
-        using var loading = ((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading();
+        using var loading = FreeformHelperViewModelPrivateAccess.SettingsSuppression(vm).EnterSettingsLoading();
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         vm.GridAlignmentMode = GridAlignmentMode.FromPanelAa;
         vm.SelectedRegularSourceLayerOption = new("REGULAR", "REGULAR");
@@ -115,7 +114,7 @@ public sealed class DxfRegularSourceHintTests
     {
         using var lifetime = new SettingsDraftTestScope();
         var vm = lifetime.Owner;
-        using var loading = ((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading();
+        using var loading = FreeformHelperViewModelPrivateAccess.SettingsSuppression(vm).EnterSettingsLoading();
         vm.RegularSourceMode = RegularSourceMode.GeneratedGrid;
         vm.DxfRegularSourceHint = "previous hint";
 

@@ -340,13 +340,13 @@ public sealed partial class FreeformHelperViewModel
         set => IndexMapping.SetTuning(IndexMapping.Tuning with { CandidateNumber = value });
     }
     /// <summary>
-    /// Gets or sets the CAD output ids that currently use manual CAD Output FW Diff override.
+    /// Gets the CAD output ids that currently use manual CAD Output FW Diff override.
     /// </summary>
-    [ObservableProperty] private ObservableCollection<int> _cadOutputFwDiffIndexOverrideCadIds = new();
+    public ObservableCollection<int> CadOutputFwDiffIndexOverrideCadIds => IndexMapping.Assignment.OverrideHintCadIds;
     /// <summary>
-    /// Gets or sets CAD output ids currently used as per-IC auto-numbering anchors.
+    /// Gets the CAD output ids currently used as per-IC auto-numbering anchors.
     /// </summary>
-    [ObservableProperty] private ObservableCollection<int> _cadOutputFwDiffIndexAnchorCadIdsForCanvas = new();
+    public ObservableCollection<int> CadOutputFwDiffIndexAnchorCadIdsForCanvas => IndexMapping.Assignment.AnchorHintCadIds;
 
     partial void OnGlobalFontSizePercentChanged(decimal value)
     {
