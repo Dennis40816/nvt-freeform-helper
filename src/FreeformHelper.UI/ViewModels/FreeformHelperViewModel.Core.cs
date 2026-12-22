@@ -197,14 +197,14 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _workspaceToggleRegistry = new WorkspaceToggleRegistry(OnPropertyChanging, OnPropertyChanged);
         _canvasAppearance = CreateCanvasAppearanceState();
         DxfWorkspace.InitializeImportChoices(TrackUndo);
-        _workflowDispatch = new WorkflowDispatchCoordinator(this, DxfWorkspace, this, NotchWorkspace);
-        _workspaceNavigation = new WorkspaceNavigationPresentation(this, DxfWorkspace, this, NotchWorkspace, MoveToWorkflowStep, OnPropertyChanged);
+        Matching = CreateMatchingWorkspace();
+        _workflowDispatch = new WorkflowDispatchCoordinator(this, DxfWorkspace, Matching, NotchWorkspace);
+        _workspaceNavigation = new WorkspaceNavigationPresentation(this, DxfWorkspace, Matching, NotchWorkspace, MoveToWorkflowStep, OnPropertyChanged);
         _workflowPanelState = new WorkflowPanelState(SelectWorkspaceWorkStep, OnPropertyChanging, OnPropertyChanged);
         _projectEditingSession = new ProjectEditingSession(PublishProjectEditingAvailabilityChange);
         _projectSession = new ProjectSessionState(
             new ProjectFile(), () => _cad is not null, () => _projectEditingSession.IsProjectEditingEnabled,
             load => _projectEditingSession.RunLoadAsync(load), OnPropertyChanging, OnPropertyChanged);
-        Matching = CreateMatchingWorkspace();
         DxfWorkspace.DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
         _dxfLayerImagePreferenceState = new DxfLayerImagePreferenceState(MarkUnsaved, SchedulePersistAppGeneralSettings);
         _projectUiSnapshotMapper = new ProjectUiSnapshotMapper(CreateProjectSnapshotReaders());

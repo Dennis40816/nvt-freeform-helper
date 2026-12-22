@@ -9,7 +9,6 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
-using FreeformHelper.UI.Workspaces;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -169,7 +168,7 @@ public sealed class WorkspaceContractsCharacterizationTests
         vm.PropertyChanged += Observe;
         try
         {
-            ((IMatchingWorkspace)vm).ClearStep1Result();
+            FreeformHelperViewModelPrivateAccess.Matching(vm).ClearStep1Result();
             Assert.Equal(["preview", "matches"], notifications);
             Assert.All(vm.RegularPads, static pad => Assert.Null(pad.MatchedCadPadId));
         }
@@ -223,7 +222,7 @@ public sealed class WorkspaceContractsCharacterizationTests
         vm.CanvasHost = new SelectionLayerCanvasProbe { Invalidated = () => notifications.Add("canvas") };
         try
         {
-            ((IMatchingWorkspace)vm).ClearStep2Result();
+            FreeformHelperViewModelPrivateAccess.Matching(vm).ClearStep2Result();
             Assert.Equal(["statistics-changing", "statistics", "source", "canvas"], notifications);
             Assert.NotEmpty(vm.MatchLinksForCanvas);
             Assert.Equal(FreeformAutoDetectResult.NotRunSummary, vm.FreeformAutoDetectResult.Summary);
