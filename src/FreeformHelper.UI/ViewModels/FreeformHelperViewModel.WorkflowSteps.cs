@@ -7,9 +7,8 @@ using FreeformHelper.UI.Workspaces;
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWorkspaceNavigationSource,
-    IMatchingWorkspace, INotchWorkspace
+    IMatchingWorkspace
 {
-    private const string NotchExportNotRunSummary = "Notch export: not run.";
     private readonly AsyncGeneration _notchFinalProjection = new();
     private readonly WorkflowDispatchCoordinator _workflowDispatch;
     private readonly WorkspaceNavigationPresentation _workspaceNavigation;
@@ -49,31 +48,6 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     internal WorkflowStepExecutionResult ClearWorkflowStep(WorkflowStepId step)
         => _workflowDispatch.ClearWorkflowStep(step);
 
-    private void ClearStep3ResultCore()
-    {
-        InvalidateNotchCompensationCache();
-        ClearNotchCanvasPreview();
-    }
-
-    private void ClearStep5ResultCore()
-    {
-        ClearStep5ProjectedResultCore();
-        NotchExportProgress = 0.0;
-        NotchExportProgressText = "Idle.";
-        IsNotchExporting = false;
-        _notchExportGenerationCacheService.Clear();
-    }
-
-    private void ClearStep5ProjectedResultCore(bool clearPresentation = true)
-    {
-        _notchFinalProjection.Next();
-        _notchExportGenerationCacheService.InvalidateCadAllocationProjectedRowCount();
-        if (!clearPresentation) return;
-        NotchExportSummary = NotchExportNotRunSummary;
-        _notchCache.LastGeneratedTable = null;
-        ClearNotchValidation();
-    }
-
     object IWorkflowDispatchPort.ProjectIdentity => _projectFile;
     void IWorkflowDispatchPort.NotifyWorkflowResultsChanged(WorkflowStepId step)
     {
@@ -91,9 +65,6 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     void IWorkflowDispatchPort.InvalidateCanvas() => CanvasHost?.Invalidate();
     void IMatchingWorkspace.ClearStep1Result() => Matching.ClearStep1Result();
     void IMatchingWorkspace.ClearStep2Result() => Matching.ClearStep2Result();
-    void INotchWorkspace.ClearStep3Result() => ClearStep3ResultCore();
-    void INotchWorkspace.ClearStep5Result() => ClearStep5ResultCore();
-    void INotchWorkspace.RefreshStep3Preview() => RefreshNotchCanvasPreview(showStatus: true);
     Task IMatchingWorkspace.MatchAsync() => Matching.MatchAsync();
     Task IMatchingWorkspace.AutoDetectFreeformsAsync() => Matching.AutoDetectFreeformsAsync();
 

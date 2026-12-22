@@ -44,7 +44,8 @@ public sealed partial class FreeformHelperViewModel
         InvalidateCanvas: () => CanvasHost?.Invalidate(),
         SetStatus: SetStatus,
         CompleteWorkflowStep: () => OnWorkflowStepCompleted(
-            WorkflowStepId.Step3NotchPreview, invalidateDownstream: false, moveToNextStep: true));
+            WorkflowStepId.Step3NotchPreview, invalidateDownstream: false, moveToNextStep: true),
+        InvalidateCompensationCache: InvalidateNotchCompensationCache);
 
     private (NotchDetailViewModel Detail, IReadOnlyDictionary<int, int> CadOutputFwDiffByCadId) BuildNotchDetail(CadPad cad)
     {
@@ -87,7 +88,7 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the command to export the notch table in the currently selected format.
     /// </summary>
-    public IAsyncRelayCommand ExportNotchCommand => NotchWorkspace.Commands.ExportNotchCommand;
+    public IAsyncRelayCommand ExportNotchCommand => NotchWorkspace.ExportNotchCommand;
 
     /// <summary>
     /// Gets the command to open the notch detail view for the selected CAD pad.

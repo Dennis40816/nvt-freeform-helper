@@ -6,7 +6,6 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
-using FreeformHelper.UI.Workspaces;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -24,7 +23,7 @@ public sealed partial class FreeformHelperViewModelTests
         var old = vm.NotchCanvasPreviewItems;
         var events = ObservePreview(vm, old);
 
-        ((INotchWorkspace)vm).RefreshStep3Preview();
+        vm.NotchWorkspace.RefreshStep3Preview();
 
         Assert.Equal("changing", events[0]);
         Assert.Contains("visibility", events);
@@ -59,7 +58,7 @@ public sealed partial class FreeformHelperViewModelTests
         ResetPreviewEditState(vm);
         var events = ObservePreview(vm, previous);
 
-        ((INotchWorkspace)vm).RefreshStep3Preview();
+        vm.NotchWorkspace.RefreshStep3Preview();
 
         Assert.Empty(vm.NotchCanvasPreviewItems);
         Assert.NotSame(previous, vm.NotchCanvasPreviewItems);
@@ -91,7 +90,7 @@ public sealed partial class FreeformHelperViewModelTests
         ResetPreviewEditState(vm);
         var events = ObservePreview(vm, previous);
 
-        ((INotchWorkspace)vm).RefreshStep3Preview();
+        vm.NotchWorkspace.RefreshStep3Preview();
 
         Assert.Empty(vm.NotchCanvasPreviewItems);
         Assert.NotSame(previous, vm.NotchCanvasPreviewItems);
@@ -118,7 +117,7 @@ public sealed partial class FreeformHelperViewModelTests
         if (fallback) vm.CadPads.Clear();
         Assert.Equal(2, vm.SelectedCadPadIds.Count);
 
-        ((INotchWorkspace)vm).RefreshStep3Preview();
+        vm.NotchWorkspace.RefreshStep3Preview();
 
         int[] expected = fallback ? [101, 102] : [102, 101];
         Assert.Equal(expected,
@@ -156,12 +155,12 @@ public sealed partial class FreeformHelperViewModelTests
         Assert.True(vm.IsStep3Expanded);
         Assert.False(vm.IsStep5Expanded);
         ResetPreviewEditState(vm);
-        ((INotchWorkspace)vm).ClearStep3Result();
+        vm.NotchWorkspace.ClearStep3Result();
         Assert.Empty(vm.NotchCanvasPreviewItems);
         var empty = vm.NotchCanvasPreviewItems;
         var events = ObservePreview(vm, empty);
 
-        ((INotchWorkspace)vm).ClearStep3Result();
+        vm.NotchWorkspace.ClearStep3Result();
 
         Assert.Same(empty, vm.NotchCanvasPreviewItems);
         Assert.Empty(events);

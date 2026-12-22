@@ -91,7 +91,8 @@ public sealed class NotchPreviewExecutionBehaviorTests
                         Assert.Equal(WorkflowResultStatus.Completed, Execution.Current.Status);
                         Record("status");
                     },
-                    CompleteWorkflowStep: () => Record("step")),
+                    CompleteWorkflowStep: () => Record("step"),
+                    InvalidateCompensationCache: () => throw new NotSupportedException()),
                 new NotchPreviewPlaybackOperations(
                     ReadAutoPlayEnabled: () => false,
                     ReadPreviewVisible: () => true,

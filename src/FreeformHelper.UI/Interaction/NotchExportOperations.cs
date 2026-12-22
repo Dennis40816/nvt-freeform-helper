@@ -18,4 +18,7 @@ internal sealed record NotchExportOperations(
     Action<NotchTableRow> PreviewRow,
     Action<NotchExportVersionOption, string> ApplyVersion,
     Action<NotchExportFileTypeOption> FileTypeChanged,
-    Action<NotchExportProfileOption> ProfileChanged);
+    Action<NotchExportProfileOption> ProfileChanged,
+    Action InvalidateProjection,
+    Action DropGeneratedTable,
+    Action ClearGenerationCache);

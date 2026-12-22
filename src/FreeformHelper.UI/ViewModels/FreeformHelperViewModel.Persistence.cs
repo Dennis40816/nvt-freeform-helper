@@ -27,7 +27,14 @@ public sealed partial class FreeformHelperViewModel
         PreviewRow: PreviewNotchExportRowSelection,
         ApplyVersion: ApplyNotchExportVersionSelection,
         FileTypeChanged: OnSelectedNotchExportFileTypeOptionChanged,
-        ProfileChanged: OnSelectedNotchExportProfileOptionChanged);
+        ProfileChanged: OnSelectedNotchExportProfileOptionChanged,
+        InvalidateProjection: () =>
+        {
+            _notchFinalProjection.Next();
+            _notchExportGenerationCacheService.InvalidateCadAllocationProjectedRowCount();
+        },
+        DropGeneratedTable: () => _notchCache.LastGeneratedTable = null,
+        ClearGenerationCache: _notchExportGenerationCacheService.Clear);
 
     private NotchExportPorts CreateNotchExportPorts(
         Func<CadPadSet, RegularGrid, string, bool, Task<NotchTable?>> buildTableAsync) => new(

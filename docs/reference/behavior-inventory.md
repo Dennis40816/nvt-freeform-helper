@@ -323,8 +323,10 @@ Notch state stays on the root. No state moves in this slice.
 Navigation takes `IDxfWorkspace`, `IMatchingWorkspace` and `INotchWorkspace` for the
 original async command instances. `WorkflowDispatchCoordinator` takes the same
 operation contracts for run/clear; `IWorkflowDispatchPort` retains only snapshot,
-status, readiness, expansion, status publication and canvas invalidation. The root
-implements these contracts temporarily; bindings and RuntimeQuery keep the root facade.
+status, readiness, expansion, status publication and canvas invalidation.
+`DxfWorkspaceViewModel` implements `IDxfWorkspace` and `NotchWorkspaceViewModel`
+implements `INotchWorkspace`. The root still implements `IMatchingWorkspace`; bindings
+and RuntimeQuery keep the root facade.
 
 ### FreeformHelperViewModel compatibility facade
 
