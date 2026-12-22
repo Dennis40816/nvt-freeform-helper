@@ -38,7 +38,7 @@ internal static class FreeformHelperViewModelPrivateAccess
     public static ref RegularGrid? Grid(FreeformHelperViewModel viewModel) => ref Matching(viewModel).Grid;
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_Matching")]
-    private static extern MatchingWorkspaceViewModel Matching(FreeformHelperViewModel viewModel);
+    public static extern MatchingWorkspaceViewModel Matching(FreeformHelperViewModel viewModel);
 
     public static ProjectFile ProjectFile(FreeformHelperViewModel viewModel) => viewModel.ProjectSession.Document;
 

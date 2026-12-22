@@ -2,12 +2,10 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.UI.Services;
-using FreeformHelper.UI.Workspaces;
 
 namespace FreeformHelper.UI.ViewModels;
 
-public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWorkspaceNavigationSource,
-    IMatchingWorkspace
+public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWorkspaceNavigationSource
 {
     private readonly AsyncGeneration _notchFinalProjection = new();
     private readonly WorkflowDispatchCoordinator _workflowDispatch;
@@ -63,10 +61,6 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     bool IWorkflowDispatchPort.CanAdvanceTo(WorkflowStepId step) => TryEnsureWorkflowStep(step, suppressStatus: true);
     void IWorkflowDispatchPort.SetStatus(string message) => SetStatus(message);
     void IWorkflowDispatchPort.InvalidateCanvas() => CanvasHost?.Invalidate();
-    void IMatchingWorkspace.ClearStep1Result() => Matching.ClearStep1Result();
-    void IMatchingWorkspace.ClearStep2Result() => Matching.ClearStep2Result();
-    Task IMatchingWorkspace.MatchAsync() => Matching.MatchAsync();
-    Task IMatchingWorkspace.AutoDetectFreeformsAsync() => Matching.AutoDetectFreeformsAsync();
 
     void IWorkflowDispatchPort.ApplyExpansion(WorkflowStepExpansionState expansion)
         => _workflowPanelState.ApplyExpansion(expansion.IsStep1Expanded, expansion.IsStep2Expanded,
