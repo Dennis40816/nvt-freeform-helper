@@ -19,8 +19,9 @@ public sealed class FrameAndAreaHelperGuardTests
     public void NoTestAddsUpRectCoverageByItself()
     {
         var places = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs", "tests")
-            .SelectMany(source => source.Find(@"\+=\s*Polygon2\.IntersectionAreaWithRect"));
+            .SelectMany(source => source.Find(@"(\+=\s*|Sum\([^)]*)Polygon2\.IntersectionAreaWithRect"));
 
-        Assert.Empty(places);
+        var place = Assert.Single(places);
+        Assert.StartsWith("tests/FreeformHelper.Tests/TestInfrastructure/TestGeometryFactory.cs:", place, StringComparison.Ordinal);
     }
 }
