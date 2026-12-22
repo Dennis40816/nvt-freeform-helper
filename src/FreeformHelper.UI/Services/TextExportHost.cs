@@ -17,9 +17,8 @@ internal enum TextExportOutcome
 }
 
 /// <summary>
-/// Copies text to the clipboard and saves text files for the workspace views. The views decide which message to show
-/// for each result. This class holds the platform calls, so the coordinate planner and the simulation workspace
-/// do not each keep their own copy.
+/// Copies text to the clipboard and saves text files for the views. Each view decides which message to show for each
+/// result. This class holds the platform calls, so the views do not each keep their own copy.
 /// </summary>
 internal static class TextExportHost
 {

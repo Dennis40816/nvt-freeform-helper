@@ -1,6 +1,6 @@
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Nvt.Core.Threading;
 
@@ -60,13 +60,7 @@ public sealed partial class NotchExportSelectionWindow : Window
             return;
         }
 
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is null)
-        {
-            return;
-        }
-
-        await clipboard.SetTextAsync(text);
+        await TextExportHost.TrySetClipboardTextAsync(TopLevel.GetTopLevel(this), text);
     }
 
     private void ShowFilterBuilderButton_Click(object? sender, RoutedEventArgs e)
