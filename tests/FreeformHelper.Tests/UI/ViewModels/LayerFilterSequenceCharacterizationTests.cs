@@ -94,7 +94,7 @@ public sealed class LayerFilterSequenceCharacterizationTests
         var canUndo = vm.CanUndo;
         var regular = vm.RegularPads;
 
-        using (((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading())
+        using (FreeformHelperViewModelPrivateAccess.SettingsSuppression(vm).EnterSettingsLoading())
         {
             vm.LayerToggles.Single(static toggle => toggle.Name == "alpha").IsSelected = false;
         }
@@ -120,7 +120,7 @@ public sealed class LayerFilterSequenceCharacterizationTests
         Assert.False(source.IsSelected);
         vm.HasUnsavedChanges = false;
 
-        using (((IFwAssignmentSettingsHost)vm).Suppression.EnterSettingsLoading())
+        using (FreeformHelperViewModelPrivateAccess.SettingsSuppression(vm).EnterSettingsLoading())
         {
             source.IsSelected = true;
         }

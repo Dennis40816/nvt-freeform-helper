@@ -54,35 +54,4 @@ public sealed partial class FreeformHelperViewModel
             _ => true,
         };
     }
-
-    private bool TryCommitCadOutputFwDiffIndexAnchorCadIdFromCurrentValue()
-    {
-        if (CadOutputFwDiffIndexAnchorCadId < 0)
-        {
-            _projectFile.CadOutputFwDiffIndexAnchorCadPadByIc.Clear();
-            _projectFile.CadOutputFwDiffIndexAnchorCadPadId = null;
-            SetStatus("CAD Output FW Diff anchor cleared for all ICs.");
-            return true;
-        }
-
-        var cadId = ClampToInt(CadOutputFwDiffIndexAnchorCadId, 0, 2_000_000_000);
-        if (!_cadIcIndexByCadId.TryGetValue(cadId, out var icIndex))
-        {
-            using (_settingsSuppression.EnterDxfIndexAnchorChange())
-            {
-                using (_undoSuppression.Enter())
-                {
-                    CadOutputFwDiffIndexAnchorCadId = -1;
-                }
-            }
-
-            SetStatus($"CAD Output FW Diff anchor ignored: CAD {cadId} is not visible.");
-            return false;
-        }
-
-        _projectFile.CadOutputFwDiffIndexAnchorCadPadByIc[icIndex] = cadId;
-        _projectFile.CadOutputFwDiffIndexAnchorCadPadId = null;
-        SetStatus($"CAD Output FW Diff anchor saved: IC {icIndex + 1} -> CAD {cadId}.");
-        return true;
-    }
 }

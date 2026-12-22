@@ -194,7 +194,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var editEngine = CreateCadEditEngine();
         (_cadEditWorkflow, _cadEditReplay) = (editEngine.Workflow, editEngine.Replay);
         _selectionOwner = new(CreateSelectionOwner, LazyThreadSafetyMode.None);
-        _fwAssignmentSettings = new FwAssignmentSettingsViewModel(this);
         _workspaceToggleRegistry = new WorkspaceToggleRegistry(OnPropertyChanging, OnPropertyChanged);
         _canvasAppearance = CreateCanvasAppearanceState();
         DxfWorkspace.InitializeImportChoices(TrackUndo);

@@ -442,9 +442,10 @@ These do not take that route:
 - `OnNotchCanvasPreviewItemsChanged` refreshes the overlay visibility and the preview playback.
 - `OnInteractionSelectionChanged` applies the interaction selection to the selection owner.
 
-`FwAssignmentSettingsViewModel` owns `CadOutputFwDiffIndexStart`,
-`CadOutputFwDiffAutoMode` and `CadOutputFwDiffIndexAnchorCadId` setter callbacks,
-including clamp/suppression/notifications. Appearance setters remain on
+`IndexAssignmentOwner` owns the override and anchor hint lists, and `FwAssignmentSettingsViewModel`
+as its `Settings`. The settings own the `CadOutputFwDiffIndexStart`, `CadOutputFwDiffAutoMode` and
+`CadOutputFwDiffIndexAnchorCadId` setter callbacks, including clamp/suppression/notifications, the
+anchor commit and the settings load/write. Appearance setters remain on
 `CanvasAppearanceState`; inspector expansion, status/hints, panel selection and
 `SimulationSafetyOverview` publication remain shared presentation callbacks.
 

@@ -16,8 +16,7 @@ public sealed partial class FreeformHelperViewModel
         var notifications = new IndexMappingNotifications(name => OnPropertyChanging(name), name => OnPropertyChanged(name));
         var inputs = new IndexAssignmentInputs(() => _projectFile, () => _grid, () => CadPads,
             () => RegularPads, () => _workflowData.LatestPadMatch.CadToRegular,
-            () => RegularMask.Workflow.ActiveRegularPadIds, () => SelectedScanOrder,
-            () => CadOutputFwDiffAutoMode, () => _selectedCadIds);
+            () => RegularMask.Workflow.ActiveRegularPadIds, () => SelectedScanOrder, () => _selectedCadIds);
         var effects = new IndexMappingEffects(SetStatus, MarkUnsaved,
             () => InvalidateDownstreamFromStep4(showStatus: false), NotifySimulationWorkspaceSourceChanged,
             PushUndo, (cad, regular, focus, missing, success) => TryLocateSelection(cad, regular, focus, missing, success),
@@ -26,11 +25,8 @@ public sealed partial class FreeformHelperViewModel
         var assignmentPorts = new IndexAssignmentPorts(ReadIndexMappingSnapshot,
             pads => CadPads = pads, cad => CadDocument.PublishFilteredCad(cad),
             BumpNotchExportCadFingerprint, BumpNotchExportIndexFingerprint, InvalidateWorkflowDataSnapshot,
-            ids => CadOutputFwDiffIndexOverrideCadIds = ids,
-            ids => CadOutputFwDiffIndexAnchorCadIdsForCanvas = ids,
-            summary => CadOutputFwDiffAssignmentSummary = summary,
-            () => CadOutputFwDiffIndexAnchorCadId, value => CadOutputFwDiffIndexAnchorCadId = value,
-            () => _settingsSuppression.EnterDxfIndexAnchorChange(), () => _undoSuppression.Enter());
+            _settingsSuppression, () => _undoSuppression.Enter(),
+            (name, isAnchorAccepted) => ApplySettingsOrchestration(name, isAnchorAccepted));
         var ports = new IndexMappingPorts(PrepareIndexMappingInputs, DxfWorkspace.RunIndexMappingOperationAsync,
             () => ApplyUiToSettings(_projectFile.Settings),
             () => OnWorkflowStepChanged(WorkflowStepId.Step4IndexDiagnostics), AnalyzeIndexMappingReportAsync,

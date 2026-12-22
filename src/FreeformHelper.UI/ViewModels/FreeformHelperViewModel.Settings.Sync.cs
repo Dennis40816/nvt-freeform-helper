@@ -15,7 +15,7 @@ public sealed partial class FreeformHelperViewModel
             // --- Matching and Index Mapping Settings ---
             Matching.LoadSettings(s);
             IndexMapping.LoadTuning(s.IndexMapping);
-            LoadIndexAssignmentSettingsToUi(s);
+            FwAssignmentSettings.Load(s.IndexMapping);
 
             // --- Notch Settings ---
             LoadNotchSettingsToUi(s.Notch);
@@ -90,21 +90,6 @@ public sealed partial class FreeformHelperViewModel
         RecalcBoundsOnLayerFilter = grid.RecalcBoundsOnLayerFilter;
         _pendingLayerSelection.BoundLayerName = grid.BoundLayerName;
         _pendingLayerSelection.RegularSourceLayerName = grid.RegularSourceLayerName;
-    }
-
-    private void LoadIndexAssignmentSettingsToUi(ProjectSettings s)
-    {
-        CadOutputFwDiffIndexStart = s.IndexMapping.CadOutputFwDiffStartIndex;
-        CadOutputFwDiffAutoMode = s.IndexMapping.CadOutputFwDiffAutoMode;
-        var anchorFallback = _projectFile.CadOutputFwDiffIndexAnchorCadPadId ?? -1;
-        var anchorCadId = anchorFallback;
-        foreach (var value in _projectFile.CadOutputFwDiffIndexAnchorCadPadByIc.Values)
-        {
-            anchorCadId = value;
-            break;
-        }
-
-        CadOutputFwDiffIndexAnchorCadId = anchorCadId;
     }
 
     private void LoadNotchSettingsToUi(NotchSettings notch)
@@ -211,8 +196,7 @@ public sealed partial class FreeformHelperViewModel
 
         // --- Index Mapping Settings ---
         IndexMapping.WriteTuning(s.IndexMapping);
-        s.IndexMapping.CadOutputFwDiffStartIndex = ClampToInt(CadOutputFwDiffIndexStart, 0, 1_000_000);
-        s.IndexMapping.CadOutputFwDiffAutoMode = CadOutputFwDiffAutoMode;
+        FwAssignmentSettings.Write(s.IndexMapping);
 
         // --- Notch Settings ---
         ApplyUiToNotchSettings(s.Notch);

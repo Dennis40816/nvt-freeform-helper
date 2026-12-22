@@ -151,13 +151,13 @@ public sealed class IndexMappingDataRulesCharacterizationTests
             Project.Settings.Grid.YChannels = 1;
             var inputs = new IndexAssignmentInputs(() => Project, () => Grid, () => Pads,
                 () => Grid?.Pads ?? [], () => Links, () => Mask,
-                () => ScanOrder.LeftToRight_BottomToTop, () => CadOutputFwDiffAutoMode.StrictUnique,
-                () => SelectedCadIds);
+                () => ScanOrder.LeftToRight_BottomToTop, () => SelectedCadIds);
             var ports = new IndexAssignmentPorts(ReadSnapshot, _ => { }, _ => { }, () => { }, () => { }, () => { },
-                _ => { }, _ => { }, _ => { }, () => -1, _ => { }, null!, null!);
+                new(), () => new UndoSuppression().Enter(), (_, _) => { });
             var effects = new IndexMappingEffects(message => Status = message, () => { }, () => { }, () => { },
                 (_, _) => { }, (_, _, _, _, _) => false, (_, _) => { }, (_, _) => { });
             Owner = new IndexAssignmentOwner(inputs, ports, effects, new(_ => { }, _ => { }));
+            Owner.Settings.CadOutputFwDiffAutoMode = CadOutputFwDiffAutoMode.StrictUnique;
         }
 
         public Dictionary<int, int?> BuildSeeds(out Dictionary<int, double> coverage) =>

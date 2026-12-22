@@ -3,10 +3,10 @@ using FreeformHelper.Application.Settings;
 namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>
-/// Holds the CAD Output FW Diff assignment settings of the main view model: the start index, the auto
-/// assignment mode, the anchor CAD id, the policy summary text and the overlay switch. The view model
-/// replaces the whole value when one of them changes and forwards one property per member so the
-/// bindings keep their names.
+/// Holds the CAD Output FW Diff assignment settings: the start index, the auto assignment mode, the
+/// anchor CAD id, the policy summary text and the overlay switch. <see cref="FwAssignmentSettingsViewModel"/>
+/// replaces the whole value when one of them changes. The main view model forwards one property per
+/// member so the bindings keep their names.
 /// </summary>
 /// <param name="CadOutputFwDiffIndexStart">The starting expected diff idx value for CAD scan-order indexing.</param>
 /// <param name="CadOutputFwDiffAutoMode">The CAD auto CAD Output FW Diff assignment mode.</param>
@@ -21,7 +21,7 @@ public sealed record FwDiffAssignmentSettings(
     bool ShowDiffIndexOverlay)
 {
     /// <summary>
-    /// Gets the value of a new view model before any project settings are loaded.
+    /// Gets the value of a new workspace before any project settings are loaded.
     /// </summary>
     public static FwDiffAssignmentSettings Initial { get; } = new(
         0m,
