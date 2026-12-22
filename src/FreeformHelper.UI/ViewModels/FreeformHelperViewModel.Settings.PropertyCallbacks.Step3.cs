@@ -1,3 +1,5 @@
+using FreeformHelper.Application.Services;
+
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
@@ -41,7 +43,7 @@ public sealed partial class FreeformHelperViewModel
 
     partial void OnTargetCoverageCapPercentChanged(decimal value)
     {
-        var clamped = Math.Clamp(value, 0m, 255m);
+        var clamped = Math.Clamp(value, 0m, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
         if (clamped != value)
         {
             using (_settingsSuppression.EnterSettingsApply())

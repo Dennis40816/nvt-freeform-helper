@@ -91,13 +91,13 @@ internal static class NotchV22FirmwareProjector
         var legacyToRegular = values.Length > 1 ? values[1] : 100;
         var legacyToFull = values.Length > 2 ? values[2] : 100;
         var legacyCombinedRawPercent = (legacyToRegular * legacyToFull) / 100.0;
-        if (legacyCombinedRawPercent > 255.0)
+        if (legacyCombinedRawPercent > NotchV22TargetAllocationPolicy.MaxCombinedPercent)
         {
             throw new InvalidOperationException(
-                $"v2.2 Combine ratio exceeds 255% at IC{row.IcIndex + 1} diff{row.DiffIndex}: {legacyCombinedRawPercent:F2}%.");
+                $"v2.2 Combine ratio exceeds {NotchV22TargetAllocationPolicy.MaxCombinedPercent}% at IC{row.IcIndex + 1} diff{row.DiffIndex}: {legacyCombinedRawPercent:F2}%.");
         }
 
-        var legacyCombinedPercent = Math.Clamp((int)Math.Round(legacyCombinedRawPercent), 0, 255);
+        var legacyCombinedPercent = Math.Clamp((int)Math.Round(legacyCombinedRawPercent), 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
         var comment = string.IsNullOrWhiteSpace(row.Comment)
             ? $"LEGACY C={legacyCombinedPercent}%"
             : row.Comment;
@@ -123,7 +123,7 @@ internal static class NotchV22FirmwareProjector
             row.RegularPadIndex,
             row.CadPadId,
             node.AnchorDiffIndex,
-            Math.Clamp(node.CombinePercent, 0, byte.MaxValue),
+            Math.Clamp(node.CombinePercent, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent),
             node.TargetDiffIndex1 == nullValue ? null : node.TargetDiffIndex1,
             Math.Clamp(node.TargetRatioPercent1, -100, 100),
             node.TargetDiffIndex2 == nullValue ? null : node.TargetDiffIndex2,

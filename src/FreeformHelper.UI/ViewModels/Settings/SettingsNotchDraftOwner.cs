@@ -277,7 +277,7 @@ internal sealed class SettingsNotchDraftOwner
 
     private void OnTargetCoverageCapPercentChanged(decimal value)
     {
-        var clamped = Math.Clamp(value, 0m, 255m);
+        var clamped = Math.Clamp(value, 0m, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
         if (clamped != value)
         {
             TargetCoverageCapPercent = clamped;

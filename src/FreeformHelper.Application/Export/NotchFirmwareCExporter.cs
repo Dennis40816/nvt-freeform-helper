@@ -234,7 +234,7 @@ internal static class NotchFirmwareCExporter
         sb.AppendLine(CultureInfo.InvariantCulture, $"//   BoundaryVirtualAreaCap: {ToOnOff(notch.EnableBoundaryVirtualAreaCap)}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"//   BoundaryVirtualAreaCapRatio: {NotchV22CompensationService.NormalizeBoundaryVirtualAreaCapRatio(notch.BoundaryVirtualAreaCapRatio):0.####}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"//   TargetCoverageGuard: {ToOnOff(notch.EnableTargetCoverageGuard)}");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"//   TargetCoverageCapPercent: {Math.Clamp(notch.TargetCoverageCapPercent, 0, 255)}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"//   TargetCoverageCapPercent: {Math.Clamp(notch.TargetCoverageCapPercent, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent)}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"//   ExportProfile: {profile}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"//   Sections: v2.1={(v21Count > 0 ? "present" : "empty")}, v2.2={(v22Count > 0 ? "present" : "empty")}");
         sb.AppendLine();
