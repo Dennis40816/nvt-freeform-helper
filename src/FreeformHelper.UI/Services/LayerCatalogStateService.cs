@@ -15,12 +15,8 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
     private readonly Func<string, DxfLayerCatalog> _readFromPath;
     private readonly Func<Stream, DxfLayerCatalog> _readFromStream;
     private DxfLayerCatalog _catalog = DxfLayerCatalog.Empty;
-    private DxfLayerCatalog _cache = DxfLayerCatalog.Empty;
-    private string? _cachePath;
-    private long _cachePathLength = -1;
-    private DateTime _cachePathWriteUtc;
-    private int _cacheEmbeddedFingerprint;
-    private int _cacheEmbeddedLength = -1;
+    // Loads write this on a thread-pool thread without a lock. The entry is immutable and each check reads it once.
+    private CacheEntry? _cache;
 
     public LayerCatalogStateService(DxfLayerCatalogReader reader)
         : this(DxfLayerCatalogReader.ReadFromPath, DxfLayerCatalogReader.ReadFromStream)
@@ -54,13 +50,12 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
         var fileInfo = new FileInfo(path);
         var writeUtc = fileInfo.LastWriteTimeUtc;
         var length = fileInfo.Length;
-        if (_cache.Layers.Count > 0 &&
-            !string.IsNullOrWhiteSpace(_cachePath) &&
-            string.Equals(_cachePath, path, StringComparison.OrdinalIgnoreCase) &&
-            _cachePathLength == length &&
-            _cachePathWriteUtc == writeUtc)
+        if (_cache is { Catalog.Layers.Count: > 0, Path: { } stamp } entry &&
+            string.Equals(stamp.FilePath, path, StringComparison.OrdinalIgnoreCase) &&
+            stamp.Length == length &&
+            stamp.WriteUtc == writeUtc)
         {
-            _catalog = _cache;
+            _catalog = entry.Catalog;
             _logger.Debug(CultureInfo.InvariantCulture, "DXF layer catalog cache hit for path: {0}", path);
             return;
         }
@@ -73,10 +68,7 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             Clear();
-            _cache = DxfLayerCatalog.Empty;
-            _cachePath = null;
-            _cachePathLength = -1;
-            _cachePathWriteUtc = default;
+            _cache = null;
             _logger.Warn(ex, "Failed to parse DXF layer catalog from path: {0}", path);
         }
     }
@@ -98,12 +90,7 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
 
     private void CachePathCatalog(string path, long length, DateTime writeUtc)
     {
-        _cache = _catalog;
-        _cachePath = path;
-        _cachePathLength = length;
-        _cachePathWriteUtc = writeUtc;
-        _cacheEmbeddedFingerprint = 0;
-        _cacheEmbeddedLength = -1;
+        _cache = new CacheEntry(_catalog, Path: new PathStamp(path, length, writeUtc));
         _logger.Info(CultureInfo.InvariantCulture, "DXF layer catalog loaded from path ({0} layers).", _catalog.Layers.Count);
     }
 
@@ -115,12 +102,10 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
             return;
         }
 
-        var fingerprint = ComputeFingerprint(data);
-        if (_cache.Layers.Count > 0 &&
-            _cacheEmbeddedLength == data.Length &&
-            _cacheEmbeddedFingerprint == fingerprint)
+        var stamp = new EmbeddedStamp(data.Length, ComputeFingerprint(data));
+        if (_cache is { Catalog.Layers.Count: > 0 } entry && entry.Embedded == stamp)
         {
-            _catalog = _cache;
+            _catalog = entry.Catalog;
             _logger.Debug(CultureInfo.InvariantCulture, "DXF layer catalog cache hit for embedded bytes (len={0}).", data.Length);
             return;
         }
@@ -129,20 +114,13 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
         {
             using var ms = new MemoryStream(data);
             _catalog = _readFromStream(ms);
-            _cache = _catalog;
-            _cacheEmbeddedLength = data.Length;
-            _cacheEmbeddedFingerprint = fingerprint;
-            _cachePath = null;
-            _cachePathLength = -1;
-            _cachePathWriteUtc = default;
+            _cache = new CacheEntry(_catalog, Embedded: stamp);
             _logger.Info(CultureInfo.InvariantCulture, "DXF layer catalog loaded from embedded bytes ({0} layers).", _catalog.Layers.Count);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
             Clear();
-            _cache = DxfLayerCatalog.Empty;
-            _cacheEmbeddedLength = -1;
-            _cacheEmbeddedFingerprint = 0;
+            _cache = null;
             _logger.Warn(ex, "Failed to parse DXF layer catalog from embedded bytes.");
         }
     }
@@ -173,5 +151,11 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
             return hash;
         }
     }
+
+    private sealed record CacheEntry(DxfLayerCatalog Catalog, PathStamp? Path = null, EmbeddedStamp? Embedded = null);
+
+    private sealed record PathStamp(string FilePath, long Length, DateTime WriteUtc);
+
+    private sealed record EmbeddedStamp(int Length, int Fingerprint);
 }
 
