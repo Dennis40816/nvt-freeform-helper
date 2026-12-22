@@ -13,6 +13,7 @@ using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -204,13 +205,6 @@ public sealed class DxfOverlapReportIntegratedLayoutTests
 
     private static TextBlock CopyResult(DxfOverlapReportWindow window) =>
         Assert.IsType<TextBlock>(window.FindControl<TextBlock>("CopyResult"));
-
-    private static string? TipText(Control control) => ToolTip.GetTip(control) switch
-    {
-        string text => text,
-        TextBlock text => text.Text,
-        _ => null,
-    };
 
     private static async Task WithThemesAsync(DxfOverlapReportViewModel vm, Func<DxfOverlapReportWindow, Task> inspect)
     {

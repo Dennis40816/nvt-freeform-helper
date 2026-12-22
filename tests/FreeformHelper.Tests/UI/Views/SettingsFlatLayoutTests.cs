@@ -11,6 +11,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using FreeformHelper.UI.Views.SettingsSections;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -501,11 +502,4 @@ public sealed class SettingsFlatLayoutTests
             Assert.True(laidOut >= (text.Text?.Length ?? 0), $"'{name}' shows only {laidOut} characters.");
         }
     }
-
-    private static string? TipText(Control control) => ToolTip.GetTip(control) switch
-    {
-        TextBlock block => block.Text,
-        string text => text,
-        _ => null,
-    };
 }
