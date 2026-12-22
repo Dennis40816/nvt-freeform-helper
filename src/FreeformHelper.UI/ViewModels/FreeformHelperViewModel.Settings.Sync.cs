@@ -14,7 +14,8 @@ public sealed partial class FreeformHelperViewModel
 
             // --- Matching and Index Mapping Settings ---
             Matching.LoadSettings(s);
-            LoadIndexMappingSettingsToUi(s);
+            IndexMapping.LoadTuning(s.IndexMapping);
+            LoadIndexAssignmentSettingsToUi(s);
 
             // --- Notch Settings ---
             LoadNotchSettingsToUi(s.Notch);
@@ -91,15 +92,8 @@ public sealed partial class FreeformHelperViewModel
         _pendingLayerSelection.RegularSourceLayerName = grid.RegularSourceLayerName;
     }
 
-    private void LoadIndexMappingSettingsToUi(ProjectSettings s)
+    private void LoadIndexAssignmentSettingsToUi(ProjectSettings s)
     {
-        MappingWeightIou = (decimal)s.IndexMapping.WeightIou;
-        MappingWeightCentroidDistance = (decimal)s.IndexMapping.WeightCentroidDistance;
-        MappingWeightAreaRatio = (decimal)s.IndexMapping.WeightAreaRatio;
-        MappingLowConfidenceThreshold = (decimal)s.IndexMapping.LowConfidenceThreshold;
-        MappingAmbiguousMargin = (decimal)s.IndexMapping.AmbiguousMargin;
-        MappingCandidatePaddingCells = s.IndexMapping.CandidatePaddingCells;
-        MappingCandidateNumber = s.IndexMapping.GetEffectiveCandidateNumber();
         CadOutputFwDiffIndexStart = s.IndexMapping.CadOutputFwDiffStartIndex;
         CadOutputFwDiffAutoMode = s.IndexMapping.CadOutputFwDiffAutoMode;
         var anchorFallback = _projectFile.CadOutputFwDiffIndexAnchorCadPadId ?? -1;
@@ -216,13 +210,7 @@ public sealed partial class FreeformHelperViewModel
         Matching.WriteSettings(s);
 
         // --- Index Mapping Settings ---
-        s.IndexMapping.WeightIou = Math.Max(0.0, (double)MappingWeightIou);
-        s.IndexMapping.WeightCentroidDistance = Math.Max(0.0, (double)MappingWeightCentroidDistance);
-        s.IndexMapping.WeightAreaRatio = Math.Max(0.0, (double)MappingWeightAreaRatio);
-        s.IndexMapping.LowConfidenceThreshold = Math.Clamp((double)MappingLowConfidenceThreshold, 0.0, 1.0);
-        s.IndexMapping.AmbiguousMargin = Math.Clamp((double)MappingAmbiguousMargin, 0.0, 1.0);
-        s.IndexMapping.CandidateNumber = ClampToInt(MappingCandidateNumber, 1, 400);
-        s.IndexMapping.CandidatePaddingCells = IndexMappingSettings.PaddingFromCandidateNumber(s.IndexMapping.CandidateNumber);
+        IndexMapping.WriteTuning(s.IndexMapping);
         s.IndexMapping.CadOutputFwDiffStartIndex = ClampToInt(CadOutputFwDiffIndexStart, 0, 1_000_000);
         s.IndexMapping.CadOutputFwDiffAutoMode = CadOutputFwDiffAutoMode;
 

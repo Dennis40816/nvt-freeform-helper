@@ -3,8 +3,8 @@ namespace FreeformHelper.UI.ViewModels;
 /// <summary>
 /// Holds the index mapping values that the settings edit as plain numbers: the three scoring
 /// weights, the two suggestion thresholds, the legacy padding cell count and the candidate number.
-/// The view model replaces the whole value when one of them changes, and forwards one property
-/// per member so the bindings keep their names.
+/// The index mapping owner replaces the whole value when one of them changes. The view model
+/// forwards one property per member so the bindings keep their names.
 /// </summary>
 /// <param name="WeightIou">The IoU weight used for DXF/Regular mapping scoring.</param>
 /// <param name="WeightCentroidDistance">The centroid distance weight used for mapping scoring.</param>

@@ -20,7 +20,7 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Clamps a decimal value to an integer within a specified min/max range.
     /// </summary>
-    private static int ClampToInt(decimal value, int min, int max)
+    internal static int ClampToInt(decimal value, int min, int max)
     {
         var v = (int)Math.Round(value);
         if (v < min) return min;
