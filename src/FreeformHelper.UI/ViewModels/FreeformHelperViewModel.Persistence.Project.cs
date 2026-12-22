@@ -130,7 +130,7 @@ public sealed partial class FreeformHelperViewModel
         applyView: ApplyViewSnapshot,
         applyImport: (snapshot, file) => ApplyImportSnapshot(snapshot, file),
         applyAppVisualPreferences: _appGeneralPersistenceCoordinator.TryApplyAppGeneralVisualPreferencesAfterProjectLoad,
-        clearStep5: ClearStep5ResultCore,
+        clearStep5: NotchWorkspace.ClearStep5Result,
         setDirty: value => HasUnsavedChanges = value,
         deferAppPersistence: _appGeneralPersistenceCoordinator.MarkProjectLoadedForAppGeneralPersistence,
         enterSettingsLoading: () => _settingsSuppression.EnterSettingsLoading(),

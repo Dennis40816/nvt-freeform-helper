@@ -197,8 +197,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _workspaceToggleRegistry = new WorkspaceToggleRegistry(OnPropertyChanging, OnPropertyChanged);
         _canvasAppearance = CreateCanvasAppearanceState();
         DxfWorkspace.InitializeImportChoices(TrackUndo);
-        _workflowDispatch = new WorkflowDispatchCoordinator(this, DxfWorkspace, this, this);
-        _workspaceNavigation = new WorkspaceNavigationPresentation(this, DxfWorkspace, this, this, MoveToWorkflowStep, OnPropertyChanged);
+        _workflowDispatch = new WorkflowDispatchCoordinator(this, DxfWorkspace, this, NotchWorkspace);
+        _workspaceNavigation = new WorkspaceNavigationPresentation(this, DxfWorkspace, this, NotchWorkspace, MoveToWorkflowStep, OnPropertyChanged);
         _workflowPanelState = new WorkflowPanelState(SelectWorkspaceWorkStep, OnPropertyChanging, OnPropertyChanged);
         _projectEditingSession = new ProjectEditingSession(PublishProjectEditingAvailabilityChange);
         _projectSession = new ProjectSessionState(

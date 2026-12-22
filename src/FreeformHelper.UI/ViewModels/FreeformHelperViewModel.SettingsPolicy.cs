@@ -25,8 +25,8 @@ public sealed partial class FreeformHelperViewModel
         var hasPresentation = result.HasPublishedResult || result.Status is
             WorkflowResultStatus.Running or WorkflowResultStatus.Failed or WorkflowResultStatus.Cancelled;
         execution.Invalidate();
-        ClearStep5ProjectedResultCore(clearPresentation: hasPresentation);
-        if (hasPresentation) NotchExportSummary = execution.Present(NotchExportNotRunSummary, "Notch export");
+        NotchWorkspace.ClearStep5ProjectedResult(clearPresentation: hasPresentation);
+        if (hasPresentation) NotchExportSummary = execution.Present(NotchWorkspaceViewModel.ExportNotRunSummary, "Notch export");
         if (notifySourceChanged) NotifySimulationWorkspaceSourceChanged();
     }
 
