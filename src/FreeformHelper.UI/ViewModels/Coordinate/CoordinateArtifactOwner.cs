@@ -314,12 +314,6 @@ internal sealed class CoordinateArtifactOwner
         return string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}.", verb, rowCount, scope);
     }
 
-    private void SetValue<T>(ref T field, T value, string name, Action? changed = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return;
-        _propertyChanging(name);
-        field = value;
-        changed?.Invoke();
-        _propertyChanged(name);
-    }
+    private void SetValue<T>(ref T field, T value, string name, Action? changed = null) =>
+        OwnerProperty.Set(ref field, value, name, _propertyChanging, _propertyChanged, changed);
 }

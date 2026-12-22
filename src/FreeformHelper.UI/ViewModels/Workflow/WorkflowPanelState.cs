@@ -89,19 +89,12 @@ internal sealed class WorkflowPanelState
         IsStep6Expanded = isStep6Expanded;
     }
 
-    private void SetValue(ref bool field, bool value, string propertyName, WorkspaceWorkStep? workStep = null)
-    {
-        if (EqualityComparer<bool>.Default.Equals(field, value))
+    private void SetValue(ref bool field, bool value, string propertyName, WorkspaceWorkStep? workStep = null) =>
+        OwnerProperty.Set(ref field, value, propertyName, _propertyChanging, _propertyChanged, () =>
         {
-            return;
-        }
-
-        _propertyChanging(propertyName);
-        field = value;
-        if (value && workStep is { } step)
-        {
-            _selectWorkStep(step);
-        }
-        _propertyChanged(propertyName);
-    }
+            if (value && workStep is { } step)
+            {
+                _selectWorkStep(step);
+            }
+        });
 }
