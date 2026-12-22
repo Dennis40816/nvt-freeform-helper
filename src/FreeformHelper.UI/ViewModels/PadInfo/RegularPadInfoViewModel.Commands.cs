@@ -105,7 +105,6 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
             return;
         }
 
-        _padWidthDirty = value != _padWidthInitial;
         OnPropertyChanged(nameof(HasPendingChanges));
     }
 
@@ -120,7 +119,6 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
             return;
         }
 
-        _padHeightDirty = value != _padHeightInitial;
         OnPropertyChanged(nameof(HasPendingChanges));
     }
 
@@ -129,24 +127,15 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
     /// </summary>
     private void ApplyChanges()
     {
-        if (_padWidthDirty || _padHeightDirty)
+        if (HasPendingChanges)
         {
             // Only send changed dimensions.
-            var width = _padWidthDirty ? PadWidth : (decimal?)null;
-            var height = _padHeightDirty ? PadHeight : (decimal?)null;
+            var width = IsPadWidthDirty ? PadWidth : (decimal?)null;
+            var height = IsPadHeightDirty ? PadHeight : (decimal?)null;
             _applyPadSize?.Invoke(_rows, _cols, width, height);
 
-            // Reset dirty flags and initial values for applied changes.
-            if (_padWidthDirty)
-            {
-                _padWidthInitial = PadWidth;
-                _padWidthDirty = false;
-            }
-            if (_padHeightDirty)
-            {
-                _padHeightInitial = PadHeight;
-                _padHeightDirty = false;
-            }
+            _padWidthInitial = PadWidth;
+            _padHeightInitial = PadHeight;
         }
 
         OnPropertyChanged(nameof(HasPendingChanges));
@@ -160,18 +149,16 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
     /// </summary>
     private void DiscardChanges()
     {
-        if (!_padWidthDirty && !_padHeightDirty)
+        if (!HasPendingChanges)
         {
             return; // No pending changes to discard.
         }
 
-        _isLoading = true; // Suppress dirty tracking during revert.
-        if (_padWidthDirty) PadWidth = _padWidthInitial;
-        if (_padHeightDirty) PadHeight = _padHeightInitial;
+        _isLoading = true; // Suppress change notifications during revert.
+        PadWidth = _padWidthInitial;
+        PadHeight = _padHeightInitial;
         _isLoading = false;
 
-        _padWidthDirty = false;
-        _padHeightDirty = false;
         OnPropertyChanged(nameof(HasPendingChanges));
     }
 }

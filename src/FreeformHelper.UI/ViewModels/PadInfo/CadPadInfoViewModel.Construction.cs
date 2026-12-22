@@ -417,7 +417,6 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         CustomValue = values.Count == 1 ? values[0] : 0m; // If not mixed, use the common value; otherwise, default to 0.
         _isLoading = false;
         _customValueInitial = CustomValue;
-        _customValueDirty = false;
     }
 
     private sealed record DisplayValues(
