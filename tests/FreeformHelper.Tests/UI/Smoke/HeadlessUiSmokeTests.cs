@@ -509,11 +509,7 @@ public sealed class HeadlessUiSmokeTests
             using var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
             using var locked = frame.Lock();
-            var visiblePixelCount = CountBrightPixelsInConsoleBody(
-                locked,
-                locked.RowBytes,
-                locked.Size.Width,
-                locked.Size.Height);
+            var visiblePixelCount = FramePixels.CountBrightPixelsInConsoleBody(locked);
 
             Assert.True(
                 visiblePixelCount >= 120,
@@ -569,11 +565,7 @@ public sealed class HeadlessUiSmokeTests
             using var frame = window.CaptureRenderedFrame();
             Assert.NotNull(frame);
             using var locked = frame.Lock();
-            var visiblePixelCount = CountBrightPixelsInConsoleBody(
-                locked,
-                locked.RowBytes,
-                locked.Size.Width,
-                locked.Size.Height);
+            var visiblePixelCount = FramePixels.CountBrightPixelsInConsoleBody(locked);
 
             Assert.True(
                 visiblePixelCount >= 120,
@@ -615,35 +607,6 @@ public sealed class HeadlessUiSmokeTests
         }
     }
 
-    private static int CountBrightPixelsInConsoleBody(ILockedFramebuffer locked, int rowBytes, int width, int height)
-    {
-        var startY = Math.Max(0, height - 150);
-        var endY = Math.Max(startY + 1, height - 20);
-        var startX = 24;
-        var endX = Math.Max(startX + 1, width - 24);
-        var brightCount = 0;
-        var bytes = new byte[rowBytes * height];
-        Marshal.Copy(locked.Address, bytes, 0, bytes.Length);
-
-        for (var y = startY; y < endY; y++)
-        {
-            for (var x = startX; x < endX; x++)
-            {
-                var offset = (y * rowBytes) + (x * 4);
-                var blue = bytes[offset];
-                var green = bytes[offset + 1];
-                var red = bytes[offset + 2];
-                var luma = (0.299 * red) + (0.587 * green) + (0.114 * blue);
-                if (luma >= 175)
-                {
-                    brightCount++;
-                }
-            }
-        }
-
-        return brightCount;
-    }
-
     private static int CountVisibleSpinnerPixels(ILockedFramebuffer locked, int rowBytes, int width, int height)
     {
         var visibleCount = 0;
@@ -659,7 +622,7 @@ public sealed class HeadlessUiSmokeTests
                 var blue = bytes[offset];
                 var green = bytes[offset + 1];
                 var red = bytes[offset + 2];
-                var luma = (0.299 * red) + (0.587 * green) + (0.114 * blue);
+                var luma = FramePixels.Luma(red, green, blue);
                 if (alpha >= 32 && luma >= 40)
                 {
                     visibleCount++;
