@@ -2,7 +2,6 @@
 
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.Services;
-using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -13,17 +12,16 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
     [Fact]
     public void LoadCapturesBothSnapshotsBeforeApplyingSettingsAndIsolatesBothBoundaries()
     {
-        var state = new FreeformHelperViewModel.AppGeneralPersistenceState();
         using var host = new PersistenceHost
         {
             LoadDocument = new AppGeneralSettingsDocument
             {
                 View = CreateView(112),
                 Import = new UiImportSnapshot { OnlyClosedPolylines = false }
-            },
-            EnteringSettingsLoading = () => AssertSnapshots(state, 112, false)
+            }
         };
-        var coordinator = new AppGeneralPersistenceCoordinator(host, state);
+        var coordinator = new AppGeneralPersistenceCoordinator(host);
+        host.EnteringSettingsLoading = () => AssertSnapshots(coordinator, 112, false);
 
         coordinator.TryApplyAppGeneralSettingsLayer();
 
@@ -35,20 +33,19 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
         host.LoadDocument.Import.OnlyClosedPolylines = true;
         Assert.Single(host.LoadDocument.View.LayerSelections).IsSelected = false;
         host.LoadDocument.View.LayerSelections.Add(new LayerSelectionSnapshot { Name = "EXTRA" });
-        AssertSnapshots(state, 112, false);
-        Assert.True(Assert.Single(state.Snapshot.View.LayerSelections).IsSelected);
+        AssertSnapshots(coordinator, 112, false);
+        Assert.True(Assert.Single(coordinator.Snapshot.View.LayerSelections).IsSelected);
         applied.View.GlobalFontSizePercent = 136;
         applied.Import.OnlyClosedPolylines = true;
         Assert.Single(applied.View.LayerSelections).IsSelected = false;
         applied.View.LayerSelections.Clear();
-        AssertSnapshots(state, 112, false);
-        Assert.True(Assert.Single(state.Snapshot.View.LayerSelections).IsSelected);
+        AssertSnapshots(coordinator, 112, false);
+        Assert.True(Assert.Single(coordinator.Snapshot.View.LayerSelections).IsSelected);
     }
 
     [Fact]
     public void SaveCapturesBothSnapshotsAfterTheWriteAndIsolatesBothBoundaries()
     {
-        var state = new FreeformHelperViewModel.AppGeneralPersistenceState();
         using var host = new PersistenceHost
         {
             UiSnapshot = new ProjectUiSnapshot
@@ -57,12 +54,12 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
                 Import = new UiImportSnapshot { OnlyClosedPolylines = false }
             }
         };
-        var coordinator = new AppGeneralPersistenceCoordinator(host, state);
+        var coordinator = new AppGeneralPersistenceCoordinator(host);
         coordinator.PersistAppGeneralSettingsNow();
         host.UiSnapshot.View.GlobalFontSizePercent = 128;
         host.Saving = document =>
         {
-            AssertSnapshots(state, 112, false);
+            AssertSnapshots(coordinator, 112, false);
             document.View.GlobalFontSizePercent = 136;
             document.Import.OnlyClosedPolylines = true;
             Assert.Single(document.View.LayerSelections).Name = "SAVED";
@@ -70,7 +67,7 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
 
         coordinator.PersistAppGeneralSettingsNow();
 
-        AssertSnapshots(state, 136, true);
+        AssertSnapshots(coordinator, 136, true);
         Assert.Equal(128d, host.UiSnapshot.View.GlobalFontSizePercent);
         Assert.False(host.UiSnapshot.Import.OnlyClosedPolylines);
         Assert.Equal("APP", Assert.Single(host.UiSnapshot.View.LayerSelections).Name);
@@ -82,14 +79,13 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
         saved.Import.OnlyClosedPolylines = false;
         Assert.Single(saved.View.LayerSelections).Name = "CHANGED";
         saved.View.LayerSelections.Clear();
-        AssertSnapshots(state, 136, true);
-        Assert.Equal("SAVED", Assert.Single(state.Snapshot.View.LayerSelections).Name);
+        AssertSnapshots(coordinator, 136, true);
+        Assert.Equal("SAVED", Assert.Single(coordinator.Snapshot.View.LayerSelections).Name);
     }
 
     [Fact]
     public void FailedSaveKeepsBothLoadedSnapshotsAndPendingChanges()
     {
-        var state = new FreeformHelperViewModel.AppGeneralPersistenceState();
         using var host = new PersistenceHost
         {
             LoadDocument = new AppGeneralSettingsDocument
@@ -104,27 +100,26 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
             },
             Saving = _ => throw new IOException("App settings write failed.")
         };
-        var coordinator = new AppGeneralPersistenceCoordinator(host, state);
+        var coordinator = new AppGeneralPersistenceCoordinator(host);
         coordinator.TryApplyAppGeneralSettingsLayer();
-        state.HasDeferredChanges = true;
+        coordinator.HasDeferredChanges = true;
 
         coordinator.PersistAppGeneralSettingsNow();
 
         Assert.IsType<IOException>(host.Failure);
-        AssertSnapshots(state, 112, false);
-        Assert.True(state.HasDeferredChanges);
+        AssertSnapshots(coordinator, 112, false);
+        Assert.True(coordinator.HasDeferredChanges);
     }
 
     [Fact]
     public void VisualPreferencesReadTheLatestSnapshotAndReturnAnIsolatedView()
     {
-        var state = new FreeformHelperViewModel.AppGeneralPersistenceState();
         using var host = new PersistenceHost
         {
             LoadDocument = new AppGeneralSettingsDocument { View = CreateView(112) },
             UiSnapshot = new ProjectUiSnapshot { View = CreateView(136) }
         };
-        var coordinator = new AppGeneralPersistenceCoordinator(host, state);
+        var coordinator = new AppGeneralPersistenceCoordinator(host);
         coordinator.TryApplyAppGeneralSettingsLayer();
         coordinator.TryApplyAppGeneralVisualPreferencesAfterProjectLoad();
         var first = Assert.IsType<UiViewSnapshot>(host.AppliedViewSnapshot);
@@ -150,19 +145,19 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
     };
 
     private static void AssertSnapshots(
-        FreeformHelperViewModel.AppGeneralPersistenceState state,
+        AppGeneralPersistenceCoordinator coordinator,
         double fontSizePercent,
         bool onlyClosedPolylines)
     {
-        Assert.Equal(fontSizePercent, state.Snapshot.View.GlobalFontSizePercent);
-        Assert.Equal(onlyClosedPolylines, state.Snapshot.Import.OnlyClosedPolylines);
+        Assert.Equal(fontSizePercent, coordinator.Snapshot.View.GlobalFontSizePercent);
+        Assert.Equal(onlyClosedPolylines, coordinator.Snapshot.Import.OnlyClosedPolylines);
     }
 
     private sealed class PersistenceHost : IAppGeneralPersistenceHost, IDisposable
     {
         public AppGeneralSettingsDocument? LoadDocument { get; init; }
         public ProjectUiSnapshot UiSnapshot { get; init; } = new();
-        public Action? EnteringSettingsLoading { get; init; }
+        public Action? EnteringSettingsLoading { get; set; }
         public Action<AppGeneralSettingsDocument>? Saving { get; set; }
         public AppGeneralSettingsDocument? SavedDocument { get; private set; }
         public ProjectUiSnapshot? AppliedProjectSnapshot { get; private set; }

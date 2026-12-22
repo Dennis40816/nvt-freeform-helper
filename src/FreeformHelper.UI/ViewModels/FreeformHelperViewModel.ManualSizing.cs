@@ -33,7 +33,6 @@ public sealed partial class FreeformHelperViewModel
             () => ApplyUiToSettings(_projectFile.Settings, markUnsaved: false),
             ApplySizingMutation,
             ResetSizingMutation,
-            () => _cadPadCustomValues,
             PushUndo,
             TriggerGridRebuildAsync,
             () => _selection.SuppressClearOnRebuild = true,
