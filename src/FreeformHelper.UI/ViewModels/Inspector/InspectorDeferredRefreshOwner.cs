@@ -74,7 +74,7 @@ internal sealed class InspectorDeferredRefreshOwner
                 strictOverlapRatio,
                 precomputedResolved: null,
                 buildIfMissing: false),
-            WorkflowDataSnapshotRevision: _context.ReadWorkflowRevision(),
+            Workflow: _context.ReadCurrentWorkflow(),
             CacheRevision: _context.ReadCacheRevision());
         return true;
     }
@@ -161,7 +161,7 @@ internal sealed class InspectorDeferredRefreshOwner
             return false;
         }
 
-        if (_context.ReadWorkflowRevision() != context.WorkflowDataSnapshotRevision)
+        if (!ReferenceEquals(_context.ReadCurrentWorkflow(), context.Workflow))
         {
             return false;
         }

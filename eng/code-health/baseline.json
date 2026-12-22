@@ -313,16 +313,6 @@
       "symbol": "FreeformHelper.UI.ViewModels.CoordinatePlannerHostViewModel._sourceRevision"
     },
     {
-      "syntaxHash": "4723141b35467140f3af75c9ec4e4118c208b50ba4f6a50d2b514f196cb7baa3",
-      "member": "FreeformHelper.UI.ViewModels.FreeformHelperViewModel.fields:_workflowDataSnapshotRevision",
-      "owner": "NFH",
-      "path": "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Core.cs",
-      "project": "FreeformHelper.UI",
-      "count": 1,
-      "rule": "generationFields",
-      "symbol": "FreeformHelper.UI.ViewModels.FreeformHelperViewModel._workflowDataSnapshotRevision"
-    },
-    {
       "syntaxHash": "4d860071c9d1027bc80f3538fd653b6dc7be6a57005aec2a5beecc448bb8835e",
       "member": "FreeformHelper.UI.ViewModels.IndexMappingReportViewModel.fields:_tableRevision",
       "owner": "NFH",

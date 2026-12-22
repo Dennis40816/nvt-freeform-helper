@@ -29,7 +29,7 @@ public sealed partial class FreeformHelperViewModel
                 GetStrictOverlapRatioForNotchCompensation,
                 CaptureDeferredInspectorWorkflow,
                 BuildNotchComputationGridFingerprint,
-                () => _workflowDataSnapshotRevision,
+                () => _workflowData.SnapshotCache,
                 () => _notchComputationSession.Revision),
             new InspectorDeferredResultPorts(
                 BuildDeferredInspectorResolvedAsync,
