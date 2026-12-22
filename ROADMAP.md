@@ -63,7 +63,7 @@ Groups g1 to g7 were named 1.3.0 to 1.3.5 before 2026-10-07. Older commits, PRs 
 | g2 | 1.3.1 | Notch single-result pipeline | Zero difference | Done. The owner closed it with A1/A2 on 2026-10-04; B1/B2 are accepted exceptions | None, for the same reason |
 | g3 | 1.3.2 | Matching and domain state | Zero difference | Done. The owner closed it with the delivered scope on 2026-10-06 | `dev/1.0.x/g3-matching-domain` (the retired format, kept) at the closing merge of [#39](https://github.com/Dennis40816/nvt-freeform-helper/pull/39) |
 | g4 | 1.3.3, first part | Core integration (line 3) and the state batch-0 fixes | Zero data difference; the look PR changes appearance with owner approval | Done: the owner passed the exit on 2026-11-30 | `v1.0.0-g.4`, at `88cc089f` |
-| g5 | 1.3.3, second part | Settings and presentation | Zero data difference. The normal-theme maximum opacity stays 0.88 | In progress. R13.303 is merged. R13.305 and the group exit remain open | `v1.0.0-g.5` |
+| g5 | 1.3.3, second part | Settings and presentation | Zero data difference. The normal-theme maximum opacity stays 0.88 | In progress. R13.303 and R13.305 are merged. The group exit remains open | `v1.0.0-g.5` |
 | g6 | 1.3.4 | Workspace ViewModel split | Zero difference | In progress. R13.401 and R13.406 are done. R13.402 to R13.405 have merged slices and open acceptance work below. The group exit waits for g5 | `v1.0.0-g.6` |
 | g7 | 1.3.5 | UI structure and token cleanup | Zero data difference | Items done: R13.501 to R13.507. The group exit waits for the g6 exit | `v1.0.0-g.7` |
 | g8 | - | State refactor ST1 to ST5 | Zero difference | In progress. ST2, ST4 and ST5 are done. ST1 and ST3 have merged slices. The group exit waits for g7 and the g8 gates | `v1.0.0-g.8` |
@@ -163,13 +163,12 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
   - The owner approved the 0.9 opacity fallback on 2026-10-04. That record expected a visual change and updated snapshots.
   - For opacity, #830 changed only the missing-resource fallback, from 0.92 to 0.9. The normal theme still supplies `NotchApplySimulationAaMaxOpacity` as 0.88, so its opacity did not change.
 - [x] **R13.304 Structured console dedup; one action path for both hosted modes** · Target: g5 · Status: Closed: superseded by C-CONSOLE (owner decision, 2026-10-07) · PR: -
-- [ ] **R13.305 Reduce normal Settings to routine parameters and use unnumbered diagnostics** · Target: g5 · Status: In progress. The settings reduction is not merged · PR: -
-  - The existing main flow already advances from Step 3 to Step 5.
-  - Mapping and validation have unnumbered headings after Step 5.
-  - Coordinate calibration and mapping parameters remain in normal Settings.
-  - Layer-category actions remain in the Settings window.
-  - Moving these entries and guarding the last enabled firmware version remain open.
-  - The owner confirmed on 2026-10-03 that Step 4 mapping and Step 6 validation diagnostics move to an unnumbered diagnostics area.
+- [x] **R13.305 Reduce normal Settings to routine parameters and use unnumbered diagnostics** · Target: g5 · Status: Done: merged on 2026-12-03 (merge commit `4e832a8`) · PR: [#867](https://github.com/Dennis40816/nvt-freeform-helper/pull/867)
+  - The main flow advances from Step 3 to Step 5.
+  - Mapping parameters are in the unnumbered Settings `Diagnostics` section. Index diagnostics and validation are in the Inspector `Diagnostics` area.
+  - Coordinate calibration has one editor. Layer categories are switched in the DXF panel.
+  - The last enabled firmware version cannot be turned off.
+  - The owner confirmed on 2026-10-03 that Step 4 mapping and Step 6 validation diagnostics move to an unnumbered diagnostics area. The owner approved #867 on 2026-12-03.
 
 ### 2.3 g6 and g7
 
@@ -182,7 +181,7 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
   - The root still implements `IDxfWorkspace` and composes the operation ports.
   - [#855](https://github.com/Dennis40816/nvt-freeform-helper/pull/855) moves the publication of a layer snapshot into the child.
   - [#860](https://github.com/Dennis40816/nvt-freeform-helper/pull/860) locks the project CAD load order, and [#862](https://github.com/Dennis40816/nvt-freeform-helper/pull/862) moves that order into the child.
-  - Still open after R13.305: the mapping tuning record and its properties, the layer filter and bounds order with the source layer auto-hide, and the owner of the FW assignment settings and override lists.
+  - Still open, unblocked since R13.305 merged: the mapping tuning record and its properties, the layer filter and bounds order with the source layer auto-hide, and the owner of the FW assignment settings and override lists.
   - The final operation-contract handover and g6 acceptance remain open.
 - [ ] **R13.403 Move `MatchingWorkspaceViewModel` orchestration** · Target: g6 · Status: In progress · PR: [#783](https://github.com/Dennis40816/nvt-freeform-helper/pull/783), [#789](https://github.com/Dennis40816/nvt-freeform-helper/pull/789), [#820](https://github.com/Dennis40816/nvt-freeform-helper/pull/820), [#840](https://github.com/Dennis40816/nvt-freeform-helper/pull/840), [#841](https://github.com/Dennis40816/nvt-freeform-helper/pull/841), [#844](https://github.com/Dennis40816/nvt-freeform-helper/pull/844), [#859](https://github.com/Dennis40816/nvt-freeform-helper/pull/859)
   - Canvas links, commands, the matching lifecycle, Step 1 progress and Step 2 statistics are merged.
@@ -208,7 +207,7 @@ The owner closed these parents on 2026-10-07 because their work is delivered: R1
   - #840, #841 and #844 update the DXF and matching facade delegates.
   - [#854](https://github.com/Dennis40816/nvt-freeform-helper/pull/854) keeps a loaded project saved while the background Notch prewarm runs.
   - [#855](https://github.com/Dennis40816/nvt-freeform-helper/pull/855) uses one line opacity rule on UI snapshot load, and [#862](https://github.com/Dennis40816/nvt-freeform-helper/pull/862) moves the project CAD load order into the DXF child.
-  - Still open after R13.305: the app settings save state, the CAD custom values, and the read and write of the Matching settings.
+  - Still open, unblocked since R13.305 merged: the app settings save state, the CAD custom values, and the read and write of the Matching settings.
   - Final root-state cleanup and the g6 compatibility acceptance remain open.
 - [x] **R13.406 Remaining typed-ID chains (from R13.203) and RegularPad writer transitions (from R13.204)** · Target: g6 · Status: Done: merged on 2026-11-30 (merge commit `15dea89`) · PR: [#773](https://github.com/Dennis40816/nvt-freeform-helper/pull/773)
   - Convert one API chain at a time and keep the integer adapters. Persistence, export, CSV, CLI and IPC stay numeric.
@@ -275,7 +274,7 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
   - #842 merged on 2026-12-03. It groups planner corners, removes redundant canvas revisions and reuses the GCC process runner. It also lowers both debt ledgers.
   - #853 merged on 2026-12-03. It documents the public members of Domain and Infrastructure, which no longer suppress CS1591, and lowers `baseline.json`.
   - The `FreeformHelperViewModelTests` split moves 91 tests into 16 serial topic classes that share `FreeformHelperViewModelTestBase`. The type is down from 19 to 8 partial files, so its entry leaves `baseline.json`. The same pull request removes three `WorkspaceHeader` properties that nothing read. Target `1.0.0`, issue #64.
-  - Open ledger items, target `1.0.0`, issue #64. Ready to do: the forwarding-only `Compensation.Diagnostics` partial of `FreeformHelperViewModel`, and the repeated inline editor visibility check of the Simulation workspace view. Waiting for R13.305: the workflow data snapshot revision. Waiting for NVT Core test support: the headless builder setup, the shared temporary directory helper and the `RS0030` seam. Kept: the two `_sourceRevision` copies, because their owners synchronize at different moments.
+  - Open ledger items, target `1.0.0`, issue #64. Ready to do: the forwarding-only `Compensation.Diagnostics` partial of `FreeformHelperViewModel`, and the repeated inline editor visibility check of the Simulation workspace view. Unblocked since R13.305 merged: the workflow data snapshot revision. Waiting for NVT Core test support: the headless builder setup, the shared temporary directory helper and the `RS0030` seam. Kept: the two `_sourceRevision` copies, because their owners synchronize at different moments.
   - Commit-body exceptions on the U1 branch ([#212](https://github.com/Dennis40816/nvt-freeform-helper/pull/212)). Three commits were pushed before their verification was complete, so that the work is not lost. None is rewritten or force-pushed, as `docs/agents/issue-tracker.md` allows. The complete verification is in the body of commit `cab51eed49ac1f0bfe2646372357dda0b6434a57` and in the pull request description.
     - `7040979528523e71ea843cbd0a6641fa3b78b016`: the code change only. Its body says it was not built, linted or tested, and the ledger was not lowered.
     - `1773343662e3f9934c4d88bcae473138be32f183`: removes one unused using. Its body says only the UI build ran. Lint, tests, LowerBaseline and Verify were still to do.
@@ -376,6 +375,7 @@ These five batches are group g8 and part of `1.0.0`. The owner first scheduled t
   - Owner request, 2026-11-05: the full AA of the 3635 panel is 6480 x 848 pixels (915.52 x 119.59 mm), and the project should keep that fact.
   - The counts are optional and stored in `settings.activeAreaPixels` (`x`, `y`). `ActiveAreaPixelPitch.Evaluate` is the single check against the AA size. Old project files read as not set. Nothing rebuilds from these values.
 - [ ] **AA-PIXELS-TIP The Settings tooltips of the two AA pixel fields still say "Nothing reads it yet"** · Target: 1.0.0 · Status: Not started · PR: -
+- [ ] **STEP4-TEXT Some tooltips and status messages still say "Step 4", which the screen no longer numbers** · Target: - · Status: Not started: the new wording needs owner approval · PR: -
   - The layer image export reads the fields. The fix changes screen text.
 - [x] **SETTINGS-STALE-DRAFT The settings window can write the settings of an earlier project into a later one** · Target: - · Status: Done: merged on 2026-11-05 (merge commit `39a6c32`) · PR: [#263](https://github.com/Dennis40816/nvt-freeform-helper/pull/263)
   - The settings window is not modal and its view model copies the settings when it opens. If another project is loaded while it stays open, saving it writes the old values into the new project. This was already true before AA-PIXELS. The pixel counts are guarded since the draft remembers its project.

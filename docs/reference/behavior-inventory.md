@@ -286,7 +286,7 @@ Notes:
   - Export content is based on the currently visible and checked rows; the default behavior reduces reading noise while retaining an entry to the complete view.
 
 ### UI structure and consistency
-- The g1 current settings area still presents numbered Step1~5 and Step6 validation; Step4/6 are diagnostics but have not yet been moved out of the normal-flow surface (R13.305a debt).
+- Since #867 (R13.305), mapping parameters are in the unnumbered Settings `Diagnostics` section, and index diagnostics and validation are in the Inspector `Diagnostics` area.
 - The right-side Panel is now split into `Settings / Inspector` tabs; Inspector and Step settings no longer share the same scrolling content.
 - `RightWorkflowPanel > General Settings` retains editable shortcut fields (Grid/AA/source/alignment) and shares a single source with `SettingsWindow`.
 - Step3 boundary virtual-area and target coverage guard editors and their summaries are available only in the right workflow panel. `SettingsWindow` retains the derived Area restore/Expand to empty rows and the multi-owner Min overlap input; guard settings and persisted fields remain unchanged.
@@ -656,9 +656,9 @@ The seven UseCases listed in the original draft are not currently "all complete"
 
 ## Current workflow and target
 
-- Current navigation is still Step1 -> Step2 -> Step3 -> Step4 -> Step5; the Right panel also presents numbered Step6. Step4 diagnostics are optional, and Step5 in `WorkflowStepGateService` does not depend on Step4. A successful Step4 analysis keeps its card open and moves to no other step.
+- The main navigation is Step1 -> Step2 -> Step3 -> Step5. Mapping diagnostics (internal step id Step4) are optional, and Step5 in `WorkflowStepGateService` does not depend on them. A successful mapping analysis keeps its card open and moves to no other step.
 - `RunWorkflowStepAsync` still delegates to underlying handlers through a switch; the documentation may only claim that UI/CLI share handlers/policy, not that the switch has been eliminated or that there is already a unique execution entry.
-- R13.305a target: successful Step3 proceeds directly to Step5, with Step4 mapping and Step6 validation moved to unnumbered Diagnostics/Inspector; R13.302a first replaces readiness guesses based on row count, preview count, freeform value, or summary string with revisioned `Completed/Stale`.
+- R13.305 (#867): a successful Step3 proceeds directly to Step5, and mapping and validation are in unnumbered Diagnostics/Inspector areas. R13.302a first replaces readiness guesses based on row count, preview count, freeform value, or summary string with revisioned `Completed/Stale`.
 - Regular Visibility Mask is a required explicit input of Step1 and may remain in the normal flow; Step4 Analyze is the optional diagnostics.
 
 Freeform evidence: null match results or empty CAD-to-regular links produce no assignments. Explicit Step 2 requires nonempty Step 1 links; project-load replay skips Step 2 without them. Primary matched IDs and scores are insufficient evidence.
