@@ -4,7 +4,6 @@ using System.Collections.ObjectModel;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
-using FreeformHelper.UI.Workspaces;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -83,7 +82,7 @@ public sealed class DxfIndexingHandoverCharacterizationTests
         vm.PropertyChanging += (sender, args) => Observe(sender, "changing", args.PropertyName);
         vm.PropertyChanged += (sender, args) => Observe(sender, "changed", args.PropertyName);
 
-        ((IDxfWorkspace)vm).ClearStep4Result();
+        vm.DxfWorkspace.ClearStep4Result();
 
         Assert.Equal(_clearNotifications, changes.Select(change => change.Name));
         Assert.Same(previous, changes[0].Diagnostics);

@@ -14,7 +14,7 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>
     /// Gets the command to open a DXF file.
     /// </summary>
-    public IAsyncRelayCommand OpenDxfCommand => _generalCommands.OpenDxfCommand;
+    public IAsyncRelayCommand OpenDxfCommand => DxfWorkspace.OpenDxfCommand;
     /// <summary>
     /// Gets the command to perform pad matching.
     /// </summary>
@@ -82,14 +82,13 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>Creates the general commands once during construction.</summary>
     private GeneralCommands CreateGeneralCommands()
     {
-        var openDxf = CreateEditingAsyncCommand(OpenDxfAsync);
+        DxfWorkspace.OpenDxfCommand = CreateEditingAsyncCommand(OpenDxfAsync);
         Func<Action, IRelayCommand> createCommand = execute => CreateEditingCommand(execute);
         var matching = Matching;
         matching.InitializeMatchCommand(CreateEditingAsyncCommand);
         RegularMask.InitializeCommands(CreateEditingAsyncCommand, createCommand);
         matching.InitializeWorkflowCommands(CreateEditingAsyncCommand, createCommand);
         var commands = new GeneralCommands(
-            OpenDxfCommand: openDxf,
             ClearStep3ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step3NotchPreview)),
             ClearStep4ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step4IndexDiagnostics)),
             ClearStep5ResultCommand: CreateEditingCommand(() => ClearWorkflowStep(WorkflowStepId.Step5Export)),

@@ -40,7 +40,8 @@ public sealed partial class DxfWorkspaceViewModel
         }
     }
 
-    internal Task AnalyzeIndexMappingAsync() => IndexMapping.AnalyzeIndexMappingAsync();
+    /// <inheritdoc/>
+    public Task AnalyzeIndexMappingAsync() => IndexMapping.AnalyzeIndexMappingAsync();
 
     internal Task RunIndexMappingOperationAsync(Action onStart, Func<Action<double>, Task> operationAsync) =>
         _indexingOperations.RunAsync(busy => IsAnalyzingIndexMapping = busy,
@@ -62,7 +63,8 @@ public sealed partial class DxfWorkspaceViewModel
         return _indexingOperations.OpenReportAsync(reportViewModel);
     }
 
-    internal void ClearStep4Result()
+    /// <inheritdoc/>
+    public void ClearStep4Result()
     {
         IndexMapping.MappingDiagnosticsResult = MappingDiagnosticsResult.CreateNotRun();
         IndexMappingProgress = 0;

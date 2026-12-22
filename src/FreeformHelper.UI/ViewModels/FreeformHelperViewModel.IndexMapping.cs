@@ -66,8 +66,6 @@ public sealed partial class FreeformHelperViewModel
             workflowSnapshot.CadOutputFwDiffAssignmentDecisionsByCadId, reportProgress));
     }
 
-    private Task AnalyzeIndexMappingAsync() => DxfWorkspace.AnalyzeIndexMappingAsync();
-
     /// <summary>Gets or sets the accepted DXF/Regular mapping diagnostics result.</summary>
     public MappingDiagnosticsResult MappingDiagnosticsResult
     {
