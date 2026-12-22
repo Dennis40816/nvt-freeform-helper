@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Diagnostics;
+using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
@@ -19,6 +20,9 @@ public sealed partial class DxfWorkspaceViewModel
 
     /// <summary>Gets the existing export child, retaining its guarded command instances.</summary>
     public CadExportViewModel CadExport { get; internal set; } = null!;
+
+    /// <summary>Gets the guarded command that opens a DXF file.</summary>
+    public IAsyncRelayCommand OpenDxfCommand { get; internal set; } = null!;
 
     private CadImportChoices ImportChoices { get; set; } = null!;
 

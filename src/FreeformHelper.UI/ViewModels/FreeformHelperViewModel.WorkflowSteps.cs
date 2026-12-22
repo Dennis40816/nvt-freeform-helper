@@ -7,7 +7,7 @@ using FreeformHelper.UI.Workspaces;
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWorkspaceNavigationSource,
-    IDxfWorkspace, IMatchingWorkspace, INotchWorkspace
+    IMatchingWorkspace, INotchWorkspace
 {
     private const string NotchExportNotRunSummary = "Notch export: not run.";
     private readonly AsyncGeneration _notchFinalProjection = new();
@@ -92,12 +92,10 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     void IMatchingWorkspace.ClearStep1Result() => Matching.ClearStep1Result();
     void IMatchingWorkspace.ClearStep2Result() => Matching.ClearStep2Result();
     void INotchWorkspace.ClearStep3Result() => ClearStep3ResultCore();
-    void IDxfWorkspace.ClearStep4Result() => DxfWorkspace.ClearStep4Result();
     void INotchWorkspace.ClearStep5Result() => ClearStep5ResultCore();
     void INotchWorkspace.RefreshStep3Preview() => RefreshNotchCanvasPreview(showStatus: true);
     Task IMatchingWorkspace.MatchAsync() => Matching.MatchAsync();
     Task IMatchingWorkspace.AutoDetectFreeformsAsync() => Matching.AutoDetectFreeformsAsync();
-    Task IDxfWorkspace.AnalyzeIndexMappingAsync() => AnalyzeIndexMappingAsync();
 
     void IWorkflowDispatchPort.ApplyExpansion(WorkflowStepExpansionState expansion)
         => _workflowPanelState.ApplyExpansion(expansion.IsStep1Expanded, expansion.IsStep2Expanded,

@@ -90,7 +90,7 @@ public sealed partial class FreeformHelperViewModel
             SelectDxfOverlapPadsCommand: CreateEditingCommand(SelectDxfOverlapPads),
             ClearDxfOverlapHighlightsCommand: CreateEditingCommand(ClearDxfOverlapHighlights),
             ShowDxfOverlapDetailsCommand: CreateEditingAsyncCommand(ShowDxfOverlapDetailsAsync),
-            AnalyzeIndexMappingCommand: CreateEditingAsyncCommand(AnalyzeIndexMappingAsync),
+            AnalyzeIndexMappingCommand: CreateEditingAsyncCommand(DxfWorkspace.AnalyzeIndexMappingAsync),
             OffsetSelectedCadOutputFwDiffIndicesCommand: CreateEditingCommand(OffsetSelectedCadOutputFwDiffIndices),
             SelectStep4DuplicateDiffGroupCommand: CreateEditingCommand<Step4DuplicateDiffGroupViewModel?>(SelectStep4DuplicateDiffGroup));
         // The edit commands register right after the workspace commands, as before the move.

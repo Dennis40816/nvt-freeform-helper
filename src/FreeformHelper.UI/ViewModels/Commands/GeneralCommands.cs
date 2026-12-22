@@ -6,7 +6,6 @@ namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>Owns the general command instances for one workspace.</summary>
 internal sealed record GeneralCommands(
-    IAsyncRelayCommand OpenDxfCommand,
     IRelayCommand ClearStep3ResultCommand,
     IRelayCommand ClearStep4ResultCommand,
     IRelayCommand ClearStep5ResultCommand,
