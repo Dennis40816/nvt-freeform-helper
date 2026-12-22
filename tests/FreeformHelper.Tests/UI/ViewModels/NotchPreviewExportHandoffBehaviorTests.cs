@@ -64,7 +64,8 @@ public sealed class NotchPreviewExportHandoffBehaviorTests
                 ReadSafetyAudit: null!, GetSelectionDialog: null!, AttachEditing: null!,
                 PreviewRow: null!, ApplyVersion: null!,
                 FileTypeChanged: _ => callbacks.Add("fileType"),
-                ProfileChanged: _ => callbacks.Add("profile")));
+                ProfileChanged: _ => callbacks.Add("profile"),
+                InvalidateProjection: null!, DropGeneratedTable: null!, ClearGenerationCache: null!));
 
         workspace.InitializeExportOptions();
 

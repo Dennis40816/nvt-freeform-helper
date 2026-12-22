@@ -45,7 +45,7 @@ public sealed partial class NotchWorkspaceViewModel
     }
 
     /// <summary>Gets or sets the latest Step 5 export summary.</summary>
-    [ObservableProperty] private string _notchExportSummary = "Notch export: not run.";
+    [ObservableProperty] private string _notchExportSummary = ExportNotRunSummary;
 
     /// <summary>Gets the available export file types.</summary>
     public IReadOnlyList<NotchExportFileTypeOption> NotchExportFileTypeOptions { get; private set; } = null!;

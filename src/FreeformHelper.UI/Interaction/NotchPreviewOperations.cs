@@ -14,7 +14,8 @@ internal sealed record NotchPreviewOperations(
     Action<NotchPreviewCollection> ItemsChanged,
     Action InvalidateCanvas,
     Action<string> SetStatus,
-    Action CompleteWorkflowStep);
+    Action CompleteWorkflowStep,
+    Action InvalidateCompensationCache);
 
 internal sealed record NotchPreviewSelectionInput(
     IReadOnlySet<int> SelectedCadIds,
