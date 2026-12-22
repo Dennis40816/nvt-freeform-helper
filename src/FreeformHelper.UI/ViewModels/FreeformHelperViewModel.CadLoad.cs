@@ -32,7 +32,7 @@ public sealed partial class FreeformHelperViewModel
                 PublishLayersAsync: async getCatalog =>
                 {
                     var layers = await Task.Run(() => BuildCadLayerUiSnapshot(outcome.Cad, snapshot?.LayerSelections, getCatalog()));
-                    ApplyCadLayerUiSnapshot(layers);
+                    DxfWorkspace.ApplyCadLayerUiSnapshot(layers);
                 }));
     }
 
@@ -54,14 +54,12 @@ public sealed partial class FreeformHelperViewModel
             MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers));
     }
 
-    private void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot) =>
-        DxfWorkspace.ApplyCadLayerUiSnapshot(
-            snapshot, _settingsSuppression, OnLayerToggleChanging, OnLayerToggleChanged,
-            CreateDxfLayerOperations() with
-            {
-                ApplyRegularSourceLayerAutoHidePolicy = () => ApplyRegularSourceLayerAutoHidePolicy(filterCadPads: false),
-            },
-            RefreshDxfRegularSourceHint);
+    /// <summary>
+    /// Updates the list of layer toggles in the UI based on the layers found in the imported CAD data.
+    /// </summary>
+    /// <param name="cad">The <see cref="CadPadSet"/> containing the layers.</param>
+    private void UpdateLayerToggles(CadPadSet cad) =>
+        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, layerSelections: null));
 
     private static string BuildCadLoadStatus(CadLoadOutcome outcome, CadLoadContext context, string? projectPath)
     {
@@ -159,59 +157,4 @@ public sealed partial class FreeformHelperViewModel
             },
         });
     }
-
-    /// <summary>
-    /// Builds a <see cref="CadPadSet"/> containing only the CAD pads from currently selected layers.
-    /// </summary>
-    /// <returns>A new <see cref="CadPadSet"/> with filtered pads, or null if no CAD is loaded.</returns>
-    private CadPadSet? BuildFilteredCadPadSet()
-    {
-        if (_cad is null)
-        {
-            return null;
-        }
-
-        if (CadDocument.FilteredCad is not null)
-        {
-            return CadDocument.FilteredCad;
-        }
-
-        var visible = DxfWorkspace.BuildVisibleCadPads(_cad, CadDocument.IsEffectivelyHidden);
-        CadDocument.PublishFilteredCad(new CadPadSet(visible));
-        return CadDocument.FilteredCad;
-    }
-
-    private CadPadSet? BuildCadPadSetForBounds()
-    {
-        if (_cad is null)
-        {
-            return null;
-        }
-
-        var boundLayer = SelectedBoundLayerOption?.Name;
-        if (!string.IsNullOrWhiteSpace(boundLayer))
-        {
-            var pads = _cad.Pads
-                .Where(p => !CadDocument.IsEffectivelyHidden(p.Id))
-                .Where(p => string.Equals(p.Layer, boundLayer, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            if (pads.Count > 0)
-            {
-                return new CadPadSet(pads);
-            }
-        }
-
-        if (RecalcBoundsOnLayerFilter)
-        {
-            return BuildFilteredCadPadSet();
-        }
-
-        if (_cadEdit.AutoHiddenDuplicateCadPadIds.Count == 0)
-        {
-            return _cad;
-        }
-
-        return CadDocument.BuildActiveCad();
-    }
 }
-

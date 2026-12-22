@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.ComponentModel;
+using System.Collections.ObjectModel;
+using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -13,7 +15,7 @@ public sealed partial class FreeformHelperViewModel
     public bool IsCadLayerBulkToggleChecked
     {
         get => DxfWorkspace.IsCadLayerBulkToggleChecked;
-        set => DxfWorkspace.ApplyCadLayerBulkToggle(value, CreateDxfLayerOperations());
+        set => DxfWorkspace.ApplyCadLayerBulkToggle(value);
     }
     public string CadLayerBulkToggleText => DxfWorkspace.CadLayerBulkToggleText;
     public string CadLayerBulkToggleToolTip => DxfWorkspace.CadLayerBulkToggleToolTip;
@@ -38,38 +40,36 @@ public sealed partial class FreeformHelperViewModel
     }
 
     private DxfLayerOperations CreateDxfLayerOperations() => new(
+        CadDocument,
+        _settingsSuppression,
+        ReadRegularSource: () => (RegularSourceMode, XChannels, YChannels, CascadeNum),
         CanProceedWithPendingEdits,
-        _settingsSuppression.EnterLayerToggleChange,
-        () => _settingsSuppression.IsLayerToggleChangeActive,
-        () => _undoSuppression.IsActive || _isLoadingSettings,
+        IsUndoSnapshotSuppressed: () => _undoSuppression.IsActive || _isLoadingSettings,
         MarkUnsaved,
-        FilterCadPadsByLayer,
-        () => ApplyRegularSourceLayerAutoHidePolicy(),
-        PushUndo);
+        ClearCadPads: () => CadPads = new ObservableCollection<CadPad>(),
+        ClearPadMatchResult: () => ClearPadMatchResult(clearRegularAssignments: true),
+        ResetWorkflowFromMatch: () => ResetWorkflowFromStep(WorkflowStepId.Step1Match, showStatus: false),
+        RebuildGridWithoutFit: () => _ = TriggerGridRebuildAsync(requestFit: false),
+        SetStatusError,
+        PushUndo,
+        _logger);
 
-    private Dictionary<string, bool> CaptureLayerSelectionSnapshot() => DxfWorkspace.CaptureLayerSelectionSnapshot();
+    /// <inheritdoc cref="DxfWorkspaceViewModel.RecalcBoundsOnLayerFilter"/>
+    public bool RecalcBoundsOnLayerFilter
+    {
+        get => DxfWorkspace.RecalcBoundsOnLayerFilter;
+        set => DxfWorkspace.RecalcBoundsOnLayerFilter = value;
+    }
 
     /// <summary>Selects all available layers, making them visible/active.</summary>
-    public void SelectAllLayers() => DxfWorkspace.SelectAllLayers(CreateDxfLayerOperations());
+    public void SelectAllLayers() => DxfWorkspace.SelectAllLayers();
 
     /// <summary>Deselects all available layers, making them invisible/inactive.</summary>
-    public void DeselectAllLayers() => DxfWorkspace.DeselectAllLayers(CreateDxfLayerOperations());
-
-    private void OnLayerToggleChanging(object? sender, PropertyChangingEventArgs e) =>
-        DxfWorkspace.OnLayerToggleChanging(e, CreateDxfLayerOperations());
-
-    private void OnLayerToggleChanged(object? sender, PropertyChangedEventArgs e) =>
-        DxfWorkspace.OnLayerToggleChanged(e, CreateDxfLayerOperations());
+    public void DeselectAllLayers() => DxfWorkspace.DeselectAllLayers();
 
     public void ApplyLayerSelection(LayerToggle toggle, bool soloSelect) =>
-        DxfWorkspace.ApplyLayerSelection(toggle, soloSelect, CreateDxfLayerOperations());
+        DxfWorkspace.ApplyLayerSelection(toggle, soloSelect);
 
     // Compatibility adapter for the protected settings sync callback; the child owns the state.
     private PendingLayerSelectionState _pendingLayerSelection => DxfWorkspace.PendingLayerSelection;
-
-    private void PreserveDxfDependentLayerSelections() => DxfWorkspace.PreserveDxfDependentLayerSelections(
-        SelectedBoundLayerOption?.Name, SelectedRegularSourceLayerOption?.Name);
-
-    private void RestoreLayerSelectionAfterCadLayerEdit(Dictionary<string, bool> previousSelection, string ensureVisibleLayerName) =>
-        DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit(previousSelection, ensureVisibleLayerName, CreateDxfLayerOperations());
 }

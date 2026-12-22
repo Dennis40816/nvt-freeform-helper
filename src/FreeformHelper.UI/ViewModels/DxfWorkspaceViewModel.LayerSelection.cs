@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.ComponentModel;
-using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -19,7 +18,7 @@ public sealed partial class DxfWorkspaceViewModel
     /// <summary>Gets the bulk visibility checkbox state.</summary>
     public bool IsCadLayerBulkToggleChecked => AreAllCadLayersSelected;
 
-    internal void ApplyCadLayerBulkToggle(bool value, DxfLayerOperations operations)
+    internal void ApplyCadLayerBulkToggle(bool value)
     {
         if (value == AreAllCadLayersSelected)
         {
@@ -28,11 +27,11 @@ public sealed partial class DxfWorkspaceViewModel
 
         if (value)
         {
-            SelectAllLayers(operations);
+            SelectAllLayers();
         }
         else
         {
-            DeselectAllLayers(operations);
+            DeselectAllLayers();
         }
 
         NotifyCadLayerAggregateStateChanged();
@@ -71,14 +70,14 @@ public sealed partial class DxfWorkspaceViewModel
         OnPropertyChanged(nameof(CadLayerBulkToggleToolTip));
     }
 
-    private void RestoreLayerSelectionSnapshot(Dictionary<string, bool> snapshot, DxfLayerOperations operations)
+    private void RestoreLayerSelectionSnapshot(Dictionary<string, bool> snapshot)
     {
         if (snapshot is null || snapshot.Count == 0)
         {
             return;
         }
 
-        using (operations.EnterLayerToggleChange())
+        using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
             foreach (var toggle in LayerToggles)
             {
@@ -89,14 +88,14 @@ public sealed partial class DxfWorkspaceViewModel
             }
         }
 
-        operations.MarkUnsaved();
-        operations.FilterCadPadsByLayer();
+        _layerOperations.MarkUnsaved();
+        FilterCadPadsByLayer();
         NotifyCadLayerAggregateStateChanged();
     }
 
-    private void QueueLayerSelectionUndoSnapshot(DxfLayerOperations operations)
+    private void QueueLayerSelectionUndoSnapshot()
     {
-        if (operations.IsLayerToggleChangeActive() || operations.IsUndoSnapshotSuppressed() || LayerToggles.Count == 0)
+        if (_layerOperations.Suppression.IsLayerToggleChangeActive || _layerOperations.IsUndoSnapshotSuppressed() || LayerToggles.Count == 0)
         {
             return;
         }
@@ -107,16 +106,16 @@ public sealed partial class DxfWorkspaceViewModel
     /// <summary>
     /// Selects all available layers, making them visible/active.
     /// </summary>
-    internal void SelectAllLayers(DxfLayerOperations operations)
+    internal void SelectAllLayers()
     {
-        if (!operations.CanProceedWithPendingEdits())
+        if (!_layerOperations.CanProceedWithPendingEdits())
         {
             return;
         }
 
         var undoSnapshot = CaptureLayerSelectionSnapshot();
         var changed = false;
-        using (operations.EnterLayerToggleChange())
+        using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
             foreach (var t in LayerToggles)
             {
@@ -130,9 +129,9 @@ public sealed partial class DxfWorkspaceViewModel
 
         if (changed)
         {
-            operations.MarkUnsaved();
-            operations.FilterCadPadsByLayer();
-            operations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot, operations), "Select all DXF layers");
+            _layerOperations.MarkUnsaved();
+            FilterCadPadsByLayer();
+            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "Select all DXF layers");
         }
 
         NotifyCadLayerAggregateStateChanged();
@@ -141,16 +140,16 @@ public sealed partial class DxfWorkspaceViewModel
     /// <summary>
     /// Deselects all available layers, making them invisible/inactive.
     /// </summary>
-    internal void DeselectAllLayers(DxfLayerOperations operations)
+    internal void DeselectAllLayers()
     {
-        if (!operations.CanProceedWithPendingEdits())
+        if (!_layerOperations.CanProceedWithPendingEdits())
         {
             return;
         }
 
         var undoSnapshot = CaptureLayerSelectionSnapshot();
         var changed = false;
-        using (operations.EnterLayerToggleChange())
+        using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
             foreach (var t in LayerToggles)
             {
@@ -164,48 +163,48 @@ public sealed partial class DxfWorkspaceViewModel
 
         if (changed)
         {
-            operations.MarkUnsaved();
-            operations.FilterCadPadsByLayer();
-            operations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot, operations), "Deselect all DXF layers");
+            _layerOperations.MarkUnsaved();
+            FilterCadPadsByLayer();
+            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "Deselect all DXF layers");
         }
 
         NotifyCadLayerAggregateStateChanged();
     }
 
-    internal void OnLayerToggleChanging(PropertyChangingEventArgs e, DxfLayerOperations operations)
+    private void OnLayerToggleChanging(object? sender, PropertyChangingEventArgs e)
     {
         if (e.PropertyName != nameof(LayerToggle.IsSelected))
         {
             return;
         }
 
-        QueueLayerSelectionUndoSnapshot(operations);
+        QueueLayerSelectionUndoSnapshot();
     }
 
     /// <summary>
     /// Event handler for when a <see cref="LayerToggle"/>'s properties change.
     /// Specifically responds to changes in <see cref="LayerToggle.IsSelected"/>.
     /// </summary>
-    internal void OnLayerToggleChanged(PropertyChangedEventArgs e, DxfLayerOperations operations)
+    private void OnLayerToggleChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (operations.IsLayerToggleChangeActive())
+        if (_layerOperations.Suppression.IsLayerToggleChangeActive)
         {
             return;
         }
 
         if (e.PropertyName == nameof(LayerToggle.IsSelected))
         {
-            if (operations.ApplyRegularSourceLayerAutoHidePolicy())
+            if (ApplyRegularSourceLayerAutoHidePolicy())
             {
                 PendingLayerSelection.UndoSnapshot = null;
                 return;
             }
 
-            operations.MarkUnsaved();
-            operations.FilterCadPadsByLayer();
+            _layerOperations.MarkUnsaved();
+            FilterCadPadsByLayer();
             if (PendingLayerSelection.UndoSnapshot is { Count: > 0 } undoSnapshot)
             {
-                operations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot, operations), "DXF layer selection");
+                _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "DXF layer selection");
             }
 
             PendingLayerSelection.UndoSnapshot = null;
@@ -214,21 +213,21 @@ public sealed partial class DxfWorkspaceViewModel
         NotifyCadLayerAggregateStateChanged();
     }
 
-    internal void ApplyLayerSelection(LayerToggle toggle, bool soloSelect, DxfLayerOperations operations)
+    internal void ApplyLayerSelection(LayerToggle toggle, bool soloSelect)
     {
         if (toggle is null)
         {
             return;
         }
 
-        if (!operations.CanProceedWithPendingEdits())
+        if (!_layerOperations.CanProceedWithPendingEdits())
         {
             return;
         }
 
         var undoSnapshot = CaptureLayerSelectionSnapshot();
         var changed = false;
-        using (operations.EnterLayerToggleChange())
+        using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
             if (soloSelect)
             {
@@ -255,9 +254,9 @@ public sealed partial class DxfWorkspaceViewModel
 
         if (changed)
         {
-            operations.MarkUnsaved();
-            operations.FilterCadPadsByLayer();
-            operations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot, operations), "DXF layer quick select");
+            _layerOperations.MarkUnsaved();
+            FilterCadPadsByLayer();
+            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "DXF layer quick select");
         }
 
         NotifyCadLayerAggregateStateChanged();
@@ -265,22 +264,21 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal PendingLayerSelectionState PendingLayerSelection { get; } = new();
 
-    internal void PreserveDxfDependentLayerSelections(string? boundLayerName, string? regularSourceLayerName)
+    internal void PreserveDxfDependentLayerSelections()
     {
-        PendingLayerSelection.BoundLayerName = boundLayerName;
-        PendingLayerSelection.RegularSourceLayerName = regularSourceLayerName;
+        PendingLayerSelection.BoundLayerName = SelectedBoundLayerOption?.Name;
+        PendingLayerSelection.RegularSourceLayerName = SelectedRegularSourceLayerOption?.Name;
     }
 
     internal void RestoreLayerSelectionAfterCadLayerEdit(
-        Dictionary<string, bool> previousSelection,
-        string ensureVisibleLayerName, DxfLayerOperations operations)
+        Dictionary<string, bool> previousSelection, string ensureVisibleLayerName)
     {
         if (LayerToggles.Count == 0)
         {
             return;
         }
 
-        using (operations.EnterLayerToggleChange())
+        using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
             foreach (var toggle in LayerToggles)
             {
@@ -297,7 +295,7 @@ public sealed partial class DxfWorkspaceViewModel
         }
 
         // The moved pads keep their old layer in the visible pad list until it is filtered again, so filter on every move.
-        operations.FilterCadPadsByLayer();
+        FilterCadPadsByLayer();
 
         NotifyCadLayerAggregateStateChanged();
     }

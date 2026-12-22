@@ -1,10 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -119,27 +116,12 @@ public sealed partial class DxfWorkspaceViewModel
     /// <summary>Gets or sets the available DXF regular source layers.</summary>
     [ObservableProperty] private ObservableCollection<RegularSourceLayerOption> _regularSourceLayerOptions = new();
 
-    internal List<CadPad> BuildVisibleCadPads(CadPadSet cad, Func<int, bool> isEffectivelyHidden)
+    internal void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
     {
-        var result = LayerFilterUseCase.Filter(
-            cad, LayerToggles.Select(static toggle => (toggle.Name, toggle.IsSelected)).ToArray());
-        return result.VisiblePads.Where(pad => !isEffectivelyHidden(pad.Id)).ToList();
-    }
-
-    internal void ApplyCadLayerUiSnapshot(
-        CadLayerUiSnapshot snapshot,
-        SettingsSuppressionScopes suppression,
-        PropertyChangingEventHandler changing,
-        PropertyChangedEventHandler changed,
-        DxfLayerOperations operations,
-        Action refreshRegularSourceHint)
-    {
-        PublishLayerToggles(
-            snapshot.ToggleStates.Select(static state => (state.Name, state.IsSelected)),
-            changing, changed);
+        PublishLayerToggles(snapshot.ToggleStates.Select(static state => (state.Name, state.IsSelected)));
         HasCadLayers = snapshot.HasCadLayers;
 
-        using (suppression.EnterBoundLayerSelectionChange())
+        using (_layerOperations.Suppression.EnterBoundLayerSelectionChange())
         {
             BoundLayerOptions = new ObservableCollection<BoundLayerOption>(snapshot.BoundLayerOptions);
             SelectedBoundLayerOption = BoundLayerOptions.FirstOrDefault(option =>
@@ -148,7 +130,7 @@ public sealed partial class DxfWorkspaceViewModel
             BoundLayerOptionSummary = snapshot.BoundLayerOptionSummary;
         }
 
-        using (suppression.EnterRegularSourceLayerSelectionChange())
+        using (_layerOperations.Suppression.EnterRegularSourceLayerSelectionChange())
         {
             RegularSourceLayerOptions = new ObservableCollection<RegularSourceLayerOption>(snapshot.RegularSourceLayerOptions);
             SelectedRegularSourceLayerOption = RegularSourceLayerOptions.FirstOrDefault(option =>
@@ -162,36 +144,33 @@ public sealed partial class DxfWorkspaceViewModel
         PendingLayerSelection.BoundLayerName = null;
         PendingLayerSelection.RegularSourceLayerName = null;
         DxfEdit.NotifyDxfEditPanelActionStateChanged();
-        operations.ApplyRegularSourceLayerAutoHidePolicy();
-        refreshRegularSourceHint();
+        ApplyRegularSourceLayerAutoHidePolicy(filterCadPads: false);
+        RefreshDxfRegularSourceHint();
         NotifyCadLayerAggregateStateChanged();
-        operations.FilterCadPadsByLayer();
+        FilterCadPadsByLayer();
     }
 
-    private void PublishLayerToggles(
-        IEnumerable<(string Name, bool IsSelected)> states,
-        PropertyChangingEventHandler changing,
-        PropertyChangedEventHandler changed)
+    private void PublishLayerToggles(IEnumerable<(string Name, bool IsSelected)> states)
     {
-        DetachLayerToggles(changing, changed);
+        DetachLayerToggles();
         var toggles = new ObservableCollection<LayerToggle>();
         foreach (var state in states)
         {
             var toggle = new LayerToggle(state.Name, state.IsSelected);
-            toggle.PropertyChanging += changing;
-            toggle.PropertyChanged += changed;
+            toggle.PropertyChanging += OnLayerToggleChanging;
+            toggle.PropertyChanged += OnLayerToggleChanged;
             toggles.Add(toggle);
         }
 
         LayerToggles = toggles;
     }
 
-    internal void DetachLayerToggles(PropertyChangingEventHandler changing, PropertyChangedEventHandler changed)
+    internal void DetachLayerToggles()
     {
         foreach (var toggle in LayerToggles)
         {
-            toggle.PropertyChanging -= changing;
-            toggle.PropertyChanged -= changed;
+            toggle.PropertyChanging -= OnLayerToggleChanging;
+            toggle.PropertyChanged -= OnLayerToggleChanged;
         }
     }
 }

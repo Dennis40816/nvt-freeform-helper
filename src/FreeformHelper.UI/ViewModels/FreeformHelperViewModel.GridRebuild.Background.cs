@@ -72,7 +72,7 @@ public sealed partial class FreeformHelperViewModel
             grid => RegularMask.Workflow.Refresh(grid),
             () => RegularMask.Workflow.ResetResult(grid: null),
             UpdateCadOutputFwDiffIndexing,
-            RefreshDxfRegularSourceHint,
+            DxfWorkspace.RefreshDxfRegularSourceHint,
             Matching.ResetFreeformAutoDetectStats,
             links => Matching.MatchLinksForCanvas = links),
         new GridSelectionPorts(
@@ -102,7 +102,7 @@ public sealed partial class FreeformHelperViewModel
     {
         var fullCadSnapshot = _cad;
         var boundsCadSnapshot = GridAlignmentMode == GridAlignmentMode.FromCadBounds
-            ? BuildCadPadSetForBounds()
+            ? DxfWorkspace.BuildCadPadSetForBounds()
             : fullCadSnapshot;
 
         return new GridRebuildBuildRequest

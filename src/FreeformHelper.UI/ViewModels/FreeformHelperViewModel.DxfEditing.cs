@@ -155,6 +155,5 @@ public sealed partial class FreeformHelperViewModel
     private void SyncDuplicateCadState(CadEditNotificationSnapshot? previous = null, bool persistToProject = true) => DxfEdit.SyncDuplicateCadState(previous, persistToProject);
     private void SyncRelayeredCadState(CadEditNotificationSnapshot? previous = null) => DxfEdit.SyncRelayeredCadState(previous);
     private void SyncRotatedCadState(CadEditNotificationSnapshot? previous = null) => DxfEdit.SyncRotatedCadState(previous);
-    private void RefreshDxfEditLayerOptions(IReadOnlyList<string> layerNames) => DxfEdit.RefreshDxfEditLayerOptions(layerNames);
     private void NotifyDxfEditPanelActionStateChanged() => DxfEdit.NotifyDxfEditPanelActionStateChanged();
 }

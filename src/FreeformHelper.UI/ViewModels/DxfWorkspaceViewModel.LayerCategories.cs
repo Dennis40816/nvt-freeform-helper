@@ -1,14 +1,13 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Infrastructure.Dxf;
-using FreeformHelper.UI.Interaction;
 using DxfLayerCategory = FreeformHelper.UI.ViewModels.FreeformHelperViewModel.DxfLayerCategory;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfWorkspaceViewModel
 {
-    internal IReadOnlyList<DxfLayerCategoryState> GetDxfLayerCategoryStates(DxfLayerCatalog catalog)
+    internal IReadOnlyList<DxfLayerCategoryState> GetDxfLayerCategoryStates()
     {
         if (LayerToggles.Count == 0)
         {
@@ -22,6 +21,7 @@ public sealed partial class DxfWorkspaceViewModel
             DxfLayerCategory.Text,
         };
 
+        var catalog = CatalogSource.Catalog;
         var states = new List<DxfLayerCategoryState>(categories.Length);
         foreach (var category in categories)
         {
@@ -39,15 +39,14 @@ public sealed partial class DxfWorkspaceViewModel
         return states;
     }
 
-    internal void ApplyLayerCategorySelection(
-        DxfLayerCategory category, bool isSelected, Func<DxfLayerCatalog> getCatalog, DxfLayerOperations operations)
+    internal void ApplyLayerCategorySelection(DxfLayerCategory category, bool isSelected)
     {
-        if (!operations.CanProceedWithPendingEdits())
+        if (!_layerOperations.CanProceedWithPendingEdits())
         {
             return;
         }
 
-        var targets = GetLayerTogglesForCategory(category, getCatalog());
+        var targets = GetLayerTogglesForCategory(category, CatalogSource.Catalog);
         if (targets.Count == 0)
         {
             return;
@@ -55,7 +54,7 @@ public sealed partial class DxfWorkspaceViewModel
 
         var undoSnapshot = CaptureLayerSelectionSnapshot();
         var changed = false;
-        using (operations.EnterLayerToggleChange())
+        using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
             foreach (var toggle in targets)
             {
@@ -74,12 +73,12 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
-        operations.MarkUnsaved();
-        operations.FilterCadPadsByLayer();
+        _layerOperations.MarkUnsaved();
+        FilterCadPadsByLayer();
 
         var (display, _) = GetLayerCategoryMeta(category);
         var action = isSelected ? "On" : "Off";
-        operations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot, operations), $"DXF layer category {display} {action}");
+        _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), $"DXF layer category {display} {action}");
         DxfEdit.RefreshLayerCategoryRows();
     }
 

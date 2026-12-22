@@ -222,7 +222,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         trace.AggregateEvents.Clear();
         vm.IsCadLayerBulkToggleChecked = true;
         Assert.Empty(trace.Events);
-        vm.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, true);
+        vm.DxfWorkspace.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, true);
         Assert.Equal(["guard"], trace.Events);
         trace.Events.Clear();
         vm.EnsureNoPendingEdits = () => { trace.Events.Add("cancel"); return false; };
@@ -230,7 +230,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         vm.SelectAllLayers();
         vm.DeselectAllLayers();
         vm.ApplyLayerSelection(target, soloSelect: true);
-        vm.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, false);
+        vm.DxfWorkspace.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, false);
         vm.IsCadLayerBulkToggleChecked = false;
 
         Assert.Equal(["cancel", "cancel", "cancel", "cancel", "cancel", "aggregate"], trace.Events);
@@ -249,7 +249,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
             case "select": vm.SelectAllLayers(); break;
             case "quick": vm.ApplyLayerSelection(target, soloSelect: false); break;
             case "solo": vm.ApplyLayerSelection(target, soloSelect: true); break;
-            case "category": vm.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, false); break;
+            case "category": vm.DxfWorkspace.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, false); break;
             default: target.IsSelected = false; break;
         }
     }

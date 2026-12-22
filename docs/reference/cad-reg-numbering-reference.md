@@ -111,7 +111,7 @@ Here:
 
 Related code entry points:
 
-- `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerFiltering.cs`
+- `src/FreeformHelper.UI/ViewModels/DxfWorkspaceViewModel.LayerFiltering.cs`
 - `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.PadInspectorSummary.cs`
 
 ## CAD Output FW Diff idx
@@ -145,7 +145,7 @@ Cases that may change CAD Output FW Diff assignments:
 
 Related code entry points:
 
-- `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerFiltering.cs`
+- `src/FreeformHelper.UI/ViewModels/DxfWorkspaceViewModel.LayerFiltering.cs`
 - `src/FreeformHelper.Application/Services/CadBestMatchSeedService.cs`
 - `src/FreeformHelper.Application/Services/CadOutputFwDiffIndexAssignmentService.cs`
 - `src/FreeformHelper.Application/Settings/CadOutputFwDiffAutoMode.cs`

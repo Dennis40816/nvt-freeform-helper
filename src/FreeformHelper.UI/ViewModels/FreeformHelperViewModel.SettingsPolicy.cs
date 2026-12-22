@@ -12,7 +12,7 @@ public sealed partial class FreeformHelperViewModel
         {
             case SettingsOrchestrationActions.NotifyIsPanelAlignment: OnPropertyChanged(nameof(IsPanelAlignment)); break;
             case SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource: OnPropertyChanged(nameof(IsDxfLayerRegularSource)); break;
-            case SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy: ApplyRegularSourceLayerAutoHidePolicy(); break;
+            case SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy: DxfWorkspace.ApplyRegularSourceLayerAutoHidePolicy(); break;
             case SettingsOrchestrationActions.InvalidateNotchValidationCache: InvalidateNotchValidationCache(); break;
             case SettingsOrchestrationActions.ShowSettingsResetStatus: SetStatus("Settings reset to defaults."); break;
         }
@@ -37,7 +37,7 @@ public sealed partial class FreeformHelperViewModel
             case SettingsChangeEffects.RebuildCascadeSettings:
                 using (_settingsSuppression.EnterSettingsApply()) RebuildCascadeSettings();
                 break;
-            case SettingsChangeEffects.RefreshDxfRegularSourceHint: RefreshDxfRegularSourceHint(); break;
+            case SettingsChangeEffects.RefreshDxfRegularSourceHint: DxfWorkspace.RefreshDxfRegularSourceHint(); break;
             case SettingsChangeEffects.UpdateCadOutputFwDiffIndexing:
                 UpdateCadOutputFwDiffIndexing(CadPads.ToList());
                 NotifySimulationWorkspaceSourceChanged();

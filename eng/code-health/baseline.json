@@ -108,7 +108,7 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "partialFiles": 73
+        "partialFiles": 70
       },
       "owner": "NFH",
       "locations": [

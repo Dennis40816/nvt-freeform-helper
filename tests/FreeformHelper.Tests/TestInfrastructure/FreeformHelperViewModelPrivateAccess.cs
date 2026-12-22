@@ -68,8 +68,8 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyCadLoadOutcomeAsync")]
     public static extern Task ApplyCadLoadOutcomeAsync(FreeformHelperViewModel viewModel, CadLoadOutcome outcome, UiViewSnapshot? snapshot);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "RefreshDxfRegularSourceHint")]
-    public static extern void RefreshDxfRegularSourceHint(FreeformHelperViewModel viewModel);
+    public static void RefreshDxfRegularSourceHint(FreeformHelperViewModel viewModel) =>
+        viewModel.DxfWorkspace.RefreshDxfRegularSourceHint();
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateGridRebuildBuildRequestSnapshot")]
     public static extern GridRebuildBuildRequest CreateGridRebuildBuildRequestSnapshot(FreeformHelperViewModel viewModel);
@@ -88,8 +88,7 @@ internal static class FreeformHelperViewModelPrivateAccess
 
     public static CadPadSet? BuildActiveCadPadSet(FreeformHelperViewModel viewModel) => viewModel.CadDocument.BuildActiveCad();
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildFilteredCadPadSet")]
-    public static extern CadPadSet? BuildFilteredCadPadSet(FreeformHelperViewModel viewModel);
+    public static CadPadSet? BuildFilteredCadPadSet(FreeformHelperViewModel viewModel) => viewModel.DxfWorkspace.BuildFilteredCadPadSet();
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "UpdateCadOutputFwDiffIndexing")]
     public static extern void UpdateCadOutputFwDiffIndexing(FreeformHelperViewModel viewModel, IReadOnlyList<CadPad> visiblePads);

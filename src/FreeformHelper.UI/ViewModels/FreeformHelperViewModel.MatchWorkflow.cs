@@ -64,7 +64,7 @@ public sealed partial class FreeformHelperViewModel
         _workflowDispatch.Execution(WorkflowStepId.Step2Freeform));
 
     private bool GetFilteredMatchInputs(string missingStatus, out CadPadSet cad, out RegularGrid grid) =>
-        TryGetOperationCadAndGrid(BuildFilteredCadPadSet, missingStatus, out cad, out grid);
+        TryGetOperationCadAndGrid(DxfWorkspace.BuildFilteredCadPadSet, missingStatus, out cad, out grid);
 
     private bool GetActiveMatchInputs(string missingStatus, out CadPadSet cad, out RegularGrid grid) =>
         TryGetOperationCadAndGrid(CadDocument.BuildActiveCad, missingStatus, out cad, out grid);

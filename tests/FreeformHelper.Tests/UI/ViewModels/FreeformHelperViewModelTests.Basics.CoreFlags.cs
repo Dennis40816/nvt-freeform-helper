@@ -505,7 +505,7 @@ public sealed partial class FreeformHelperViewModelTests
             var raised = new List<string?>();
             vm.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
-            vm.FilterCadPadsByLayer();
+            vm.DxfWorkspace.FilterCadPadsByLayer();
 
             Assert.Contains(nameof(FreeformHelperViewModel.HasStep4DuplicateDiffGroups), raised);
             Assert.Equal(vm.Step4DuplicateDiffGroups.Count > 0, vm.HasStep4DuplicateDiffGroups);

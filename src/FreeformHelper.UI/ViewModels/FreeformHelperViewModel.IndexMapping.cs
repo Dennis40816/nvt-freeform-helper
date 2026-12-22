@@ -43,7 +43,7 @@ public sealed partial class FreeformHelperViewModel
     }
 
     private IndexMappingAnalysisInput? PrepareIndexMappingInputs(Action onCadUnavailable)
-        => TryGetOperationCadAndGrid(BuildFilteredCadPadSet, "Step 4: import DXF and build grid first.",
+        => TryGetOperationCadAndGrid(DxfWorkspace.BuildFilteredCadPadSet, "Step 4: import DXF and build grid first.",
             onCadUnavailable, out var cad, out var grid) ? new(cad, grid) : null;
 
     private DxfIndexingOperations CreateDxfIndexingOperations() => new(

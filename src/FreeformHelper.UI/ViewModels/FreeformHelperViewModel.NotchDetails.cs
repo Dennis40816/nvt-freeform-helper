@@ -62,7 +62,7 @@ public sealed partial class FreeformHelperViewModel
     /// <summary>Captures export inputs on the UI thread so the detail keeps the project as it was when it opened.</summary>
     private Func<NotchDetailExplanation> CaptureNotchRowExplanation(CadPad selectedCad, IReadOnlyDictionary<int, int> diffMap)
     {
-        var cad = new CadPadSet(BuildFilteredCadPadSet()!.Pads.ToArray());
+        var cad = new CadPadSet(DxfWorkspace.BuildFilteredCadPadSet()!.Pads.ToArray());
         var grid = NotchDetailUseCase.SnapshotGrid(_grid!);
         // The same effective values export uses, applied to a copy so opening a detail never marks the project dirty.
         var settings = CreateExportSettingsSnapshot(_projectFile.Settings);

@@ -36,7 +36,7 @@ public sealed partial class FreeformHelperViewModel
 
     private DxfWorkspaceViewModel CreateDxfWorkspace()
     {
-        var child = new DxfWorkspaceViewModel();
+        var child = new DxfWorkspaceViewModel(CreateDxfLayerOperations());
         child.InitializeIndexing(CreateDxfIndexingOperations());
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
         child.PropertyChanged += (_, args) => OnPropertyChanged(args);

@@ -485,7 +485,7 @@ including clamp/suppression/notifications. Appearance setters remain on
   - [Rebuild] [View] [Status]
 - OnCascadeSettingChanging
   - [Undo]
-- `OnLayerToggleChanging` / `OnLayerToggleChanged` (`Operations.LayerSelection.cs`)
+- `OnLayerToggleChanging` / `OnLayerToggleChanged` (`DxfWorkspaceViewModel.LayerSelection.cs`)
   - [Undo] marks dirty and calls `FilterCadPadsByLayer`, which refilters the visible CAD pads, updates
     indexing, clears the match result with the Regular assignments and resets the workflow from Step1.
     The grid is rebuilt only when `RecalcBoundsOnLayerFilter` is on. Loading settings skips the reset
