@@ -241,6 +241,23 @@ public sealed class FwAssignmentOwnerCharacterizationTests
         Assert.Empty(FreeformHelperViewModelPrivateAccess.ProjectFile(vm).CadOutputFwDiffIndexAnchorCadPadByIc);
     }
 
+    [AvaloniaFact]
+    public void SettingWrittenWhileAnotherSettingIsChanging_IsKept()
+    {
+        using var lifetime = new SettingsDraftTestScope();
+        var vm = lifetime.Owner;
+        var overlay = !vm.ShowDiffIndexOverlay;
+        vm.PropertyChanging += (_, args) =>
+        {
+            if (args.PropertyName == Start) vm.ShowDiffIndexOverlay = overlay;
+        };
+
+        vm.CadOutputFwDiffIndexStart = 9m;
+
+        Assert.Equal(9m, vm.CadOutputFwDiffIndexStart);
+        Assert.Equal(overlay, vm.ShowDiffIndexOverlay);
+    }
+
     private static List<(string Event, object Value)> Trace(FreeformHelperViewModel vm, params string[] names)
     {
         var trace = new List<(string, object)>();

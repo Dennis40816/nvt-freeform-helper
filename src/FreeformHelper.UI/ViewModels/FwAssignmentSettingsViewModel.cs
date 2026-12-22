@@ -19,27 +19,27 @@ internal sealed class FwAssignmentSettingsViewModel(
     public bool ShowDiffIndexOverlay
     {
         get => _values.ShowDiffIndexOverlay;
-        set => SetTracked(_values with { ShowDiffIndexOverlay = value }, before => _values with { ShowDiffIndexOverlay = before.ShowDiffIndexOverlay },
+        set => SetTracked(current => current with { ShowDiffIndexOverlay = value }, before => current => current with { ShowDiffIndexOverlay = before.ShowDiffIndexOverlay },
             "Toggle CAD Output FW Diff overlay");
     }
 
     public string CadOutputFwDiffAssignmentSummary
     {
         get => _values.CadOutputFwDiffAssignmentSummary;
-        set => Set(_values with { CadOutputFwDiffAssignmentSummary = value });
+        set => Set(current => current with { CadOutputFwDiffAssignmentSummary = value });
     }
 
     public decimal CadOutputFwDiffIndexStart
     {
         get => _values.CadOutputFwDiffIndexStart;
-        set => SetTracked(_values with { CadOutputFwDiffIndexStart = value }, before => _values with { CadOutputFwDiffIndexStart = before.CadOutputFwDiffIndexStart },
+        set => SetTracked(current => current with { CadOutputFwDiffIndexStart = value }, before => current => current with { CadOutputFwDiffIndexStart = before.CadOutputFwDiffIndexStart },
             "CAD Output FW Diff start", ApplyStart);
     }
 
     public CadOutputFwDiffAutoMode CadOutputFwDiffAutoMode
     {
         get => _values.CadOutputFwDiffAutoMode;
-        set => SetTracked(_values with { CadOutputFwDiffAutoMode = value }, before => _values with { CadOutputFwDiffAutoMode = before.CadOutputFwDiffAutoMode },
+        set => SetTracked(current => current with { CadOutputFwDiffAutoMode = value }, before => current => current with { CadOutputFwDiffAutoMode = before.CadOutputFwDiffAutoMode },
             "CAD Output FW Diff auto mode", PublishModeOption);
     }
 
@@ -47,7 +47,7 @@ internal sealed class FwAssignmentSettingsViewModel(
     public decimal CadOutputFwDiffIndexAnchorCadId
     {
         get => _values.CadOutputFwDiffIndexAnchorCadId;
-        set => SetTracked(_values with { CadOutputFwDiffIndexAnchorCadId = value }, before => _values with { CadOutputFwDiffIndexAnchorCadId = before.CadOutputFwDiffIndexAnchorCadId },
+        set => SetTracked(current => current with { CadOutputFwDiffIndexAnchorCadId = value }, before => current => current with { CadOutputFwDiffIndexAnchorCadId = before.CadOutputFwDiffIndexAnchorCadId },
             "CAD Output FW Diff anchor", ApplyAnchor);
     }
 
@@ -103,20 +103,26 @@ internal sealed class FwAssignmentSettingsViewModel(
     }
 
     // The undo restores one setting. Later edits of the other settings stay.
-    private void SetTracked(FwDiffAssignmentSettings next, Func<FwDiffAssignmentSettings, FwDiffAssignmentSettings> restore,
+    private void SetTracked(Func<FwDiffAssignmentSettings, FwDiffAssignmentSettings> change,
+        Func<FwDiffAssignmentSettings, Func<FwDiffAssignmentSettings, FwDiffAssignmentSettings>> restore,
         string undoDescription, Action? apply = null, [CallerMemberName] string propertyName = "")
     {
-        if (_values == next) return;
+        if (change(_values) == _values) return;
         var before = _values;
         effects.PushUndo(() => SetTracked(restore(before), restore, undoDescription, apply, propertyName), undoDescription);
-        Set(next, apply, propertyName);
+        Publish(change, apply, propertyName);
     }
 
-    private void Set(FwDiffAssignmentSettings next, Action? apply = null, [CallerMemberName] string propertyName = "")
+    private void Set(Func<FwDiffAssignmentSettings, FwDiffAssignmentSettings> change, [CallerMemberName] string propertyName = "")
     {
-        if (_values == next) return;
+        if (change(_values) != _values) Publish(change, apply: null, propertyName);
+    }
+
+    // The change applies to the values after the notification, so a write made by a subscriber stays.
+    private void Publish(Func<FwDiffAssignmentSettings, FwDiffAssignmentSettings> change, Action? apply, string propertyName)
+    {
         notifications.Changing(propertyName);
-        _values = next;
+        _values = change(_values);
         apply?.Invoke();
         notifications.Changed(propertyName);
     }
