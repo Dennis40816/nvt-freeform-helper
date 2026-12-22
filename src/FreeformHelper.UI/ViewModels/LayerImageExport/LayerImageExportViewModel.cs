@@ -18,7 +18,7 @@ public sealed class LayerImageExportViewModel : ObservableObject, IDisposable
     private readonly Dictionary<string, LayerImageLayerRow> _rows;
     private readonly LatestRequestGate _previewGate = new();
     private readonly LayerImageExportSeams _seams;
-    private readonly UiEventRunner _events = new(EmergencyLogSink.Report, EmergencyLogSink.Report);
+    private readonly UiEventRunner _events = EmergencyLogSink.UiEvents;
     private IReadOnlyList<LayerImageLayerRow> _visibleRows = Array.Empty<LayerImageLayerRow>();
     private byte[]? _previewPng;
     private string? _previewErrorText;

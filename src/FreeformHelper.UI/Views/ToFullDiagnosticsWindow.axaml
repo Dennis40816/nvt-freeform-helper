@@ -1,0 +1,19 @@
+<!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
+        xmlns:vm="clr-namespace:FreeformHelper.UI.ViewModels"
+        x:CompileBindings="True"
+        x:Class="FreeformHelper.UI.Views.ToFullDiagnosticsWindow"
+        x:DataType="vm:CadPadInfoViewModel"
+        Classes="detailWindow"
+        WindowStartupLocation="CenterOwner"
+        Title="Expand reasons">
+  <Window.Styles>
+    <StyleInclude Source="avares://Nvt.Core.Avalonia/Theme/TextStyles.axaml"/>
+    <StyleInclude Source="avares://FreeformHelper.UI/Styles/DetailWindow.axaml"/>
+  </Window.Styles>
+  <controls:DetailWindowLayout Heading="{Binding PanelIdentityText}" CloseOnEscape="True">
+    <SelectableTextBlock Classes="mono" Text="{Binding ToFullDiagnosticsText}" TextWrapping="Wrap"/>
+  </controls:DetailWindowLayout>
+</Window>

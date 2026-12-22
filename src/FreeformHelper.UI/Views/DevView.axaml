@@ -65,6 +65,18 @@
                                                 Width="{DynamicResource PanelRightMinWidth}" HorizontalAlignment="Left"/>
           </StackPanel>
         </Border>
+        <!-- Preview only: its Close button would close the hosting window. -->
+        <Border Classes="workspaceSectionCard">
+          <Border.Styles>
+            <StyleInclude Source="avares://FreeformHelper.UI/Styles/DetailWindow.axaml"/>
+          </Border.Styles>
+          <controls:DetailWindowLayout x:Name="DevDetailWindowLayout" Heading="Detail window"
+                                       Subheading="Heading, scrolling content and Close" FooterNote="Footer note"
+                                       Width="{DynamicResource PanelRightWidth}" HorizontalAlignment="Left"
+                                       IsHitTestVisible="False" KeyboardNavigation.TabNavigation="None">
+            <TextBlock Text="Content"/>
+          </controls:DetailWindowLayout>
+        </Border>
         <Border Background="{DynamicResource NfcSurfaceSubtleBrush}"
                 BorderBrush="{DynamicResource NfcBorderBrush}"
                 BorderThickness="{StaticResource BorderThin}"

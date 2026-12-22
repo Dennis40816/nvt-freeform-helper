@@ -45,6 +45,7 @@ public sealed class NotchDisplayProjectorBehaviorTests
             toRegularRatio: 0.75, toFullRatio: 1, combinedRatio: 0.75,
             isToFullEnabled: false, stage3Area: 2, targets: null, diagnostics: diagnostics);
 
+        Assert.Equal("1 regular row", display.ToFullDiagnosticsSummaryText);
         Assert.Equal(_expectedOwnerCadIds, display.OwnerCadIds);
         Assert.Equal("Owners 5: CAD 1, CAD 3, CAD 5, CAD 7 (+1)", display.OwnerSummaryText);
         Assert.Contains("Owners 5 (9, 3, 7 (+2))", display.ToFullDiagnosticsText, StringComparison.Ordinal);

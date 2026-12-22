@@ -1,0 +1,42 @@
+<!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
+        x:DataType="Control">
+  <Style Selector=":is(Window).detailWindow">
+    <Setter Property="Width" Value="{DynamicResource DetailWindowWidth}"/>
+    <Setter Property="Height" Value="{DynamicResource DetailWindowHeight}"/>
+    <Setter Property="MinWidth" Value="{DynamicResource DetailWindowMinWidth}"/>
+    <Setter Property="MinHeight" Value="{DynamicResource DetailWindowMinHeight}"/>
+    <Setter Property="ShowInTaskbar" Value="False"/>
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}"/>
+  </Style>
+
+  <Style Selector="controls|DetailWindowLayout">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="controls:DetailWindowLayout">
+        <Border Padding="{DynamicResource Inset14}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource Space12}">
+            <StackPanel Spacing="{DynamicResource Space4}">
+              <SelectableTextBlock Classes="workspaceFirstPeekTitle" Text="{TemplateBinding Heading}" TextWrapping="Wrap"/>
+              <SelectableTextBlock Classes="workspaceFirstPeekSubtitle" Text="{TemplateBinding Subheading}"
+                                   IsVisible="{TemplateBinding Subheading, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+            </StackPanel>
+            <ScrollViewer Classes="viewportBoundScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <Border Classes="viewportBoundContent">
+                <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"/>
+              </Border>
+            </ScrollViewer>
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space8}">
+              <SelectableTextBlock Classes="workspaceFirstPeekSubtitle" Text="{TemplateBinding FooterNote}" VerticalAlignment="Center"/>
+              <StackPanel Grid.Column="1" x:Name="DetailFooterActions" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="PART_CloseButton" Content="Close" Classes="actionNeutral" IsCancel="{TemplateBinding CloseOnEscape}"/>
+              </StackPanel>
+            </Grid>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>

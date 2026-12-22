@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Nvt.Core.Avalonia.Panels;
 
 namespace FreeformHelper.UI.Views;
@@ -23,10 +22,5 @@ public sealed partial class CoordinateArtifactDetailWindow : Window
 
         var other = ReferenceEquals(section, CoordinatesSection) ? SourceDetailSection : CoordinatesSection;
         other.SetCurrentValue(CollapsiblePanel.IsExpandedProperty, false);
-    }
-
-    private void CloseButton_Click(object? sender, RoutedEventArgs e)
-    {
-        Close();
     }
 }

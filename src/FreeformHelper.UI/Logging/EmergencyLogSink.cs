@@ -12,6 +12,9 @@ internal static class EmergencyLogSink
         static (operation, exception) => InternalLogger.Error(exception, "{0} failed.", operation),
         static (operation, exception) => InternalLogger.Error(exception, "{0} failed.", operation));
 
+    /// <summary>For UI event handlers that have no view-model runner.</summary>
+    public static UiEventRunner UiEvents { get; } = new(Report, Report);
+
     public static void Report(string operation, Exception exception)
     {
         // InternalLogger isolates writer failures independently of application targets.
