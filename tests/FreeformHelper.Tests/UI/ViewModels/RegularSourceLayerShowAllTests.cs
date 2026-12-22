@@ -42,6 +42,36 @@ public sealed class RegularSourceLayerShowAllTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task ReopeningAProjectSavedWithAllLayersShown_HidesTheRegularSourceLayerAgain()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var saver = await LoadWithSourceLayerAsync(directory.FullName);
+            var before = await MatchAndExportAsync(saver, Path.Combine(directory.FullName, "before.csv"));
+            saver.SelectAllLayers();
+            await saver.WaitForGridRebuildIdleAsync();
+            var savedPath = Path.Combine(directory.FullName, "saved.json");
+            saver.PickSaveProjectPathAsync = () => Task.FromResult<string?>(savedPath);
+            Assert.True(await saver.SaveProjectAsync());
+            var saved = JsonProjectStore.Load(savedPath);
+            Assert.True(saved.UiSnapshot.View.LayerSelections.Single(static layer => layer.Name == SourceLayer).IsSelected);
+
+            var reopened = await OpenProjectAsync(savedPath, directory.FullName);
+            var after = await MatchAndExportAsync(reopened, Path.Combine(directory.FullName, "after.csv"));
+
+            Assert.False(reopened.LayerToggles.Single(static toggle => toggle.Name == SourceLayer).IsSelected);
+            Assert.DoesNotContain(reopened.CadPads, static pad => pad.Layer == SourceLayer);
+            Assert.Equal(before.Select(Describe), after.Select(Describe));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static string Describe(NotchTableRow row) =>
         $"{row.Version}/{row.IcIndex}/{row.DiffIndex}/{row.RegularPadIndex}/{row.CadPadId}/{string.Join(",", row.Values)}";
 
@@ -104,13 +134,7 @@ public sealed class RegularSourceLayerShowAllTests
             },
         };
         await new JsonProjectStore().SaveAsync(projectPath, project, TestContext.Current.CancellationToken);
-        var vm = new FreeformHelperViewModel(new AppGeneralSettingsStore(Path.Combine(directory, "app.json")))
-        {
-            PickLoadProjectPathAsync = () => Task.FromResult<string?>(projectPath),
-            NotchPreviewAutoPlayEnabled = false,
-        };
-        await vm.LoadProjectCommand.ExecuteAsync(null);
-        await vm.WaitForGridRebuildIdleAsync();
+        var vm = await OpenProjectAsync(projectPath, directory);
         vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == SourceLayer);
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         await vm.WaitForGridRebuildIdleAsync();
@@ -118,6 +142,18 @@ public sealed class RegularSourceLayerShowAllTests
         Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == SourceLayer).IsSelected);
         Assert.Equal(2, vm.CadPads.Count);
         Assert.Equal(9, vm.RegularPads.Count);
+        return vm;
+    }
+
+    private static async Task<FreeformHelperViewModel> OpenProjectAsync(string projectPath, string directory)
+    {
+        var vm = new FreeformHelperViewModel(new AppGeneralSettingsStore(Path.Combine(directory, "app.json")))
+        {
+            PickLoadProjectPathAsync = () => Task.FromResult<string?>(projectPath),
+            NotchPreviewAutoPlayEnabled = false,
+        };
+        await vm.LoadProjectCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
         return vm;
     }
 
