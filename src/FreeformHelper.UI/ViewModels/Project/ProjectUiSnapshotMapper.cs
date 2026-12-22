@@ -11,22 +11,12 @@ internal sealed class ProjectUiSnapshotMapper(ProjectSnapshotReaders readers)
 
     public ProjectUiSnapshot Build()
     {
-        var persistedMatching = _readers.Matching.Persisted();
         var snapshot = new ProjectUiSnapshot
         {
             // --- Grid UI Snapshot ---
             Grid = BuildGrid(),
             // --- Matching UI Snapshot ---
-            Matching = new UiMatchingSnapshot
-            {
-                MatchMode = persistedMatching.MatchMode,
-                MatchThreshold = (double)_readers.Matching.Threshold(),
-                FreeformAxisThreshold = (double)_readers.Matching.AxisThreshold(),
-                EnableAutoDetectXy = _readers.Matching.AutoDetectXy(),
-                EnableFreeformEdgeSpecialization = _readers.Matching.EdgeSpecialization(),
-                EnableCentroidFallback = persistedMatching.EnableCentroidFallback,
-                NearestK = persistedMatching.NearestK
-            },
+            Matching = _readers.Matching(),
             // --- View UI Snapshot ---
             View = BuildView(),
             // --- Notch UI Snapshot ---

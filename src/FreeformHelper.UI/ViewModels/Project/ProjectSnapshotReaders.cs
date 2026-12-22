@@ -8,7 +8,7 @@ namespace FreeformHelper.UI.ViewModels.Project;
 /// <summary>Live snapshot inputs; constructing readers does not capture workspace values.</summary>
 internal sealed class ProjectSnapshotReaders(
     ProjectSnapshotReaders.GridReaders grid,
-    ProjectSnapshotReaders.MatchingReaders matching,
+    Func<UiMatchingSnapshot> matching,
     ProjectSnapshotReaders.NotchReaders notch,
     ProjectSnapshotReaders.DisplayReaders display,
     ProjectSnapshotReaders.AppearanceReaders appearance,
@@ -18,7 +18,7 @@ internal sealed class ProjectSnapshotReaders(
     Func<IEnumerable<(string Name, bool IsSelected)>> layers)
 {
     public GridReaders Grid { get; } = grid;
-    public MatchingReaders Matching { get; } = matching;
+    public Func<UiMatchingSnapshot> Matching { get; } = matching;
     public NotchReaders Notch { get; } = notch;
     public DisplayReaders Display { get; } = display;
     public AppearanceReaders Appearance { get; } = appearance;
@@ -57,20 +57,6 @@ internal sealed class ProjectSnapshotReaders(
         public Func<decimal> ActiveAreaHeight { get; } = activeAreaHeight;
         public Func<double> PitchX { get; } = pitchX;
         public Func<double> PitchY { get; } = pitchY;
-    }
-
-    public sealed class MatchingReaders(
-        Func<UiMatchingSnapshot> persisted,
-        Func<decimal> threshold,
-        Func<decimal> axisThreshold,
-        Func<bool> autoDetectXy,
-        Func<bool> edgeSpecialization)
-    {
-        public Func<UiMatchingSnapshot> Persisted { get; } = persisted;
-        public Func<decimal> Threshold { get; } = threshold;
-        public Func<decimal> AxisThreshold { get; } = axisThreshold;
-        public Func<bool> AutoDetectXy { get; } = autoDetectXy;
-        public Func<bool> EdgeSpecialization { get; } = edgeSpecialization;
     }
 
     public sealed class NotchReaders(

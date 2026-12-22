@@ -25,10 +25,7 @@ public sealed partial class FreeformHelperViewModel
             alignmentFallback: () => GridAlignmentMode.ToString(), paddingPercent: () => GridPaddingPercent,
             activeAreaWidth: () => ActiveAreaWidth, activeAreaHeight: () => ActiveAreaHeight,
             pitchX: () => PitchSizeX, pitchY: () => PitchSizeY),
-        matching: new ProjectSnapshotReaders.MatchingReaders(
-            persisted: () => _projectFile.UiSnapshot.Matching, threshold: () => MatchThreshold,
-            axisThreshold: () => FreeformAxisThreshold, autoDetectXy: () => EnableAutoDetectXy,
-            edgeSpecialization: () => EnableFreeformEdgeSpecialization),
+        matching: () => Matching.CreateUiSnapshot(_projectFile.UiSnapshot.Matching),
         notch: new ProjectSnapshotReaders.NotchReaders(
             nullValue: () => NullValue,
             thresholdQ7: () => NotchThresholdQ7, thresholdPercent: () => NotchThresholdPercent,
