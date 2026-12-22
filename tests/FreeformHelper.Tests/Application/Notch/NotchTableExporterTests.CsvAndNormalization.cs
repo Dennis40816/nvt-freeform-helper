@@ -1,3 +1,4 @@
+using System.Globalization;
 using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
@@ -301,6 +302,45 @@ public sealed partial class NotchTableExporterTests
         Assert.Equal(
             [72d],
             SimulateWithCSharp(grid, table, NotchAlgorithmVersion.V22, beforeValues: [100d]));
+    }
+
+    [Theory, UseEnUsCulture]
+    [InlineData(254, null)]
+    [InlineData(255, null)]
+    [InlineData(256, "v2.2 Combine ratio exceeds 255% at IC1 diff10: 256.00%.")]
+    public void ExportAsCInitializer_ShortV22Row_AcceptsCombineUpToOneByte(int combine, string? expectedError)
+    {
+        var grid = TestGeometryFactory.CreateLinearRegularGrid([10]);
+        var table = new NotchTable([
+            new NotchTableRow(NotchAlgorithmVersion.V22, 0, 10, 0, 92, [10, combine, 100], string.Empty)
+        ]);
+
+        var error = Record.Exception(() => FirmwareExportTestSupport.ExportSparseFirmwareSample(
+            table, CreateCadSet(), grid, CreateProjectSettings(), NotchExportProfile.Debug));
+
+        Assert.Equal(expectedError, error?.Message);
+    }
+
+    [Theory]
+    [InlineData(254, 254)]
+    [InlineData(255, 255)]
+    [InlineData(256, 255)]
+    public void ExportAsCInitializer_TargetCoverageCapMetadata_StopsAtOneByte(int cap, int written)
+    {
+        var grid = TestGeometryFactory.CreateLinearRegularGrid([10]);
+        var table = new NotchTable([
+            new NotchTableRow(NotchAlgorithmVersion.V22, 0, 10, 0, 92, [10, 100, 100], string.Empty)
+        ]);
+        var settings = CreateProjectSettings();
+        settings.Notch.TargetCoverageCapPercent = cap;
+
+        var text = FirmwareExportTestSupport.ExportSparseFirmwareSample(
+            table, CreateCadSet(), grid, settings, NotchExportProfile.Debug);
+
+        Assert.Contains(
+            string.Create(CultureInfo.InvariantCulture, $"//   TargetCoverageCapPercent: {written}{Environment.NewLine}"),
+            text,
+            StringComparison.Ordinal);
     }
 
     [Fact, UseEnUsCulture]

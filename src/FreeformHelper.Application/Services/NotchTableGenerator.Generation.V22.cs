@@ -101,7 +101,7 @@ public sealed partial class NotchTableGenerator
         NotchV22ExplanationCollector? explanationCollector,
         IReadOnlySet<(int IcIndex, int DiffIndex)>? electrodeTargets)
     {
-        var capPercent = Math.Clamp(targetCoverageCapPercent, 0, 255);
+        var capPercent = Math.Clamp(targetCoverageCapPercent, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
         if (capPercent <= 0 || candidates.Count == 0)
         {
             return candidates.ToList();
@@ -179,7 +179,7 @@ public sealed partial class NotchTableGenerator
             .Where(static leg => leg.RatioPercent != 0)
             .ToList();
         var scaledLegSum = scaledLegs.Sum(static leg => Math.Max(0, leg.RatioPercent));
-        var scaledCombinePercent = Math.Clamp(scaledRetainedPercent + scaledLegSum, 0, 255);
+        var scaledCombinePercent = Math.Clamp(scaledRetainedPercent + scaledLegSum, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
         explanationCollector?.CaptureGuard(candidate.IcIndex, candidate.DiffIndex, scaling!);
         return candidate with
         {
@@ -231,8 +231,8 @@ public sealed partial class NotchTableGenerator
                 : 0);
             var values = new int[9];
             values[0] = node.AnchorDiffIndex;
-            values[1] = Math.Clamp(combinePercent, 0, 255);
-            values[2] = Math.Clamp(combinePercent, 0, 255);
+            values[1] = Math.Clamp(combinePercent, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
+            values[2] = Math.Clamp(combinePercent, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
             FillLegacyLeg(
                 targetDiffIndex: node.TargetDiffIndex1,
                 ratioPercent: node.TargetRatioPercent1,
@@ -561,10 +561,10 @@ public sealed partial class NotchTableGenerator
             ? targetCoverageProjection.HasCombinedOverflowRisk
             : NotchV22TargetAllocationPolicy.HasCombinedOverflowRisk(rawCombinedPercent);
         var projectionError = hasCombinedOverflowRisk
-            ? $"Combine ratio exceeds 255% at IC{anchor.IcIndex + 1}/diff{sourceDiffIndex} " +
+            ? $"Combine ratio exceeds {NotchV22TargetAllocationPolicy.MaxCombinedPercent}% at IC{anchor.IcIndex + 1}/diff{sourceDiffIndex} " +
               $"(CAD {cadPad.Id}): toRegular={toRegularPercent}%, toFull={toFullPercent}%, raw={rawCombinedPercent}%."
             : null;
-        var combinedPercent = Math.Clamp(rawCombinedPercent, 0, 255);
+        var combinedPercent = Math.Clamp(rawCombinedPercent, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
 
         var anchorSourceArea = allocation.Targets
             .SingleOrDefault(target => target.IsAnchorDiff)?.EffectiveArea ?? compensation.OverlapAreaTotal;

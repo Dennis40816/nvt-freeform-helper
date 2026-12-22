@@ -4,6 +4,7 @@
              xmlns:icons="using:Nvt.Core.Avalonia.Icons"
              xmlns:panels="clr-namespace:Nvt.Core.Avalonia.Panels;assembly=Nvt.Core.Avalonia"
              xmlns:primitives="clr-namespace:Nvt.Core.Avalonia.Primitives;assembly=Nvt.Core.Avalonia"
+             xmlns:services="clr-namespace:FreeformHelper.Application.Services;assembly=FreeformHelper.Application"
              x:Class="FreeformHelper.UI.Views.WorkflowSteps.RightWorkflowStep3View">
     <panels:CollapsiblePanel x:Name="Step3Block" Title="Step 3 · Notch compensation"
                              IsExpanded="{Binding IsStep3Expanded, Mode=TwoWay}">
@@ -26,7 +27,7 @@
           <SelectableTextBlock Text="Target cap" TextWrapping="Wrap" VerticalAlignment="Center"
                                Width="{DynamicResource WorkflowGuardLabelWidth}"/>
           <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{StaticResource Space2}" VerticalAlignment="Center">
-            <controls:NumberScrubber Minimum="0" Maximum="255" SmallChange="1" FormatString="0"
+            <controls:NumberScrubber Minimum="0" Maximum="{Binding Source={x:Static services:NotchV22TargetAllocationPolicy.MaxCombinedPercent}}" SmallChange="1" FormatString="0"
                                      Width="{StaticResource ButtonMinWidthSm}"
                                      IsEnabled="{Binding EnableTargetCoverageGuard}"
                                      Value="{Binding TargetCoverageCapPercent, Mode=TwoWay}"

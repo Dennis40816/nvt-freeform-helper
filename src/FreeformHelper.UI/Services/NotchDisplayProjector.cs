@@ -245,7 +245,7 @@ internal static partial class NotchDisplayProjector
     {
         var text = combinedRatio.ToString("P2", CultureInfo.InvariantCulture);
         return hasOverflowRisk
-            ? $"{text} (overflow risk >255%)"
+            ? $"{text} (overflow risk >{NotchV22TargetAllocationPolicy.MaxCombinedPercent}%)"
             : text;
     }
 

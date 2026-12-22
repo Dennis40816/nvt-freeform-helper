@@ -303,7 +303,7 @@ public sealed partial class FreeformHelperViewModel
         notch.BoundaryVirtualAreaCapRatio = NotchV22CompensationService.NormalizeBoundaryVirtualAreaCapRatio(
             (double)BoundaryVirtualAreaCapPercent / 100.0);
         notch.EnableTargetCoverageGuard = EnableTargetCoverageGuard;
-        notch.TargetCoverageCapPercent = ClampToInt(TargetCoverageCapPercent, 0, 255);
+        notch.TargetCoverageCapPercent = ClampToInt(TargetCoverageCapPercent, 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
         notch.ExportProfile = SelectedNotchExportProfileOption.Value;
         // Update enabled notch algorithm versions via NotchSettings API.
         var enabledVersions = new List<NotchAlgorithmVersion>(capacity: 2);

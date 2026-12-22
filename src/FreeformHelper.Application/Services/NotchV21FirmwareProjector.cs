@@ -101,7 +101,7 @@ internal static class NotchV21FirmwareProjector
         ICollection<string>? diagnostics)
     {
         var sourceDiffIndex = values[0];
-        var combinePercent = Math.Clamp(values[2], 0, byte.MaxValue);
+        var combinePercent = Math.Clamp(values[2], 0, NotchV22TargetAllocationPolicy.MaxCombinedPercent);
         var legs = new List<NotchV21ProjectedLeg>(2);
         AddLeg(values[3], values[4], values[5]);
         AddLeg(values[6], values[7], values[8]);

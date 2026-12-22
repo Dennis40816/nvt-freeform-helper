@@ -1,10 +1,12 @@
 using System.Text.RegularExpressions;
+using FreeformHelper.Application.Services;
 
 namespace FreeformHelper.UI.Services;
 
 internal static class NotchExportErrorFormatter
 {
-    private const string CombineOverflowToken = "Combine ratio exceeds 255%";
+    private static readonly string _combineOverflowToken =
+        $"Combine ratio exceeds {NotchV22TargetAllocationPolicy.MaxCombinedPercent}%";
     private const string CombineOverflowGuidance =
         "Suggested action: lower Area restore/Expand to empty or disable Expand to empty, then export again.";
 
@@ -15,7 +17,7 @@ internal static class NotchExportErrorFormatter
 
         if (TryFindCombineOverflow(ex, out var detail))
         {
-            return $"{exportKind} export failed: Total % overflow (>255%). {detail} {CombineOverflowGuidance}";
+            return $"{exportKind} export failed: Total % overflow (>{NotchV22TargetAllocationPolicy.MaxCombinedPercent}%). {detail} {CombineOverflowGuidance}";
         }
 
         return $"{exportKind} export failed: {ex.Message}";
@@ -25,7 +27,7 @@ internal static class NotchExportErrorFormatter
     {
         for (var cursor = ex; cursor is not null; cursor = cursor.InnerException)
         {
-            if (cursor.Message.Contains(CombineOverflowToken, StringComparison.OrdinalIgnoreCase))
+            if (cursor.Message.Contains(_combineOverflowToken, StringComparison.OrdinalIgnoreCase))
             {
                 if (TryFormatGeneratorOverflowDetail(cursor.Message, out detail) ||
                     TryFormatExporterOverflowDetail(cursor.Message, out detail))
@@ -46,7 +48,7 @@ internal static class NotchExportErrorFormatter
     {
         var match = Regex.Match(
             message,
-            @"Combine ratio exceeds 255% at IC(?<ic>\d+)\/diff(?<diff>-?\d+)\s+\(CAD\s+(?<cad>\d+)\):\s*toRegular=(?<toreg>[-\d.]+)%\,\s*toFull=(?<tofull>[-\d.]+)%\,\s*raw=(?<raw>[-\d.]+)%\.?",
+            $@"{_combineOverflowToken} at IC(?<ic>\d+)\/diff(?<diff>-?\d+)\s+\(CAD\s+(?<cad>\d+)\):\s*toRegular=(?<toreg>[-\d.]+)%\,\s*toFull=(?<tofull>[-\d.]+)%\,\s*raw=(?<raw>[-\d.]+)%\.?",
             RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         if (!match.Success)
         {
@@ -67,7 +69,7 @@ internal static class NotchExportErrorFormatter
     {
         var match = Regex.Match(
             message,
-            @"v2\.2\s+Combine ratio exceeds 255% at IC(?<ic>\d+)\s+diff(?<diff>-?\d+):\s*(?<raw>[-\d.]+)%\.?",
+            $@"v2\.2\s+{_combineOverflowToken} at IC(?<ic>\d+)\s+diff(?<diff>-?\d+):\s*(?<raw>[-\d.]+)%\.?",
             RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         if (!match.Success)
         {

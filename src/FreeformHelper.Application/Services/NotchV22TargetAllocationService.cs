@@ -189,6 +189,12 @@ public enum NotchV22TargetAllocationAreaMode
 
 public static class NotchV22TargetAllocationPolicy
 {
+    /// <summary>
+    /// The largest Notch percent that fits one firmware byte. It limits the combined percent and the
+    /// target coverage cap.
+    /// </summary>
+    public const int MaxCombinedPercent = byte.MaxValue;
+
     public static NotchV22TargetCoverageProjection ProjectTargetCoverage(
         IReadOnlyList<NotchV22TargetAllocation> targets,
         int? anchorIcIndex,
@@ -236,7 +242,7 @@ public static class NotchV22TargetAllocationPolicy
     }
 
     internal static bool HasCombinedOverflowRisk(double rawCombinedPercent) =>
-        rawCombinedPercent > byte.MaxValue;
+        rawCombinedPercent > MaxCombinedPercent;
 
     private static NotchV22TargetCoverageProjection ProjectCompatibilityDisplay(
         IReadOnlyList<NotchV22TargetAllocation> targets,
