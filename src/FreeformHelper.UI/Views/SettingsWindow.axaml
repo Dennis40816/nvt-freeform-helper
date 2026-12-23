@@ -24,37 +24,37 @@
                         HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{StaticResource Space6}">
               <ToggleButton x:Name="GeneralNavButton"
-                            Classes="actionGhost flat marked"
+                            Classes="actionGhost"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="General"
                             IsChecked="{Binding IsGeneralSectionSelected, Mode=TwoWay}"
                             ToolTip.Tip="Project layout, DXF import, display, and generated regular grid settings."/>
               <ToggleButton x:Name="Step1NavButton"
-                            Classes="actionGhost flat marked"
+                            Classes="actionGhost"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="Step 1 · Geometry"
                             IsChecked="{Binding IsStep1SectionSelected, Mode=TwoWay}"
                             ToolTip.Tip="Geometry match. Overlap diagnostics and unmatched highlighting."/>
               <ToggleButton x:Name="Step2NavButton"
-                            Classes="actionGhost flat marked"
+                            Classes="actionGhost"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="Step 2 · Freeform"
                             IsChecked="{Binding IsStep2SectionSelected, Mode=TwoWay}"
                             ToolTip.Tip="Freeform tagging. Freeform classification and project-load replay behavior."/>
               <ToggleButton x:Name="Step3NavButton"
-                            Classes="actionGhost flat marked"
+                            Classes="actionGhost"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="Step 3 · Notch"
                             IsChecked="{Binding IsStep3SectionSelected, Mode=TwoWay}"
                             ToolTip.Tip="Notch compensation. Allocation area, allocation semantics, and preview diagnostics."/>
               <ToggleButton x:Name="Step5NavButton"
-                            Classes="actionGhost flat marked"
+                            Classes="actionGhost"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="Step 5 · Export"
                             IsChecked="{Binding IsStep5SectionSelected, Mode=TwoWay}"
                             ToolTip.Tip="Notch export. Export versions, file type, gate thresholds, and handoff safety."/>
               <ToggleButton x:Name="Step4NavButton"
-                            Classes="actionGhost flat marked"
+                            Classes="actionGhost"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                             Content="Diagnostics"
                             IsChecked="{Binding IsStep4SectionSelected, Mode=TwoWay}"

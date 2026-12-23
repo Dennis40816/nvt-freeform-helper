@@ -127,21 +127,24 @@
               <Border Classes="settingsFieldTile"
                       Margin="{StaticResource InsetBottom6}">
                 <Grid RowDefinitions="Auto,Auto"
-                      ColumnDefinitions="*,Auto,Auto">
+                      ColumnDefinitions="*,Auto">
                   <SelectableTextBlock Text="{Binding Display}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"/>
-                  <Button Classes="actionNeutral"
-                          Grid.Column="1"
-                          Margin="{StaticResource InsetRight8}"
-                          Content="On"
-                          Command="{Binding EnableCommand}"/>
-                  <Button Classes="actionNeutral"
-                          Grid.Column="2"
-                          Content="Off"
-                          Command="{Binding DisableCommand}"/>
+                  <Border Classes="toggleSegmentGroup" Grid.Column="1">
+                    <StackPanel>
+                      <ToggleButton Classes="toggleSegment"
+                                    Content="On"
+                                    IsChecked="{Binding IsAllOn, Mode=OneWay}"
+                                    Command="{Binding EnableCommand}"/>
+                      <ToggleButton Classes="toggleSegment"
+                                    Content="Off"
+                                    IsChecked="{Binding IsAllOff, Mode=OneWay}"
+                                    Command="{Binding DisableCommand}"/>
+                    </StackPanel>
+                  </Border>
                   <StackPanel Grid.Row="1"
-                              Grid.ColumnSpan="3"
+                              Grid.ColumnSpan="2"
                               Spacing="{StaticResource Space2}">
                     <SelectableTextBlock Text="{Binding Description}"
                                          Classes="stepNote"

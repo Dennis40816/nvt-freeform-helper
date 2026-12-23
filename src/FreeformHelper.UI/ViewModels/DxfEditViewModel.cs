@@ -28,7 +28,12 @@ public sealed partial class DxfEditViewModel : ObservableObject, IProjectEditing
         _persistence = persistence;
         _isEditingEnabled = isEditingEnabled;
         _readCategoryStates = readCategoryStates;
-        _applyCategory = applyCategory;
+        // Rebuild the rows even when nothing changed: a clicked On/Off segment must show the real state again.
+        _applyCategory = (category, isSelected) =>
+        {
+            applyCategory(category, isSelected);
+            RefreshLayerCategoryRows();
+        };
         DxfEditRotationScopeOptions = BuildDxfEditRotationScopeOptions();
         InitializeDxfEditOptionSelection();
     }

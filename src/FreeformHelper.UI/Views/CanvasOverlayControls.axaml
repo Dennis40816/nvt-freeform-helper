@@ -11,21 +11,51 @@
         <Border Classes="canvasQuickToolbar" Margin="{StaticResource InsetLeft6}">
           <primitives:BalancedWrapPanel ItemSpacing="{DynamicResource Space4}" LineSpacing="{DynamicResource Space4}"
                                       BalanceLastRow="False">
-          <ToggleButton Classes="actionGhost flat marked" Content="CAD layer"
+          <ToggleButton Classes="actionGhost"
                         IsChecked="{Binding ShowCad, Mode=TwoWay}"
-                        ToolTip.Tip="Show or hide CAD pads on canvas."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Regular grid"
+                        ToolTip.Tip="Show or hide CAD pads on canvas.">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
+              <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Check}"
+                                 IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
+              <TextBlock Text="CAD layer" VerticalAlignment="Center"/>
+            </StackPanel>
+          </ToggleButton>
+          <ToggleButton Classes="actionGhost"
                         IsChecked="{Binding ShowRegular, Mode=TwoWay}"
-                        ToolTip.Tip="Show or hide the regular grid on canvas."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Color by area"
+                        ToolTip.Tip="Show or hide the regular grid on canvas.">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
+              <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Check}"
+                                 IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
+              <TextBlock Text="Regular grid" VerticalAlignment="Center"/>
+            </StackPanel>
+          </ToggleButton>
+          <ToggleButton Classes="actionGhost"
                         IsChecked="{Binding ColorCadByArea, Mode=TwoWay}"
-                        ToolTip.Tip="Color CAD pads by area buckets."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Area restore Preview"
+                        ToolTip.Tip="Color CAD pads by area buckets.">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
+              <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Check}"
+                                 IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
+              <TextBlock Text="Color by area" VerticalAlignment="Center"/>
+            </StackPanel>
+          </ToggleButton>
+          <ToggleButton Classes="actionGhost"
                         IsChecked="{Binding ShowNotchToRegularLabels, Mode=TwoWay}"
-                        ToolTip.Tip="Display only; show or hide Area restore ratio labels."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Expand Preview"
+                        ToolTip.Tip="Display only; show or hide Area restore ratio labels.">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
+              <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Check}"
+                                 IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
+              <TextBlock Text="Area restore Preview" VerticalAlignment="Center"/>
+            </StackPanel>
+          </ToggleButton>
+          <ToggleButton Classes="actionGhost"
                         IsChecked="{Binding ShowNotchCanvasPreview, Mode=TwoWay}" IsEnabled="{Binding CanShowToFullPreviewToggle}"
-                        ToolTip.Tip="{Binding ToFullPreviewToggleHint}"/>
+                        ToolTip.Tip="{Binding ToFullPreviewToggleHint}">
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
+              <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Check}"
+                                 IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
+              <TextBlock Text="Expand Preview" VerticalAlignment="Center"/>
+            </StackPanel>
+          </ToggleButton>
           </primitives:BalancedWrapPanel>
         </Border>
       </Grid>

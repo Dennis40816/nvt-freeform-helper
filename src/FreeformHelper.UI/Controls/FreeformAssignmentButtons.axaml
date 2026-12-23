@@ -5,24 +5,27 @@
              x:Class="FreeformHelper.UI.Controls.FreeformAssignmentButtons"
              x:DataType="controls:FreeformAssignmentButtons"
              x:Name="Root">
-  <Grid Classes="panelActionRow"
-        ColumnDefinitions="*,*,*,*"
-        ColumnSpacing="{StaticResource Space6}">
-    <Button Classes="actionNeutral" Grid.Column="0" HorizontalAlignment="Stretch"
-            Content="None"
-            Command="{Binding NoneCommand, ElementName=Root}"
-            ToolTip.Tip="Mark selection as none."/>
-    <Button Classes="actionNeutral" Grid.Column="1" HorizontalAlignment="Stretch"
-            Content="X"
-            Command="{Binding XCommand, ElementName=Root}"
-            ToolTip.Tip="Mark selection as X-way."/>
-    <Button Classes="actionNeutral" Grid.Column="2" HorizontalAlignment="Stretch"
-            Content="Y"
-            Command="{Binding YCommand, ElementName=Root}"
-            ToolTip.Tip="Mark selection as Y-way."/>
-    <Button Classes="actionNeutral" Grid.Column="3" HorizontalAlignment="Stretch"
-            Content="XY"
-            Command="{Binding XYCommand, ElementName=Root}"
-            ToolTip.Tip="Mark selection as XY-way."/>
-  </Grid>
+  <!-- Core's segment group supplies the light fill. These are actions, so no segment stays selected. -->
+  <Border Classes="toggleSegmentGroup">
+    <Grid Classes="panelActionRow"
+          ColumnDefinitions="*,*,*,*"
+          ColumnSpacing="{StaticResource Space2}">
+      <Button Classes="actionGhost" Grid.Column="0" HorizontalAlignment="Stretch"
+              Content="None"
+              Command="{Binding NoneCommand, ElementName=Root}"
+              ToolTip.Tip="Mark selection as none."/>
+      <Button Classes="actionGhost" Grid.Column="1" HorizontalAlignment="Stretch"
+              Content="X"
+              Command="{Binding XCommand, ElementName=Root}"
+              ToolTip.Tip="Mark selection as X-way."/>
+      <Button Classes="actionGhost" Grid.Column="2" HorizontalAlignment="Stretch"
+              Content="Y"
+              Command="{Binding YCommand, ElementName=Root}"
+              ToolTip.Tip="Mark selection as Y-way."/>
+      <Button Classes="actionGhost" Grid.Column="3" HorizontalAlignment="Stretch"
+              Content="XY"
+              Command="{Binding XYCommand, ElementName=Root}"
+              ToolTip.Tip="Mark selection as XY-way."/>
+    </Grid>
+  </Border>
 </UserControl>

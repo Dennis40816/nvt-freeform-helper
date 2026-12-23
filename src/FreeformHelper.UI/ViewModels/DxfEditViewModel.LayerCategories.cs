@@ -40,6 +40,8 @@ public sealed partial class DxfEditViewModel
         public string Description => _state.Description;
         public int TotalCount => _state.TotalCount;
         public int SelectedCount => _state.SelectedCount;
+        public bool IsAllOn => TotalCount > 0 && SelectedCount == TotalCount;
+        public bool IsAllOff => SelectedCount == 0;
 
         public string Summary => $"{SelectedCount}/{TotalCount} selected";
     }
