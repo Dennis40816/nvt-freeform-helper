@@ -207,18 +207,8 @@ internal sealed partial class SettingsStateViewModel
     public string CoordinatePreferredAaOutlineLayerName
     {
         get => _gridBuild.CoordinatePreferredAaOutlineLayerName;
-        set
-        {
-            if (_gridBuild.CoordinatePreferredAaOutlineLayerName == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(CoordinatePreferredAaOutlineLayerName));
-            _gridBuild = _gridBuild with { CoordinatePreferredAaOutlineLayerName = value };
-            _operations.CoordinatePreferredAaOutlineLayerNameChanged(value);
-            _notifications.Changed(nameof(CoordinatePreferredAaOutlineLayerName));
-        }
+        set => _notifications.SetStored(CoordinatePreferredAaOutlineLayerName, value, next => _gridBuild = _gridBuild with { CoordinatePreferredAaOutlineLayerName = next },
+            written: _operations.CoordinatePreferredAaOutlineLayerNameChanged);
     }
 
     /// <summary>
@@ -227,18 +217,9 @@ internal sealed partial class SettingsStateViewModel
     public decimal MaxAreaBuckets
     {
         get => _gridBuild.MaxAreaBuckets;
-        set
-        {
-            if (_gridBuild.MaxAreaBuckets == value)
-            {
-                return;
-            }
-
-            TrackMaxAreaBucketsUndo();
-            _notifications.Changing(nameof(MaxAreaBuckets));
-            _gridBuild = _gridBuild with { MaxAreaBuckets = value };
-            _notifications.Changed(nameof(MaxAreaBuckets));
-        }
+        set => _notifications.SetStored(MaxAreaBuckets, value, next => _gridBuild = _gridBuild with { MaxAreaBuckets = next },
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, MaxAreaBuckets,
+                static (owner, previous) => owner.MaxAreaBuckets = previous, "Max area buckets"));
     }
 
     /// <summary>
@@ -247,18 +228,9 @@ internal sealed partial class SettingsStateViewModel
     public decimal AreaBucketTolerance
     {
         get => _gridBuild.AreaBucketTolerance;
-        set
-        {
-            if (_gridBuild.AreaBucketTolerance == value)
-            {
-                return;
-            }
-
-            TrackAreaBucketToleranceUndo();
-            _notifications.Changing(nameof(AreaBucketTolerance));
-            _gridBuild = _gridBuild with { AreaBucketTolerance = value };
-            _notifications.Changed(nameof(AreaBucketTolerance));
-        }
+        set => _notifications.SetStored(AreaBucketTolerance, value, next => _gridBuild = _gridBuild with { AreaBucketTolerance = next },
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, AreaBucketTolerance,
+                static (owner, previous) => owner.AreaBucketTolerance = previous, "Area bucket tolerance"));
     }
 
     /// <summary>
@@ -267,18 +239,8 @@ internal sealed partial class SettingsStateViewModel
     public bool IsHeightColumnLocal
     {
         get => _gridBuild.IsHeightColumnLocal;
-        set
-        {
-            if (_gridBuild.IsHeightColumnLocal == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(IsHeightColumnLocal));
-            _gridBuild = _gridBuild with { IsHeightColumnLocal = value };
-            OnIsHeightColumnLocalChanged(value);
-            _notifications.Changed(nameof(IsHeightColumnLocal));
-        }
+        set => _notifications.SetStored(IsHeightColumnLocal, value, next => _gridBuild = _gridBuild with { IsHeightColumnLocal = next },
+            written: OnIsHeightColumnLocalChanged);
     }
 
     /// <summary>
@@ -287,18 +249,8 @@ internal sealed partial class SettingsStateViewModel
     public bool IsWidthRowLocal
     {
         get => _gridBuild.IsWidthRowLocal;
-        set
-        {
-            if (_gridBuild.IsWidthRowLocal == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(IsWidthRowLocal));
-            _gridBuild = _gridBuild with { IsWidthRowLocal = value };
-            OnIsWidthRowLocalChanged(value);
-            _notifications.Changed(nameof(IsWidthRowLocal));
-        }
+        set => _notifications.SetStored(IsWidthRowLocal, value, next => _gridBuild = _gridBuild with { IsWidthRowLocal = next },
+            written: OnIsWidthRowLocalChanged);
     }
 
     /// <summary>
@@ -307,18 +259,8 @@ internal sealed partial class SettingsStateViewModel
     public bool UseLocalSizing
     {
         get => _gridBuild.UseLocalSizing;
-        set
-        {
-            if (_gridBuild.UseLocalSizing == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(UseLocalSizing));
-            _gridBuild = _gridBuild with { UseLocalSizing = value };
-            OnUseLocalSizingChanged(value);
-            _notifications.Changed(nameof(UseLocalSizing));
-        }
+        set => _notifications.SetStored(UseLocalSizing, value, next => _gridBuild = _gridBuild with { UseLocalSizing = next },
+            written: OnUseLocalSizingChanged);
     }
 
     /// <summary>
@@ -327,18 +269,8 @@ internal sealed partial class SettingsStateViewModel
     public RegularSourceMode RegularSourceMode
     {
         get => _gridBuild.RegularSourceMode;
-        set
-        {
-            if (_gridBuild.RegularSourceMode == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(RegularSourceMode));
-            _gridBuild = _gridBuild with { RegularSourceMode = value };
-            OnRegularSourceModeChanged();
-            _notifications.Changed(nameof(RegularSourceMode));
-        }
+        set => _notifications.SetStored(RegularSourceMode, value, next => _gridBuild = _gridBuild with { RegularSourceMode = next },
+            written: _ => OnRegularSourceModeChanged());
     }
 
     /// <summary>
@@ -347,19 +279,10 @@ internal sealed partial class SettingsStateViewModel
     public GridAlignmentMode GridAlignmentMode
     {
         get => _gridBuild.GridAlignmentMode;
-        set
-        {
-            if (_gridBuild.GridAlignmentMode == value)
-            {
-                return;
-            }
-
-            TrackGridAlignmentModeUndo();
-            _notifications.Changing(nameof(GridAlignmentMode));
-            _gridBuild = _gridBuild with { GridAlignmentMode = value };
-            OnGridAlignmentModeChanged();
-            _notifications.Changed(nameof(GridAlignmentMode));
-        }
+        set => _notifications.SetStored(GridAlignmentMode, value, next => _gridBuild = _gridBuild with { GridAlignmentMode = next },
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, GridAlignmentMode,
+                static (owner, previous) => owner.GridAlignmentMode = previous, "Alignment mode"),
+            written: _ => OnGridAlignmentModeChanged());
     }
 
     /// <summary>
@@ -368,19 +291,10 @@ internal sealed partial class SettingsStateViewModel
     public ScanOrder SelectedScanOrder
     {
         get => _gridBuild.SelectedScanOrder;
-        set
-        {
-            if (_gridBuild.SelectedScanOrder == value)
-            {
-                return;
-            }
-
-            TrackSelectedScanOrderUndo();
-            _notifications.Changing(nameof(SelectedScanOrder));
-            _gridBuild = _gridBuild with { SelectedScanOrder = value };
-            OnSelectedScanOrderChanged();
-            _notifications.Changed(nameof(SelectedScanOrder));
-        }
+        set => _notifications.SetStored(SelectedScanOrder, value, next => _gridBuild = _gridBuild with { SelectedScanOrder = next },
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, SelectedScanOrder,
+                static (owner, previous) => owner.SelectedScanOrder = previous, "Scan order"),
+            written: _ => OnSelectedScanOrderChanged());
     }
 
     private void OnSelectedScanOrderChanged()
@@ -456,27 +370,4 @@ internal sealed partial class SettingsStateViewModel
         }
     }
 
-    private void TrackGridAlignmentModeUndo()
-    {
-        var previous = GridAlignmentMode;
-        _operations.PushUndo(() => GridAlignmentMode = previous, "Alignment mode");
-    }
-
-    private void TrackSelectedScanOrderUndo()
-    {
-        var previous = SelectedScanOrder;
-        _operations.PushUndo(() => SelectedScanOrder = previous, "Scan order");
-    }
-
-    private void TrackMaxAreaBucketsUndo()
-    {
-        var previous = MaxAreaBuckets;
-        _operations.PushUndo(() => MaxAreaBuckets = previous, "Max area buckets");
-    }
-
-    private void TrackAreaBucketToleranceUndo()
-    {
-        var previous = AreaBucketTolerance;
-        _operations.PushUndo(() => AreaBucketTolerance = previous, "Area bucket tolerance");
-    }
 }

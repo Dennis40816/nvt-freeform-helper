@@ -1,5 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Runtime.CompilerServices;
+using FreeformHelper.UI.Interaction;
+
 namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>The write and notify sequence shared by the state owners.</summary>
@@ -42,6 +45,19 @@ internal static class OwnerProperty
         written?.Invoke(value);
         changed(name);
     }
+
+    /// <summary>The record sequence for an owner that notifies through the shell.</summary>
+    internal static void SetStored<T>(this MatchingWorkspaceNotifications notifications,
+        T current, T value, Action<T> write,
+        Action<T>? beforeChanging = null, Action<T>? written = null, [CallerMemberName] string property = "") =>
+        Set(current, value, write, property, notifications.Changing, notifications.Changed, beforeChanging, written);
+
+    /// <summary>
+    /// Records an undo step that writes <paramref name="previous"/> back. Call it before the write.
+    /// </summary>
+    internal static void PushRestore<TOwner, T>(this Action<Action, string> pushUndo,
+        TOwner owner, T previous, Action<TOwner, T> restore, string label) =>
+        pushUndo(() => restore(owner, previous), label);
 
     /// <summary>The same sequence for a callback that takes the written value.</summary>
     internal static void Set<T>(ref T field, T value, string name,
