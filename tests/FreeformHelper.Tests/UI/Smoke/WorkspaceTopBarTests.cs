@@ -113,8 +113,12 @@ public sealed class WorkspaceTopBarTests
         var menu = fixture.Window.FindControl<Menu>("MainMenu")!;
         var tabs = row.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.IsEffectivelyVisible).ToArray();
         Assert.NotEmpty(tabs);
-        Assert.All(tabs, tab => Assert.Contains("marked", tab.Classes));
-        Assert.Single(tabs, tab => tab.IsChecked == true);
+        Assert.All(tabs, tab =>
+        {
+            Assert.Contains("shellTab", tab.Classes);
+            Assert.Contains("actionGhost", tab.Classes);
+        });
+        SelectionAssert.CheckedIsVisiblyDistinct(tabs);
         Assert.All(tabs, tab => AssertInside(tab, row));
         AssertInside(menu, row);
         Assert.True(tabs.Max(tab => InWindow(tab).Right) <= InWindow(menu).Left);

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
@@ -342,7 +343,15 @@ public sealed class ManualFreeformTaggingTests
         Assert.Equal(["Mark selection as none.", "Mark selection as X-way.", "Mark selection as Y-way.", "Mark selection as XY-way."],
             buttons.Select(static button => Assert.IsType<TextBlock>(ToolTip.GetTip(button)).Text));
         Assert.Equal(["None", "X", "Y", "XY"], buttons.Select(static button => new ButtonAutomationPeer(button).GetName()));
-        Assert.All(buttons, static button => Assert.Contains("actionNeutral", button.Classes));
+        // Four plain action buttons on one shared, filled segment track: none of them can stay selected.
+        Assert.All(buttons, static button =>
+        {
+            Assert.IsType<Button>(button);
+            Assert.Contains("actionGhost", button.Classes);
+        });
+        var track = Assert.Single(buttons.Select(static button => button.GetVisualAncestors().OfType<Border>()
+            .First(static border => border.Classes.Contains("toggleSegmentGroup"))).Distinct());
+        Assert.True(Assert.IsAssignableFrom<ISolidColorBrush>(track.Background).Color.A > 0);
         Assert.True(buttons[0].Focus());
         Assert.All(buttons.Skip(1), button =>
         {
