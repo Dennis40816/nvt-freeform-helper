@@ -67,9 +67,8 @@ public sealed partial class IndexMappingReportViewModelTests
                 rows[0],
                 rows[1] with
                 {
-                    RepairSuggestionDiffIndex = null,
+                    Decision = rows[1].Decision with { RepairSuggestionDiffIndex = null, PassiveCompensationDiffIndex = 201 },
                     SuggestedDiffIndex = null,
-                    PassiveCompensationDiffIndex = 201,
                 },
             },
         };

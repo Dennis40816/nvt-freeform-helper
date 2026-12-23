@@ -29,25 +29,25 @@ public sealed class MaskSegmentOffsetBehaviorTests
             ordered, links, grid.Pads.ToDictionary(pad => pad.RegularPadId), icIndices,
             activeRegularPadIds: null, currentAssignedDiffByCadId: assignments);
 
-        Assert.Equal(new int?[] { 12, 22, 33, null, null }, rows.Select(row => row.PrimaryAssignedDiffIndex));
-        Assert.All(rows, row => Assert.Equal(5, row.SegmentMemberCount));
+        Assert.Equal(new int?[] { 12, 22, 33, null, null }, rows.Select(row => row.Decision.CurrentPrimaryDiffIndex));
+        Assert.All(rows, row => Assert.Equal(5, row.Decision.SegmentMemberCount));
         Assert.All(rows.Take(3), row =>
         {
-            Assert.Equal(2, row.DetectedOffset);
-            Assert.Equal(2, row.OffsetSupportCount);
-            Assert.Equal(2d / 3d, row.OffsetSupportRatio);
-            Assert.Equal(2d / 3d, row.SegmentConfidence);
+            Assert.Equal(2, row.Decision.DetectedOffset);
+            Assert.Equal(2, row.Decision.OffsetSupportCount);
+            Assert.Equal(2d / 3d, row.Decision.OffsetSupportRatio);
+            Assert.Equal(2d / 3d, row.Decision.SegmentConfidence);
         });
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, rows[0].ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, rows[1].ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, rows[2].ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, rows[0].Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, rows[1].Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, rows[2].Decision.ReasonCode);
         Assert.All(rows.Skip(3), row =>
         {
-            Assert.Null(row.DetectedOffset);
-            Assert.Equal(0, row.OffsetSupportCount);
-            Assert.Null(row.OffsetSupportRatio);
-            Assert.Null(row.SegmentConfidence);
-            Assert.Equal(CadOutputFwDiffAssignmentReasonCode.GeometryOnlySuggestion, row.ReasonCode);
+            Assert.Null(row.Decision.DetectedOffset);
+            Assert.Equal(0, row.Decision.OffsetSupportCount);
+            Assert.Null(row.Decision.OffsetSupportRatio);
+            Assert.Null(row.Decision.SegmentConfidence);
+            Assert.Equal(CadOutputFwDiffAssignmentReasonCode.GeometryOnlySuggestion, row.Decision.ReasonCode);
         });
     }
 
@@ -80,17 +80,17 @@ public sealed class MaskSegmentOffsetBehaviorTests
         var rows = DxfRegularMaskAuditService.BuildAuditRows(
             ordered, links, grid.Pads.ToDictionary(pad => pad.RegularPadId), icIndices, activeIds, assignments);
 
-        Assert.Equal(new int?[] { 10, 20, 30 }, rows.Select(row => row.RawSeed.BestMatchFwDiffIndex));
-        Assert.Equal(new int?[] { 11, 21, 31 }, rows.Select(row => row.MaskedSeed.BestMatchFwDiffIndex));
-        Assert.Equal(new int?[] { 13, 23, 33 }, rows.Select(row => row.PrimaryAssignedDiffIndex));
+        Assert.Equal(new int?[] { 10, 20, 30 }, rows.Select(row => row.Decision.RawSeed.BestMatchFwDiffIndex));
+        Assert.Equal(new int?[] { 11, 21, 31 }, rows.Select(row => row.Decision.MaskedSeed.BestMatchFwDiffIndex));
+        Assert.Equal(new int?[] { 13, 23, 33 }, rows.Select(row => row.Decision.CurrentPrimaryDiffIndex));
         Assert.All(rows, row =>
         {
             Assert.Equal(DxfRegularMaskAuditStatus.ChangedByMask, row.Status);
-            Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row.ReasonCode);
-            Assert.Equal(2, row.DetectedOffset);
-            Assert.Equal(3, row.OffsetSupportCount);
-            Assert.Equal(1d, row.OffsetSupportRatio);
-            Assert.Equal(1d, row.SegmentConfidence);
+            Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row.Decision.ReasonCode);
+            Assert.Equal(2, row.Decision.DetectedOffset);
+            Assert.Equal(3, row.Decision.OffsetSupportCount);
+            Assert.Equal(1d, row.Decision.OffsetSupportRatio);
+            Assert.Equal(1d, row.Decision.SegmentConfidence);
         });
     }
 }

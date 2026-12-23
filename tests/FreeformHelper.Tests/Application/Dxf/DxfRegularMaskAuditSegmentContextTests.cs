@@ -165,9 +165,10 @@ public sealed class DxfRegularMaskAuditSegmentContextTests
             ordered, links, regulars, icIndices, activeIds, assignments, manualOverrides, precomputed);
 
         var expectedCadIds = new[] { 43, 7 };
-        var expectedOrderedIndices = new[] { 0, 1 };
-        Assert.Equal(expectedCadIds, rows.Select(row => row.CadPadId));
-        Assert.Equal(expectedOrderedIndices, rows.Select(row => row.OrderedCadIndex));
+        var expectedOrderedIndices = hasDecision ? new[] { 99, 1 } : new[] { 0, 1 };
+        // Rows follow the CAD order. A supplied decision keeps its own ordered index.
+        Assert.Equal(expectedCadIds, rows.Select(row => row.Decision.CadPadId));
+        Assert.Equal(expectedOrderedIndices, rows.Select(row => row.Decision.OrderedCadIndex));
         Assert.Equal(hasDecision ? 1 : 0, precomputed.Count);
         if (hasDecision)
         {
@@ -179,23 +180,22 @@ public sealed class DxfRegularMaskAuditSegmentContextTests
         {
             Assert.Equal(
                 hasCsvMask ? CadOutputFwDiffAssignmentMode.CsvConstrained : CadOutputFwDiffAssignmentMode.GeometryOnly,
-                row.Mode);
-            Assert.False(row.RawSeed.HasMatch);
-            Assert.False(row.MaskedSeed.HasMatch);
-            Assert.Empty(row.GeometryCandidates!);
-            Assert.Empty(row.CsvConfirmedCandidates);
+                row.Decision.Mode);
+            Assert.False(row.Decision.RawSeed.HasMatch);
+            Assert.False(row.Decision.MaskedSeed.HasMatch);
+            Assert.Empty(row.Decision.GeometryCandidates!);
+            Assert.Empty(row.Decision.CsvConfirmedCandidates);
             Assert.Equal(DxfRegularMaskAuditStatus.NoRawBestMatch, row.Status);
-            Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, row.ReasonCode);
-            Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.Seed, row.DecisionSource);
-            Assert.Null(row.CurrentAssignedDiffIndex);
-            Assert.Null(row.PrimaryAssignedDiffIndex);
-            Assert.Null(row.PassiveCompensationDiffIndex);
-            Assert.Null(row.RepairSuggestionDiffIndex);
-            Assert.Null(row.DetectedOffset);
-            Assert.Null(row.IcIndex);
-            Assert.Null(row.RowIndex);
-            Assert.Null(row.SegmentIndex);
-            Assert.Equal(0, row.SegmentMemberCount);
+            Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, row.Decision.ReasonCode);
+            Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.Seed, row.Decision.DecisionSource);
+            Assert.Null(row.Decision.CurrentPrimaryDiffIndex);
+            Assert.Null(row.Decision.PassiveCompensationDiffIndex);
+            Assert.Null(row.Decision.RepairSuggestionDiffIndex);
+            Assert.Null(row.Decision.DetectedOffset);
+            Assert.Null(row.Decision.IcIndex);
+            Assert.Null(row.Decision.RowIndex);
+            Assert.Null(row.Decision.SegmentIndex);
+            Assert.Equal(0, row.Decision.SegmentMemberCount);
         });
     }
 
@@ -235,25 +235,25 @@ public sealed class DxfRegularMaskAuditSegmentContextTests
 
     private static void AssertSuppliedDecisionProjected(DxfRegularMaskAuditRow row, SuppliedDecision supplied)
     {
-        Assert.Same(supplied.Seed, row.RawSeed);
-        Assert.Same(supplied.Seed, row.MaskedSeed);
-        Assert.Same(supplied.Candidates, row.GeometryCandidates);
-        Assert.Same(supplied.Candidates, row.CsvConfirmedCandidates);
-        Assert.Equal(CadOutputFwDiffAssignmentMode.GeometryOnly, row.Mode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.DuplicateConflict, row.ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.PropagatedOverride, row.DecisionSource);
-        Assert.Equal(50, row.PrimaryAssignedDiffIndex);
-        Assert.Equal(51, row.PassiveCompensationDiffIndex);
-        Assert.Equal(52, row.RepairSuggestionDiffIndex);
-        Assert.Equal(0.42d, row.CsvConfirmedConfidence);
-        Assert.Equal(40, row.DetectedOffset);
-        Assert.Equal(2, row.OffsetSupportCount);
-        Assert.Equal(0.75d, row.OffsetSupportRatio);
-        Assert.Equal(0.75d, row.SegmentConfidence);
-        Assert.Equal(8, row.IcIndex);
-        Assert.Equal(9, row.RowIndex);
-        Assert.Equal(3, row.SegmentIndex);
-        Assert.Equal(4, row.SegmentMemberCount);
+        Assert.Same(supplied.Seed, row.Decision.RawSeed);
+        Assert.Same(supplied.Seed, row.Decision.MaskedSeed);
+        Assert.Same(supplied.Candidates, row.Decision.GeometryCandidates);
+        Assert.Same(supplied.Candidates, row.Decision.CsvConfirmedCandidates);
+        Assert.Equal(CadOutputFwDiffAssignmentMode.GeometryOnly, row.Decision.Mode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.DuplicateConflict, row.Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.PropagatedOverride, row.Decision.DecisionSource);
+        Assert.Equal(50, row.Decision.CurrentPrimaryDiffIndex);
+        Assert.Equal(51, row.Decision.PassiveCompensationDiffIndex);
+        Assert.Equal(52, row.Decision.RepairSuggestionDiffIndex);
+        Assert.Equal(0.42d, row.Decision.Confidence);
+        Assert.Equal(40, row.Decision.DetectedOffset);
+        Assert.Equal(2, row.Decision.OffsetSupportCount);
+        Assert.Equal(0.75d, row.Decision.OffsetSupportRatio);
+        Assert.Equal(0.75d, row.Decision.SegmentConfidence);
+        Assert.Equal(8, row.Decision.IcIndex);
+        Assert.Equal(9, row.Decision.RowIndex);
+        Assert.Equal(3, row.Decision.SegmentIndex);
+        Assert.Equal(4, row.Decision.SegmentMemberCount);
     }
 
     private static CadPad BuildCad(int id) => new(id, $"CAD{id}", "L1", BuildRect());

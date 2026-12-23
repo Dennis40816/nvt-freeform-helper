@@ -45,32 +45,10 @@ public static partial class DxfRegularMaskAuditService
 
             var status = ResolveStatus(decision.RawSeed, decision.MaskedSeed);
             rows.Add(new DxfRegularMaskAuditRow(
-                CadPadId: cadPad.Id,
-                OrderedCadIndex: index,
-                RawSeed: decision.RawSeed,
-                MaskedSeed: decision.MaskedSeed,
-                CsvConfirmedCandidates: decision.CsvConfirmedCandidates,
-                CsvConfirmedConfidence: decision.Confidence,
+                decision,
                 SuggestedDiffIndex: decision.CsvConfirmedCandidates.Count > 0 ? decision.CsvConfirmedCandidates[0].DiffIndex : null,
-                CurrentAssignedDiffIndex: decision.CurrentPrimaryDiffIndex,
-                Status: status,
-                Message: BuildMessage(decision.RawSeed, decision.MaskedSeed, status, decision.CsvConfirmedCandidates.Count),
-                Mode: decision.Mode,
-                ReasonCode: decision.ReasonCode,
-                DecisionSource: decision.DecisionSource,
-                PrimaryAssignedDiffIndex: decision.CurrentPrimaryDiffIndex,
-                PassiveCompensationDiffIndex: decision.PassiveCompensationDiffIndex,
-                RepairSuggestionDiffIndex: decision.RepairSuggestionDiffIndex,
-                RepairCandidateCount: decision.RepairCandidateCount,
-                GeometryCandidates: decision.GeometryCandidates,
-                DetectedOffset: decision.DetectedOffset,
-                OffsetSupportCount: decision.OffsetSupportCount,
-                OffsetSupportRatio: decision.OffsetSupportRatio,
-                SegmentConfidence: decision.SegmentConfidence,
-                IcIndex: decision.IcIndex,
-                RowIndex: decision.RowIndex,
-                SegmentIndex: decision.SegmentIndex,
-                SegmentMemberCount: decision.SegmentMemberCount));
+                status,
+                BuildMessage(decision.RawSeed, decision.MaskedSeed, status, decision.CsvConfirmedCandidates.Count)));
         }
 
         return MarkHeldDiffs(rows, currentAssignedDiffByCadId, cadIcIndexByCadId);
@@ -94,12 +72,13 @@ public static partial class DxfRegularMaskAuditService
         for (var index = 0; index < rows.Count; index++)
         {
             var row = rows[index];
-            var dropSuggestion = row.SuggestedDiffIndex != row.RepairSuggestionDiffIndex &&
-                IsHeld(row.CadPadId, row.SuggestedDiffIndex);
+            var cadPadId = row.Decision.CadPadId;
+            var dropSuggestion = row.SuggestedDiffIndex != row.Decision.RepairSuggestionDiffIndex &&
+                IsHeld(cadPadId, row.SuggestedDiffIndex);
             rows[index] = row with
             {
                 SuggestedDiffIndex = dropSuggestion ? null : row.SuggestedDiffIndex,
-                IsMaskedDiffHeldByAnotherPad = IsHeld(row.CadPadId, row.MaskedSeed.BestMatchFwDiffIndex),
+                IsMaskedDiffHeldByAnotherPad = IsHeld(cadPadId, row.Decision.MaskedSeed.BestMatchFwDiffIndex),
             };
         }
 
@@ -398,32 +377,10 @@ public enum CadOutputFwDiffAssignmentDecisionSource
 }
 
 public sealed record DxfRegularMaskAuditRow(
-    int CadPadId,
-    int OrderedCadIndex,
-    CadBestMatchSeed RawSeed,
-    CadBestMatchSeed MaskedSeed,
-    IReadOnlyList<DxfRegularMaskAuditCandidate> CsvConfirmedCandidates,
-    double? CsvConfirmedConfidence,
+    CadOutputFwDiffAssignmentDecision Decision,
     int? SuggestedDiffIndex,
-    int? CurrentAssignedDiffIndex,
     DxfRegularMaskAuditStatus Status,
-    string Message,
-    CadOutputFwDiffAssignmentMode Mode = CadOutputFwDiffAssignmentMode.GeometryOnly,
-    CadOutputFwDiffAssignmentReasonCode ReasonCode = CadOutputFwDiffAssignmentReasonCode.NeedsReview,
-    CadOutputFwDiffAssignmentDecisionSource DecisionSource = CadOutputFwDiffAssignmentDecisionSource.Seed,
-    int? PrimaryAssignedDiffIndex = null,
-    int? PassiveCompensationDiffIndex = null,
-    int? RepairSuggestionDiffIndex = null,
-    int RepairCandidateCount = 0,
-    IReadOnlyList<DxfRegularMaskAuditCandidate>? GeometryCandidates = null,
-    int? DetectedOffset = null,
-    int OffsetSupportCount = 0,
-    double? OffsetSupportRatio = null,
-    double? SegmentConfidence = null,
-    int? IcIndex = null,
-    int? RowIndex = null,
-    int? SegmentIndex = null,
-    int SegmentMemberCount = 0)
+    string Message)
 {
     public bool IsMaskedDiffHeldByAnotherPad { get; init; }
 }

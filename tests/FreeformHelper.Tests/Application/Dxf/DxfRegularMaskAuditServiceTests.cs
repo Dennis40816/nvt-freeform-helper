@@ -44,19 +44,18 @@ public sealed class DxfRegularMaskAuditServiceTests
 
         var row = Assert.Single(rows);
         Assert.Equal(DxfRegularMaskAuditStatus.ChangedByMask, row.Status);
-        Assert.Equal(583, row.RawSeed.RegularPadIndex);
-        Assert.Equal(43, row.RawSeed.BestMatchFwDiffIndex);
-        Assert.Equal(579, row.MaskedSeed.RegularPadIndex);
-        Assert.Equal(39, row.MaskedSeed.BestMatchFwDiffIndex);
-        Assert.Single(row.CsvConfirmedCandidates);
+        Assert.Equal(583, row.Decision.RawSeed.RegularPadIndex);
+        Assert.Equal(43, row.Decision.RawSeed.BestMatchFwDiffIndex);
+        Assert.Equal(579, row.Decision.MaskedSeed.RegularPadIndex);
+        Assert.Equal(39, row.Decision.MaskedSeed.BestMatchFwDiffIndex);
+        Assert.Single(row.Decision.CsvConfirmedCandidates);
         Assert.Equal(39, row.SuggestedDiffIndex);
-        Assert.Equal(1.0, row.CsvConfirmedConfidence);
-        Assert.Equal(39, row.CurrentAssignedDiffIndex);
-        Assert.Equal(39, row.PrimaryAssignedDiffIndex);
-        Assert.Equal(CadOutputFwDiffAssignmentMode.CsvConstrained, row.Mode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.GapCompensationCandidate, row.ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.Seed, row.DecisionSource);
-        Assert.Equal(1, row.RepairCandidateCount);
+        Assert.Equal(1.0, row.Decision.Confidence);
+        Assert.Equal(39, row.Decision.CurrentPrimaryDiffIndex);
+        Assert.Equal(CadOutputFwDiffAssignmentMode.CsvConstrained, row.Decision.Mode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.GapCompensationCandidate, row.Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.Seed, row.Decision.DecisionSource);
+        Assert.Equal(1, row.Decision.RepairCandidateCount);
     }
 
     [Fact]
@@ -94,12 +93,12 @@ public sealed class DxfRegularMaskAuditServiceTests
 
         var row = Assert.Single(rows);
         Assert.Equal(DxfRegularMaskAuditStatus.MaskRemovedMatch, row.Status);
-        Assert.Equal(CadOutputFwDiffAssignmentMode.CsvConstrained, row.Mode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.InactiveBlocked, row.ReasonCode);
-        Assert.Equal(55, row.PrimaryAssignedDiffIndex);
-        Assert.Null(row.RepairSuggestionDiffIndex);
-        Assert.Equal(55, row.PassiveCompensationDiffIndex);
-        Assert.Empty(row.CsvConfirmedCandidates);
+        Assert.Equal(CadOutputFwDiffAssignmentMode.CsvConstrained, row.Decision.Mode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.InactiveBlocked, row.Decision.ReasonCode);
+        Assert.Equal(55, row.Decision.CurrentPrimaryDiffIndex);
+        Assert.Null(row.Decision.RepairSuggestionDiffIndex);
+        Assert.Equal(55, row.Decision.PassiveCompensationDiffIndex);
+        Assert.Empty(row.Decision.CsvConfirmedCandidates);
     }
 
     [Fact]
@@ -132,11 +131,11 @@ public sealed class DxfRegularMaskAuditServiceTests
             currentAssignedDiffByCadId: null);
 
         var row = Assert.Single(rows);
-        Assert.Equal(CadOutputFwDiffAssignmentMode.GeometryOnly, row.Mode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.GeometryOnlySuggestion, row.ReasonCode);
-        Assert.Equal(1, row.RepairCandidateCount);
-        Assert.Single(row.GeometryCandidates ?? Array.Empty<DxfRegularMaskAuditCandidate>());
-        Assert.Null(row.PassiveCompensationDiffIndex);
+        Assert.Equal(CadOutputFwDiffAssignmentMode.GeometryOnly, row.Decision.Mode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.GeometryOnlySuggestion, row.Decision.ReasonCode);
+        Assert.Equal(1, row.Decision.RepairCandidateCount);
+        Assert.Single(row.Decision.GeometryCandidates ?? Array.Empty<DxfRegularMaskAuditCandidate>());
+        Assert.Null(row.Decision.PassiveCompensationDiffIndex);
     }
 
     [Fact]
@@ -173,8 +172,8 @@ public sealed class DxfRegularMaskAuditServiceTests
             currentAssignedDiffByCadId: currentAssigned);
 
         var row = Assert.Single(rows);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.InactiveBlocked, row.ReasonCode);
-        Assert.Null(row.PassiveCompensationDiffIndex);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.InactiveBlocked, row.Decision.ReasonCode);
+        Assert.Null(row.Decision.PassiveCompensationDiffIndex);
     }
 
     [Fact]
@@ -213,7 +212,7 @@ public sealed class DxfRegularMaskAuditServiceTests
             currentAssignedDiffByCadId: currentAssigned);
 
         var row = Assert.Single(rows);
-        Assert.Equal(31, row.RepairSuggestionDiffIndex);
+        Assert.Equal(31, row.Decision.RepairSuggestionDiffIndex);
     }
 
     [Fact]
@@ -261,12 +260,12 @@ public sealed class DxfRegularMaskAuditServiceTests
             activeRegularPadIds: new HashSet<int> { 1201, 1202, 1203 },
             currentAssignedDiffByCadId: currentAssigned);
 
-        var row4823 = Assert.Single(rows, row => row.CadPadId == 4823);
-        var row4848 = Assert.Single(rows, row => row.CadPadId == 4848);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.DuplicateConflict, row4823.ReasonCode);
-        Assert.Equal(323, row4823.RepairSuggestionDiffIndex);
-        Assert.True(row4823.CsvConfirmedConfidence.GetValueOrDefault() >= 0.80d);
-        Assert.Null(row4848.RepairSuggestionDiffIndex);
+        var row4823 = Assert.Single(rows, row => row.Decision.CadPadId == 4823);
+        var row4848 = Assert.Single(rows, row => row.Decision.CadPadId == 4848);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.DuplicateConflict, row4823.Decision.ReasonCode);
+        Assert.Equal(323, row4823.Decision.RepairSuggestionDiffIndex);
+        Assert.True(row4823.Decision.Confidence.GetValueOrDefault() >= 0.80d);
+        Assert.Null(row4848.Decision.RepairSuggestionDiffIndex);
     }
 
     [Fact]
@@ -316,18 +315,18 @@ public sealed class DxfRegularMaskAuditServiceTests
             activeRegularPadIds: null,
             currentAssignedDiffByCadId: currentAssigned);
 
-        var row1 = Assert.Single(rows, row => row.CadPadId == 3001);
-        var row2 = Assert.Single(rows, row => row.CadPadId == 3002);
-        var row3 = Assert.Single(rows, row => row.CadPadId == 3003);
-        var row4 = Assert.Single(rows, row => row.CadPadId == 3004);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row1.ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row2.ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row3.ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, row4.ReasonCode);
-        Assert.Equal(2, row1.DetectedOffset);
-        Assert.Equal(3, row1.OffsetSupportCount);
-        Assert.Equal(0.75d, row1.OffsetSupportRatio.GetValueOrDefault(), 6);
-        Assert.Equal(0.75d, row1.SegmentConfidence.GetValueOrDefault(), 6);
+        var row1 = Assert.Single(rows, row => row.Decision.CadPadId == 3001);
+        var row2 = Assert.Single(rows, row => row.Decision.CadPadId == 3002);
+        var row3 = Assert.Single(rows, row => row.Decision.CadPadId == 3003);
+        var row4 = Assert.Single(rows, row => row.Decision.CadPadId == 3004);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row1.Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row2.Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row3.Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, row4.Decision.ReasonCode);
+        Assert.Equal(2, row1.Decision.DetectedOffset);
+        Assert.Equal(3, row1.Decision.OffsetSupportCount);
+        Assert.Equal(0.75d, row1.Decision.OffsetSupportRatio.GetValueOrDefault(), 6);
+        Assert.Equal(0.75d, row1.Decision.SegmentConfidence.GetValueOrDefault(), 6);
     }
 
     [Fact]
@@ -375,10 +374,10 @@ public sealed class DxfRegularMaskAuditServiceTests
         Assert.Equal(3, rows.Count);
         Assert.All(rows, row =>
         {
-            Assert.Equal(1, row.IcIndex);
-            Assert.Equal(4, row.RowIndex);
-            Assert.Equal(0, row.SegmentIndex);
-            Assert.Equal(3, row.SegmentMemberCount);
+            Assert.Equal(1, row.Decision.IcIndex);
+            Assert.Equal(4, row.Decision.RowIndex);
+            Assert.Equal(0, row.Decision.SegmentIndex);
+            Assert.Equal(3, row.Decision.SegmentMemberCount);
         });
     }
 
@@ -429,14 +428,14 @@ public sealed class DxfRegularMaskAuditServiceTests
             currentAssignedDiffByCadId: currentAssigned,
             manualOverrideDiffByCadId: manualOverrides);
 
-        var anchor = Assert.Single(rows, row => row.CadPadId == 4001);
-        var row2 = Assert.Single(rows, row => row.CadPadId == 4002);
-        Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.ManualOverride, anchor.DecisionSource);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, anchor.ReasonCode);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row2.ReasonCode);
-        Assert.Equal(1, anchor.DetectedOffset);
-        Assert.Equal(3, anchor.OffsetSupportCount);
-        Assert.Equal(1.0d, anchor.OffsetSupportRatio.GetValueOrDefault(), 6);
+        var anchor = Assert.Single(rows, row => row.Decision.CadPadId == 4001);
+        var row2 = Assert.Single(rows, row => row.Decision.CadPadId == 4002);
+        Assert.Equal(CadOutputFwDiffAssignmentDecisionSource.ManualOverride, anchor.Decision.DecisionSource);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, anchor.Decision.ReasonCode);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected, row2.Decision.ReasonCode);
+        Assert.Equal(1, anchor.Decision.DetectedOffset);
+        Assert.Equal(3, anchor.Decision.OffsetSupportCount);
+        Assert.Equal(1.0d, anchor.Decision.OffsetSupportRatio.GetValueOrDefault(), 6);
     }
 
     private static RegularPad BuildRegular(int regularPadId, int diffIndex, int icIndex, int row = 0)

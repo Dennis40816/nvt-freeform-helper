@@ -36,26 +36,26 @@ public sealed class MaskOffsetDominanceThresholdTests
         for (var index = 0; index < memberCount; index++)
         {
             var row = rows[index];
-            Assert.Equal(memberCount, row.SegmentMemberCount);
-            Assert.Equal(assignments[ordered[index].Id], row.PrimaryAssignedDiffIndex);
+            Assert.Equal(memberCount, row.Decision.SegmentMemberCount);
+            Assert.Equal(assignments[ordered[index].Id], row.Decision.CurrentPrimaryDiffIndex);
             Assert.Equal(
                 detectsOffset && index < supportCount
                     ? CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected
                     : CadOutputFwDiffAssignmentReasonCode.NeedsReview,
-                row.ReasonCode);
+                row.Decision.ReasonCode);
             if (detectsOffset)
             {
-                Assert.Equal(2, row.DetectedOffset);
-                Assert.Equal(supportCount, row.OffsetSupportCount);
-                Assert.Equal(supportCount / (double)memberCount, row.OffsetSupportRatio);
-                Assert.Equal(supportCount / (double)memberCount, row.SegmentConfidence);
+                Assert.Equal(2, row.Decision.DetectedOffset);
+                Assert.Equal(supportCount, row.Decision.OffsetSupportCount);
+                Assert.Equal(supportCount / (double)memberCount, row.Decision.OffsetSupportRatio);
+                Assert.Equal(supportCount / (double)memberCount, row.Decision.SegmentConfidence);
             }
             else
             {
-                Assert.Null(row.DetectedOffset);
-                Assert.Equal(0, row.OffsetSupportCount);
-                Assert.Null(row.OffsetSupportRatio);
-                Assert.Null(row.SegmentConfidence);
+                Assert.Null(row.Decision.DetectedOffset);
+                Assert.Equal(0, row.Decision.OffsetSupportCount);
+                Assert.Null(row.Decision.OffsetSupportRatio);
+                Assert.Null(row.Decision.SegmentConfidence);
             }
         }
     }

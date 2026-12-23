@@ -1,4 +1,5 @@
 using FreeformHelper.Application.Services;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -97,7 +98,7 @@ public sealed partial class IndexMappingReportViewModelTests
             SampleIssues: issues,
             MaskAuditRows:
             [
-                new DxfRegularMaskAuditRow(
+                TestMaskAuditRows.Create(
                     CadPadId: 306,
                     OrderedCadIndex: 4,
                     RawSeed: new CadBestMatchSeed(400, 0, 40, 0.9, 0.9),
@@ -108,7 +109,7 @@ public sealed partial class IndexMappingReportViewModelTests
                     CurrentAssignedDiffIndex: 41,
                     Status: DxfRegularMaskAuditStatus.ChangedByMask,
                     Message: "changed"),
-                new DxfRegularMaskAuditRow(
+                TestMaskAuditRows.Create(
                     CadPadId: 307,
                     OrderedCadIndex: 5,
                     RawSeed: new CadBestMatchSeed(402, 0, 42, 0.9, 0.9),
@@ -234,7 +235,7 @@ public sealed partial class IndexMappingReportViewModelTests
             SampleIssues: Array.Empty<DxfRegularMappingIssue>(),
             MaskAuditRows: new[]
             {
-                new DxfRegularMaskAuditRow(
+                TestMaskAuditRows.Create(
                     CadPadId: 384,
                     OrderedCadIndex: 0,
                     RawSeed: new CadBestMatchSeed(583, 0, 43, 0.993, 0.991),
@@ -248,7 +249,7 @@ public sealed partial class IndexMappingReportViewModelTests
                     CurrentAssignedDiffIndex: 39,
                     Status: DxfRegularMaskAuditStatus.ChangedByMask,
                     Message: "changed"),
-                new DxfRegularMaskAuditRow(
+                TestMaskAuditRows.Create(
                     CadPadId: 385,
                     OrderedCadIndex: 1,
                     RawSeed: new CadBestMatchSeed(584, 0, 44, 0.990, 0.989),
@@ -312,7 +313,7 @@ public sealed partial class IndexMappingReportViewModelTests
             SampleIssues: issues,
             MaskAuditRows: new[]
             {
-                new DxfRegularMaskAuditRow(
+                TestMaskAuditRows.Create(
                     CadPadId: 1002,
                     OrderedCadIndex: 1,
                     RawSeed: new CadBestMatchSeed(400, 1, 400, 0.81, 0.79),
@@ -407,7 +408,7 @@ public sealed partial class IndexMappingReportViewModelTests
             SampleIssues: Array.Empty<DxfRegularMappingIssue>(),
             MaskAuditRows: new[]
             {
-                new DxfRegularMaskAuditRow(
+                TestMaskAuditRows.Create(
                     CadPadId: 888,
                     OrderedCadIndex: 0,
                     RawSeed: new CadBestMatchSeed(99, 1, 99, 0.9, 0.9),

@@ -54,7 +54,7 @@ public sealed class IndexMappingDecisionRowBehaviorCoverageTests
         string category, string reason)
     {
         using var culture = TestCulture.UseEnUs();
-        var audit = new IndexMappingMaskAuditRowViewModel(new DxfRegularMaskAuditRow(
+        var audit = new IndexMappingMaskAuditRowViewModel(TestMaskAuditRows.Create(
             CadPadId: 101, OrderedCadIndex: 0, RawSeed: CadBestMatchSeed.Empty, MaskedSeed: CadBestMatchSeed.Empty,
             CsvConfirmedCandidates: [], CsvConfirmedConfidence: null,
             SuggestedDiffIndex: null, CurrentAssignedDiffIndex: null,
@@ -106,7 +106,7 @@ public sealed class IndexMappingDecisionRowBehaviorCoverageTests
             assignmentDecisionByCadId: new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [101] = decision });
 
         var audit = Assert.Single(result.Report.MaskAuditRows!);
-        Assert.Equal(storedRepairDiff, audit.RepairSuggestionDiffIndex);
+        Assert.Equal(storedRepairDiff, audit.Decision.RepairSuggestionDiffIndex);
         Assert.Equal(expectSuggestion && hasCsvCandidate ? 7 : (int?)null, audit.SuggestedDiffIndex);
         var row = IndexMappingDecisionRowViewModel.FromMaskAudit(new IndexMappingMaskAuditRowViewModel(audit));
 
@@ -193,7 +193,7 @@ public sealed class IndexMappingDecisionRowBehaviorCoverageTests
         var geometryCandidates = Enumerable.Range(0, 4)
             .Select(index => new DxfRegularMaskAuditCandidate(501 + index, 1, 100 + index, 0.9, 0.25)).ToArray();
         var suggestedDiff = csvConstrained ? 101 : 100;
-        var audit = new DxfRegularMaskAuditRow(
+        var audit = TestMaskAuditRows.Create(
             CadPadId: 101, OrderedCadIndex: 0,
             RawSeed: new(501, 1, 100, 0.9, 0.25),
             MaskedSeed: new(csvConstrained ? 502 : 501, 1, suggestedDiff, 0.9, 0.25),

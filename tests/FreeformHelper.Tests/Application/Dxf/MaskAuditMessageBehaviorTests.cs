@@ -22,12 +22,12 @@ public sealed class MaskAuditMessageBehaviorTests
 
         var row = Assert.Single(rows);
         Assert.Equal(DxfRegularMaskAuditStatus.ChangedByMask, row.Status);
-        Assert.Equal(1, row.RawSeed.RegularPadIndex);
-        Assert.Equal(11, row.RawSeed.BestMatchFwDiffIndex);
-        Assert.Equal(0, row.MaskedSeed.RegularPadIndex);
-        Assert.Equal(10, row.MaskedSeed.BestMatchFwDiffIndex);
+        Assert.Equal(1, row.Decision.RawSeed.RegularPadIndex);
+        Assert.Equal(11, row.Decision.RawSeed.BestMatchFwDiffIndex);
+        Assert.Equal(0, row.Decision.MaskedSeed.RegularPadIndex);
+        Assert.Equal(10, row.Decision.MaskedSeed.BestMatchFwDiffIndex);
         int[] expectedActiveIds = [0, 2];
-        Assert.Equal(expectedActiveIds, row.CsvConfirmedCandidates.Select(candidate => candidate.RegularPadIndex));
+        Assert.Equal(expectedActiveIds, row.Decision.CsvConfirmedCandidates.Select(candidate => candidate.RegularPadIndex));
         Assert.Equal(10, row.SuggestedDiffIndex);
         Assert.Equal(
             "Mask changed geometry seed from REG 1 / diff 11 to REG 0 / diff 10. CSV keeps 2 active candidates.",
