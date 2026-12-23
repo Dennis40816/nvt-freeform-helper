@@ -33,7 +33,6 @@ public sealed partial class IndexMappingReportViewModel
     {
         var filterResult = IndexMappingVerificationWorkspaceFilterService.Build(
             _workspaceSnapshot,
-            _allDecisionSeedRows,
             BuildFilterOptions());
 
         Issues = filterResult.Issues;
