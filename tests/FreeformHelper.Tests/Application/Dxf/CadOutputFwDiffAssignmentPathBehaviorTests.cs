@@ -86,6 +86,7 @@ public sealed class CadOutputFwDiffAssignmentPathBehaviorTests
             (result.OverrideAssignedCount, result.AutoAssignedCount, result.AutoConflictCount,
              result.AutoUnmatchedCount, result.DuplicateOverrides, result.InvalidOverrides, result.OverrideMismatchCount));
     }
+
     [Fact]
     public void Assign_ReservesOverridesBeforeSeedsAndScopesUniquenessToEachIc()
     {
