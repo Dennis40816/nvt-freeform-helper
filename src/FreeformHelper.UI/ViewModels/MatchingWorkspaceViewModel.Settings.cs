@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Runtime.CompilerServices;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Infrastructure.Project;
 
@@ -17,205 +18,87 @@ internal sealed partial class MatchingWorkspaceViewModel
     public decimal XChannels
     {
         get => GridAndMatch.XChannels;
-        set
-        {
-            if (GridAndMatch.XChannels == value)
-            {
-                return;
-            }
-
-            TrackXChannelsUndo();
-            _notifications.Changing(nameof(XChannels));
-            GridAndMatch = GridAndMatch with { XChannels = value };
-            _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeX));
-            _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeXSummary));
-            _notifications.Changed(nameof(XChannels));
-        }
+        set => SetStored(XChannels, value, next => GridAndMatch = GridAndMatch with { XChannels = next },
+            beforeChanging: _ => PushUndo(XChannels, static (owner, previous) => owner.XChannels = previous, "X channels"),
+            written: _ => NotifyPitchX());
     }
 
     public decimal YChannels
     {
         get => GridAndMatch.YChannels;
-        set
-        {
-            if (GridAndMatch.YChannels == value)
-            {
-                return;
-            }
-
-            TrackYChannelsUndo();
-            _notifications.Changing(nameof(YChannels));
-            GridAndMatch = GridAndMatch with { YChannels = value };
-            _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeY));
-            _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeYSummary));
-            _notifications.Changed(nameof(YChannels));
-        }
+        set => SetStored(YChannels, value, next => GridAndMatch = GridAndMatch with { YChannels = next },
+            beforeChanging: _ => PushUndo(YChannels, static (owner, previous) => owner.YChannels = previous, "Y channels"),
+            written: _ => NotifyPitchY());
     }
 
     public decimal CascadeNum
     {
         get => GridAndMatch.CascadeNum;
-        set
-        {
-            if (GridAndMatch.CascadeNum == value)
-            {
-                return;
-            }
-
-            TrackCascadeNumUndo();
-            _notifications.Changing(nameof(CascadeNum));
-            GridAndMatch = GridAndMatch with { CascadeNum = value };
-            _notifications.Changed(nameof(CascadeNum));
-        }
+        set => SetStored(CascadeNum, value, next => GridAndMatch = GridAndMatch with { CascadeNum = next },
+            beforeChanging: _ => PushUndo(CascadeNum, static (owner, previous) => owner.CascadeNum = previous, "Cascade count"));
     }
 
     public decimal GridPaddingPercent
     {
         get => GridAndMatch.GridPaddingPercent;
-        set
-        {
-            if (GridAndMatch.GridPaddingPercent == value)
-            {
-                return;
-            }
-
-            TrackGridPaddingPercentUndo();
-            _notifications.Changing(nameof(GridPaddingPercent));
-            GridAndMatch = GridAndMatch with { GridPaddingPercent = value };
-            _notifications.Changed(nameof(GridPaddingPercent));
-        }
+        set => SetStored(GridPaddingPercent, value, next => GridAndMatch = GridAndMatch with { GridPaddingPercent = next },
+            beforeChanging: _ => PushUndo(GridPaddingPercent, static (owner, previous) => owner.GridPaddingPercent = previous, "Grid padding"));
     }
 
     public decimal ActiveAreaWidth
     {
         get => GridAndMatch.ActiveAreaWidth;
-        set
-        {
-            if (GridAndMatch.ActiveAreaWidth == value)
-            {
-                return;
-            }
-
-            TrackActiveAreaWidthUndo();
-            _notifications.Changing(nameof(ActiveAreaWidth));
-            GridAndMatch = GridAndMatch with { ActiveAreaWidth = value };
-            if (!SettingsState.IsLoadingSettings)
-            {
-                _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeX));
-                _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeXSummary));
-            }
-            _notifications.Changed(nameof(ActiveAreaWidth));
-        }
+        set => SetStored(ActiveAreaWidth, value, next => GridAndMatch = GridAndMatch with { ActiveAreaWidth = next },
+            beforeChanging: _ => PushUndo(ActiveAreaWidth, static (owner, previous) => owner.ActiveAreaWidth = previous, "AA width"),
+            written: _ => NotifyPitchAfterEdit(NotifyPitchX));
     }
 
     public decimal ActiveAreaHeight
     {
         get => GridAndMatch.ActiveAreaHeight;
-        set
-        {
-            if (GridAndMatch.ActiveAreaHeight == value)
-            {
-                return;
-            }
-
-            TrackActiveAreaHeightUndo();
-            _notifications.Changing(nameof(ActiveAreaHeight));
-            GridAndMatch = GridAndMatch with { ActiveAreaHeight = value };
-            if (!SettingsState.IsLoadingSettings)
-            {
-                _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeY));
-                _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeYSummary));
-            }
-            _notifications.Changed(nameof(ActiveAreaHeight));
-        }
+        set => SetStored(ActiveAreaHeight, value, next => GridAndMatch = GridAndMatch with { ActiveAreaHeight = next },
+            beforeChanging: _ => PushUndo(ActiveAreaHeight, static (owner, previous) => owner.ActiveAreaHeight = previous, "AA height"),
+            written: _ => NotifyPitchAfterEdit(NotifyPitchY));
     }
 
     public decimal PanelBiasX
     {
         get => GridAndMatch.PanelBiasX;
-        set
-        {
-            if (GridAndMatch.PanelBiasX == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(PanelBiasX));
-            GridAndMatch = GridAndMatch with { PanelBiasX = value };
-            _notifications.Changed(nameof(PanelBiasX));
-        }
+        set => SetStored(PanelBiasX, value, next => GridAndMatch = GridAndMatch with { PanelBiasX = next });
     }
 
     public decimal PanelBiasY
     {
         get => GridAndMatch.PanelBiasY;
-        set
-        {
-            if (GridAndMatch.PanelBiasY == value)
-            {
-                return;
-            }
-
-            _notifications.Changing(nameof(PanelBiasY));
-            GridAndMatch = GridAndMatch with { PanelBiasY = value };
-            _notifications.Changed(nameof(PanelBiasY));
-        }
+        set => SetStored(PanelBiasY, value, next => GridAndMatch = GridAndMatch with { PanelBiasY = next });
     }
 
     public decimal MatchThreshold
     {
         get => GridAndMatch.MatchThreshold;
-        set
-        {
-            if (GridAndMatch.MatchThreshold == value) return;
-
-            TrackMatchThresholdUndo();
-            _notifications.Changing(nameof(MatchThreshold));
-            GridAndMatch = GridAndMatch with { MatchThreshold = value };
-            _notifications.Changed(nameof(MatchThreshold));
-        }
+        set => SetStored(MatchThreshold, value, next => GridAndMatch = GridAndMatch with { MatchThreshold = next },
+            beforeChanging: _ => PushUndo(MatchThreshold, static (owner, previous) => owner.MatchThreshold = previous, "Match threshold"));
     }
 
     public decimal FreeformAxisThreshold
     {
         get => GridAndMatch.FreeformAxisThreshold;
-        set
-        {
-            if (GridAndMatch.FreeformAxisThreshold == value) return;
-
-            TrackFreeformAxisThresholdUndo();
-            _notifications.Changing(nameof(FreeformAxisThreshold));
-            GridAndMatch = GridAndMatch with { FreeformAxisThreshold = value };
-            _notifications.Changed(nameof(FreeformAxisThreshold));
-        }
+        set => SetStored(FreeformAxisThreshold, value, next => GridAndMatch = GridAndMatch with { FreeformAxisThreshold = next },
+            beforeChanging: _ => PushUndo(FreeformAxisThreshold, static (owner, previous) => owner.FreeformAxisThreshold = previous, "Freeform TH"));
     }
 
     public bool EnableAutoDetectXy
     {
         get => GridAndMatch.EnableAutoDetectXy;
-        set
-        {
-            if (GridAndMatch.EnableAutoDetectXy == value) return;
-
-            TrackEnableAutoDetectXyUndo();
-            _notifications.Changing(nameof(EnableAutoDetectXy));
-            GridAndMatch = GridAndMatch with { EnableAutoDetectXy = value };
-            _notifications.Changed(nameof(EnableAutoDetectXy));
-        }
+        set => SetStored(EnableAutoDetectXy, value, next => GridAndMatch = GridAndMatch with { EnableAutoDetectXy = next },
+            beforeChanging: _ => PushUndo(EnableAutoDetectXy, static (owner, previous) => owner.EnableAutoDetectXy = previous, "Auto XY detect"));
     }
 
     public bool EnableFreeformEdgeSpecialization
     {
         get => GridAndMatch.EnableFreeformEdgeSpecialization;
-        set
-        {
-            if (GridAndMatch.EnableFreeformEdgeSpecialization == value) return;
-
-            TrackEnableFreeformEdgeSpecializationUndo();
-            _notifications.Changing(nameof(EnableFreeformEdgeSpecialization));
-            GridAndMatch = GridAndMatch with { EnableFreeformEdgeSpecialization = value };
-            _notifications.Changed(nameof(EnableFreeformEdgeSpecialization));
-        }
+        set => SetStored(EnableFreeformEdgeSpecialization, value, next => GridAndMatch = GridAndMatch with { EnableFreeformEdgeSpecialization = next },
+            beforeChanging: _ => PushUndo(EnableFreeformEdgeSpecialization, static (owner, previous) => owner.EnableFreeformEdgeSpecialization = previous, "Edge freeform"));
     }
 
     public bool AutoReplayStep2AfterProjectLoad
@@ -262,63 +145,33 @@ internal sealed partial class MatchingWorkspaceViewModel
         NearestK = previous.NearestK
     };
 
-    private void TrackMatchThresholdUndo()
+    private void SetStored<T>(T current, T value, Action<T> write,
+        Action<T>? beforeChanging = null, Action<T>? written = null, [CallerMemberName] string property = "") =>
+        OwnerProperty.Set(current, value, write, property,
+            _notifications.Changing, _notifications.Changed, beforeChanging, written);
+
+    // Called before the write, so <paramref name="previous"/> is the value the undo step restores.
+    private void PushUndo<T>(T previous, Action<MatchingWorkspaceViewModel, T> restore, string label) =>
+        _operations.PushUndo(() => restore(this, previous), label);
+
+    private void NotifyPitchX()
     {
-        var previous = MatchThreshold;
-        _operations.PushUndo(() => MatchThreshold = previous, "Match threshold");
+        _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeX));
+        _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeXSummary));
     }
 
-    private void TrackFreeformAxisThresholdUndo()
+    private void NotifyPitchY()
     {
-        var previous = FreeformAxisThreshold;
-        _operations.PushUndo(() => FreeformAxisThreshold = previous, "Freeform TH");
+        _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeY));
+        _notifications.Changed(nameof(FreeformHelperViewModel.PitchSizeYSummary));
     }
 
-    private void TrackEnableAutoDetectXyUndo()
+    // A settings load does not raise the pitch names here.
+    private void NotifyPitchAfterEdit(Action notifyPitch)
     {
-        var previous = EnableAutoDetectXy;
-        _operations.PushUndo(() => EnableAutoDetectXy = previous, "Auto XY detect");
-    }
-
-    private void TrackEnableFreeformEdgeSpecializationUndo()
-    {
-        var previous = EnableFreeformEdgeSpecialization;
-        _operations.PushUndo(() => EnableFreeformEdgeSpecialization = previous, "Edge freeform");
-    }
-
-    private void TrackXChannelsUndo()
-    {
-        var previous = XChannels;
-        _operations.PushUndo(() => XChannels = previous, "X channels");
-    }
-
-    private void TrackYChannelsUndo()
-    {
-        var previous = YChannels;
-        _operations.PushUndo(() => YChannels = previous, "Y channels");
-    }
-
-    private void TrackCascadeNumUndo()
-    {
-        var previous = CascadeNum;
-        _operations.PushUndo(() => CascadeNum = previous, "Cascade count");
-    }
-
-    private void TrackGridPaddingPercentUndo()
-    {
-        var previous = GridPaddingPercent;
-        _operations.PushUndo(() => GridPaddingPercent = previous, "Grid padding");
-    }
-
-    private void TrackActiveAreaWidthUndo()
-    {
-        var previous = ActiveAreaWidth;
-        _operations.PushUndo(() => ActiveAreaWidth = previous, "AA width");
-    }
-
-    private void TrackActiveAreaHeightUndo()
-    {
-        var previous = ActiveAreaHeight;
-        _operations.PushUndo(() => ActiveAreaHeight = previous, "AA height");
+        if (!SettingsState.IsLoadingSettings)
+        {
+            notifyPitch();
+        }
     }
 }
