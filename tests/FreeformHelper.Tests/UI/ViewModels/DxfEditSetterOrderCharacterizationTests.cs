@@ -42,9 +42,11 @@ public sealed class DxfEditSetterOrderCharacterizationTests
             string text => text + "OTHER",
             _ => dxfEdit.DxfEditRotationScopeOptions[1],
         };
+        // A callback notification raised before the write would be marked, so swapping the two fails.
         var trace = PropertyNotificationTrace.Record(dxfEdit, name,
             () => property.GetValue(dxfEdit) is DxfEditRotationScopeOption option ? option.Value : property.GetValue(dxfEdit),
-            _followingNotifications);
+            _followingNotifications,
+            _ => Equals(property.GetValue(dxfEdit), oldValue) ? "@unwritten" : "");
 
         property.SetValue(dxfEdit, oldValue);
         Assert.Empty(trace);
