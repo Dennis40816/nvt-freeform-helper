@@ -8,11 +8,19 @@ public sealed class IndexMappingDecisionRowGuardTests
     [Fact]
     public void DecisionRows_AreBuiltOnlyFromAnIssueOrAMaskAuditRow()
     {
-        var places = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs")
+        var sources = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs").ToArray();
+
+        var places = sources
             .SelectMany(source => source.Find(@"new\s+IndexMappingDecisionRowViewModel\s*\("))
+            .ToArray();
+        // Inside the class a target-typed "new(" would call the constructor without naming the type.
+        var targetTyped = sources
+            .SelectMany(source => source.Find(@"(return|=>)\s*new\s*\("))
+            .Where(place => place.Contains("IndexMappingDecisionRowViewModel.cs", StringComparison.Ordinal))
             .ToArray();
 
         // A third constructor call means the field list is being copied again.
-        Assert.True(places.Length <= 2, string.Join(Environment.NewLine, places));
+        Assert.Equal(2, places.Length);
+        Assert.Empty(targetTyped);
     }
 }
