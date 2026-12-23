@@ -52,6 +52,13 @@ internal static class OwnerProperty
         Action<T>? beforeChanging = null, Action<T>? written = null, [CallerMemberName] string property = "") =>
         Set(current, value, write, property, notifications.Changing, notifications.Changed, beforeChanging, written);
 
+    /// <summary>
+    /// Records an undo step that writes <paramref name="previous"/> back. Call it before the write.
+    /// </summary>
+    internal static void PushRestore<TOwner, T>(this Action<Action, string> pushUndo,
+        TOwner owner, T previous, Action<TOwner, T> restore, string label) =>
+        pushUndo(() => restore(owner, previous), label);
+
     /// <summary>The same sequence for a callback that takes the written value.</summary>
     internal static void Set<T>(ref T field, T value, string name,
         Action<string> changing, Action<string> changed, Action<T>? written) =>

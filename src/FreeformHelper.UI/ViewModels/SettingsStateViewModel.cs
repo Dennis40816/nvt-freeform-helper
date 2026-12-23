@@ -218,7 +218,7 @@ internal sealed partial class SettingsStateViewModel
     {
         get => _gridBuild.MaxAreaBuckets;
         set => _notifications.SetStored(MaxAreaBuckets, value, next => _gridBuild = _gridBuild with { MaxAreaBuckets = next },
-            beforeChanging: _ => _operations.PushRestore(this, MaxAreaBuckets,
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, MaxAreaBuckets,
                 static (owner, previous) => owner.MaxAreaBuckets = previous, "Max area buckets"));
     }
 
@@ -229,7 +229,7 @@ internal sealed partial class SettingsStateViewModel
     {
         get => _gridBuild.AreaBucketTolerance;
         set => _notifications.SetStored(AreaBucketTolerance, value, next => _gridBuild = _gridBuild with { AreaBucketTolerance = next },
-            beforeChanging: _ => _operations.PushRestore(this, AreaBucketTolerance,
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, AreaBucketTolerance,
                 static (owner, previous) => owner.AreaBucketTolerance = previous, "Area bucket tolerance"));
     }
 
@@ -280,7 +280,7 @@ internal sealed partial class SettingsStateViewModel
     {
         get => _gridBuild.GridAlignmentMode;
         set => _notifications.SetStored(GridAlignmentMode, value, next => _gridBuild = _gridBuild with { GridAlignmentMode = next },
-            beforeChanging: _ => _operations.PushRestore(this, GridAlignmentMode,
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, GridAlignmentMode,
                 static (owner, previous) => owner.GridAlignmentMode = previous, "Alignment mode"),
             written: _ => OnGridAlignmentModeChanged());
     }
@@ -292,7 +292,7 @@ internal sealed partial class SettingsStateViewModel
     {
         get => _gridBuild.SelectedScanOrder;
         set => _notifications.SetStored(SelectedScanOrder, value, next => _gridBuild = _gridBuild with { SelectedScanOrder = next },
-            beforeChanging: _ => _operations.PushRestore(this, SelectedScanOrder,
+            beforeChanging: _ => _operations.PushUndo.PushRestore(this, SelectedScanOrder,
                 static (owner, previous) => owner.SelectedScanOrder = previous, "Scan order"),
             written: _ => OnSelectedScanOrderChanged());
     }
