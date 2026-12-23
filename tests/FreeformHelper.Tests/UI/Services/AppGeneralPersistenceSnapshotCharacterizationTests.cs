@@ -161,6 +161,29 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
         AssertSameValues(expected, coordinator.Snapshot.View);
     }
 
+    [Fact]
+    public void NonFiniteValuesAreKeptAsTheyAre()
+    {
+        using var host = new PersistenceHost
+        {
+            LoadDocument = new AppGeneralSettingsDocument
+            {
+                View = new UiViewSnapshot
+                {
+                    GlobalFontSizePercent = double.PositiveInfinity,
+                    CadFillOpacity = double.NaN
+                }
+            }
+        };
+
+        new AppGeneralPersistenceCoordinator(host).TryApplyAppGeneralSettingsLayer();
+
+        var applied = Assert.IsType<ProjectUiSnapshot>(host.AppliedProjectSnapshot).View;
+        Assert.Equal(double.PositiveInfinity, applied.GlobalFontSizePercent);
+        Assert.Equal(double.NaN, applied.CadFillOpacity);
+    }
+
+    // A property of a new kind fails here, so a new list or object cannot be shared by the copy unnoticed.
     private static UiViewSnapshot CreateViewWithoutDefaults()
     {
         var view = new UiViewSnapshot

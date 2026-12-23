@@ -98,7 +98,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             var uiSnapshot = _host.BuildUiSnapshot();
             var document = new AppGeneralSettingsDocument
             {
-                View = AppGeneralSettingsStore.CopyView(uiSnapshot.View),
+                View = uiSnapshot.View.Copy(),
                 Import = CloneImportSnapshot(uiSnapshot.Import),
                 Behavior = new AppGeneralBehaviorSettings
                 {
@@ -107,7 +107,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             };
             _host.SaveAppGeneralSettings(document);
             Snapshot = new(
-                AppGeneralSettingsStore.CopyView(document.View),
+                document.View.Copy(),
                 CloneImportSnapshot(document.Import));
             HasDeferredChanges = false;
             _host.ReportAppGeneralSettingsPersisted();
@@ -148,7 +148,7 @@ internal sealed class AppGeneralPersistenceCoordinator
         }
 
         Snapshot = new(
-            AppGeneralSettingsStore.CopyView(document.View),
+            document.View.Copy(),
             CloneImportSnapshot(document.Import));
         using (_host.EnterSettingsLoading())
         {
@@ -156,7 +156,7 @@ internal sealed class AppGeneralPersistenceCoordinator
         }
         _host.ReplaceProjectUiSnapshot(new ProjectUiSnapshot
         {
-            View = AppGeneralSettingsStore.CopyView(Snapshot.View),
+            View = Snapshot.View.Copy(),
             Import = CloneImportSnapshot(Snapshot.Import)
         });
         _host.ReportAppGeneralSettingsLoaded();
@@ -169,7 +169,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             return;
         }
 
-        _host.ApplyViewSnapshot(AppGeneralSettingsStore.CopyView(Snapshot.View));
+        _host.ApplyViewSnapshot(Snapshot.View.Copy());
         _host.ReportAppVisualPreferencesApplied();
     }
 
