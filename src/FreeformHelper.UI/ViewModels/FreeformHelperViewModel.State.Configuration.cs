@@ -86,18 +86,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal CoordinatePixelWidth
     {
         get => _gridAndMatch.CoordinatePixelWidth;
-        set
-        {
-            if (_gridAndMatch.CoordinatePixelWidth == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { CoordinatePixelWidth = value };
-            OnCoordinatePixelWidthChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(CoordinatePixelWidth, value, next => _gridAndMatch = _gridAndMatch with { CoordinatePixelWidth = next },
+            written: OnCoordinatePixelWidthChanged);
     }
 
     partial void OnCoordinatePixelWidthChanged(decimal value);
@@ -108,18 +98,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal CoordinatePixelHeight
     {
         get => _gridAndMatch.CoordinatePixelHeight;
-        set
-        {
-            if (_gridAndMatch.CoordinatePixelHeight == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _gridAndMatch = _gridAndMatch with { CoordinatePixelHeight = value };
-            OnCoordinatePixelHeightChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(CoordinatePixelHeight, value, next => _gridAndMatch = _gridAndMatch with { CoordinatePixelHeight = next },
+            written: OnCoordinatePixelHeightChanged);
     }
 
     partial void OnCoordinatePixelHeightChanged(decimal value);
