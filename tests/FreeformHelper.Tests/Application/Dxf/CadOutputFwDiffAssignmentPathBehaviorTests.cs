@@ -67,6 +67,29 @@ public sealed class CadOutputFwDiffAssignmentPathBehaviorTests
              result.RowSequenceAppliedCount, result.RowSequenceFallbackCount));
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Assign_WithNoPadsReturnsAnEmptyResult(bool useGrid, bool deferConflicts)
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(rows: 2, cols: 4);
+
+        var result = CadOutputFwDiffIndexAssignmentService.Assign(
+            [], useGrid ? grid : null, new GridSettings { XChannels = 4, YChannels = 2, CascadeNum = 2 },
+            CadOutputFwDiffAutoMode.StrictUnique, new Dictionary<int, int?>(),
+            new Dictionary<int, int> { [1] = 10 }, deferConflictResolution: deferConflicts);
+
+        Assert.Empty(result.AssignedIndexByCadId);
+        Assert.Empty(result.CadIcIndexByCadId);
+        Assert.Empty(result.ConflictSamples);
+        Assert.Empty(result.UnmatchedSamples);
+        Assert.Empty(result.Conflicts);
+        Assert.Equal((0, 0, 0, 0, 0, 0, 0),
+            (result.OverrideAssignedCount, result.AutoAssignedCount, result.AutoConflictCount,
+             result.AutoUnmatchedCount, result.DuplicateOverrides, result.InvalidOverrides, result.OverrideMismatchCount));
+    }
     [Fact]
     public void Assign_ReservesOverridesBeforeSeedsAndScopesUniquenessToEachIc()
     {
