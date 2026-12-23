@@ -108,7 +108,6 @@ public sealed class DxfIndexHintsBuilderTests
     private static CadOutputFwDiffIndexAssignmentResult CreateAssignment() => new(
         AssignedIndexByCadId: new Dictionary<int, int> { [11] = 7, [12] = 8 },
         CadIcIndexByCadId: new Dictionary<int, int> { [11] = 0, [12] = 0 },
-        SequenceAdjustedCadIds: Array.Empty<int>(),
         ConflictSamples: Array.Empty<string>(),
         UnmatchedSamples: Array.Empty<string>(),
         OverrideAssignedCount: 0,
@@ -117,10 +116,5 @@ public sealed class DxfIndexHintsBuilderTests
         AutoUnmatchedCount: 0,
         DuplicateOverrides: 0,
         InvalidOverrides: 0,
-        OverrideMismatchCount: 0,
-        SequenceAdjustedCount: 0,
-        AnchorAppliedCount: 0,
-        AnchorIgnoredCount: 0,
-        RowSequenceAppliedCount: 0,
-        RowSequenceFallbackCount: 0);
+        OverrideMismatchCount: 0);
 }
