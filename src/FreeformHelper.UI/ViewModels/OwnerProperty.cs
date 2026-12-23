@@ -23,6 +23,26 @@ internal static class OwnerProperty
         changed(name);
     }
 
+    /// <summary>
+    /// The same sequence for a value held inside another object, such as a record.
+    /// <paramref name="beforeChanging"/> runs while the old value is still in place.
+    /// </summary>
+    internal static void Set<T>(T current, T value, Action<T> write, string name,
+        Action<string> changing, Action<string> changed,
+        Action<T>? beforeChanging = null, Action<T>? written = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(current, value))
+        {
+            return;
+        }
+
+        beforeChanging?.Invoke(value);
+        changing(name);
+        write(value);
+        written?.Invoke(value);
+        changed(name);
+    }
+
     /// <summary>The same sequence for a callback that takes the written value.</summary>
     internal static void Set<T>(ref T field, T value, string name,
         Action<string> changing, Action<string> changed, Action<T>? written) =>
