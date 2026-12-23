@@ -26,6 +26,7 @@ public sealed class NotchAlgorithmSetterOrderCharacterizationTests
     [InlineData("EnableToRegular", 0, "!CanUndo ?value=True !NotchEffectiveModelSummary !value=False")]
     [InlineData("EnableToFull", 0, "!CanUndo ?value=True !NotchEffectiveModelSummary !value=False")]
     [InlineData("ToFullStrictOverlapPercent", 1, "!CanUndo ?value=0.1 !value=1.1")]
+    [InlineData("ToFullStrictOverlapPercent", -1, "!CanUndo ?value=0.1 ?value=-0.9 !value=0 !value=0")]
     [InlineData("EnableToFullRuleEngine", 0, "?value=True !NotchToFullRuleEngineSummary !value=False")]
     [InlineData("EnableToFullRuleTrace", 0, "?value=False !NotchToFullRuleEngineSummary !value=True")]
     [InlineData("EnableBoundaryVirtualAreaCap", 0, "?value=True !NotchEffectiveModelSummary !value=False")]
@@ -65,5 +66,16 @@ public sealed class NotchAlgorithmSetterOrderCharacterizationTests
             viewModel.Undo();
             Assert.Equal(oldValue, property.GetValue(viewModel));
         }
+    }
+
+    [Fact]
+    public void LinkingTheThresholdsCopiesTheV21ShareAfterTheWrite()
+    {
+        var viewModel = new FreeformHelperViewModel { LinkNotchThresholds = false, NotchThresholdQ7 = 64m };
+        Assert.NotEqual(50m, viewModel.NotchThresholdPercent);
+
+        viewModel.LinkNotchThresholds = true;
+
+        Assert.Equal(50m, viewModel.NotchThresholdPercent);
     }
 }
