@@ -52,7 +52,7 @@ public sealed class P1SelectionAppearanceTests
     [AvaloniaTheory]
     [InlineData("Dark")]
     [InlineData("Light")]
-    public async Task SettingsNavigationKeepsMarkWithoutBlockFillAfterSelectionChangesAsync(string theme)
+    public async Task SettingsNavigationFillsOnlyTheSelectedItemAsync(string theme)
     {
         using var session = new ThemeSession(theme);
         var draft = new FreeformHelperViewModel().CreateSettingsWindowViewModel();
@@ -64,15 +64,15 @@ public sealed class P1SelectionAppearanceTests
             await HeadlessUiPump.FlushQueueAsync();
             var general = window.FindControl<ToggleButton>("GeneralNavButton")!;
             var geometry = window.FindControl<ToggleButton>("Step1NavButton")!;
-            AssertMarked(general);
-            AssertUnmarked(geometry);
+            SelectionAssert.FilledTab(general);
+            SelectionAssert.Unfilled(geometry);
 
             geometry.IsChecked = true;
             await HeadlessUiPump.FlushQueueAsync();
 
             Assert.Equal(SettingsWindowSection.Step1GeometryMatch, draft.SelectedSection);
-            AssertMarked(geometry);
-            AssertUnmarked(general);
+            SelectionAssert.FilledTab(geometry);
+            SelectionAssert.Unfilled(general);
         }
         finally
         {
@@ -83,7 +83,7 @@ public sealed class P1SelectionAppearanceTests
     [AvaloniaTheory]
     [InlineData("Dark")]
     [InlineData("Light")]
-    public async Task RightTabsAndQuickToolbarKeepMarksAndFullOpacityAsync(string theme)
+    public async Task RightTabsAndQuickToolbarFillOnlyTheSelectionAsync(string theme)
     {
         using var session = new ThemeSession(theme);
         var viewModel = new FreeformHelperViewModel { ShowCad = true, ShowRegular = false };
@@ -98,25 +98,67 @@ public sealed class P1SelectionAppearanceTests
                 .Single(static border => border.Classes.Contains("rightPanelTabHost"));
             var tabs = tabHost.GetVisualDescendants().OfType<ToggleButton>().ToArray();
             Assert.Equal(2, tabs.Length);
-            AssertMarked(tabs[0]);
-            AssertUnmarked(tabs[1]);
+            SelectionAssert.FilledTab(tabs[0]);
+            SelectionAssert.Unfilled(tabs[1]);
             var toolbar = view.GetVisualDescendants().OfType<Border>()
                 .Single(static border => border.Classes.Contains("canvasQuickToolbar"));
             Assert.Equal(1, toolbar.Opacity);
             var toggles = toolbar.GetVisualDescendants().OfType<ToggleButton>().ToArray();
-            AssertMarked(toggles[0]);
-            AssertUnmarked(toggles[1]);
+            SelectionAssert.FilledToggle(toggles[0]);
+            SelectionAssert.Unfilled(toggles[1]);
 
             tabs[1].IsChecked = true;
             await HeadlessUiPump.FlushQueueAsync();
 
             Assert.True(viewModel.IsRightPanelInspectorTab);
-            AssertMarked(tabs[1]);
-            AssertUnmarked(tabs[0]);
+            SelectionAssert.FilledTab(tabs[1]);
+            SelectionAssert.Unfilled(tabs[0]);
         }
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public async Task HoverNeverStandsOutMoreThanSelectionAsync(string theme)
+    {
+        using var session = new ThemeSession(theme);
+        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync();
+        var window = fixture.Window;
+        window.Classes.Add("reducedMotion");
+        await HeadlessUiPump.FlushQueueAsync();
+        var shellTabs = window.GetVisualDescendants().OfType<ToggleButton>()
+            .Where(static button => button.Classes.Contains("shellTab") && button.IsEffectivelyVisible).ToArray();
+        var rightTabs = window.GetVisualDescendants().OfType<Border>()
+            .Single(static border => border.Classes.Contains("rightPanelTabHost"))
+            .GetVisualDescendants().OfType<ToggleButton>().ToArray();
+        var toggles = window.GetVisualDescendants().OfType<Border>()
+            .Single(static border => border.Classes.Contains("canvasQuickToolbar"))
+            .GetVisualDescendants().OfType<ToggleButton>().ToArray();
+        fixture.Helper.ShowCad = true;
+        fixture.Helper.ShowRegular = false;
+        await HeadlessUiPump.FlushQueueAsync();
+
+        SelectionAssert.HoverStaysBelowSelection(shellTabs.First(static tab => tab.IsChecked == false),
+            shellTabs.Single(static tab => tab.IsChecked == true));
+        SelectionAssert.HoverStaysBelowSelection(rightTabs[1], rightTabs[0]);
+        SelectionAssert.HoverStaysBelowSelection(toggles[1], toggles[0]);
+
+        var settings = new SettingsWindow { DataContext = fixture.Helper.CreateSettingsWindowViewModel() };
+        settings.Classes.Add("reducedMotion");
+        try
+        {
+            settings.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            SelectionAssert.HoverStaysBelowSelection(settings.FindControl<ToggleButton>("Step1NavButton")!,
+                settings.FindControl<ToggleButton>("GeneralNavButton")!);
+        }
+        finally
+        {
+            settings.Close();
         }
     }
 
@@ -180,25 +222,6 @@ public sealed class P1SelectionAppearanceTests
         {
             window.Close();
         }
-    }
-
-    private static void AssertMarked(ToggleButton button)
-    {
-        Assert.True(button.IsChecked);
-        Assert.Equal(0, ColorOf(button.Background).A);
-        Assert.True(button.BorderThickness.Left > 0);
-        Assert.Equal(ResourceColor(button, "NfcAccentBrush"), ColorOf(button.BorderBrush));
-        var body = button.GetVisualDescendants().OfType<Border>()
-            .Single(static border => border.Name == "RoleBorder");
-        Assert.Equal(0, ColorOf(body.Background).A);
-        Assert.Equal(ColorOf(button.BorderBrush), ColorOf(body.BorderBrush));
-    }
-
-    private static void AssertUnmarked(ToggleButton button)
-    {
-        Assert.False(button.IsChecked);
-        Assert.Equal(0, ColorOf(button.Background).A);
-        Assert.Equal(0, ColorOf(button.BorderBrush).A);
     }
 
     private static Color ColorOf(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;

@@ -170,7 +170,7 @@ public sealed partial class UiLayoutGuardTests
         Assert.All(buttons, static button =>
         {
             Assert.True(button.IsEffectivelyVisible);
-            Assert.Contains("actionNeutral", button.Classes);
+            Assert.Contains("actionGhost", button.Classes);
             Assert.DoesNotContain("actionPrimary", button.Classes);
             Assert.DoesNotContain("actionTextButton", button.Classes);
         });
@@ -179,7 +179,7 @@ public sealed partial class UiLayoutGuardTests
         Assert.All(bounds.Zip(bounds.Skip(1)), pair =>
         {
             Assert.Equal(pair.First.Top, pair.Second.Top);
-            Assert.Equal(6, pair.Second.Left - pair.First.Right, 1);
+            Assert.Equal(2, pair.Second.Left - pair.First.Right, 1);
         });
     }
 

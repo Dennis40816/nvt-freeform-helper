@@ -119,8 +119,8 @@ public sealed class ThemeBrushResolutionTests
             Assert.Equal(0, offFill.A);
             Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(off.BorderBrush).Color.A);
             Assert.True(on.BorderThickness.Left > 0);
-            Assert.True(Contrast(mark, canvas) >= 3.0, $"{theme}: checked mark contrast is below 3:1.");
-            Assert.True(Contrast(onText, canvas) >= 4.5, $"{theme}: checked label contrast is below 4.5:1.");
+            Assert.True(ColorContrast.Ratio(mark, canvas) >= 3.0, $"{theme}: checked mark contrast is below 3:1.");
+            Assert.True(ColorContrast.Ratio(onText, canvas) >= 4.5, $"{theme}: checked label contrast is below 4.5:1.");
         }
         finally
         {
@@ -178,8 +178,8 @@ public sealed class ThemeBrushResolutionTests
                     var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(glyph.Foreground).Color;
                     var fill = Assert.IsAssignableFrom<ISolidColorBrush>(button.Background).Color;
                     // Avalonia applies the control opacity to every shape, not to the button as one layer.
-                    var shownFill = CompositeOver(fill, button.Opacity, backdrop);
-                    var ratio = Contrast(CompositeOver(foreground, glyph.Opacity * button.Opacity, shownFill), shownFill);
+                    var shownFill = ColorContrast.CompositeOver(fill, button.Opacity, backdrop);
+                    var ratio = ColorContrast.Ratio(ColorContrast.CompositeOver(foreground, glyph.Opacity * button.Opacity, shownFill), shownFill);
                     Assert.True(ratio >= 3d, $"{theme} {button.GetType().Name} {state}: glyph contrast {ratio:F2} is below 3:1.");
                 }
             }
@@ -215,15 +215,11 @@ public sealed class ThemeBrushResolutionTests
             toggle.IsChecked = true;
             await HeadlessUiPump.FlushQueueAsync();
 
-            var canvas = CanvasColor(window);
-            var fill = Assert.IsAssignableFrom<ISolidColorBrush>(toggle.Background).Color;
-            var mark = CompositeOver(Assert.IsAssignableFrom<ISolidColorBrush>(toggle.BorderBrush).Color, toolbar.Opacity, canvas);
-            var text = CompositeOver(Assert.IsAssignableFrom<ISolidColorBrush>(toggle.Foreground).Color, toolbar.Opacity, canvas);
+            window.Background = new SolidColorBrush(CanvasColor(window));
+            await HeadlessUiPump.FlushQueueAsync();
             Assert.Equal(1, toolbar.Opacity);
-            Assert.Equal(0, fill.A);
             Assert.True(toggle.BorderThickness.Left > 0);
-            Assert.True(Contrast(mark, canvas) >= 3d, $"{theme}: checked mark on the canvas is {Contrast(mark, canvas):F2}:1.");
-            Assert.True(Contrast(text, canvas) >= 4.5d, $"{theme}: checked label on the canvas is {Contrast(text, canvas):F2}:1.");
+            SelectionAssert.FilledToggle(toggle);
         }
         finally
         {
@@ -298,10 +294,10 @@ public sealed class ThemeBrushResolutionTests
                     pseudoClasses.Set(":focus-visible", state == ":focus-visible");
                     await HeadlessUiPump.FlushQueueAsync();
                     var fill = button.Background is ISolidColorBrush brush
-                        ? CompositeOver(brush.Color, brush.Opacity, surface.Color)
+                        ? ColorContrast.CompositeOver(brush.Color, brush.Opacity, surface.Color)
                         : surface.Color;
-                    var text = CompositeOver(Assert.IsAssignableFrom<ISolidColorBrush>(button.Foreground).Color, 1d, fill);
-                    var ratio = Contrast(text, fill);
+                    var text = ColorContrast.CompositeOver(Assert.IsAssignableFrom<ISolidColorBrush>(button.Foreground).Color, 1d, fill);
+                    var ratio = ColorContrast.Ratio(text, fill);
                     if (ratio < 4.5d) offenders.Add($"{button.Content}{state}={ratio:F2}");
                 }
             }
@@ -348,39 +344,6 @@ public sealed class ThemeBrushResolutionTests
     // BrushCanvasBackground follows the application theme, so read the colour of the window theme.
     private static Color CanvasColor(Window window) =>
         Assert.IsType<Color>(window.FindResource(window.ActualThemeVariant, "ColorCanvasBackground"));
-
-    private static Color CompositeOver(Color color, double opacity, Color backdrop)
-    {
-        var foregroundAlpha = color.A / 255d * opacity;
-        var backgroundAlpha = backdrop.A / 255d * (1d - foregroundAlpha);
-        var alpha = foregroundAlpha + backgroundAlpha;
-        if (alpha == 0d) return Colors.Transparent;
-        static byte Channel(byte value, byte background, double sourceWeight, double backgroundWeight, double totalWeight) =>
-            (byte)Math.Round((value * sourceWeight + background * backgroundWeight) / totalWeight, MidpointRounding.AwayFromZero);
-
-        return Color.FromArgb((byte)Math.Round(alpha * 255d, MidpointRounding.AwayFromZero),
-            Channel(color.R, backdrop.R, foregroundAlpha, backgroundAlpha, alpha),
-            Channel(color.G, backdrop.G, foregroundAlpha, backgroundAlpha, alpha),
-            Channel(color.B, backdrop.B, foregroundAlpha, backgroundAlpha, alpha));
-    }
-
-    private static double Contrast(Color first, Color second)
-    {
-        var a = Luminance(first);
-        var b = Luminance(second);
-        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
-    }
-
-    private static double Luminance(Color color)
-    {
-        static double Channel(byte value)
-        {
-            var c = value / 255.0;
-            return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
-        }
-
-        return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
-    }
 
     private static void AssertBackground(NotchPreviewCanvas canvas, Color expected)
     {

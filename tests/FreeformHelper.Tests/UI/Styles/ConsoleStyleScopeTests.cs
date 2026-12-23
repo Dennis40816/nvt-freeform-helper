@@ -126,7 +126,7 @@ public sealed class ConsoleStyleScopeTests
     [InlineData(":pressed", true)]
     [InlineData(":focus-visible", true)]
     [InlineData(":disabled", true)]
-    public void CanvasToggleUsesTheCoreFlatMarkedGeometryInEveryState(string state, bool isChecked)
+    public void CanvasToggleMatchesTheCoreButtonGeometryInEveryState(string state, bool isChecked)
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var action = new Button { Content = "General action" };
@@ -137,6 +137,7 @@ public sealed class ConsoleStyleScopeTests
         {
             var toggle = overlay.GetVisualDescendants().OfType<ToggleButton>().ToArray()[0];
             var radius = toggle.CornerRadius;
+            var thickness = toggle.BorderThickness;
             toggle.IsChecked = isChecked;
             SetState(toggle, state);
             window.Dispatcher.RunJobs();
@@ -145,9 +146,10 @@ public sealed class ConsoleStyleScopeTests
             Assert.Equal(action.MinHeight, toggle.MinHeight);
             Assert.Equal(action.Bounds.Height, toggle.Bounds.Height);
             Assert.Equal(action.Padding, toggle.Padding);
-            Assert.Equal(new global::Avalonia.Thickness(2), toggle.BorderThickness);
+            Assert.Equal(thickness, toggle.BorderThickness);
             Assert.Equal(radius, toggle.CornerRadius);
-            Assert.True(toggle.CornerRadius.TopLeft < toggle.MinHeight / 2);
+            Assert.Equal(action.CornerRadius, toggle.CornerRadius);
+            Assert.True(toggle.CornerRadius.TopLeft >= toggle.Bounds.Height / 2);
             Assert.DoesNotContain("actionNeutral", toggle.Classes);
         }
         finally
