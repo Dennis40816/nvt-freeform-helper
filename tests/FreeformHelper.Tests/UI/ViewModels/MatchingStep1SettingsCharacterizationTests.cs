@@ -374,7 +374,20 @@ public sealed class MatchingStep1SettingsCharacterizationTests
 
         internal List<Observation<T>> Events { get; } = [];
 
-        internal void Expect(params Observation<T>[] expected) => Assert.Equal(expected, Events);
+        // The CI log prints only the first message line, so it names the first difference and no values.
+        internal void Expect(params Observation<T>[] expected)
+        {
+            for (var index = 0; index < Math.Max(expected.Length, Events.Count); index++)
+            {
+                var wanted = index < expected.Length ? expected[index] : null;
+                var actual = index < Events.Count ? Events[index] : null;
+                if (!Equals(wanted, actual))
+                {
+                    var note = wanted?.Event == actual?.Event ? " (same event, different values)" : string.Empty;
+                    Assert.Fail($"event {index + 1}: expected {wanted?.Event ?? "none"}, actual {actual?.Event ?? "none"}{note}");
+                }
+            }
+        }
 
         private void OnChanging(object? sender, PropertyChangingEventArgs args) => Capture(sender, "changing:", args.PropertyName);
         private void OnChanged(object? sender, PropertyChangedEventArgs args) => Capture(sender, "changed:", args.PropertyName);

@@ -155,7 +155,8 @@ $failureDetailAllowlist = @(
     'FreeformHelper.Tests.LayerImageExportScreenshotTests.CaptureTheRealExportWindowsInBothThemesAsync',
     'FreeformHelper.Tests.LayerPreviewBitmapConverterTests.RebindingReusesTheBitmapAndNewBytesReplaceItAsync',
     'FreeformHelper.Tests.CornerCircleImageEncoderTests.SaveToFileAsync_WritesAFileOfTheImageSize',
-    'FreeformHelper.Tests.SettingsWindowConstructorCopyBehaviorTests.Constructor_AfterTheOwnerChangedItsSettings_CopiesTheChangedValues'
+    'FreeformHelper.Tests.SettingsWindowConstructorCopyBehaviorTests.Constructor_AfterTheOwnerChangedItsSettings_CopiesTheChangedValues',
+    'FreeformHelper.Tests.MatchingStep1SettingsCharacterizationTests.NormalizationPublishesBothNestedTransitionsAndDirtyBeforeTheOuterChanged'
 )
 if (@($counts.FailedTests | Where-Object { $failureDetailAllowlist -ccontains $_ }).Count -gt 0) {
     try {
