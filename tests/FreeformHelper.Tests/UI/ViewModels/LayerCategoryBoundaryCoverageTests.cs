@@ -94,6 +94,10 @@ public sealed class LayerCategoryBoundaryCoverageTests
 
         Assert.Empty(vm.CadPads);
         Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "edited").IsSelected);
+        var allOff = Assert.Single(settings.LayerCategoryRows,
+            static row => row.Category == FreeformHelperViewModel.DxfLayerCategory.Polyline);
+        Assert.True(allOff.IsAllOff);
+        Assert.False(allOff.IsAllOn);
         vm.Undo();
         await WaitForGridRebuildAsync(vm);
         Assert.Equal(2, vm.CadPads.Count);
