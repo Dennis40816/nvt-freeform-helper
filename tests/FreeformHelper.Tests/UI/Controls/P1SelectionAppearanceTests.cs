@@ -162,6 +162,42 @@ public sealed class P1SelectionAppearanceTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task CheckingACanvasToggleDoesNotMoveTheToolbarAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var overlay = new CanvasOverlayControls();
+        var window = new Window { Width = 1200, Height = 200, Content = overlay };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var toggles = overlay.GetVisualDescendants().OfType<Border>()
+                .Single(static border => border.Classes.Contains("canvasQuickToolbar"))
+                .GetVisualDescendants().OfType<ToggleButton>().ToArray();
+
+            async Task<Avalonia.Rect[]> LayoutAsync(bool isChecked)
+            {
+                foreach (var toggle in toggles)
+                {
+                    toggle.IsChecked = isChecked;
+                }
+
+                await HeadlessUiPump.FlushQueueAsync();
+                return toggles.Select(static toggle => toggle.Bounds).ToArray();
+            }
+
+            var rest = await LayoutAsync(false);
+            var marked = await LayoutAsync(true);
+
+            Assert.Equal(rest, marked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData("Dark")]
     [InlineData("Light")]

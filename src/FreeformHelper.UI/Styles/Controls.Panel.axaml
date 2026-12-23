@@ -290,6 +290,24 @@
     <Setter Property="Padding" Value="{StaticResource Inset10_6}"/>
   </Style>
 
+  <!-- The check mark keeps its space when it is hidden, so a toggle never moves the buttons beside it. -->
+  <Style Selector="ToggleButton.canvasCheckToggle">
+    <Setter Property="ContentTemplate">
+      <DataTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
+          <controls:FontIcon Classes="symbols iconSm toggleMark" Glyph="{x:Static icons:NvtIcons.Check}"/>
+          <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+        </StackPanel>
+      </DataTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToggleButton.canvasCheckToggle controls|FontIcon.toggleMark">
+    <Setter Property="Opacity" Value="0"/>
+  </Style>
+  <Style Selector="ToggleButton.canvasCheckToggle:checked controls|FontIcon.toggleMark">
+    <Setter Property="Opacity" Value="1"/>
+  </Style>
+
   <Style Selector="Border.canvasQuickToolbar.coordinateOverlayToolbar">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
     <Setter Property="Opacity" Value="1"/>

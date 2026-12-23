@@ -77,7 +77,7 @@ public sealed partial class UiLayoutGuardTests
         var repoRoot = TestPaths.RepoRoot;
 
         var overlayControls = TestFiles.ReadContent(Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Views", "CanvasOverlayControls.axaml"));
-        Assert.Contains("Text=\"Area restore Preview\"", overlayControls, StringComparison.Ordinal);
+        Assert.Contains("Content=\"Area restore Preview\"", overlayControls, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding ShowNotchToRegularLabels, Mode=TwoWay}\"", overlayControls, StringComparison.Ordinal);
     }
 

@@ -47,7 +47,8 @@ internal static class SelectionAssert
     public static void FilledToggle(ToggleButton item)
     {
         ReadableFill(item);
-        Assert.True(CheckMark(item).IsEffectivelyVisible);
+        var mark = CheckMark(item);
+        Assert.True(mark.IsEffectivelyVisible && mark.Opacity > 0);
     }
 
     public static void Unfilled(ToggleButton item)
@@ -56,7 +57,7 @@ internal static class SelectionAssert
         Assert.Equal(0, SolidColor(item.Background).A);
         Assert.Equal(0, SolidColor(item.BorderBrush).A);
         Assert.DoesNotContain(item.GetVisualDescendants().OfType<FontIcon>(),
-            static icon => icon.Glyph == NvtIcons.Check && icon.IsEffectivelyVisible);
+            static icon => icon.Glyph == NvtIcons.Check && icon.IsEffectivelyVisible && icon.Opacity > 0);
     }
 
     /// <summary>A hovered item that is not selected never stands out more than the selected item does.</summary>
