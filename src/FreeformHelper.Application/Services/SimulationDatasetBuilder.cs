@@ -27,46 +27,13 @@ public static class SimulationDatasetBuilder
             rows.Add(values);
         }
 
-        var frame = new DiffFrameCsvFrame(
-            SequenceIndex: 0,
-            FrameIndex: 0,
-            BreakpointIndex: null,
-            TimestampText: "manual",
-            Timestamp: null,
-            HeaderLineNumber: 0,
-            MarkerLineNumber: null,
-            DataStartLineNumber: 0,
-            DataEndLineNumber: grid.Rows - 1,
-            Rows: rows);
+        var frame = BuildFrame(grid, "manual", rows);
         var projection = DiffFrameGridProjectionService.ProjectFrame(frame, grid);
 
-        return new NotchApplySimulationImportedDataset(
-            Files: new[]
-            {
-                new NotchApplySimulationImportedFile(
-                    SourcePath: "manual://baseline",
-                    FileName: "Manual baseline",
-                    FrameCount: 1,
-                    CompatibleFrameCount: projection.IsCompatible ? 1 : 0,
-                    DeclaredCols: grid.Cols,
-                    DeclaredRows: grid.Rows,
-                    FirstFrameCols: grid.Cols,
-                    FirstFrameRows: grid.Rows,
-                    Diagnostics: Array.Empty<string>()),
-            },
-            Frames: new[]
-            {
-                new NotchApplySimulationImportedFrame(
-                    GlobalIndex: 0,
-                    SourceIndex: 0,
-                    SourceFrameIndex: 0,
-                    SourceFileName: "Manual baseline",
-                    Frame: frame,
-                    Projection: projection),
-            },
-            Diagnostics: projection.IsCompatible
-                ? Array.Empty<string>()
-                : new[] { projection.Diagnostic ?? "Manual baseline is incompatible with the current regular grid." });
+        return BuildDataset(
+            grid, "manual://baseline", "Manual baseline", frame, projection,
+            fileDiagnostics: Array.Empty<string>(),
+            diagnostics: IncompatibleDiagnostics(projection, "Manual baseline is incompatible with the current regular grid."));
     }
 
     public static NotchApplySimulationImportedDataset BuildCopperDataset(
@@ -88,40 +55,16 @@ public static class SimulationDatasetBuilder
             cadOutputFwDiffIndices,
             cadIcIndices,
             request);
-        var frame = BuildCopperFrame(grid, projection);
+        var frame = BuildFrame(grid, "copper", BuildCopperRows(grid, projection));
+        var diagnostics = IncompatibleDiagnostics(projection, "Copper projection is incompatible with the current regular grid.");
 
-        return new NotchApplySimulationImportedDataset(
-            Files: new[]
-            {
-                new NotchApplySimulationImportedFile(
-                    SourcePath: "copper://pillar",
-                    FileName: "Copper pillar",
-                    FrameCount: 1,
-                    CompatibleFrameCount: projection.IsCompatible ? 1 : 0,
-                    DeclaredCols: grid.Cols,
-                    DeclaredRows: grid.Rows,
-                    FirstFrameCols: grid.Cols,
-                    FirstFrameRows: grid.Rows,
-                    Diagnostics: projection.IsCompatible
-                        ? Array.Empty<string>()
-                        : new[] { projection.Diagnostic ?? "Copper projection is incompatible with the current regular grid." }),
-            },
-            Frames: new[]
-            {
-                new NotchApplySimulationImportedFrame(
-                    GlobalIndex: 0,
-                    SourceIndex: 0,
-                    SourceFrameIndex: 0,
-                    SourceFileName: "Copper pillar",
-                    Frame: frame,
-                    Projection: projection),
-            },
-            Diagnostics: projection.IsCompatible
-                ? Array.Empty<string>()
-                : new[] { projection.Diagnostic ?? "Copper projection is incompatible with the current regular grid." });
+        return BuildDataset(
+            grid, "copper://pillar", "Copper pillar", frame, projection,
+            fileDiagnostics: diagnostics,
+            diagnostics: diagnostics);
     }
 
-    private static DiffFrameCsvFrame BuildCopperFrame(
+    private static List<IReadOnlyList<double>> BuildCopperRows(
         RegularGrid grid,
         DiffFrameGridProjectionResult projection)
     {
@@ -140,16 +83,62 @@ public static class SimulationDatasetBuilder
             }
         }
 
-        return new DiffFrameCsvFrame(
+        return rows;
+    }
+
+    private static DiffFrameCsvFrame BuildFrame(
+        RegularGrid grid,
+        string timestampText,
+        IReadOnlyList<IReadOnlyList<double>> rows) =>
+        new(
             SequenceIndex: 0,
             FrameIndex: 0,
             BreakpointIndex: null,
-            TimestampText: "copper",
+            TimestampText: timestampText,
             Timestamp: null,
             HeaderLineNumber: 0,
             MarkerLineNumber: null,
             DataStartLineNumber: 0,
             DataEndLineNumber: grid.Rows - 1,
             Rows: rows);
-    }
+
+    private static string[] IncompatibleDiagnostics(DiffFrameGridProjectionResult projection, string fallback) =>
+        projection.IsCompatible
+            ? Array.Empty<string>()
+            : new[] { projection.Diagnostic ?? fallback };
+
+    // A generated source is one file that holds one frame.
+    private static NotchApplySimulationImportedDataset BuildDataset(
+        RegularGrid grid,
+        string sourcePath,
+        string fileName,
+        DiffFrameCsvFrame frame,
+        DiffFrameGridProjectionResult projection,
+        IReadOnlyList<string> fileDiagnostics,
+        IReadOnlyList<string> diagnostics) =>
+        new(
+            Files: new[]
+            {
+                new NotchApplySimulationImportedFile(
+                    SourcePath: sourcePath,
+                    FileName: fileName,
+                    FrameCount: 1,
+                    CompatibleFrameCount: projection.IsCompatible ? 1 : 0,
+                    DeclaredCols: grid.Cols,
+                    DeclaredRows: grid.Rows,
+                    FirstFrameCols: grid.Cols,
+                    FirstFrameRows: grid.Rows,
+                    Diagnostics: fileDiagnostics),
+            },
+            Frames: new[]
+            {
+                new NotchApplySimulationImportedFrame(
+                    GlobalIndex: 0,
+                    SourceIndex: 0,
+                    SourceFrameIndex: 0,
+                    SourceFileName: fileName,
+                    Frame: frame,
+                    Projection: projection),
+            },
+            Diagnostics: diagnostics);
 }
