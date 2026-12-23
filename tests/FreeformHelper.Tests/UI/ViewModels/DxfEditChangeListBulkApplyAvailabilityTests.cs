@@ -56,7 +56,7 @@ public sealed class DxfEditChangeListBulkApplyAvailabilityTests
             kind,
             () => entries.Select(CloneEntry).ToList(),
             static _ => { },
-            entry => applied.Add(entry.CadPadId));
+            rows => applied.AddRange(rows.Select(static row => row.CadPadId)));
     }
 
     private static DxfEditChangeListEntry CloneEntry(DxfEditChangeListEntry source)

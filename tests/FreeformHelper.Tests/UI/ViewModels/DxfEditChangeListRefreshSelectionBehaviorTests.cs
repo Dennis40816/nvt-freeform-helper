@@ -21,10 +21,10 @@ public sealed class DxfEditChangeListRefreshSelectionBehaviorTests
         };
         var applied = new List<int>();
         var vm = new DxfEditChangeListViewModel(
-            DxfEditChangeKind.Hidden, () => entries.ToList(), _ => { }, entry =>
+            DxfEditChangeKind.Hidden, () => entries.ToList(), _ => { }, rows =>
             {
-                applied.Add(entry.CadPadId);
-                entries.RemoveAll(row => row.Kind == entry.Kind && row.CadPadId == entry.CadPadId);
+                applied.AddRange(rows.Select(static row => row.CadPadId));
+                entries.RemoveAll(entry => rows.Any(row => row.Kind == entry.Kind && row.CadPadId == entry.CadPadId));
             });
         vm.Rows[0].IsSelected = true;
         vm.SelectEntryCommand.Execute(vm.Rows[1]);
@@ -68,7 +68,7 @@ public sealed class DxfEditChangeListRefreshSelectionBehaviorTests
         var duplicate = CreateEntry(DxfEditChangeKind.Duplicate, 43);
         var applied = new List<DxfEditChangeListEntry>();
         var vm = new DxfEditChangeListViewModel(
-            DxfEditChangeKind.Hidden, () => [hidden, duplicate], _ => { }, applied.Add);
+            DxfEditChangeKind.Hidden, () => [hidden, duplicate], _ => { }, applied.AddRange);
         vm.AreAllVisibleRowsSelected = true;
 
         Assert.True(vm.CanApplySelectedEntries);

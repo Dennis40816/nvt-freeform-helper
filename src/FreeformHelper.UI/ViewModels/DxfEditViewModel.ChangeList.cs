@@ -30,7 +30,7 @@ public sealed partial class DxfEditViewModel
             initialKind,
             BuildDxfEditChangeEntries,
             FocusDxfEditChangeEntry,
-            ApplyDxfEditChangeEntry);
+            ApplyDxfEditChangeEntries);
         viewModel.Editing.AttachProject(this);
         await OpenDxfEditChangeListAsync(viewModel);
     }
@@ -40,6 +40,20 @@ public sealed partial class DxfEditViewModel
         return DxfEditChangeEntryBuilder.Build(
             _cad, _cadEdit, _combinedCad, CadDocument.IsEffectivelyHidden,
             static (left, right) => DxfEditRules.ArePolygonVerticesEquivalent(left, right));
+    }
+
+    private void ApplyDxfEditChangeEntries(IReadOnlyList<DxfEditChangeListEntry> entries)
+    {
+        if (entries.All(static entry => entry.Kind == DxfEditChangeKind.Moved))
+        {
+            _actions.RestoreLayers(entries.Select(static entry => entry.CadPadId).ToArray());
+            return;
+        }
+
+        foreach (var entry in entries)
+        {
+            ApplyDxfEditChangeEntry(entry);
+        }
     }
 
     internal void ApplyDxfEditChangeEntry(DxfEditChangeListEntry entry)
@@ -56,7 +70,7 @@ public sealed partial class DxfEditViewModel
                 _actions.ClearCombinedCadGroupForPad(entry.CadPadId);
                 break;
             case DxfEditChangeKind.Moved:
-                _actions.RestoreLayer(entry.CadPadId);
+                _actions.RestoreLayers([entry.CadPadId]);
                 break;
             case DxfEditChangeKind.Rotated:
                 _actions.RestoreGeometry(entry.CadPadId);

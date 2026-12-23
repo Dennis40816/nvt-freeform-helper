@@ -164,25 +164,25 @@ public sealed partial class DxfWorkspaceViewModel
     /// <summary>Explains why a pad move would break a correct reference layer, or returns null when it may go ahead.</summary>
     internal string? DescribeBlockedPadMove(CadPadSet moved)
     {
-        if (ReferenceLayerName is null || ValidateRegularSource().Source.Pads is not { } current)
+        if (ReferenceLayerName is null || ValidateRegularSource(Document.Cad).Source.State != DxfRegularSourceState.Ready)
         {
             return null;
         }
 
-        var count = moved.Pads.Count(pad => IsReferenceLayer(pad.Layer) && !Document.IsEffectivelyHidden(pad.Id));
-        return count == current.Count
+        var (after, x, y) = ValidateRegularSource(moved);
+        return after.State == DxfRegularSourceState.Ready
             ? null
-            : $"DXF edit: move blocked. Regular source layer '{ReferenceLayerName}' needs {current.Count} pads and would have {count}.";
+            : $"DXF edit: nothing changed. Regular source layer '{ReferenceLayerName}' needs {x * y} pads and would have {after.PadCount}.";
     }
 
-    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource()
+    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad)
     {
         var settings = _layerOperations.ReadRegularSource();
         var x = Math.Max(1, (int)Math.Round(settings.X));
         var y = Math.Max(1, (int)Math.Round(settings.Y));
         var cascade = Math.Max(1, (int)Math.Round(settings.Cascade));
         return (GridSourceRules.ValidateDxfLayer(
-            Document.Cad, SelectedRegularSourceLayerOption?.Name, Document.BuildEffectiveHiddenIds(), x, y, cascade), x, y);
+            cad, SelectedRegularSourceLayerOption?.Name, Document.BuildEffectiveHiddenIds(), x, y, cascade), x, y);
     }
 
     internal void RefreshDxfRegularSourceHint()
@@ -194,7 +194,7 @@ public sealed partial class DxfWorkspaceViewModel
         }
 
         var layerName = SelectedRegularSourceLayerOption?.Name;
-        var (source, x, y) = ValidateRegularSource();
+        var (source, x, y) = ValidateRegularSource(Document.Cad);
         DxfRegularSourceHint = source.State switch
         {
             DxfRegularSourceState.MissingDxf => "DXF regular source: load DXF first.",

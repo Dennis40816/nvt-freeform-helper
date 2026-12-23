@@ -52,7 +52,7 @@ public sealed class DxfEditChangeListViewModelTests
         var vm = CreateViewModel(
             DxfEditChangeKind.Hidden,
             entries,
-            applyEntry: entry => appliedCadIds.Add(entry.CadPadId));
+            applyEntries: rows => appliedCadIds.AddRange(rows.Select(static row => row.CadPadId)));
 
         vm.Rows[0].IsSelected = true;
         vm.Rows[2].IsSelected = true;
@@ -74,7 +74,7 @@ public sealed class DxfEditChangeListViewModelTests
         var vm = CreateViewModel(
             DxfEditChangeKind.Duplicate,
             entries,
-            applyEntry: entry => appliedCadIds.Add(entry.CadPadId));
+            applyEntries: rows => appliedCadIds.AddRange(rows.Select(static row => row.CadPadId)));
 
         foreach (var row in vm.Rows)
         {
@@ -216,13 +216,13 @@ public sealed class DxfEditChangeListViewModelTests
         DxfEditChangeKind initialKind,
         List<DxfEditChangeListEntry> entries,
         Action<DxfEditChangeListEntry>? focusEntry = null,
-        Action<DxfEditChangeListEntry>? applyEntry = null)
+        Action<IReadOnlyList<DxfEditChangeListEntry>>? applyEntries = null)
     {
         return new DxfEditChangeListViewModel(
             initialKind,
             () => entries.Select(CloneEntry).ToList(),
             focusEntry ?? (_ => { }),
-            applyEntry ?? (_ => { }));
+            applyEntries ?? (_ => { }));
     }
 
     private static DxfEditChangeListEntry CloneEntry(DxfEditChangeListEntry source)

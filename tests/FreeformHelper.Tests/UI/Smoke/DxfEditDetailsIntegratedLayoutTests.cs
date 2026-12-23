@@ -111,7 +111,7 @@ public sealed class DxfEditDetailsIntegratedLayoutTests
     public async Task DuplicateBulkLabelsMatchProcessedRowsAndExplainSkippedChecksAsync()
     {
         var appliedIds = new List<int>();
-        var vm = CreateViewModel(DxfEditChangeKind.Duplicate, CreateEntries(), entry => appliedIds.Add(entry.CadPadId));
+        var vm = CreateViewModel(DxfEditChangeKind.Duplicate, CreateEntries(), entries => appliedIds.AddRange(entries.Select(static entry => entry.CadPadId)));
         await WithWindowAsync(vm, async window =>
         {
             var restore = CommandButton(window, vm.RestoreSelectedDuplicateEntriesCommand);
@@ -170,7 +170,7 @@ public sealed class DxfEditDetailsIntegratedLayoutTests
     public async Task RowsOnlySelectOrCheckAndControlAOnlyChecksCurrentCategoryAsync()
     {
         var appliedIds = new List<int>();
-        var vm = CreateViewModel(DxfEditChangeKind.Hidden, CreateEntries(), entry => appliedIds.Add(entry.CadPadId));
+        var vm = CreateViewModel(DxfEditChangeKind.Hidden, CreateEntries(), entries => appliedIds.AddRange(entries.Select(static entry => entry.CadPadId)));
         await WithWindowAsync(vm, async window =>
         {
             var header = Assert.IsType<Border>(window.FindControl<Border>("RowsHeader"));
@@ -285,7 +285,7 @@ public sealed class DxfEditDetailsIntegratedLayoutTests
     }
 
     private static DxfEditChangeListViewModel CreateViewModel(
-        DxfEditChangeKind kind, List<DxfEditChangeListEntry> entries, Action<DxfEditChangeListEntry>? apply = null)
+        DxfEditChangeKind kind, List<DxfEditChangeListEntry> entries, Action<IReadOnlyList<DxfEditChangeListEntry>>? apply = null)
     {
         return new DxfEditChangeListViewModel(kind, () => entries, static _ => { }, apply ?? (static _ => { }));
     }

@@ -192,6 +192,36 @@ public sealed class RegularSourceLayerShowAllTests
     }
 
     [AvaloniaFact]
+    public async Task ResettingAllSettings_RefreshesTheBulkToggleAndTheCategoryRows()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await LoadWithSourceLayerAsync(directory.FullName);
+            Assert.True(vm.AreAllCadLayersSelected);
+            var rows = vm.DxfEdit.LayerCategoryRows;
+            bool? published = null;
+            vm.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(vm.AreAllCadLayersSelected)) published = vm.AreAllCadLayersSelected;
+            };
+
+            vm.ResetAllSettingsToDefaults();
+            await vm.WaitForGridRebuildIdleAsync();
+
+            // The source layer is an ordinary hidden layer again, so not every layer is on.
+            Assert.Equal(RegularSourceMode.GeneratedGrid, vm.RegularSourceMode);
+            Assert.False(published);
+            Assert.NotSame(rows, vm.DxfEdit.LayerCategoryRows);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task ShowAllLayers_KeepsTheVisibleDxfExportUnchanged()
     {
         using var culture = TestCulture.UseEnUs();
@@ -277,17 +307,42 @@ public sealed class RegularSourceLayerShowAllTests
         {
             var vm = await OpenSourceProjectAsync(directory.FullName);
             var movedOut = FirstPadOn(vm, SourceLayer);
-            var movedIn = FirstPadOn(vm, "signal");
+            var signals = vm.CadPads.Where(static pad => pad.Layer == "signal").Select(static pad => pad.Id).Order().ToArray();
+            var movedIn = signals[0];
+            var unrelated = signals[1];
+            MovePad(vm, unrelated, "aux");
             MovePad(vm, movedOut, "signal");
             MovePad(vm, movedIn, SourceLayer);
             SelectSourceLayer(vm);
             await vm.WaitForGridRebuildIdleAsync();
             var cad = vm.CadDocument.Cad;
+            DxfEditChangeListViewModel? changes = null;
+            vm.OpenDxfEditChangeListAsync = opened =>
+            {
+                changes = opened;
+                return Task.CompletedTask;
+            };
+            await vm.OpenMovedDxfEditChangeListCommand.ExecuteAsync(null);
+            Assert.NotNull(changes);
+            Assert.Equal(3, changes.Rows.Count);
 
-            vm.DxfEdit.ApplyDxfEditChangeEntry(vm.DxfEdit.BuildDxfEditChangeEntries().Single(entry => entry.CadPadId == movedIn));
+            // The unrelated row would succeed alone. It must not hide why the action was blocked.
+            foreach (var row in changes.Rows) row.IsSelected = row.CadPadId == movedIn || row.CadPadId == unrelated;
+            changes.ApplySelectedEntriesCommand.Execute(null);
 
             Assert.Contains("needs 9 pads and would have 8", vm.StatusText, StringComparison.Ordinal);
             Assert.Same(cad, vm.CadDocument.Cad);
+
+            // Restoring all rows keeps nine pads on the source layer, although each step alone would not.
+            changes.AreAllVisibleRowsSelected = true;
+            changes.ApplySelectedEntriesCommand.Execute(null);
+            await vm.WaitForGridRebuildIdleAsync();
+
+            Assert.Empty(changes.Rows);
+            Assert.Contains("restored CAD", vm.StatusText, StringComparison.Ordinal);
+            var layers = vm.CadDocument.Cad!.Pads.ToDictionary(static pad => pad.Id, static pad => pad.Layer);
+            Assert.Equal([SourceLayer, "signal", "signal"], new[] { layers[movedOut], layers[movedIn], layers[unrelated] });
+            Assert.Equal(9, vm.RegularPads.Count);
         }
         finally
         {
