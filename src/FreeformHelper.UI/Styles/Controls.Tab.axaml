@@ -18,7 +18,7 @@
   </Style>
 
   <Style Selector="Border.rightPanelTabHost">
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}"/>
     <Setter Property="BorderThickness" Value="{StaticResource BorderNone}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}"/>

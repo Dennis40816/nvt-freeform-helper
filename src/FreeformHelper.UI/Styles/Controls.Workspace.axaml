@@ -81,7 +81,7 @@
   </Style>
 
   <Style Selector="Border.workspaceSectionCard">
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource NfcSurfaceSubtleBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}"/>
     <Setter Property="BorderThickness" Value="{StaticResource BorderNone}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}"/>
