@@ -67,6 +67,7 @@
 # Styles with no user found (interaction state inventory, 2026-12-23)
 
 - [ ] No deadline. A read of the styles found no product view that uses `Button.icon`, `verificationTableRow`,
-  `verificationStepRailNode`, `panelBlockHeader`, `padInfoSectionToggle`, `shellTabStrip` or `BrushToggleChecked*`.
+  `verificationStepRailNode`, `padInfoSectionToggle`, `shellTabStrip` or `BrushToggleChecked*`.
   Prove that each one has no user (XAML, code and tests) before deleting it. Some share a selector with a style in use.
+  `docs/guides/ui-density-token-rules.md` still recommends `padInfoSectionToggle`; change it with the deletion.
   Refs [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64)
