@@ -42,27 +42,27 @@
               Padding="{StaticResource Inset10_6}">
         <Grid x:Name="ShellHeaderRow" ColumnDefinitions="*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space4}">
-            <ToggleButton Classes="shellTab actionGhost flat marked"
+            <ToggleButton Classes="shellTab actionGhost"
                           Content="Freeform Helper"
                           Tag="{x:Static vm:ShellPage.Workspace}"
                           IsChecked="{Binding IsWorkspaceActive, Mode=OneWay}"
                           Command="{Binding ShowWorkspaceCommand}"/>
-            <ToggleButton Classes="shellTab actionGhost flat marked"
+            <ToggleButton Classes="shellTab actionGhost"
                           Content="Simulation"
                           Tag="{x:Static vm:ShellPage.Simulation}"
                           IsChecked="{Binding IsSimulationActive, Mode=OneWay}"
                           Command="{Binding ShowSimulationCommand}"/>
-            <ToggleButton Classes="shellTab actionGhost flat marked"
+            <ToggleButton Classes="shellTab actionGhost"
                           Content="Coordinate"
                           Tag="{x:Static vm:ShellPage.Coordinate}"
                           IsChecked="{Binding IsCoordinateActive, Mode=OneWay}"
                           Command="{Binding ShowCoordinateCommand}"/>
-            <ToggleButton Classes="shellTab actionGhost flat marked"
+            <ToggleButton Classes="shellTab actionGhost"
                           Content="How To Use"
                           Tag="{x:Static vm:ShellPage.HowToUse}"
                           IsChecked="{Binding IsHowToUseActive, Mode=OneWay}"
                           Command="{Binding ShowHowToUseCommand}"/>
-            <ToggleButton Classes="shellTab actionGhost flat marked"
+            <ToggleButton Classes="shellTab actionGhost"
                           Content="Dev"
                           Tag="{x:Static vm:ShellPage.Dev}"
                           IsVisible="{Binding IsDevPageAvailable}"

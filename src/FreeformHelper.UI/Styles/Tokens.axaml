@@ -3,18 +3,20 @@
                     xmlns:media="clr-namespace:Avalonia.Media;assembly=Avalonia.Base"
                     xmlns:collections="clr-namespace:Avalonia.Collections;assembly=Avalonia.Base">
   <!-- Shared by the Core accent brush and Fluent's per-variant palette. -->
-  <Color x:Key="ColorAccentDark">#53A6FF</Color>
+  <Color x:Key="ColorAccentDark">#F1F5F9</Color>
+  <!-- Mid grey for Fluent checkboxes, inputs and the info notification: white text stays readable. -->
+  <Color x:Key="ColorControlAccentDark">#6B7280</Color>
   <Color x:Key="ColorAccentLight">#2967A9</Color>
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="NfcAccentBrush" Color="{StaticResource ColorAccentDark}"/>
-      <SolidColorBrush x:Key="NotificationCardInformationBackgroundBrush" Color="{StaticResource ColorAccentDark}"/>
-      <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#86C0FF"/>
-      <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#192941"/>
-      <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#152134"/>
-      <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#53A6FF"/>
-      <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#86C0FF"/>
-      <SolidColorBrush x:Key="NfcAccentBorderLightBrush" Color="#53A6FF"/>
+      <SolidColorBrush x:Key="NotificationCardInformationBackgroundBrush" Color="{StaticResource ColorControlAccentDark}"/>
+      <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#FFFFFF"/>
+      <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#364052"/>
+      <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#414B5D"/>
+      <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#364052"/>
+      <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#414B5D"/>
+      <SolidColorBrush x:Key="NfcAccentBorderLightBrush" Color="#364052"/>
       <!-- Checked text toggle: white text stays readable, also on the dimmed canvas toolbar. -->
       <SolidColorBrush x:Key="BrushToggleCheckedBackground" Color="#2967A9"/>
       <SolidColorBrush x:Key="BrushToggleCheckedForeground" Color="#FFFFFF"/>
@@ -45,7 +47,7 @@
       <Color x:Key="ColorPadInfoPanelBackground">#B20F131A</Color>
       <Color x:Key="ColorPadInfoPopoverBackground">#FF0F131A</Color>
       <!-- BoxShadow format: offsetX offsetY blur spread color, separated by commas -->
-      <media:BoxShadows x:Key="ShadowPadInfoConfirm">0 0 0 1 #2B4A73, 0 0 16 0 #0E1A2B</media:BoxShadows>
+      <media:BoxShadows x:Key="ShadowPadInfoConfirm">0 0 0 1 #3A4354, 0 0 16 0 #0E1A2B</media:BoxShadows>
 
       <!-- Canvas colors -->
       <Color x:Key="ColorCanvasBackground">#0A0A0A</Color>

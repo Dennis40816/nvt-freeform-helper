@@ -131,12 +131,12 @@
                   <SelectableTextBlock Text="{Binding Display}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"/>
-                  <Button Classes="actionNeutral"
+                  <Button Classes="actionGhost"
                           Grid.Column="1"
                           Margin="{StaticResource InsetRight8}"
                           Content="On"
                           Command="{Binding EnableCommand}"/>
-                  <Button Classes="actionNeutral"
+                  <Button Classes="actionGhost"
                           Grid.Column="2"
                           Content="Off"
                           Command="{Binding DisableCommand}"/>
