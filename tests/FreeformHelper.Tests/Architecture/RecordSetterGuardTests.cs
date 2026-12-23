@@ -14,6 +14,6 @@ public sealed class RecordSetterGuardTests
             .ToArray();
 
         // A new record-backed property goes through OwnerProperty. Lower this number as setters move to it.
-        Assert.True(places.Length == 46, $"{places.Length} places:{Environment.NewLine}{string.Join(Environment.NewLine, places)}");
+        Assert.True(places.Length == 38, $"{places.Length} places:{Environment.NewLine}{string.Join(Environment.NewLine, places)}");
     }
 }
