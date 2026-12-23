@@ -52,6 +52,16 @@ public static class AppGeneralSettingsCodec
         return document;
     }
 
+    /// <summary>Copies view preferences through the serializer, so a new property needs no copy line.</summary>
+    /// <param name="view">The view preferences to copy.</param>
+    /// <param name="jsonOptions">Options passed to the JSON serializer.</param>
+    /// <returns>A copy that shares no object with <paramref name="view"/>.</returns>
+    public static UiViewSnapshot CopyView(UiViewSnapshot view, JsonSerializerOptions jsonOptions)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return JsonSerializer.Deserialize<UiViewSnapshot>(JsonSerializer.Serialize(view, jsonOptions), jsonOptions)!;
+    }
+
     private static bool LooksLikeWhitelistShape(string json)
     {
         try

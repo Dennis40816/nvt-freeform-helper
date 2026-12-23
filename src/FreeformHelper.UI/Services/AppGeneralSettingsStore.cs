@@ -86,6 +86,9 @@ public sealed class AppGeneralSettingsStore
         AppGeneralSettingsFile.WriteAtomically(_settingsPath, json);
     }
 
+    // Copies with the options of the settings file, so the copy holds what a save and a load keep.
+    internal static UiViewSnapshot CopyView(UiViewSnapshot view) => AppGeneralSettingsCodec.CopyView(view, _jsonOptions);
+
     // A damaged file is replaced only after a backup of it exists. If the backup fails, the save fails.
     private void EnsureInvalidOriginalIsPreserved()
     {
