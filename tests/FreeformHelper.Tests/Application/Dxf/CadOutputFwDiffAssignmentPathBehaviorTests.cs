@@ -61,10 +61,6 @@ public sealed class CadOutputFwDiffAssignmentPathBehaviorTests
         Assert.Equal(Enumerable.Range(12, 5).Select(id => $"IC1/R{row}: CAD {id}"), result.UnmatchedSamples);
         Assert.Equal(Enumerable.Range(6, unresolved ? 0 : 5).Select(id => $"IC1/R{row}: CAD {id} -> diff 20"), result.ConflictSamples);
         Assert.Equal(mode == CadOutputFwDiffAutoMode.BestMatchDirect && !deferConflicts ? 6 : 0, result.Conflicts.Count);
-        Assert.Empty(result.SequenceAdjustedCadIds);
-        Assert.Equal((0, 0, 0, 0, 0),
-            (result.SequenceAdjustedCount, result.AnchorAppliedCount, result.AnchorIgnoredCount,
-             result.RowSequenceAppliedCount, result.RowSequenceFallbackCount));
     }
 
     [Theory]

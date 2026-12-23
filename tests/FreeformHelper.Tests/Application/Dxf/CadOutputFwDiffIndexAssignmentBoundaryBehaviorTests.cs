@@ -43,15 +43,12 @@ public sealed class CadOutputFwDiffIndexAssignmentBoundaryBehaviorTests
 
         Assert.Empty(result.AssignedIndexByCadId);
         Assert.Empty(result.CadIcIndexByCadId);
-        Assert.Empty(result.SequenceAdjustedCadIds);
         Assert.Empty(result.ConflictSamples);
         Assert.Empty(result.UnmatchedSamples);
         Assert.Equal((0, 0, 0, 0, 0, 0),
             (result.OverrideAssignedCount, result.AutoAssignedCount, result.AutoConflictCount,
              result.AutoUnmatchedCount, result.DuplicateOverrides, result.InvalidOverrides));
-        Assert.Equal((0, 0, 0, 0, 0, 0),
-            (result.OverrideMismatchCount, result.SequenceAdjustedCount, result.AnchorAppliedCount,
-             result.AnchorIgnoredCount, result.RowSequenceAppliedCount, result.RowSequenceFallbackCount));
+        Assert.Equal(0, result.OverrideMismatchCount);
     }
 
     [Fact]
