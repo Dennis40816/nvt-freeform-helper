@@ -37,6 +37,61 @@ public sealed class SimulationCalculationCharacterizationTests
     }
 
     [Fact]
+    public void BuildManualDataset_WrapsItsFrameWithTheManualSourceFields()
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(rows: 2, cols: 3);
+
+        var dataset = SimulationDatasetBuilder.BuildManualDataset(grid, 1d, new Dictionary<int, double>());
+
+        Assert.Equal(
+            "file manual://baseline|Manual baseline|1|1|3x2|3x2|; frame 0,0,0,Manual baseline; "
+            + "data 0,0,,manual,,0,,0,1; rows 1,1,1/1,1,1; diagnostics ",
+            Describe(dataset));
+    }
+
+    [Theory]
+    [InlineData(0.5d, true, "file copper://pillar|Copper pillar|1|1|2x2|2x2|; frame 0,0,0,Copper pillar; "
+        + "data 0,0,,copper,,0,,0,1; rows 0,100/0,0; diagnostics ")]
+    // A compatible projection can carry a diagnostic. The dataset does not repeat it.
+    [InlineData(0.5d, false, "file copper://pillar|Copper pillar|1|1|2x2|2x2|; frame 0,0,0,Copper pillar; "
+        + "data 0,0,,copper,,0,,0,1; rows 0,0/0,0; diagnostics ")]
+    [InlineData(0d, true, "file copper://pillar|Copper pillar|1|0|2x2|2x2|Copper diameter must be greater than 0.; "
+        + "frame 0,0,0,Copper pillar; data 0,0,,copper,,0,,0,1; rows 0,0/0,0; "
+        + "diagnostics Copper diameter must be greater than 0.")]
+    public void BuildCopperDataset_WrapsItsFrameWithTheCopperSourceFields(double diameter, bool mapped, string expected)
+    {
+        var grid = TestGeometryFactory.CreateRegularGrid(rows: 2, cols: 2, diffIndexSelector: (row, col) => (row * 2) + col);
+        var target = grid.GetPad(0, 1).Bounds;
+        var cadPad = TestGeometryFactory.CreateCadPad(1, "AA", target.MinX, target.MinY, target.MaxX, target.MaxY);
+
+        var dataset = SimulationDatasetBuilder.BuildCopperDataset(
+            grid,
+            [cadPad],
+            new Dictionary<int, int> { [1] = 1 },
+            mapped ? new Dictionary<int, int> { [1] = 0 } : new Dictionary<int, int>(),
+            new CopperPillarSimulationRequest(
+                (target.MinX + target.MaxX) / 2d, (target.MinY + target.MaxY) / 2d, diameter, 100d));
+
+        Assert.Equal(expected, Describe(dataset));
+    }
+
+    private static string Describe(NotchApplySimulationImportedDataset dataset)
+    {
+        var file = Assert.Single(dataset.Files);
+        var frame = Assert.Single(dataset.Frames);
+        var data = frame.Frame;
+        return FormattableString.Invariant(
+                   $"file {file.SourcePath}|{file.FileName}|{file.FrameCount}|{file.CompatibleFrameCount}|")
+               + $"{file.DeclaredCols}x{file.DeclaredRows}|{file.FirstFrameCols}x{file.FirstFrameRows}|"
+               + $"{string.Join(',', file.Diagnostics)}; "
+               + $"frame {frame.GlobalIndex},{frame.SourceIndex},{frame.SourceFrameIndex},{frame.SourceFileName}; "
+               + $"data {data.SequenceIndex},{data.FrameIndex},{data.BreakpointIndex},{data.TimestampText},{data.Timestamp},"
+               + $"{data.HeaderLineNumber},{data.MarkerLineNumber},{data.DataStartLineNumber},{data.DataEndLineNumber}; "
+               + $"rows {string.Join('/', data.Rows.Select(static row => FormattableString.Invariant($"{string.Join(',', row)}")))}; "
+               + $"diagnostics {string.Join(',', dataset.Diagnostics)}";
+    }
+
+    [Fact]
     public void ImportSources_PreservesSourceOrderTopRowProjectionAndFrameSummaries()
     {
         using var culture = TestCulture.UseEnUs();
