@@ -10,6 +10,7 @@ using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -203,15 +204,5 @@ public sealed class NotchExportFilterBuilderWindowEntryTests
             button => button.Content is string text && text == content);
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await HeadlessUiPump.FlushQueueAsync();
-    }
-
-    private static void CloseWindows(Window owner)
-    {
-        foreach (var window in owner.OwnedWindows.ToArray())
-        {
-            window.Close();
-        }
-
-        owner.Close();
     }
 }

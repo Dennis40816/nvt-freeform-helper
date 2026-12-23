@@ -16,6 +16,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Nvt.Core.Avalonia.Panels;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -192,14 +193,6 @@ public sealed class PadInfoCadIntegratedLayoutTests
             window.Close();
         }
     }
-
-    private static string? TipText(Control control) =>
-        ToolTip.GetTip(control) switch
-        {
-            string text => text,
-            TextBlock block => block.Text,
-            _ => null,
-        };
 
     private static Button FindAction(Control root, string name) =>
         Assert.Single(root.GetVisualDescendants().OfType<Button>(),

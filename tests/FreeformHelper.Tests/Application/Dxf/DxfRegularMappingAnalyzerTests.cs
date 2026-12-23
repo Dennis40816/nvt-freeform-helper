@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -30,13 +31,7 @@ public sealed class DxfRegularMappingAnalyzerTests
             {
                 var reg = grid.GetPad(row, col);
                 var b = reg.Bounds;
-                var poly = new Polygon2(new[]
-                {
-                    new Point2(b.MinX, b.MinY),
-                    new Point2(b.MaxX, b.MinY),
-                    new Point2(b.MaxX, b.MaxY),
-                    new Point2(b.MinX, b.MaxY),
-                });
+                var poly = TestGeometryFactory.CreateRect(b.MinX, b.MinY, b.MaxX, b.MaxY);
 
                 var id = 100 + reg.Index;
                 cadPads.Add(new CadPad(id, $"C{id}", "L1", poly));
@@ -437,13 +432,7 @@ public sealed class DxfRegularMappingAnalyzerTests
             row,
             col,
             regularPadId,
-            new Polygon2(new[]
-            {
-                new Point2(col, row),
-                new Point2(col + 1, row),
-                new Point2(col + 1, row + 1),
-                new Point2(col, row + 1),
-            }))
+            TestGeometryFactory.CreateRect(col, row, col + 1, row + 1))
         {
             IcIndex = icIndex,
             DiffIndex = diffIndex,
@@ -452,13 +441,7 @@ public sealed class DxfRegularMappingAnalyzerTests
 
     private static CadPad BuildCad(int id, Rect2 bounds)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(bounds.MinX, bounds.MinY),
-            new Point2(bounds.MaxX, bounds.MinY),
-            new Point2(bounds.MaxX, bounds.MaxY),
-            new Point2(bounds.MinX, bounds.MaxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(bounds.MinX, bounds.MinY, bounds.MaxX, bounds.MaxY);
 
         return new CadPad(id, $"C{id}", "L1", polygon);
     }

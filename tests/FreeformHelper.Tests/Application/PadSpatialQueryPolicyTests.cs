@@ -2,6 +2,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -189,10 +190,6 @@ public sealed class PadSpatialQueryPolicyTests
 
     private static Polygon2 CreatePolygon(Rect2 bounds)
     {
-        return new Polygon2(
-            [
-                new Point2(bounds.MinX, bounds.MinY), new Point2(bounds.MaxX, bounds.MinY),
-                new Point2(bounds.MaxX, bounds.MaxY), new Point2(bounds.MinX, bounds.MaxY),
-            ]);
+        return TestGeometryFactory.CreateRect(bounds.MinX, bounds.MinY, bounds.MaxX, bounds.MaxY);
     }
 }

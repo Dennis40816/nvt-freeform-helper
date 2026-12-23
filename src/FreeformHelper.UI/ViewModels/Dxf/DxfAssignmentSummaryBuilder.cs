@@ -8,6 +8,11 @@ internal static class DxfAssignmentSummaryBuilder
 {
     public static CadOutputFwDiffAssignmentDecisionSummarySnapshot Build(IReadOnlyList<CadOutputFwDiffAssignmentDecision> decisions)
     {
+        if (decisions.Count == 0)
+        {
+            return CadOutputFwDiffAssignmentDecisionSummarySnapshot.Empty;
+        }
+
         var mode = decisions
             .GroupBy(static decision => decision.Mode)
             .OrderByDescending(static group => group.Count())

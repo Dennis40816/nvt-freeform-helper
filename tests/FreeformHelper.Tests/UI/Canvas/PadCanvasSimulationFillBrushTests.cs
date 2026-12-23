@@ -1,6 +1,5 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
@@ -140,13 +139,7 @@ public sealed class PadCanvasSimulationFillBrushTests
 
     private static Color? FillOf(PadCanvas canvas, int regularPadId)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(1, 0),
-            new Point2(1, 1),
-            new Point2(0, 1),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 1, 1);
         var pad = new RegularPad(row: 0, col: regularPadId, index: regularPadId, polygon: polygon);
 
         return PadCanvasPrivateAccess.TryBuildSimulationRegularFillBrush(canvas, pad) is ISolidColorBrush brush

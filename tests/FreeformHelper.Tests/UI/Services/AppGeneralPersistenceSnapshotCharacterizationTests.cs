@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Reflection;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.Services;
 using Xunit;
@@ -137,6 +138,93 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
         coordinator.TryApplyAppGeneralVisualPreferencesAfterProjectLoad();
         Assert.Equal(136d, Assert.IsType<UiViewSnapshot>(host.AppliedViewSnapshot).GlobalFontSizePercent);
     }
+
+    [Fact]
+    public void EveryViewValueSurvivesTheLoadSaveAndApplyBoundaries()
+    {
+        var expected = CreateViewWithoutDefaults();
+        using var host = new PersistenceHost
+        {
+            LoadDocument = new AppGeneralSettingsDocument { View = expected },
+            UiSnapshot = new ProjectUiSnapshot { View = expected }
+        };
+        var coordinator = new AppGeneralPersistenceCoordinator(host);
+
+        coordinator.TryApplyAppGeneralSettingsLayer();
+        AssertSameValues(expected, Assert.IsType<ProjectUiSnapshot>(host.AppliedProjectSnapshot).View);
+
+        coordinator.TryApplyAppGeneralVisualPreferencesAfterProjectLoad();
+        AssertSameValues(expected, Assert.IsType<UiViewSnapshot>(host.AppliedViewSnapshot));
+
+        coordinator.PersistAppGeneralSettingsNow();
+        AssertSameValues(expected, Assert.IsType<AppGeneralSettingsDocument>(host.SavedDocument).View);
+        AssertSameValues(expected, coordinator.Snapshot.View);
+    }
+
+    [Fact]
+    public void NonFiniteValuesAreKeptAsTheyAre()
+    {
+        using var host = new PersistenceHost
+        {
+            LoadDocument = new AppGeneralSettingsDocument
+            {
+                View = new UiViewSnapshot
+                {
+                    GlobalFontSizePercent = double.PositiveInfinity,
+                    CadFillOpacity = double.NaN
+                }
+            }
+        };
+
+        new AppGeneralPersistenceCoordinator(host).TryApplyAppGeneralSettingsLayer();
+
+        var applied = Assert.IsType<ProjectUiSnapshot>(host.AppliedProjectSnapshot).View;
+        Assert.Equal(double.PositiveInfinity, applied.GlobalFontSizePercent);
+        Assert.Equal(double.NaN, applied.CadFillOpacity);
+    }
+
+    // A view property of a new kind fails here, so a new list or object on the view cannot be shared unnoticed.
+    private static UiViewSnapshot CreateViewWithoutDefaults()
+    {
+        var view = new UiViewSnapshot
+        {
+            LayerSelections =
+            [
+                new LayerSelectionSnapshot { Name = "APP", IsSelected = true },
+                new LayerSelectionSnapshot { Name = "OFF", IsSelected = false }
+            ]
+        };
+        foreach (var (property, index) in ScalarViewProperties().Select(static (property, index) => (property, index)))
+        {
+            object value = property.GetValue(view) switch
+            {
+                bool current => !current,
+                int current => current + index + 1,
+                double current => current + index + 0.1,
+                string current => $"{current}-{property.Name}",
+                _ => throw new InvalidOperationException($"No test value for {property.Name}.")
+            };
+            property.SetValue(view, value);
+        }
+
+        return view;
+    }
+
+    private static void AssertSameValues(UiViewSnapshot expected, UiViewSnapshot actual)
+    {
+        foreach (var property in ScalarViewProperties())
+        {
+            Assert.Equal(property.GetValue(expected), property.GetValue(actual));
+        }
+
+        Assert.Equal(
+            expected.LayerSelections.Select(static layer => (layer.Name, layer.IsSelected)),
+            actual.LayerSelections.Select(static layer => (layer.Name, layer.IsSelected)));
+    }
+
+    private static IEnumerable<PropertyInfo> ScalarViewProperties() =>
+        typeof(UiViewSnapshot).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Where(static property => property.Name != nameof(UiViewSnapshot.LayerSelections));
 
     private static UiViewSnapshot CreateView(double fontSizePercent) => new()
     {

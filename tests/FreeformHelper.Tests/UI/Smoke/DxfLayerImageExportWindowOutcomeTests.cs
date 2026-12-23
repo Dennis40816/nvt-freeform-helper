@@ -14,6 +14,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using SkiaSharp;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -158,15 +159,5 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
         window.MouseDown(point.Value, MouseButton.Left);
         window.MouseUp(point.Value, MouseButton.Left);
         await HeadlessUiPump.FlushQueueAsync();
-    }
-
-    private static void CloseWindows(Window window)
-    {
-        foreach (var child in window.OwnedWindows.ToArray())
-        {
-            CloseWindows(child);
-        }
-
-        window.Close();
     }
 }

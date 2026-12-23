@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using SkiaSharp;
@@ -155,7 +154,7 @@ public sealed class CornerCircleImageEncoderTests
 
     private static CornerCircleImage BuildImage(int width, int height, double radius)
     {
-        var area = new Polygon2([new Point2(0, 0), new Point2(width, 0), new Point2(width, height), new Point2(0, height)]);
+        var area = TestGeometryFactory.CreateRect(0, 0, width, height);
         var layout = CornerCircleLayoutCalculator.Calculate(new CornerCircleLayoutRequest(area, radius));
         return CornerCircleImageRenderer.Render(width, height, layout);
     }

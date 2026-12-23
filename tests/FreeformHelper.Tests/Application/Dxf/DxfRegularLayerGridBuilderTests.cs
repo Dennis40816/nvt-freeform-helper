@@ -1,7 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -127,13 +127,7 @@ public sealed class DxfRegularLayerGridBuilderTests
 
     private static CadPad CreatePadWithSize(int id, string name, double minX, double minY, double width, double height)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(minX + width, minY),
-            new Point2(minX + width, minY + height),
-            new Point2(minX, minY + height),
-        });
+        var polygon = TestGeometryFactory.CreateRect(minX, minY, minX + width, minY + height);
         return new CadPad(id, name, "REGULAR", polygon);
     }
 }

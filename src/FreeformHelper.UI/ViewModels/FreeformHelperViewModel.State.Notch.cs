@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.Settings;
 
@@ -15,6 +16,21 @@ public sealed partial class FreeformHelperViewModel
         set => _calculationAndPreview.NotchAlgorithm = value;
     }
 
+    private void SetStored<T>(T current, T value, Action<T> write,
+        Action<T>? beforeChanging = null, Action<T>? written = null, [CallerMemberName] string property = "") =>
+        OwnerProperty.Set(current, value, write, property, OnPropertyChanging, OnPropertyChanged, beforeChanging, written);
+
+    private bool KeepsAnExportVersion(bool enableV21, bool enableV22)
+    {
+        if (_isLoadingSettings || NotchSettings.HasEnabledVersion(enableV21, enableV22))
+        {
+            return true;
+        }
+
+        SetStatus("Keep at least one export version enabled.");
+        return false;
+    }
+
     /// <summary>
     /// Gets or sets a value indicating whether Notch Algorithm Version 2.1 is enabled.
     /// </summary>
@@ -23,21 +39,12 @@ public sealed partial class FreeformHelperViewModel
         get => _notchAlgorithm.EnableV21;
         set
         {
-            if (_notchAlgorithm.EnableV21 == value)
+            if (value != EnableV21 && !KeepsAnExportVersion(value, EnableV22))
             {
                 return;
             }
 
-            if (!_isLoadingSettings && !NotchSettings.HasEnabledVersion(value, EnableV22))
-            {
-                SetStatus("Keep at least one export version enabled.");
-                return;
-            }
-
-            OnEnableV21Changing(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableV21 = value };
-            OnPropertyChanged();
+            SetStored(EnableV21, value, v => _notchAlgorithm = _notchAlgorithm with { EnableV21 = v }, OnEnableV21Changing);
         }
     }
 
@@ -52,28 +59,16 @@ public sealed partial class FreeformHelperViewModel
         get => _notchAlgorithm.EnableV22;
         set
         {
-            if (_notchAlgorithm.EnableV22 == value)
+            if (value != EnableV22 && !KeepsAnExportVersion(EnableV21, value))
             {
                 return;
             }
 
-            if (!_isLoadingSettings && !NotchSettings.HasEnabledVersion(EnableV21, value))
-            {
-                SetStatus("Keep at least one export version enabled.");
-                return;
-            }
-
-            OnEnableV22Changing(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableV22 = value };
-            OnPropertyChanged();
+            SetStored(EnableV22, value, v => _notchAlgorithm = _notchAlgorithm with { EnableV22 = v }, OnEnableV22Changing);
         }
     }
 
     partial void OnEnableV22Changing(bool value);
-
-
-
 
     /// <summary>
     /// Gets or sets the null value used in notch tables.
@@ -81,18 +76,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal NullValue
     {
         get => _notchAlgorithm.NullValue;
-        set
-        {
-            if (_notchAlgorithm.NullValue == value)
-            {
-                return;
-            }
-
-            OnNullValueChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { NullValue = value };
-            OnPropertyChanged();
-        }
+        set => SetStored(NullValue, value,
+            v => _notchAlgorithm = _notchAlgorithm with { NullValue = v }, OnNullValueChanging);
     }
 
     partial void OnNullValueChanging(decimal value);
@@ -103,19 +88,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal NotchThresholdQ7
     {
         get => _notchAlgorithm.NotchThresholdQ7;
-        set
-        {
-            if (_notchAlgorithm.NotchThresholdQ7 == value)
-            {
-                return;
-            }
-
-            OnNotchThresholdQ7Changing(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { NotchThresholdQ7 = value };
-            OnNotchThresholdQ7Changed(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(NotchThresholdQ7, value,
+            v => _notchAlgorithm = _notchAlgorithm with { NotchThresholdQ7 = v }, OnNotchThresholdQ7Changing, OnNotchThresholdQ7Changed);
     }
 
     partial void OnNotchThresholdQ7Changing(decimal value);
@@ -128,19 +102,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal NotchThresholdPercent
     {
         get => _notchAlgorithm.NotchThresholdPercent;
-        set
-        {
-            if (_notchAlgorithm.NotchThresholdPercent == value)
-            {
-                return;
-            }
-
-            OnNotchThresholdPercentChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { NotchThresholdPercent = value };
-            OnNotchThresholdPercentChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(NotchThresholdPercent, value,
+            v => _notchAlgorithm = _notchAlgorithm with { NotchThresholdPercent = v }, OnNotchThresholdPercentChanging, OnNotchThresholdPercentChanged);
     }
 
     partial void OnNotchThresholdPercentChanging(decimal value);
@@ -153,19 +116,8 @@ public sealed partial class FreeformHelperViewModel
     public bool LinkNotchThresholds
     {
         get => _notchAlgorithm.LinkNotchThresholds;
-        set
-        {
-            if (_notchAlgorithm.LinkNotchThresholds == value)
-            {
-                return;
-            }
-
-            OnLinkNotchThresholdsChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { LinkNotchThresholds = value };
-            OnLinkNotchThresholdsChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(LinkNotchThresholds, value,
+            v => _notchAlgorithm = _notchAlgorithm with { LinkNotchThresholds = v }, OnLinkNotchThresholdsChanging, OnLinkNotchThresholdsChanged);
     }
 
     partial void OnLinkNotchThresholdsChanging(bool value);
@@ -178,19 +130,8 @@ public sealed partial class FreeformHelperViewModel
     public bool EnableToRegular
     {
         get => _notchAlgorithm.EnableToRegular;
-        set
-        {
-            if (_notchAlgorithm.EnableToRegular == value)
-            {
-                return;
-            }
-
-            OnEnableToRegularChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableToRegular = value };
-            OnEnableToRegularChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(EnableToRegular, value,
+            v => _notchAlgorithm = _notchAlgorithm with { EnableToRegular = v }, OnEnableToRegularChanging, OnEnableToRegularChanged);
     }
 
     partial void OnEnableToRegularChanging(bool value);
@@ -203,19 +144,8 @@ public sealed partial class FreeformHelperViewModel
     public bool EnableToFull
     {
         get => _notchAlgorithm.EnableToFull;
-        set
-        {
-            if (_notchAlgorithm.EnableToFull == value)
-            {
-                return;
-            }
-
-            OnEnableToFullChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableToFull = value };
-            OnEnableToFullChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(EnableToFull, value,
+            v => _notchAlgorithm = _notchAlgorithm with { EnableToFull = v }, OnEnableToFullChanging, OnEnableToFullChanged);
     }
 
     partial void OnEnableToFullChanging(bool value);
@@ -229,19 +159,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal ToFullStrictOverlapPercent
     {
         get => _notchAlgorithm.ToFullStrictOverlapPercent;
-        set
-        {
-            if (_notchAlgorithm.ToFullStrictOverlapPercent == value)
-            {
-                return;
-            }
-
-            OnToFullStrictOverlapPercentChanging(value);
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { ToFullStrictOverlapPercent = value };
-            OnToFullStrictOverlapPercentChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(ToFullStrictOverlapPercent, value,
+            v => _notchAlgorithm = _notchAlgorithm with { ToFullStrictOverlapPercent = v }, OnToFullStrictOverlapPercentChanging, OnToFullStrictOverlapPercentChanged);
     }
 
     partial void OnToFullStrictOverlapPercentChanging(decimal value);
@@ -254,18 +173,8 @@ public sealed partial class FreeformHelperViewModel
     public bool EnableToFullRuleEngine
     {
         get => _notchAlgorithm.EnableToFullRuleEngine;
-        set
-        {
-            if (_notchAlgorithm.EnableToFullRuleEngine == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableToFullRuleEngine = value };
-            OnEnableToFullRuleEngineChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(EnableToFullRuleEngine, value,
+            v => _notchAlgorithm = _notchAlgorithm with { EnableToFullRuleEngine = v }, written: OnEnableToFullRuleEngineChanged);
     }
 
     partial void OnEnableToFullRuleEngineChanged(bool value);
@@ -276,18 +185,8 @@ public sealed partial class FreeformHelperViewModel
     public bool EnableToFullRuleTrace
     {
         get => _notchAlgorithm.EnableToFullRuleTrace;
-        set
-        {
-            if (_notchAlgorithm.EnableToFullRuleTrace == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableToFullRuleTrace = value };
-            OnEnableToFullRuleTraceChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(EnableToFullRuleTrace, value,
+            v => _notchAlgorithm = _notchAlgorithm with { EnableToFullRuleTrace = v }, written: OnEnableToFullRuleTraceChanged);
     }
 
     partial void OnEnableToFullRuleTraceChanged(bool value);
@@ -298,18 +197,8 @@ public sealed partial class FreeformHelperViewModel
     public bool EnableBoundaryVirtualAreaCap
     {
         get => _notchAlgorithm.EnableBoundaryVirtualAreaCap;
-        set
-        {
-            if (_notchAlgorithm.EnableBoundaryVirtualAreaCap == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableBoundaryVirtualAreaCap = value };
-            OnEnableBoundaryVirtualAreaCapChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(EnableBoundaryVirtualAreaCap, value,
+            v => _notchAlgorithm = _notchAlgorithm with { EnableBoundaryVirtualAreaCap = v }, written: OnEnableBoundaryVirtualAreaCapChanged);
     }
 
     partial void OnEnableBoundaryVirtualAreaCapChanged(bool value);
@@ -320,18 +209,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal BoundaryVirtualAreaCapPercent
     {
         get => _notchAlgorithm.BoundaryVirtualAreaCapPercent;
-        set
-        {
-            if (_notchAlgorithm.BoundaryVirtualAreaCapPercent == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { BoundaryVirtualAreaCapPercent = value };
-            OnBoundaryVirtualAreaCapPercentChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(BoundaryVirtualAreaCapPercent, value,
+            v => _notchAlgorithm = _notchAlgorithm with { BoundaryVirtualAreaCapPercent = v }, written: OnBoundaryVirtualAreaCapPercentChanged);
     }
 
     partial void OnBoundaryVirtualAreaCapPercentChanged(decimal value);
@@ -342,18 +221,8 @@ public sealed partial class FreeformHelperViewModel
     public bool EnableTargetCoverageGuard
     {
         get => _notchAlgorithm.EnableTargetCoverageGuard;
-        set
-        {
-            if (_notchAlgorithm.EnableTargetCoverageGuard == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { EnableTargetCoverageGuard = value };
-            OnEnableTargetCoverageGuardChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(EnableTargetCoverageGuard, value,
+            v => _notchAlgorithm = _notchAlgorithm with { EnableTargetCoverageGuard = v }, written: OnEnableTargetCoverageGuardChanged);
     }
 
     partial void OnEnableTargetCoverageGuardChanged(bool value);
@@ -364,18 +233,8 @@ public sealed partial class FreeformHelperViewModel
     public decimal TargetCoverageCapPercent
     {
         get => _notchAlgorithm.TargetCoverageCapPercent;
-        set
-        {
-            if (_notchAlgorithm.TargetCoverageCapPercent == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _notchAlgorithm = _notchAlgorithm with { TargetCoverageCapPercent = value };
-            OnTargetCoverageCapPercentChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(TargetCoverageCapPercent, value,
+            v => _notchAlgorithm = _notchAlgorithm with { TargetCoverageCapPercent = v }, written: OnTargetCoverageCapPercentChanged);
     }
 
     partial void OnTargetCoverageCapPercentChanged(decimal value);

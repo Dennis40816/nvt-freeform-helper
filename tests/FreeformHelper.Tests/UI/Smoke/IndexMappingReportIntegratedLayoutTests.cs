@@ -16,20 +16,13 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using FreeformHelper.UI.Views.WorkspaceSections;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
 [Collection("HeadlessUiSerial")]
 public sealed class IndexMappingReportIntegratedLayoutTests
 {
-    private static string? TipText(Control control) =>
-        ToolTip.GetTip(control) switch
-        {
-            string text => text,
-            TextBlock block => block.Text,
-            _ => null,
-        };
-
     private static readonly string[] _step4FooterLabels = ["Clear override", "Apply override", "Apply diff repair"];
     private static readonly string[] _step5FooterLabels = ["Apply segment repairs", "Apply visible repairs"];
     private static readonly string[] _columnLabels = ["CAD", "REG", "Result"];
@@ -333,7 +326,7 @@ public sealed class IndexMappingReportIntegratedLayoutTests
             clearOverride: static _ => true);
     }
 
-    private static DxfRegularMaskAuditRow CreateMaskRow(int cadId, int regularId, int diff) => new(
+    private static DxfRegularMaskAuditRow CreateMaskRow(int cadId, int regularId, int diff) => TestMaskAuditRows.Create(
         CadPadId: cadId, OrderedCadIndex: cadId,
         RawSeed: new CadBestMatchSeed(regularId, 1, diff, 0.8, 0.8),
         MaskedSeed: new CadBestMatchSeed(regularId, 1, diff, 0.8, 0.8),
@@ -343,6 +336,6 @@ public sealed class IndexMappingReportIntegratedLayoutTests
         Mode: CadOutputFwDiffAssignmentMode.CsvConstrained,
         ReasonCode: CadOutputFwDiffAssignmentReasonCode.GapCompensationCandidate,
         DecisionSource: CadOutputFwDiffAssignmentDecisionSource.AutoRepaired,
-        PrimaryAssignedDiffIndex: diff - 1, RepairSuggestionDiffIndex: diff,
+        RepairSuggestionDiffIndex: diff,
         IcIndex: 1, RowIndex: 9, SegmentIndex: 0, SegmentMemberCount: 2);
 }

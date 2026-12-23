@@ -10,8 +10,8 @@ public sealed class GridRebuildUseCase
     private readonly Func<Task> _rebuildAsync;
     private readonly Lock _sync = new();
     private bool _isRebuildInProgress;
-    private bool _pendingRebuild;
-    private bool _pendingRequestFit;
+    // The queued rebuild: null when none is queued, otherwise whether it also asks for a fit.
+    private bool? _queuedRequestFit;
     private Task _activeRunTask = Task.CompletedTask;
 
     public GridRebuildUseCase(Action requestFit, Func<Task> rebuildAsync)
@@ -24,8 +24,7 @@ public sealed class GridRebuildUseCase
     {
         lock (_sync)
         {
-            _pendingRebuild = true;
-            _pendingRequestFit |= requestFit;
+            _queuedRequestFit = requestFit || _queuedRequestFit == true;
 
             if (!_isRebuildInProgress)
             {
@@ -57,10 +56,11 @@ public sealed class GridRebuildUseCase
         {
             while (true)
             {
-                bool requestFit;
+                bool? queued;
                 lock (_sync)
                 {
-                    if (!_pendingRebuild)
+                    queued = _queuedRequestFit;
+                    if (queued is null)
                     {
                         _isRebuildInProgress = false;
                         _activeRunTask = Task.CompletedTask;
@@ -68,12 +68,10 @@ public sealed class GridRebuildUseCase
                         return;
                     }
 
-                    requestFit = _pendingRequestFit;
-                    _pendingRebuild = false;
-                    _pendingRequestFit = false;
+                    _queuedRequestFit = null;
                 }
 
-                if (requestFit)
+                if (queued.Value)
                 {
                     _requestFit();
                 }

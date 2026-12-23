@@ -33,8 +33,8 @@ public sealed class CadBestMatchSeedServiceTests
             new[] { cad }, links, regulars, new Dictionary<int, int>())[900].RegularPadIndex);
         var audit = Assert.Single(DxfRegularMaskAuditService.BuildAuditRows(
             new[] { cad }, links, regulars, ic, new HashSet<int> { 42 }));
-        Assert.Equal(raw, audit.RawSeed);
-        Assert.Equal(CadBestMatchSeed.Empty, audit.MaskedSeed);
+        Assert.Equal(raw, audit.Decision.RawSeed);
+        Assert.Equal(CadBestMatchSeed.Empty, audit.Decision.MaskedSeed);
         Assert.Null(CadBestMatchSeedService.BuildSeedByCadId(
             new[] { cad }, links, regulars, ic, new HashSet<int>())[900]);
     }

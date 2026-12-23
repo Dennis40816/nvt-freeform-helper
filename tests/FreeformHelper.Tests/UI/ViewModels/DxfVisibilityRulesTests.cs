@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.CadEditing;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -125,8 +125,5 @@ public sealed class DxfVisibilityRulesTests
         Assert.Same(visiblePad, Assert.Single(visiblePads));
     }
 
-    private static CadPad CreatePad(int id, string layer) => new(id, "Pad", layer, new Polygon2(
-    [
-        new Point2(0, 0), new Point2(2, 0), new Point2(2, 1), new Point2(0, 1),
-    ]));
+    private static CadPad CreatePad(int id, string layer) => new(id, "Pad", layer, TestGeometryFactory.CreateRect(0, 0, 2, 1));
 }

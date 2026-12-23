@@ -36,13 +36,12 @@ public sealed partial class PadCanvas
 
     private void ClearHoverDebugHit(bool invalidateVisual = true)
     {
-        if (_hoverDebugHit.kind == HitKind.None && !_hoverDebugRegularOnlyMode && !_hoverDebugVisible)
+        if (_hoverDebugHit.kind == HitKind.None && !_hoverDebugRegularOnlyMode)
         {
             return;
         }
 
         _hoverDebugRevealTimer?.Stop();
-        _hoverDebugVisible = false;
         _hoverDebugHit = new HitResult(HitKind.None, 0);
         _hoverDebugRegularOnlyMode = false;
         if (invalidateVisual)
@@ -56,9 +55,8 @@ public sealed partial class PadCanvas
         _hoverDebugPendingPointer = screenPoint;
         _hoverDebugPendingRegularOnlyMode = regularOnly;
 
-        if (_hoverDebugVisible || _hoverDebugHit.kind != HitKind.None || _hoverDebugRegularOnlyMode != regularOnly)
+        if (_hoverDebugHit.kind != HitKind.None || _hoverDebugRegularOnlyMode != regularOnly)
         {
-            _hoverDebugVisible = false;
             _hoverDebugHit = new HitResult(HitKind.None, 0);
             _hoverDebugRegularOnlyMode = regularOnly;
             RequestVisualRefresh();
@@ -95,11 +93,10 @@ public sealed partial class PadCanvas
         var changed = hit.kind != _hoverDebugHit.kind ||
                       hit.idOrIndex != _hoverDebugHit.idOrIndex ||
                       _hoverDebugPendingRegularOnlyMode != _hoverDebugRegularOnlyMode ||
-                      !_hoverDebugVisible;
+                      _hoverDebugHit.kind == HitKind.None;
 
         _hoverDebugHit = hit;
         _hoverDebugRegularOnlyMode = _hoverDebugPendingRegularOnlyMode;
-        _hoverDebugVisible = hit.kind != HitKind.None;
         if (changed)
         {
             RequestVisualRefresh();
@@ -108,7 +105,7 @@ public sealed partial class PadCanvas
 
     private HoverDebugSnapshot? BuildHoverDebugSnapshot()
     {
-        if (!_hoverDebugVisible || _hoverDebugHit.kind == HitKind.None)
+        if (_hoverDebugHit.kind == HitKind.None)
         {
             return null;
         }

@@ -54,7 +54,6 @@ public sealed partial class PadCanvas
     private DispatcherTimer? _hoverDebugRevealTimer;
     private Point _hoverDebugPendingPointer;
     private bool _hoverDebugPendingRegularOnlyMode;
-    private bool _hoverDebugVisible;
     private HitResult _hoverDebugHit;
     private bool _hoverDebugRegularOnlyMode;
 
@@ -64,7 +63,6 @@ public sealed partial class PadCanvas
     // --- Caches for Performance ---
 
     private Rect2? _cachedWorldBounds; // Cached bounding box of all content in world coordinates.
-    private Dictionary<int, Color>? _cadAreaColorCache; // Cache for CAD pad colors when coloring by area.
 
     private Dictionary<int, Geometry>? _cadGeometryCache; // Cache for Avalonia Geometry objects of CAD pads.
     private Dictionary<int, ISolidColorBrush>? _cadAreaBrushCache; // Cache for Avalonia brushes for area-colored CAD pads.

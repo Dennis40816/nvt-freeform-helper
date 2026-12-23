@@ -24,11 +24,9 @@ internal static class IndexMappingVerificationWorkspaceFilterService
 {
     public static IndexMappingVerificationWorkspaceFilterResult Build(
         IndexMappingVerificationWorkspaceSnapshot workspaceSnapshot,
-        IReadOnlyList<IndexMappingDecisionRowViewModel> decisionSeedRows,
         IndexMappingVerificationWorkspaceFilterOptions options)
     {
         ArgumentNullException.ThrowIfNull(workspaceSnapshot);
-        ArgumentNullException.ThrowIfNull(decisionSeedRows);
         ArgumentNullException.ThrowIfNull(options);
 
         var issues = workspaceSnapshot.Issues
@@ -48,7 +46,7 @@ internal static class IndexMappingVerificationWorkspaceFilterService
             .Where(row => !options.ShowChangedMaskRowsOnly || row.IsChangedByMask || row.IsRemovedByMask)
             .ToList();
 
-        var decisionRows = decisionSeedRows
+        var decisionRows = workspaceSnapshot.DecisionRows
             .Where(row => options.SelectedFilterMode == IndexMappingDecisionFilterMode.All || row.FilterMode == options.SelectedFilterMode)
             .Where(row => row.Matches(options.SearchKeyword))
             .OrderBy(row => row.SortPriority)

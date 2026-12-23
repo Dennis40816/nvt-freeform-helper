@@ -73,13 +73,11 @@ public sealed class PadCanvasCacheInvalidationTests
         Assert.NotNull(regularIndexBefore);
         Assert.NotNull(cadIndexBefore);
         Assert.NotNull(PadCanvasPrivateAccess.CadGeometryCache(canvas));
-        Assert.NotNull(PadCanvasPrivateAccess.CadAreaColorCache(canvas));
         Assert.NotNull(PadCanvasPrivateAccess.CadAreaBrushCache(canvas));
 
         canvas.CadPads = CreateCadPads(offsetX: 300);
 
         Assert.Null(PadCanvasPrivateAccess.CadGeometryCache(canvas));
-        Assert.Null(PadCanvasPrivateAccess.CadAreaColorCache(canvas));
         Assert.Null(PadCanvasPrivateAccess.CadAreaBrushCache(canvas));
         Assert.Null(PadCanvasPrivateAccess.CadIndex(canvas));
         Assert.Same(regularIndexBefore, PadCanvasPrivateAccess.RegularIndex(canvas));
@@ -100,16 +98,16 @@ public sealed class PadCanvasCacheInvalidationTests
         PadCanvasPrivateAccess.EnsureRegularSpatialIndex(canvas);
 
         var cadGeometryCacheBefore = PadCanvasPrivateAccess.CadGeometryCache(canvas);
-        var cadAreaColorCacheBefore = PadCanvasPrivateAccess.CadAreaColorCache(canvas);
+        var cadAreaBrushCacheBefore = PadCanvasPrivateAccess.CadAreaBrushCache(canvas);
         Assert.NotNull(cadGeometryCacheBefore);
-        Assert.NotNull(cadAreaColorCacheBefore);
+        Assert.NotNull(cadAreaBrushCacheBefore);
         Assert.NotNull(PadCanvasPrivateAccess.RegularIndex(canvas));
 
         canvas.RegularPads = CreateRegularPads(offsetX: 100);
 
         Assert.Null(PadCanvasPrivateAccess.RegularIndex(canvas));
         Assert.Same(cadGeometryCacheBefore, PadCanvasPrivateAccess.CadGeometryCache(canvas));
-        Assert.Same(cadAreaColorCacheBefore, PadCanvasPrivateAccess.CadAreaColorCache(canvas));
+        Assert.Same(cadAreaBrushCacheBefore, PadCanvasPrivateAccess.CadAreaBrushCache(canvas));
     }
 
     [AvaloniaFact]

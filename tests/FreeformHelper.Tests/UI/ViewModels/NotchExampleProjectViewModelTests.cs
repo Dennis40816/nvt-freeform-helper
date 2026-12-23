@@ -36,8 +36,8 @@ public sealed class NotchExampleProjectViewModelTests : FreeformHelperViewModelT
         Assert.True(debug.IsToFullApplied);
         Assert.Equal("EXPAND_CLEAR_PATH", debug.ToFullRuleCode);
 
-        var stage2Coverage = ComputeRectCoverage(overlay.Value.Stage2Candidate, reg291.Bounds);
-        var stage3Coverage = ComputeRectCoverage(overlay.Value.Stage3Final, reg291.Bounds);
+        var stage2Coverage = TestGeometryFactory.AreaInsideRect(overlay.Value.Stage2Candidate, reg291.Bounds);
+        var stage3Coverage = TestGeometryFactory.AreaInsideRect(overlay.Value.Stage3Final, reg291.Bounds);
         Assert.True(stage2Coverage >= reg291.Area - Stage3CoverageTolerance);
         Assert.True(stage3Coverage >= reg291.Area - Stage3CoverageTolerance);
     }
@@ -142,17 +142,6 @@ public sealed class NotchExampleProjectViewModelTests : FreeformHelperViewModelT
 
         Assert.Equal(FreeformType.XWay, reg389.Freeform);
         Assert.Equal("Override", reg389.FreeformSource);
-    }
-
-    private static double ComputeRectCoverage(IReadOnlyList<Polygon2> polygons, Rect2 rect)
-    {
-        var area = 0.0;
-        foreach (var polygon in polygons)
-        {
-            area += Polygon2.IntersectionAreaWithRect(polygon, rect);
-        }
-
-        return area;
     }
 
     private static double ComputeRectangleIntersectionArea(

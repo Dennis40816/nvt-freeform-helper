@@ -1,7 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.Services;
-using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -69,43 +68,6 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
         DecisionSourceText = decisionSourceText;
         Issue = issue;
         SetOverride(overrideRegularPadIndex);
-    }
-
-    internal static IndexMappingDecisionRowViewModel FromContract(IndexMappingDecisionRowContract contract)
-    {
-        ArgumentNullException.ThrowIfNull(contract);
-
-        return new IndexMappingDecisionRowViewModel(
-            contract.FilterMode,
-            contract.SortPriority,
-            contract.CategoryText,
-            contract.Subtitle,
-            contract.CurrentDisplay,
-            contract.RawDisplay,
-            contract.SuggestedDisplay,
-            contract.StatusDisplay,
-            contract.ReasonText,
-            contract.ActionHint,
-            contract.RawDetailText,
-            contract.MaskedDetailText,
-            contract.SuggestedDetailText,
-            contract.CoverageText,
-            contract.OffsetSupportText,
-            contract.CandidateLines,
-            contract.CadPadId,
-            contract.LocateRegularPadIndex,
-            contract.ApplyRegularPadIndex,
-            contract.ApplyDiffIndex,
-            contract.PassiveCompensationDiffIndex,
-            contract.IcIndex,
-            contract.RowIndex,
-            contract.SegmentIndex,
-            contract.SegmentMemberCount,
-            contract.DecisionConfidence,
-            contract.DecisionModeText,
-            contract.DecisionSourceText,
-            contract.Issue,
-            contract.OverrideRegularPadIndex);
     }
 
     public IndexMappingDecisionFilterMode FilterMode { get; }
@@ -187,41 +149,6 @@ public sealed partial class IndexMappingDecisionRowViewModel : ObservableObject
         : PassiveCompensationDiffIndex is int passiveDiff
             ? $"Diff preview: no repair suggestion, passive compensation diff {passiveDiff}."
             : "Diff preview: no repair suggestion.";
-
-    internal IndexMappingDecisionRowContract ToContract()
-    {
-        return new IndexMappingDecisionRowContract(
-            FilterMode,
-            SortPriority,
-            CategoryText,
-            Subtitle,
-            CurrentDisplay,
-            RawDisplay,
-            SuggestedDisplay,
-            StatusDisplay,
-            ReasonText,
-            ActionHint,
-            RawDetailText,
-            MaskedDetailText,
-            SuggestedDetailText,
-            CoverageText,
-            OffsetSupportText,
-            CandidateLines.ToArray(),
-            CadPadId,
-            LocateRegularPadIndex,
-            ApplyRegularPadIndex,
-            ApplyDiffIndex,
-            PassiveCompensationDiffIndex,
-            IcIndex,
-            RowIndex,
-            SegmentIndex,
-            SegmentMemberCount,
-            DecisionConfidence,
-            DecisionModeText,
-            DecisionSourceText,
-            Issue,
-            OverrideRegularPadIndex);
-    }
 
     [ObservableProperty] private int? _overrideRegularPadIndex;
     [ObservableProperty] private bool _isInspectorSelected;

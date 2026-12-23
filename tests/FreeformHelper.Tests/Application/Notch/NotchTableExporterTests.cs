@@ -1,6 +1,5 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -43,26 +42,14 @@ public sealed partial class NotchTableExporterTests
 
     private static CadPadSet CreateCadSet()
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(10, 0),
-            new Point2(10, 10),
-            new Point2(0, 10),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
         var pads = new[] { new CadPad(1, "L", "P", polygon) };
         return new CadPadSet(pads);
     }
 
     private static CadPadSet CreateCadSetWithIcCount(int icCount)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(10, 0),
-            new Point2(10, 10),
-            new Point2(0, 10),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
         var pads = Enumerable.Range(0, Math.Max(1, icCount))
             .Select(index =>
             {
@@ -74,13 +61,7 @@ public sealed partial class NotchTableExporterTests
 
     private static RegularGrid CreateGrid()
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(0, 0),
-            new Point2(10, 0),
-            new Point2(10, 10),
-            new Point2(0, 10),
-        });
+        var polygon = TestGeometryFactory.CreateRect(0, 0, 10, 10);
         var regular = new RegularPad(0, 0, 0, polygon)
         {
             DiffIndex = 0,
@@ -98,13 +79,7 @@ public sealed partial class NotchTableExporterTests
         var pads = new List<RegularPad>(cols);
         for (var col = 0; col < cols; col++)
         {
-            var polygon = new Polygon2(new[]
-            {
-                new Point2(col * 10, 0),
-                new Point2((col + 1) * 10, 0),
-                new Point2((col + 1) * 10, 10),
-                new Point2(col * 10, 10),
-            });
+            var polygon = TestGeometryFactory.CreateRect(col * 10, 0, (col + 1) * 10, 10);
             var pad = new RegularPad(0, col, col, polygon)
             {
                 DiffIndex = col,
@@ -141,13 +116,7 @@ public sealed partial class NotchTableExporterTests
             for (var col = 0; col < cols; col++)
             {
                 var regularPadId = (row * cols) + col;
-                var polygon = new Polygon2(new[]
-                {
-                    new Point2(col, row),
-                    new Point2(col + 1, row),
-                    new Point2(col + 1, row + 1),
-                    new Point2(col, row + 1),
-                });
+                var polygon = TestGeometryFactory.CreateRect(col, row, col + 1, row + 1);
                 pads.Add(new RegularPad(row, col, regularPadId, polygon)
                 {
                     IcIndex = row,
@@ -169,13 +138,7 @@ public sealed partial class NotchTableExporterTests
                 row: 0,
                 col,
                 index: col,
-                new Polygon2(new[]
-                {
-                    new Point2(col, 0),
-                    new Point2(col + 1, 0),
-                    new Point2(col + 1, 1),
-                    new Point2(col, 1),
-                }))
+                TestGeometryFactory.CreateRect(col, 0, col + 1, 1))
             {
                 IcIndex = 0,
                 DiffIndex = col,

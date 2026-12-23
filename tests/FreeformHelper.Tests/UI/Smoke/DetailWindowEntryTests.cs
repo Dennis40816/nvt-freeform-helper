@@ -17,6 +17,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using FreeformHelper.UI.Views.SettingsSections;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -202,15 +203,5 @@ public sealed class DetailWindowEntryTests
     {
         builder.Append("10\r\n").Append(x.ToString(CultureInfo.InvariantCulture)).Append("\r\n20\r\n");
         builder.Append(y.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
-    }
-
-    private static void CloseWindows(Window owner)
-    {
-        foreach (var window in owner.OwnedWindows.ToArray())
-        {
-            window.Close();
-        }
-
-        owner.Close();
     }
 }

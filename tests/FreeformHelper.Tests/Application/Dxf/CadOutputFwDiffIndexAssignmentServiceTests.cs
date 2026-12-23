@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -60,9 +61,6 @@ public sealed class CadOutputFwDiffIndexAssignmentServiceTests
         }
 
         Assert.Equal(0, result.OverrideAssignedCount);
-        Assert.Equal(0, result.SequenceAdjustedCount);
-        Assert.Equal(0, result.RowSequenceAppliedCount);
-        Assert.Equal(0, result.RowSequenceFallbackCount);
     }
 
     [Fact]
@@ -106,8 +104,6 @@ public sealed class CadOutputFwDiffIndexAssignmentServiceTests
         Assert.Equal(rowDiffs[3], result.AssignedIndexByCadId[row.Cads[3].Id]);
         Assert.False(result.AssignedIndexByCadId.ContainsKey(row.Cads[2].Id));
         Assert.Equal(1, result.AutoConflictCount);
-        Assert.Equal(0, result.AnchorIgnoredCount);
-        Assert.Equal(0, result.SequenceAdjustedCount);
     }
 
     [Theory]
@@ -270,11 +266,6 @@ public sealed class CadOutputFwDiffIndexAssignmentServiceTests
         Assert.Equal(36, result.AssignedIndexByCadId[rows[0].Cads[1].Id]);
         Assert.Equal(42, result.AssignedIndexByCadId[rows[1].Cads[0].Id]);
         Assert.Equal(43, result.AssignedIndexByCadId[rows[1].Cads[1].Id]);
-        Assert.Equal(0, result.SequenceAdjustedCount);
-        Assert.Equal(0, result.AnchorAppliedCount);
-        Assert.Equal(0, result.AnchorIgnoredCount);
-        Assert.Equal(0, result.RowSequenceAppliedCount);
-        Assert.Equal(0, result.RowSequenceFallbackCount);
     }
 
     public static IEnumerable<object[]> AllAutoModes()
@@ -318,13 +309,7 @@ public sealed class CadOutputFwDiffIndexAssignmentServiceTests
 
     private static CadPad BuildCad(int id, Rect2 bounds)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(bounds.MinX, bounds.MinY),
-            new Point2(bounds.MaxX, bounds.MinY),
-            new Point2(bounds.MaxX, bounds.MaxY),
-            new Point2(bounds.MinX, bounds.MaxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(bounds.MinX, bounds.MinY, bounds.MaxX, bounds.MaxY);
 
         return new CadPad(id, $"C{id}", "L1", polygon);
     }

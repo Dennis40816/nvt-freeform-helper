@@ -279,6 +279,5 @@ public sealed class PadCanvasSelectionCharacterizationTests
         ];
     }
 
-    private static Polygon2 Rectangle(double minX, double minY, double maxX, double maxY) => new(
-        [new Point2(minX, minY), new Point2(maxX, minY), new Point2(maxX, maxY), new Point2(minX, maxY)]);
+    private static Polygon2 Rectangle(double minX, double minY, double maxX, double maxY) => TestGeometryFactory.CreateRect(minX, minY, maxX, maxY);
 }

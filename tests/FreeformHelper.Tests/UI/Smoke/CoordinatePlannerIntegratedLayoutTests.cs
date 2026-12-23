@@ -18,6 +18,7 @@ using FreeformHelper.UI.Views;
 using FreeformHelper.UI.Views.WorkspaceSections;
 using Nvt.Core.Avalonia.Panels;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -292,14 +293,6 @@ public sealed class CoordinatePlannerIntegratedLayoutTests
 
     private static CollapsiblePanel Section(Control root, string title) => Assert.Single(root.GetVisualDescendants().OfType<CollapsiblePanel>(),
         section => section.Title == title);
-
-    private static string? TipText(Control control) =>
-        ToolTip.GetTip(control) switch
-        {
-            string text => text,
-            TextBlock block => block.Text,
-            _ => null,
-        };
 
     private static void AssertVisibleConsequence(Control root, string label, string consequence)
     {

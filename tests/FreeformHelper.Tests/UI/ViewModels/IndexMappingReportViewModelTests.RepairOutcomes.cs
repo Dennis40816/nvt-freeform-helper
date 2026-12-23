@@ -123,7 +123,7 @@ public sealed partial class IndexMappingReportViewModelTests
     {
         var diffIndex = repairDiffIndex ?? 500;
         var seed = new CadBestMatchSeed(cadId + 1000, icIndex, diffIndex, 0.9, 0.9);
-        return new DxfRegularMaskAuditRow(
+        return TestMaskAuditRows.Create(
             CadPadId: cadId, OrderedCadIndex: cadId,
             RawSeed: seed, MaskedSeed: seed, CsvConfirmedCandidates: [], CsvConfirmedConfidence: 0.9,
             SuggestedDiffIndex: repairDiffIndex, CurrentAssignedDiffIndex: diffIndex - 2,

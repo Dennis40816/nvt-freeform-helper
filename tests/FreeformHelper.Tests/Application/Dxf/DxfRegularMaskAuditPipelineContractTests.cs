@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -271,39 +272,32 @@ public sealed class DxfRegularMaskAuditPipelineContractTests
         {
             var decision = decisions[index];
             var row = rows[index];
-            Assert.Equal(decision.CadPadId, row.CadPadId);
-            Assert.Equal(decision.OrderedCadIndex, row.OrderedCadIndex);
-            Assert.Equal(decision.Mode, row.Mode);
-            Assert.Equal(decision.RawSeed, row.RawSeed);
-            Assert.Equal(decision.MaskedSeed, row.MaskedSeed);
-            Assert.Equal(decision.GeometryCandidates, row.GeometryCandidates);
-            Assert.Equal(decision.CsvConfirmedCandidates, row.CsvConfirmedCandidates);
-            Assert.Equal(decision.CurrentPrimaryDiffIndex, row.CurrentAssignedDiffIndex);
-            Assert.Equal(decision.CurrentPrimaryDiffIndex, row.PrimaryAssignedDiffIndex);
-            Assert.Equal(decision.RepairSuggestionDiffIndex, row.RepairSuggestionDiffIndex);
-            Assert.Equal(decision.PassiveCompensationDiffIndex, row.PassiveCompensationDiffIndex);
-            Assert.Equal(decision.RepairCandidateCount, row.RepairCandidateCount);
-            Assert.Equal(decision.Confidence, row.CsvConfirmedConfidence);
-            Assert.Equal(decision.ReasonCode, row.ReasonCode);
-            Assert.Equal(decision.DecisionSource, row.DecisionSource);
-            Assert.Equal(decision.DetectedOffset, row.DetectedOffset);
-            Assert.Equal(decision.OffsetSupportCount, row.OffsetSupportCount);
-            Assert.Equal(decision.OffsetSupportRatio, row.OffsetSupportRatio);
-            Assert.Equal(decision.SegmentConfidence, row.SegmentConfidence);
-            Assert.Equal(decision.IcIndex, row.IcIndex);
-            Assert.Equal(decision.RowIndex, row.RowIndex);
-            Assert.Equal(decision.SegmentIndex, row.SegmentIndex);
-            Assert.Equal(decision.SegmentMemberCount, row.SegmentMemberCount);
+            Assert.Equal(decision.CadPadId, row.Decision.CadPadId);
+            Assert.Equal(decision.OrderedCadIndex, row.Decision.OrderedCadIndex);
+            Assert.Equal(decision.Mode, row.Decision.Mode);
+            Assert.Equal(decision.RawSeed, row.Decision.RawSeed);
+            Assert.Equal(decision.MaskedSeed, row.Decision.MaskedSeed);
+            Assert.Equal(decision.GeometryCandidates, row.Decision.GeometryCandidates);
+            Assert.Equal(decision.CsvConfirmedCandidates, row.Decision.CsvConfirmedCandidates);
+            Assert.Equal(decision.CurrentPrimaryDiffIndex, row.Decision.CurrentPrimaryDiffIndex);
+            Assert.Equal(decision.RepairSuggestionDiffIndex, row.Decision.RepairSuggestionDiffIndex);
+            Assert.Equal(decision.PassiveCompensationDiffIndex, row.Decision.PassiveCompensationDiffIndex);
+            Assert.Equal(decision.RepairCandidateCount, row.Decision.RepairCandidateCount);
+            Assert.Equal(decision.Confidence, row.Decision.Confidence);
+            Assert.Equal(decision.ReasonCode, row.Decision.ReasonCode);
+            Assert.Equal(decision.DecisionSource, row.Decision.DecisionSource);
+            Assert.Equal(decision.DetectedOffset, row.Decision.DetectedOffset);
+            Assert.Equal(decision.OffsetSupportCount, row.Decision.OffsetSupportCount);
+            Assert.Equal(decision.OffsetSupportRatio, row.Decision.OffsetSupportRatio);
+            Assert.Equal(decision.SegmentConfidence, row.Decision.SegmentConfidence);
+            Assert.Equal(decision.IcIndex, row.Decision.IcIndex);
+            Assert.Equal(decision.RowIndex, row.Decision.RowIndex);
+            Assert.Equal(decision.SegmentIndex, row.Decision.SegmentIndex);
+            Assert.Equal(decision.SegmentMemberCount, row.Decision.SegmentMemberCount);
         }
     }
 
-    private static Polygon2 BuildRect() => new(new[]
-    {
-        new Point2(0, 0),
-        new Point2(1, 0),
-        new Point2(1, 1),
-        new Point2(0, 1),
-    });
+    private static Polygon2 BuildRect() => TestGeometryFactory.CreateRect(0, 0, 1, 1);
 
     private static RegularPad BuildRegular(int regularPadId, int diffIndex, int icIndex, int row) =>
         new(row, col: 0, index: regularPadId, polygon: BuildRect())

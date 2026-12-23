@@ -150,10 +150,7 @@ public sealed class PadCanvasOverlayDataTests
         Assert.Equal(expected.Order(), actual.Order());
     }
 
-    private static Polygon2 Square(double minX) => new(new[]
-    {
-        new Point2(minX, 0), new Point2(minX + 5, 0), new Point2(minX + 5, 5), new Point2(minX, 5),
-    });
+    private static Polygon2 Square(double minX) => TestGeometryFactory.CreateRect(minX, 0, minX + 5, 5);
 
     private static NotchCanvasPreviewItem PreviewItem(
         int cadPadId,

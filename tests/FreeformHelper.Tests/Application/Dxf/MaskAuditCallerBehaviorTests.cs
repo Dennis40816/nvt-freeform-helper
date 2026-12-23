@@ -25,15 +25,15 @@ public sealed class MaskAuditCallerBehaviorTests
             new Dictionary<int, int>(), activeRegularPadIds: null);
 
         var row = Assert.Single(rows);
-        var candidate = Assert.Single(row.GeometryCandidates!);
+        var candidate = Assert.Single(row.Decision.GeometryCandidates!);
         Assert.Equal(100, candidate.RegularPadIndex);
         Assert.Equal(2, candidate.IcIndex);
-        Assert.Equal(100, row.RawSeed.RegularPadIndex);
-        Assert.Equal(7, row.MaskedSeed.BestMatchFwDiffIndex);
+        Assert.Equal(100, row.Decision.RawSeed.RegularPadIndex);
+        Assert.Equal(7, row.Decision.MaskedSeed.BestMatchFwDiffIndex);
         Assert.Equal(7, row.SuggestedDiffIndex);
-        Assert.Equal(7, row.RepairSuggestionDiffIndex);
+        Assert.Equal(7, row.Decision.RepairSuggestionDiffIndex);
         Assert.Equal(DxfRegularMaskAuditStatus.Unchanged, row.Status);
-        Assert.Equal("geometry-only-suggestion", row.ReasonCode.ToContractString());
+        Assert.Equal("geometry-only-suggestion", row.Decision.ReasonCode.ToContractString());
         Assert.Equal("Mask kept geometry seed at REG 100 / diff 7. CSV confirms a single active candidate.", row.Message);
     }
 
@@ -66,13 +66,13 @@ public sealed class MaskAuditCallerBehaviorTests
             new HashSet<int> { 100, 101 }, assignments);
 
         string[] expectedReasons = ["duplicate-conflict", "duplicate-conflict", "inactive-blocked"];
-        Assert.Equal(expectedReasons, rows.Select(row => row.ReasonCode.ToContractString()));
-        Assert.Equal(new int?[] { 10, 10, 20 }, rows.Select(row => row.PrimaryAssignedDiffIndex));
-        var blocked = Assert.Single(rows, row => row.CadPadId == 91);
+        Assert.Equal(expectedReasons, rows.Select(row => row.Decision.ReasonCode.ToContractString()));
+        Assert.Equal(new int?[] { 10, 10, 20 }, rows.Select(row => row.Decision.CurrentPrimaryDiffIndex));
+        var blocked = Assert.Single(rows, row => row.Decision.CadPadId == 91);
         Assert.Equal(DxfRegularMaskAuditStatus.MaskRemovedMatch, blocked.Status);
-        Assert.Empty(blocked.CsvConfirmedCandidates);
+        Assert.Empty(blocked.Decision.CsvConfirmedCandidates);
         Assert.Null(blocked.SuggestedDiffIndex);
-        Assert.Equal(20, blocked.PassiveCompensationDiffIndex);
+        Assert.Equal(20, blocked.Decision.PassiveCompensationDiffIndex);
         Assert.Equal(
             "Raw geometry seed REG 102 / diff 20 is inactive in Regular Visibility Mask (SeeRegular.csv). " +
             "No CSV-active candidate remains.", blocked.Message);
@@ -101,9 +101,8 @@ public sealed class MaskAuditCallerBehaviorTests
             precomputedDecisionByCadId: new Dictionary<int, CadOutputFwDiffAssignmentDecision> { [43] = propagated });
 
         var row = Assert.Single(rows);
-        Assert.Equal("propagated-override", row.DecisionSource.ToContractString());
-        Assert.Equal(12, row.CurrentAssignedDiffIndex);
-        Assert.Equal(12, row.PrimaryAssignedDiffIndex);
+        Assert.Equal("propagated-override", row.Decision.DecisionSource.ToContractString());
+        Assert.Equal(12, row.Decision.CurrentPrimaryDiffIndex);
         Assert.Equal(10, row.SuggestedDiffIndex);
     }
 }

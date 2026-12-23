@@ -1,6 +1,6 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -176,12 +176,6 @@ public sealed class DxfOverlapAnalyzerTests
 
     private static CadPad CreatePad(int id, string layer, double minX, double minY, double maxX, double maxY)
     {
-        return new CadPad(id, $"C{id}", layer, new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        }));
+        return new CadPad(id, $"C{id}", layer, TestGeometryFactory.CreateRect(minX, minY, maxX, maxY));
     }
 }

@@ -1,7 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -41,13 +41,7 @@ public sealed class PadMatcherTests
             id: 1001,
             name: "Cross",
             layer: "L1",
-            polygon: new Polygon2(new[]
-            {
-                new Point2(0.2, 0.1),
-                new Point2(1.8, 0.1),
-                new Point2(1.8, 0.9),
-                new Point2(0.2, 0.9),
-            }));
+            polygon: TestGeometryFactory.CreateRect(0.2, 0.1, 1.8, 0.9));
         var cad = new CadPadSet(new[] { spanningCad });
 
         var result = PadMatcher.Match(cad, grid);
@@ -125,20 +119,8 @@ public sealed class PadMatcherTests
         var second = grid.Pads[1].Bounds;
         var cad = new CadPadSet(new[]
         {
-            new CadPad(201, "AmbiguousA", "L1", new Polygon2(new[]
-            {
-                new Point2(first.MinX + 0.1, first.MinY + 0.1),
-                new Point2(second.MaxX - 0.3, first.MinY + 0.1),
-                new Point2(second.MaxX - 0.3, first.MaxY - 0.1),
-                new Point2(first.MinX + 0.1, first.MaxY - 0.1),
-            })),
-            new CadPad(202, "AmbiguousB", "L1", new Polygon2(new[]
-            {
-                new Point2(first.MinX + 0.3, first.MinY + 0.1),
-                new Point2(second.MaxX - 0.1, first.MinY + 0.1),
-                new Point2(second.MaxX - 0.1, first.MaxY - 0.1),
-                new Point2(first.MinX + 0.3, first.MaxY - 0.1),
-            })),
+            new CadPad(201, "AmbiguousA", "L1", TestGeometryFactory.CreateRect(first.MinX + 0.1, first.MinY + 0.1, second.MaxX - 0.3, first.MaxY - 0.1)),
+            new CadPad(202, "AmbiguousB", "L1", TestGeometryFactory.CreateRect(first.MinX + 0.3, first.MinY + 0.1, second.MaxX - 0.1, first.MaxY - 0.1)),
         });
 
         return (cad, grid);
@@ -165,13 +147,7 @@ public sealed class PadMatcherTests
         foreach (var reg in grid.Pads)
         {
             var b = reg.Bounds;
-            var poly = new Polygon2(new[]
-            {
-                new Point2(b.MinX + inset, b.MinY + inset),
-                new Point2(b.MaxX - inset, b.MinY + inset),
-                new Point2(b.MaxX - inset, b.MaxY - inset),
-                new Point2(b.MinX + inset, b.MaxY - inset),
-            });
+            var poly = TestGeometryFactory.CreateRect(b.MinX + inset, b.MinY + inset, b.MaxX - inset, b.MaxY - inset);
             cadPads.Add(new CadPad(100 + reg.Index, $"C{reg.Index}", "L1", poly));
         }
 

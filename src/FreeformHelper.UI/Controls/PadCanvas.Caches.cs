@@ -95,7 +95,7 @@ public sealed partial class PadCanvas
     private void EnsureAreaColorCache()
     {
         // If colorization by area is not enabled, or cache is already built, or no CAD pads, then return.
-        if (!ColorCadByArea || _cadAreaColorCache is not null || CadPads is null)
+        if (!ColorCadByArea || _cadAreaBrushCache is not null || CadPads is null)
         {
             return;
         }
@@ -107,7 +107,6 @@ public sealed partial class PadCanvas
         var maxBuckets = (int)Math.Clamp(MaxAreaBuckets, 1, 1024);
         var colors = BuildPalette(Math.Max(1, Math.Min(buckets.Count, maxBuckets)));
 
-        _cadAreaColorCache = new Dictionary<int, Color>(); // Maps CadPadId to its assigned color.
         _cadAreaBrushCache = new Dictionary<int, ISolidColorBrush>(); // Maps CadPadId to its assigned brush (semi-transparent).
 
         var areaFillAlpha = GetResourceAlpha("CanvasCadAreaFillAlpha", 0.0);
@@ -118,7 +117,6 @@ public sealed partial class PadCanvas
             var c = colors[i % colors.Count]; // Cycle through the palette if there are more buckets than colors.
             foreach (var id in buckets[i])
             {
-                _cadAreaColorCache[id] = c;
                 _cadAreaBrushCache[id] = GetBrush(Color.FromArgb(areaFillAlpha, c.R, c.G, c.B)); // Create a semi-transparent brush.
             }
         }

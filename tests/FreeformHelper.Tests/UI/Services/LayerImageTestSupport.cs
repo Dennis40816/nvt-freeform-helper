@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Globalization;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Services;
 
@@ -12,13 +12,7 @@ internal static class LayerImageTestSupport
 {
     public static CadPad CreateSquare(int id, string layer, double x, double y, double size)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(x, y),
-            new Point2(x + size, y),
-            new Point2(x + size, y + size),
-            new Point2(x, y + size),
-        });
+        var polygon = TestGeometryFactory.CreateRect(x, y, x + size, y + size);
         return new CadPad(id, string.Create(CultureInfo.InvariantCulture, $"CAD{id}"), layer, polygon);
     }
 

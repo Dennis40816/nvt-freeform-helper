@@ -14,6 +14,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Nvt.Core.Avalonia.Icons;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -125,8 +126,8 @@ public sealed class DxfEditDetailsIntegratedLayoutTests
             Assert.Equal("3 checked", vm.SelectedVisibleRowsSummaryText);
             Assert.Equal("Restore selected (2)", restore.Content);
             Assert.Equal("Hide selected (1)", hide.Content);
-            Assert.Contains("1 checked row(s) are already restored", TipText(restore), StringComparison.Ordinal);
-            Assert.Contains("2 checked row(s) are already hidden", TipText(hide), StringComparison.Ordinal);
+            Assert.Contains("1 checked row(s) are already restored", TipText(restore) ?? string.Empty, StringComparison.Ordinal);
+            Assert.Contains("2 checked row(s) are already hidden", TipText(hide) ?? string.Empty, StringComparison.Ordinal);
             Assert.True(restore.IsEffectivelyEnabled);
             Assert.True(hide.IsEffectivelyEnabled);
             restore.Command!.Execute(null);
@@ -252,16 +253,6 @@ public sealed class DxfEditDetailsIntegratedLayoutTests
     private static Button CommandButton(Window window, System.Windows.Input.ICommand command)
     {
         return Assert.Single(window.GetVisualDescendants().OfType<Button>(), button => ReferenceEquals(button.Command, command));
-    }
-
-    private static string TipText(Control control)
-    {
-        return ToolTip.GetTip(control) switch
-        {
-            string text => text,
-            TextBlock text => text.Text ?? string.Empty,
-            _ => string.Empty,
-        };
     }
 
     private static IEnumerable<string> VisibleTextOutsideSwitches(Window window)

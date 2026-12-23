@@ -2,8 +2,8 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -62,6 +62,5 @@ public sealed class DxfIcResolverTests
         return icByCadId[pad.Id];
     }
 
-    private static CadPad CreatePad() => new(101, "Output", "OUTPUT", new Polygon2(
-        [new Point2(2, 0), new Point2(3, 0), new Point2(3, 1), new Point2(2, 1)]));
+    private static CadPad CreatePad() => new(101, "Output", "OUTPUT", TestGeometryFactory.CreateRect(2, 0, 3, 1));
 }

@@ -34,8 +34,8 @@
     "freeformViewModelStateMembers": [
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.PadInspector.cs:11",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.CanvasAndMapping.cs:51",
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:35", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:154", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:261",
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:386",
+      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:35", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:134", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Configuration.cs:241",
+      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.Notch.cs:245",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:21", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:54", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.cs:69",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Undo.cs:21"
     ],
@@ -65,7 +65,7 @@
     ],
     "servicesViewModels": [
       "src/FreeformHelper.UI/Services/CadLayerUiSnapshotBuilder.cs",
-      "src/FreeformHelper.UI/Services/IndexMappingAlgorithmTraceProjector.cs", "src/FreeformHelper.UI/Services/IndexMappingDecisionRowContract.cs",
+      "src/FreeformHelper.UI/Services/IndexMappingAlgorithmTraceProjector.cs",
       "src/FreeformHelper.UI/Services/IndexMappingDecisionRowProjector.cs", "src/FreeformHelper.UI/Services/IndexMappingVerificationWorkspaceFilterService.cs",
       "src/FreeformHelper.UI/Services/IndexMappingVerificationWorkspaceProjector.cs", "src/FreeformHelper.UI/Services/IndexMappingVerificationWorkspaceSnapshot.cs",
       "src/FreeformHelper.UI/Services/NotchDetailUseCase.cs",
@@ -99,7 +99,7 @@
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.SettingsPolicy.cs",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Simulation.cs", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.NotchPreview.cs",
       "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.State.SimulationSafetyOverview.cs", "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Status.cs",
-      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.WorkflowSteps.cs", "src/FreeformHelper.UI/ViewModels/IndexMappingDecisionRowViewModel.cs",
+      "src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.WorkflowSteps.cs",
       "src/FreeformHelper.UI/ViewModels/IndexMappingReportViewModel.Filtering.cs",
       "src/FreeformHelper.UI/ViewModels/IndexMappingReportViewModel.cs", "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.Filters.cs",
       "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.Selection.cs", "src/FreeformHelper.UI/ViewModels/NotchExportSelectionViewModel.Workspace.cs",

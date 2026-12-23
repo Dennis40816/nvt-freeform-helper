@@ -10,11 +10,10 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     /// </summary>
     private void ApplyChanges()
     {
-        if (_customValueDirty)
+        if (HasPendingChanges)
         {
             _applyCustomValue?.Invoke(_padIds, CustomValue); // Invoke action to apply changes.
             _customValueInitial = CustomValue; // Update initial value to current.
-            _customValueDirty = false; // Clear dirty flag.
             OnPropertyChanged(nameof(HasPendingChanges));
         }
 
@@ -26,7 +25,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     /// </summary>
     private void DiscardChanges()
     {
-        if (!_customValueDirty)
+        if (!HasPendingChanges)
         {
             return; // No pending changes to discard.
         }
@@ -35,7 +34,6 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         CustomValue = _customValueInitial; // Revert to initial value.
         _isLoading = false;
 
-        _customValueDirty = false; // Clear dirty flag.
         OnPropertyChanged(nameof(HasPendingChanges));
     }
 
