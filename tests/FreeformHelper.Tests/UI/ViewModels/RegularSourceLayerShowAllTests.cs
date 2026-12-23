@@ -72,6 +72,120 @@ public sealed class RegularSourceLayerShowAllTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task SoloingTheRegularSourceLayer_MatchesNoneOfItsPads()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await LoadWithSourceLayerAsync(directory.FullName);
+
+            vm.ApplyLayerSelection(Toggle(vm, SourceLayer), soloSelect: true);
+            await vm.WaitForGridRebuildIdleAsync();
+            var links = await MatchAsync(vm);
+
+            Assert.DoesNotContain(vm.CadPads, static pad => pad.Layer == SourceLayer);
+            Assert.Empty(links);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task EnablingALayerCategory_KeepsRegularSourcePadsOutOfMatch()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await LoadWithSourceLayerAsync(directory.FullName);
+            var before = await MatchAsync(vm);
+            Assert.NotEmpty(before);
+
+            vm.DxfWorkspace.ApplyLayerCategorySelection(FreeformHelperViewModel.DxfLayerCategory.Polyline, isSelected: true);
+            await vm.WaitForGridRebuildIdleAsync();
+            var after = await MatchAsync(vm);
+
+            Assert.DoesNotContain(vm.CadPads, static pad => pad.Layer == SourceLayer);
+            Assert.Equal(before, after);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task UndoingALayerChange_KeepsRegularSourcePadsOutOfMatch()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var baseline = await LoadWithSourceLayerAsync(directory.CreateSubdirectory("baseline").FullName);
+            var before = await MatchAsync(baseline);
+
+            // The undo snapshot is taken while every layer is shown, before the source layer is designated.
+            var vm = await OpenSourceProjectAsync(directory.CreateSubdirectory("undo").FullName);
+            vm.ApplyLayerSelection(Toggle(vm, "signal"), soloSelect: false);
+            await vm.WaitForGridRebuildIdleAsync();
+            await DesignateSourceLayerAsync(vm);
+
+            vm.Undo();
+            await vm.WaitForGridRebuildIdleAsync();
+            Assert.Equal(RegularSourceMode.FromDxfLayer, vm.RegularSourceMode);
+            Assert.True(Toggle(vm, "signal").IsSelected);
+            var after = await MatchAsync(vm);
+
+            Assert.DoesNotContain(vm.CadPads, static pad => pad.Layer == SourceLayer);
+            Assert.Equal(before, after);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MovingAPadIntoTheRegularSourceLayer_KeepsItsPadsOutOfMatch()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await LoadWithSourceLayerAsync(directory.FullName);
+            var moved = vm.CadPads[0].Id;
+
+            vm.ApplyCanvasSelection([moved], []);
+            vm.DxfEditTargetLayerName = SourceLayer;
+            vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+            await vm.WaitForGridRebuildIdleAsync();
+            var after = await MatchAsync(vm);
+
+            // The source layer now holds one pad more than the panel has cells, so no grid is built.
+            Assert.Empty(after);
+            Assert.DoesNotContain(vm.CadPads, static pad => pad.Layer == SourceLayer);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static LayerToggle Toggle(FreeformHelperViewModel vm, string layer) =>
+        vm.LayerToggles.Single(toggle => toggle.Name == layer);
+
+    private static async Task<IReadOnlyList<string>> MatchAsync(FreeformHelperViewModel vm)
+    {
+        await vm.MatchCommand.ExecuteAsync(null);
+        return [.. vm.WorkflowDataForTests.LatestPadMatch.Links
+            .Select(static link => $"{link.CadPadId}>{link.RegularPadId}")
+            .Order(StringComparer.Ordinal)];
+    }
+
     private static string Describe(NotchTableRow row) =>
         $"{row.Version}/{row.IcIndex}/{row.DiffIndex}/{row.RegularPadIndex}/{row.CadPadId}/{string.Join(",", row.Values)}";
 
@@ -91,6 +205,23 @@ public sealed class RegularSourceLayerShowAllTests
 
     // A 3x3 panel: the source layer holds one pad per cell, and two signal pads cover parts of two cells each.
     private static async Task<FreeformHelperViewModel> LoadWithSourceLayerAsync(string directory)
+    {
+        var vm = await OpenSourceProjectAsync(directory);
+        await DesignateSourceLayerAsync(vm);
+        return vm;
+    }
+
+    private static async Task DesignateSourceLayerAsync(FreeformHelperViewModel vm)
+    {
+        vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == SourceLayer);
+        vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.False(Toggle(vm, SourceLayer).IsSelected);
+        Assert.Equal(9, vm.RegularPads.Count);
+    }
+
+    private static async Task<FreeformHelperViewModel> OpenSourceProjectAsync(string directory)
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var projectPath = Path.Combine(directory, "project.json");
@@ -134,15 +265,7 @@ public sealed class RegularSourceLayerShowAllTests
             },
         };
         await new JsonProjectStore().SaveAsync(projectPath, project, TestContext.Current.CancellationToken);
-        var vm = await OpenProjectAsync(projectPath, directory);
-        vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == SourceLayer);
-        vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
-        await vm.WaitForGridRebuildIdleAsync();
-
-        Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == SourceLayer).IsSelected);
-        Assert.Equal(2, vm.CadPads.Count);
-        Assert.Equal(9, vm.RegularPads.Count);
-        return vm;
+        return await OpenProjectAsync(projectPath, directory);
     }
 
     private static async Task<FreeformHelperViewModel> OpenProjectAsync(string projectPath, string directory)
