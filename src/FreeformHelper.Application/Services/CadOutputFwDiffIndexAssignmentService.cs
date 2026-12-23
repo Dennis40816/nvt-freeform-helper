@@ -28,28 +28,6 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         var conflictSamples = new List<string>(5);
         var unmatchedSamples = new List<string>(5);
 
-        if (orderedPads.Count == 0)
-        {
-            return new CadOutputFwDiffIndexAssignmentResult(
-                assignedByCadId,
-                cadIcIndexByCadId,
-                Array.Empty<int>(),
-                conflictSamples,
-                unmatchedSamples,
-                OverrideAssignedCount: 0,
-                AutoAssignedCount: 0,
-                AutoConflictCount: 0,
-                AutoUnmatchedCount: 0,
-                DuplicateOverrides: 0,
-                InvalidOverrides: 0,
-                OverrideMismatchCount: 0,
-                SequenceAdjustedCount: 0,
-                AnchorAppliedCount: 0,
-                AnchorIgnoredCount: 0,
-                RowSequenceAppliedCount: 0,
-                RowSequenceFallbackCount: 0);
-        }
-
         Dictionary<int, List<RowGroup>> rowGroupsByIc;
         if (grid is null || grid.Rows <= 0 || grid.Cols <= 0)
         {
@@ -114,7 +92,6 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         return new CadOutputFwDiffIndexAssignmentResult(
             assignedByCadId,
             cadIcIndexByCadId,
-            Array.Empty<int>(),
             conflictSamples,
             unmatchedSamples,
             overrideAssignedCount,
@@ -123,12 +100,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
             autoUnmatchedCount,
             duplicateOverrides,
             invalidOverrides,
-            overrideMismatchCount,
-            SequenceAdjustedCount: 0,
-            AnchorAppliedCount: 0,
-            AnchorIgnoredCount: 0,
-            RowSequenceAppliedCount: 0,
-            RowSequenceFallbackCount: 0);
+            overrideMismatchCount);
     }
 
     private static void ApplyOverridesForIc(
@@ -231,7 +203,6 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
 public sealed record CadOutputFwDiffIndexAssignmentResult(
     IReadOnlyDictionary<int, int> AssignedIndexByCadId,
     IReadOnlyDictionary<int, int> CadIcIndexByCadId,
-    IReadOnlyList<int> SequenceAdjustedCadIds,
     IReadOnlyList<string> ConflictSamples,
     IReadOnlyList<string> UnmatchedSamples,
     int OverrideAssignedCount,
@@ -240,12 +211,7 @@ public sealed record CadOutputFwDiffIndexAssignmentResult(
     int AutoUnmatchedCount,
     int DuplicateOverrides,
     int InvalidOverrides,
-    int OverrideMismatchCount,
-    int SequenceAdjustedCount,
-    int AnchorAppliedCount,
-    int AnchorIgnoredCount,
-    int RowSequenceAppliedCount,
-    int RowSequenceFallbackCount)
+    int OverrideMismatchCount)
 {
     public IReadOnlyList<CadOutputFwDiffConflict> Conflicts { get; init; } = Array.Empty<CadOutputFwDiffConflict>();
 
