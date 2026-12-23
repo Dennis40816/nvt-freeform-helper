@@ -19,7 +19,6 @@ internal static class TestMaskAuditRows
         CadOutputFwDiffAssignmentMode Mode = CadOutputFwDiffAssignmentMode.GeometryOnly,
         CadOutputFwDiffAssignmentReasonCode ReasonCode = CadOutputFwDiffAssignmentReasonCode.NeedsReview,
         CadOutputFwDiffAssignmentDecisionSource DecisionSource = CadOutputFwDiffAssignmentDecisionSource.Seed,
-        int? PrimaryAssignedDiffIndex = null,
         int? PassiveCompensationDiffIndex = null,
         int? RepairSuggestionDiffIndex = null,
         IReadOnlyList<DxfRegularMaskAuditCandidate>? GeometryCandidates = null,
@@ -32,11 +31,6 @@ internal static class TestMaskAuditRows
         int? SegmentIndex = null,
         int SegmentMemberCount = 0)
     {
-        if (PrimaryAssignedDiffIndex is not null && PrimaryAssignedDiffIndex != CurrentAssignedDiffIndex)
-        {
-            throw new ArgumentException("A row has one assigned diff.", nameof(PrimaryAssignedDiffIndex));
-        }
-
         var decision = new CadOutputFwDiffAssignmentDecision(
             CadPadId, OrderedCadIndex, Mode, RawSeed, MaskedSeed,
             GeometryCandidates ?? [], CsvConfirmedCandidates,

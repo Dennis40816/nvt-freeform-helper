@@ -336,6 +336,6 @@ public sealed class IndexMappingReportIntegratedLayoutTests
         Mode: CadOutputFwDiffAssignmentMode.CsvConstrained,
         ReasonCode: CadOutputFwDiffAssignmentReasonCode.GapCompensationCandidate,
         DecisionSource: CadOutputFwDiffAssignmentDecisionSource.AutoRepaired,
-        PrimaryAssignedDiffIndex: diff - 1, RepairSuggestionDiffIndex: diff,
+        RepairSuggestionDiffIndex: diff,
         IcIndex: 1, RowIndex: 9, SegmentIndex: 0, SegmentMemberCount: 2);
 }

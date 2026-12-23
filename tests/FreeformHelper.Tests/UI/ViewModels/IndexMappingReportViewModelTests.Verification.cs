@@ -188,7 +188,6 @@ public sealed partial class IndexMappingReportViewModelTests
                     Mode: CadOutputFwDiffAssignmentMode.CsvConstrained,
                     ReasonCode: CadOutputFwDiffAssignmentReasonCode.SegmentOffsetSuspected,
                     DecisionSource: CadOutputFwDiffAssignmentDecisionSource.AutoRepaired,
-                    PrimaryAssignedDiffIndex: 324,
                     RepairSuggestionDiffIndex: 323,
                     IcIndex: 1,
                     RowIndex: 6,

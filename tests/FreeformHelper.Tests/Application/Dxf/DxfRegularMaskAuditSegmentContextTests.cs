@@ -165,8 +165,10 @@ public sealed class DxfRegularMaskAuditSegmentContextTests
             ordered, links, regulars, icIndices, activeIds, assignments, manualOverrides, precomputed);
 
         var expectedCadIds = new[] { 43, 7 };
+        var expectedOrderedIndices = hasDecision ? new[] { 99, 1 } : new[] { 0, 1 };
         // Rows follow the CAD order. A supplied decision keeps its own ordered index.
         Assert.Equal(expectedCadIds, rows.Select(row => row.Decision.CadPadId));
+        Assert.Equal(expectedOrderedIndices, rows.Select(row => row.Decision.OrderedCadIndex));
         Assert.Equal(hasDecision ? 1 : 0, precomputed.Count);
         if (hasDecision)
         {
