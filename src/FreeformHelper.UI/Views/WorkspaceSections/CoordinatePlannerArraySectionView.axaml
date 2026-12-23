@@ -35,7 +35,7 @@
         </Grid>
         <TextBlock Text="{x:Static vm:CoordinatePlannerWorkspaceViewModel.SafeCornersConsequenceText}" TextWrapping="Wrap" HorizontalAlignment="Left"/>
         <Button Content="Use safe AA corners"
-                Classes="actionNeutral"
+                Classes="actionNeutral floating"
                 HorizontalAlignment="Right"
                 Command="{Binding UseActiveAreaSafeCornersCommand}"
                 ToolTip.Tip="{x:Static vm:CoordinatePlannerWorkspaceViewModel.SafeCornersConsequenceText}"/>

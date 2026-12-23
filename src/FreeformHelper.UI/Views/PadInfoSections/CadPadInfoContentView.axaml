@@ -126,7 +126,7 @@
               <Button Classes="actionGhost" Content="Clear override"
                       IsEnabled="{Binding CanClearCadOutputFwDiffOverride}" Command="{Binding ClearCadOutputFwDiffOverrideCommand}"
                       ToolTip.Tip="Clear the FW output override."/>
-              <Button Classes="actionNeutral" Content="Apply override"
+              <Button Classes="actionNeutral floating" Content="Apply override"
                       Command="{Binding ApplyCadOutputFwDiffOverrideCommand}" ToolTip.Tip="Apply this FW output override."/>
             </StackPanel>
             <StackPanel Spacing="{DynamicResource Space8}" IsVisible="{Binding HasDxfIndexAnchorEditor}">
@@ -169,7 +169,7 @@
               <SelectableTextBlock Classes="padInfoKeyLabel" Text="Expand reasons"/>
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space8}">
                 <SelectableTextBlock Classes="padInfoMetaText" Text="{Binding ToFullDiagnosticsSummaryText}" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Classes="actionNeutral" Content="Details" Click="ExpandReasonsButton_Click"/>
+                <Button Grid.Column="1" Classes="actionNeutral floating" Content="Details" Click="ExpandReasonsButton_Click"/>
               </Grid>
             </StackPanel>
             <StackPanel Spacing="{DynamicResource Space4}" IsVisible="{Binding ShowRuleTrace}">

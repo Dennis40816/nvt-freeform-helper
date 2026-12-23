@@ -47,7 +47,7 @@
           </StackPanel>
         </Grid>
         <Button Content="Add point"
-                Classes="actionNeutral"
+                Classes="actionNeutral floating"
                 HorizontalAlignment="Right"
                 Command="{Binding AddCustomPointCommand}"/>
       </StackPanel>
@@ -105,7 +105,7 @@
                                    Value="{Binding CustomEditor.CustomPathStepCount, Mode=TwoWay}"/>
         </StackPanel>
         <Button Content="Add path"
-                Classes="actionNeutral"
+                Classes="actionNeutral floating"
                 HorizontalAlignment="Right"
                 Command="{Binding AddCustomPathCommand}"/>
       </StackPanel>

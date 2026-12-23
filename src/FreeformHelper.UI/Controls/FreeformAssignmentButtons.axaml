@@ -8,19 +8,19 @@
   <Grid Classes="panelActionRow"
         ColumnDefinitions="*,*,*,*"
         ColumnSpacing="{StaticResource Space6}">
-    <Button Classes="actionNeutral" Grid.Column="0" HorizontalAlignment="Stretch"
+    <Button Classes="actionNeutral floating" Grid.Column="0" HorizontalAlignment="Stretch"
             Content="None"
             Command="{Binding NoneCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as none."/>
-    <Button Classes="actionNeutral" Grid.Column="1" HorizontalAlignment="Stretch"
+    <Button Classes="actionNeutral floating" Grid.Column="1" HorizontalAlignment="Stretch"
             Content="X"
             Command="{Binding XCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as X-way."/>
-    <Button Classes="actionNeutral" Grid.Column="2" HorizontalAlignment="Stretch"
+    <Button Classes="actionNeutral floating" Grid.Column="2" HorizontalAlignment="Stretch"
             Content="Y"
             Command="{Binding YCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as Y-way."/>
-    <Button Classes="actionNeutral" Grid.Column="3" HorizontalAlignment="Stretch"
+    <Button Classes="actionNeutral floating" Grid.Column="3" HorizontalAlignment="Stretch"
             Content="XY"
             Command="{Binding XYCommand, ElementName=Root}"
             ToolTip.Tip="Mark selection as XY-way."/>

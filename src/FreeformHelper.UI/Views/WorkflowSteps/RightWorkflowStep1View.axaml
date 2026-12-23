@@ -44,12 +44,12 @@
                             ToolTip.Tip="Constrain Step 4 geometry seed and Simulation to active regular pads from imported SeeRegular.csv."/>
             </Grid>
             <StackPanel Classes="panelFormField">
-              <Button Classes="actionNeutral"
+              <Button Classes="actionNeutral floating"
                       Content="Import mask"
                       Command="{Binding RegularMask.ImportRegularVisibilityMaskCommand}"
                       HorizontalAlignment="Stretch"
                       ToolTip.Tip="Import Regular Visibility Mask (SeeRegular.csv) and build the regular active mask used by Step 4 and Simulation."/>
-              <Button Classes="actionNeutral"
+              <Button Classes="actionNeutral floating"
                       Content="Clear mask"
                       Command="{Binding RegularMask.ClearRegularVisibilityMaskCommand}"
                       HorizontalAlignment="Stretch"

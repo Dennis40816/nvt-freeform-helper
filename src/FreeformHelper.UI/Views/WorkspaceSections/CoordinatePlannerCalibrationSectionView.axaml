@@ -89,7 +89,7 @@
                  Classes="workspaceSectionMeta"
                  TextWrapping="Wrap"/>
       <Button Content="Sync"
-              Classes="actionNeutral"
+              Classes="actionNeutral floating"
               HorizontalAlignment="Right"
               Command="{Binding SyncFromWorkspaceCommand}"
               ToolTip.Tip="{x:Static vm:CoordinatePlannerWorkspaceViewModel.SyncConsequenceText}"/>

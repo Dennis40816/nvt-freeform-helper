@@ -103,7 +103,7 @@
                       SnapToStep="False"
                       Value="{Binding SelectedManualValue, Mode=TwoWay}"/>
                   <StackPanel x:Name="OverrideFooterActions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space8}">
-                    <Button Classes="workspaceActionButton actionNeutral" Content="Use global"
+                    <Button Classes="workspaceActionButton actionNeutral floating" Content="Use global"
                         ToolTip.Tip="Removes the override for this pad only." Command="{Binding ClearSelectedOverrideCommand}" IsEnabled="{Binding HasSelectedOverride}"/>
                     <Button Classes="workspaceActionButton actionPrimary floating" Content="Apply override" Command="{Binding ApplySelectedOverrideCommand}"/>
                   </StackPanel>

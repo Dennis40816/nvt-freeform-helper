@@ -24,7 +24,7 @@
                          LeftColumnWidth="{DynamicResource NotchExportMainLeftColumnWidth}"
                          RightColumnWidth="{DynamicResource DxfEditDetailsInspectorWidth}">
     <panels:WorkspaceShell.HeaderRight>
-      <Button Classes="actionNeutral" Content="Refresh"
+      <Button Classes="actionNeutral floating" Content="Refresh"
               Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh rows"/>
     </panels:WorkspaceShell.HeaderRight>
     <panels:WorkspaceShell.SummaryContent>
@@ -52,15 +52,15 @@
           <TextBlock Text="{Binding SelectedVisibleRowsSummaryText}" VerticalAlignment="Center"
                      Classes="workspaceFilterResultText" TextWrapping="Wrap"/>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Space6}">
-            <Button Classes="actionNeutral" Content="{Binding BulkActionCountText}"
+            <Button Classes="actionNeutral floating" Content="{Binding BulkActionCountText}"
                     Command="{Binding ApplySelectedEntriesCommand}"
                     IsEnabled="{Binding CanApplySelectedEntries}" IsVisible="{Binding IsSingleActionBulkMode}"
                     ToolTip.Tip="{Binding BulkActionToolTip}"/>
-            <Button Classes="actionNeutral" Content="{Binding RestoreSelectedDuplicateCountText}"
+            <Button Classes="actionNeutral floating" Content="{Binding RestoreSelectedDuplicateCountText}"
                     Command="{Binding RestoreSelectedDuplicateEntriesCommand}"
                     IsEnabled="{Binding CanRestoreSelectedDuplicateEntries}" IsVisible="{Binding IsDuplicateBulkMode}"
                     ToolTip.Tip="{Binding RestoreSelectedDuplicateToolTip}"/>
-            <Button Classes="actionNeutral" Content="{Binding RehideSelectedDuplicateCountText}"
+            <Button Classes="actionNeutral floating" Content="{Binding RehideSelectedDuplicateCountText}"
                     Command="{Binding RehideSelectedDuplicateEntriesCommand}"
                     IsEnabled="{Binding CanRehideSelectedDuplicateEntries}" IsVisible="{Binding IsDuplicateBulkMode}"
                     ToolTip.Tip="{Binding RehideSelectedDuplicateToolTip}"/>
@@ -157,7 +157,7 @@
     </panels:WorkspaceShell.RightContent>
     <panels:WorkspaceShell.FooterContent>
       <StackPanel x:Name="FooterActions" Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Classes="actionNeutral" Content="Close" Command="{Binding CloseCommand}"/>
+        <Button Classes="actionNeutral floating" Content="Close" Command="{Binding CloseCommand}"/>
       </StackPanel>
     </panels:WorkspaceShell.FooterContent>
   </panels:WorkspaceShell>

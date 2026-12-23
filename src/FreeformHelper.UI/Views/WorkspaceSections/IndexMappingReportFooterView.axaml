@@ -16,11 +16,11 @@
       </StackPanel>
       <StackPanel x:Name="RepairActions" Grid.Column="1" Orientation="Horizontal"
                   HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="{DynamicResource Space6}">
-        <Button Classes="actionNeutral" Content="Clear override" Command="{Binding ClearOverrideCommand}"
+        <Button Classes="actionNeutral floating" Content="Clear override" Command="{Binding ClearOverrideCommand}"
                 IsEnabled="{Binding CanClearSelectedIssueOverride}" IsVisible="{Binding ShowStep4ActionButtons}"/>
-        <Button Classes="actionNeutral" Content="Apply override" Command="{Binding ApplyOverrideCommand}"
+        <Button Classes="actionNeutral floating" Content="Apply override" Command="{Binding ApplyOverrideCommand}"
                 IsEnabled="{Binding CanApplySelectedIssueOverride}" IsVisible="{Binding ShowStep4ActionButtons}"/>
-        <Button Classes="actionNeutral" Content="Apply segment repairs" Command="{Binding ApplySegmentDiffOverridesCommand}"
+        <Button Classes="actionNeutral floating" Content="Apply segment repairs" Command="{Binding ApplySegmentDiffOverridesCommand}"
                 IsEnabled="{Binding CanApplySelectedSegmentDiffOverrides}" IsVisible="{Binding ShowStep5ActionButtons}"/>
         <Button Classes="actionPrimary floating" Content="Apply diff repair" Command="{Binding ApplyDiffOverrideCommand}"
                 IsEnabled="{Binding CanApplySelectedDiffOverride}" IsVisible="{Binding ShowStep4ActionButtons}"/>

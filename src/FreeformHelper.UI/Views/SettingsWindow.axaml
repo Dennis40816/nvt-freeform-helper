@@ -108,10 +108,10 @@
                       Orientation="Horizontal"
                       HorizontalAlignment="Right"
                       Spacing="{StaticResource Space8}">
-            <Button Classes="actionDanger"
+            <Button Classes="actionDanger floating"
                     Content="Reset all settings"
                     Click="ResetAllSettingsButton_Click"/>
-            <Button Classes="actionNeutral" Content="Cancel"
+            <Button Classes="actionNeutral floating" Content="Cancel"
                     Command="{Binding CancelCommand}"/>
             <Button Classes="actionPrimary floating" Content="Save Settings"
                     Command="{Binding SaveCommand}"/>

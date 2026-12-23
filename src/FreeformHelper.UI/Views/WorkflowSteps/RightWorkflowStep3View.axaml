@@ -105,7 +105,7 @@
           </StackPanel>
         </panels:CollapsiblePanel>
         <Separator/>
-        <Button Classes="actionDanger" Content="Clear preview"
+        <Button Classes="actionDanger floating" Content="Clear preview"
                 HorizontalAlignment="Right" Command="{Binding ClearStep3ResultCommand}"
                 ToolTip.Tip="Clears preview and invalidates export and validation results."/>
       </StackPanel>

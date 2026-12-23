@@ -126,7 +126,7 @@
         <TextBlock Classes="stepNote" Text="Use Reset filters above to show every row."/>
       </StackPanel>
     </Border>
-    <Button Grid.Row="2" Classes="actionNeutral" Content="Select only shown rows"
+    <Button Grid.Row="2" Classes="actionNeutral floating" Content="Select only shown rows"
             IsVisible="{Binding HasRows}"
             HorizontalAlignment="Right" Command="{Binding UseShownOnlyCommand}"
             ToolTip.Tip="Clears other selections."/>
