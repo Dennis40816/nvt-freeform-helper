@@ -167,7 +167,7 @@ public sealed class P1RoundFourAppearanceTests(ITestOutputHelper output)
         var bulk = Assert.Single(window.GetVisualDescendants().OfType<ToggleButton>(), static button => button.Classes.Contains("dxfLayerBulkToggleButton"));
         var fill = RoleBorder(bulk);
         var checkedFill = ColorOf(fill.Background);
-        Assert.Equal(ResourceColor(bulk, "NfcAccentSurfaceBrush"), checkedFill);
+        Assert.Equal(ResourceColor(bulk, theme == "Dark" ? "Nvt.Tab.SelectedFillBrush" : "NfcAccentSurfaceBrush"), checkedFill);
         fixture.Helper.IsCadLayerBulkToggleChecked = false;
         await HeadlessUiPump.FlushQueueAsync();
         Assert.False(bulk.IsChecked);

@@ -115,12 +115,14 @@ public sealed class ThemeBrushResolutionTests
             var offFill = Assert.IsAssignableFrom<ISolidColorBrush>(off.Background).Color;
             var mark = Assert.IsAssignableFrom<ISolidColorBrush>(on.BorderBrush).Color;
             var onText = Assert.IsAssignableFrom<ISolidColorBrush>(on.Foreground).Color;
-            Assert.Equal(0, onFill.A);
+            // The neutral palette exists in Dark only. There a checked toggle also takes the selected fill.
+            var filled = theme == "Dark";
+            Assert.Equal(filled ? byte.MaxValue : byte.MinValue, onFill.A);
             Assert.Equal(0, offFill.A);
             Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(off.BorderBrush).Color.A);
             Assert.True(on.BorderThickness.Left > 0);
             Assert.True(ColorContrast.Ratio(mark, canvas) >= 3.0, $"{theme}: checked mark contrast is below 3:1.");
-            Assert.True(ColorContrast.Ratio(onText, canvas) >= 4.5, $"{theme}: checked label contrast is below 4.5:1.");
+            Assert.True(ColorContrast.Ratio(onText, filled ? onFill : canvas) >= 4.5, $"{theme}: checked label contrast is below 4.5:1.");
         }
         finally
         {
