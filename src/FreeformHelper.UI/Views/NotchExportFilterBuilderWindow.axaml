@@ -99,7 +99,7 @@
                 Classes="actionGhost" Content="Cancel"
                 Click="CancelButton_Click"/>
         <Button Grid.Column="3"
-                Classes="actionPrimary" Content="Apply"
+                Classes="actionPrimary floating" Content="Apply"
                 Click="ApplyButton_Click"/>
       </Grid>
     </Grid>

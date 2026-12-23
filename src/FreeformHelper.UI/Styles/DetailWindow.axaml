@@ -31,7 +31,7 @@
             <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space8}">
               <SelectableTextBlock Classes="workspaceFirstPeekSubtitle" Text="{TemplateBinding FooterNote}" VerticalAlignment="Center"/>
               <StackPanel Grid.Column="1" x:Name="DetailFooterActions" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="PART_CloseButton" Content="Close" Classes="actionNeutral" IsCancel="{TemplateBinding CloseOnEscape}"/>
+                <Button x:Name="PART_CloseButton" Content="Close" Classes="actionNeutral floating" IsCancel="{TemplateBinding CloseOnEscape}"/>
               </StackPanel>
             </Grid>
           </Grid>

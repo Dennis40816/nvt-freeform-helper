@@ -113,7 +113,7 @@
                     Click="ResetAllSettingsButton_Click"/>
             <Button Classes="actionNeutral" Content="Cancel"
                     Command="{Binding CancelCommand}"/>
-            <Button Classes="actionPrimary" Content="Save Settings"
+            <Button Classes="actionPrimary floating" Content="Save Settings"
                     Command="{Binding SaveCommand}"/>
           </StackPanel>
         </Grid>

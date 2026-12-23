@@ -110,7 +110,7 @@
               </Border>
             </StackPanel>
             <StackPanel Spacing="{DynamicResource Space8}" IsVisible="{Binding IsCsvSource}">
-              <Button HorizontalAlignment="Right" Classes="workspaceActionButton" Classes.actionPrimary="{Binding !CanPlayFrames}" Classes.actionNeutral="{Binding CanPlayFrames}"
+              <Button HorizontalAlignment="Right" Classes="workspaceActionButton floating" Classes.actionPrimary="{Binding !CanPlayFrames}" Classes.actionNeutral="{Binding CanPlayFrames}"
                   Content="Import CSV" Command="{Binding ImportCsvCommand}" IsEnabled="{Binding CanImportCsv}"/>
               <ItemsControl ItemsSource="{Binding CsvFiles}">
                 <ItemsControl.ItemTemplate>

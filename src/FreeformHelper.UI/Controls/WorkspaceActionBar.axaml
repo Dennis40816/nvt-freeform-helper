@@ -18,7 +18,7 @@
                   Click="RestoreButton_Click"
                   ToolTip.Tip="Restore the hidden Export Notch Rows window (Ctrl+Shift+E)."/>
         </Border>
-        <Button Classes="actionPrimary" Content="{Binding WorkspacePrimaryActionText}"
+        <Button Classes="actionPrimary floating" Content="{Binding WorkspacePrimaryActionText}"
                 Command="{Binding WorkspacePrimaryActionCommand}"/>
       </primitives:BalancedWrapPanel>
     </StackPanel>

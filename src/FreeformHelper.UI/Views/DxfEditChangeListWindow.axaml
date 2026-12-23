@@ -149,7 +149,7 @@
             </Button>
             <Button Classes="actionGhost" Content="Focus"
                     Command="{Binding FocusSelectedEntryCommand}" IsEnabled="{Binding CanFocusSelectedEntry}"/>
-            <Button Classes="actionPrimary" Content="{Binding SelectedRowActionLabelText}"
+            <Button Classes="actionPrimary floating" Content="{Binding SelectedRowActionLabelText}"
                     Command="{Binding ApplySelectedEntryCommand}" IsEnabled="{Binding CanApplySelectedEntry}"/>
           </StackPanel>
         </Grid>

@@ -44,7 +44,7 @@
           <Button x:Name="DismissButton" Classes="actionNeutral"
                   Content="{Binding DismissText}" ToolTip.Tip="{Binding DismissTip}"
                   IsVisible="{Binding HasDismissAction}" IsCancel="{Binding HasDismissAction}" Click="DismissButton_Click"/>
-          <Button x:Name="ConfirmButton" Classes="actionPrimary"
+          <Button x:Name="ConfirmButton" Classes="actionPrimary floating"
                   Click="ConfirmButton_Click" ToolTip.Tip="{Binding ConfirmTip}">
             <SelectableTextBlock x:Name="ConfirmButtonText" Text="{Binding ConfirmText}"/>
           </Button>

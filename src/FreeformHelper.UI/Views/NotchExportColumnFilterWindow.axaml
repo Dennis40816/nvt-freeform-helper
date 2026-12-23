@@ -102,7 +102,7 @@
                 Classes="actionGhost" Content="Cancel"
                 Click="CancelButton_Click"/>
         <Button Grid.Column="2"
-                Classes="actionPrimary" Content="Apply"
+                Classes="actionPrimary floating" Content="Apply"
                 IsEnabled="{Binding CanApply}"
                 Click="ApplyButton_Click"/>
       </Grid>

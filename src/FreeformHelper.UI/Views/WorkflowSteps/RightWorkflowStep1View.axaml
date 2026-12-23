@@ -59,7 +59,7 @@
         </panels:CollapsiblePanel>
         <SelectableTextBlock Classes="stepNote" Text="{Binding RegularMask.Summary}" TextWrapping="Wrap"
                              IsVisible="{Binding RegularMask.HasLoadProblem}"/>
-        <Button Classes="actionDanger" Content="Clear result"
+        <Button Classes="actionDanger floating" Content="Clear result"
                 HorizontalAlignment="Right" Command="{Binding ClearStep1ResultCommand}"
                 ToolTip.Tip="Clears matching and invalidates Steps 2 to 5 and validation."/>
       </StackPanel>

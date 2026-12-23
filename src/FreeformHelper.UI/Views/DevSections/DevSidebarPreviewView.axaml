@@ -43,7 +43,7 @@
           </Grid>
           <Grid ColumnDefinitions="*,*"
                 ColumnSpacing="{DynamicResource Space8}">
-            <Button Classes="actionPrimary workspaceActionButton">
+            <Button Classes="actionPrimary workspaceActionButton floating">
               <Grid Classes="iconTextButtonContent" ColumnDefinitions="Auto,*,Auto">
                 <controls:FontIcon Grid.Column="0"
                                    Classes="symbols iconTextButtonLeadingIcon"
@@ -55,7 +55,7 @@
               </Grid>
             </Button>
             <Button Grid.Column="1"
-                    Classes="actionDanger workspaceActionButton">
+                    Classes="actionDanger workspaceActionButton floating">
               <Grid Classes="iconTextButtonContent" ColumnDefinitions="Auto,*,Auto">
                 <controls:FontIcon Grid.Column="0"
                                    Classes="symbols iconTextButtonLeadingIcon"
@@ -129,7 +129,7 @@
               <StackPanel Spacing="{DynamicResource Space6}">
                 <SelectableTextBlock Classes="dxfEditActionGroupLabel"
                                      Text="Hide / restore"/>
-                <Button Classes="dxfEditMiniAction actionDanger"
+                <Button Classes="dxfEditMiniAction actionDanger floating"
                         ToolTip.Tip="Hide selected CAD pads.">
                   <StackPanel Classes="dxfEditMiniActionContent"
                               Orientation="Horizontal"
@@ -143,7 +143,7 @@
                 <Grid Classes="dxfEditActionGroupRow"
                       RowDefinitions="Auto,Auto">
                   <Button Grid.Row="0"
-                          Classes="dxfEditMiniAction actionNeutral"
+                          Classes="dxfEditMiniAction actionNeutral floating"
                           ToolTip.Tip="Restore last hidden CAD batch.">
                     <StackPanel Classes="dxfEditMiniActionContent"
                                 Orientation="Horizontal"
@@ -155,7 +155,7 @@
                     </StackPanel>
                   </Button>
                   <Button Grid.Row="1"
-                          Classes="dxfEditMiniAction actionNeutral"
+                          Classes="dxfEditMiniAction actionNeutral floating"
                           ToolTip.Tip="Restore all manually hidden CAD pads.">
                     <StackPanel Classes="dxfEditMiniActionContent"
                                 Orientation="Horizontal"

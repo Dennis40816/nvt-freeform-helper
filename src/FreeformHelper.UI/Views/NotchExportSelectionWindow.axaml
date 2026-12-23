@@ -292,7 +292,7 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
             <Button Classes="actionNeutral" Content="Cancel" Click="CancelButton_Click"/>
-            <Button x:Name="ExportButton" Classes="actionPrimary" Content="{Binding ExportButtonText}"
+            <Button x:Name="ExportButton" Classes="actionPrimary floating" Content="{Binding ExportButtonText}"
                     IsEnabled="{Binding HasSelection}"
                     ToolTip.Tip="Export checked rows in their original order." Click="ExportButton_Click"/>
           </StackPanel>

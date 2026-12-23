@@ -65,7 +65,7 @@
                   Foreground="{DynamicResource NfcWarningTextBrush}"
                   TextWrapping="Wrap"/>
             </Border>
-            <Button Classes="actionPrimary"
+            <Button Classes="actionPrimary floating"
                 HorizontalAlignment="Right"
                 Command="{Binding OpenSimulationCommand}"
                 IsEnabled="{Binding CanOpenSimulation}">

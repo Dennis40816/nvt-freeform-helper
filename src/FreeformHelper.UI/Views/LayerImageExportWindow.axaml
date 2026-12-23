@@ -177,7 +177,7 @@
         <TextBlock x:Name="ExportSummary" Text="{Binding FooterText}" Classes="exportMuted" TextTrimming="CharacterEllipsis"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Space8}">
           <Button Content="Cancel" Classes="actionGhost" Command="{Binding CancelCommand}"/>
-          <Button x:Name="ExportButton" Content="Export…" Classes="actionPrimary" IsDefault="True" Command="{Binding ConfirmCommand}"/>
+          <Button x:Name="ExportButton" Content="Export…" Classes="actionPrimary floating" IsDefault="True" Command="{Binding ConfirmCommand}"/>
         </StackPanel>
       </Grid>
     </Border>

@@ -22,9 +22,9 @@
                 IsEnabled="{Binding CanApplySelectedIssueOverride}" IsVisible="{Binding ShowStep4ActionButtons}"/>
         <Button Classes="actionNeutral" Content="Apply segment repairs" Command="{Binding ApplySegmentDiffOverridesCommand}"
                 IsEnabled="{Binding CanApplySelectedSegmentDiffOverrides}" IsVisible="{Binding ShowStep5ActionButtons}"/>
-        <Button Classes="actionPrimary" Content="Apply diff repair" Command="{Binding ApplyDiffOverrideCommand}"
+        <Button Classes="actionPrimary floating" Content="Apply diff repair" Command="{Binding ApplyDiffOverrideCommand}"
                 IsEnabled="{Binding CanApplySelectedDiffOverride}" IsVisible="{Binding ShowStep4ActionButtons}"/>
-        <Button Classes="actionPrimary" Content="Apply visible repairs" Command="{Binding ApplyCadOutputFwDiffOverridesCommand}"
+        <Button Classes="actionPrimary floating" Content="Apply visible repairs" Command="{Binding ApplyCadOutputFwDiffOverridesCommand}"
                 IsEnabled="{Binding CanApplyCadOutputFwDiffOverrides}" IsVisible="{Binding ShowStep5ActionButtons}"/>
       </StackPanel>
     </Grid>

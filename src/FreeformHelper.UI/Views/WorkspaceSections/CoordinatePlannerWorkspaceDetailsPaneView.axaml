@@ -148,7 +148,7 @@
                   Command="{Binding CopyAllArtifactsCommand}"
                   ToolTip.Tip="Copy all coordinate rows in table order."/>
           <Button Content="Export…"
-                  Classes="actionPrimary"
+                  Classes="actionPrimary floating"
                   ToolTip.Tip="Export CSV or JSON in table order.">
             <Button.Flyout>
               <MenuFlyout>

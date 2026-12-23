@@ -51,7 +51,7 @@
         <Button x:Name="BuildPlanButton"
                 Content="Build from current workspace"
                 HorizontalAlignment="Right"
-                Classes="actionPrimary"
+                Classes="actionPrimary floating"
                 Command="{Binding OpenCoordinatePlannerCommand}"
                 IsEnabled="{Binding CanOpenCoordinatePlanner}"/>
       </StackPanel>
