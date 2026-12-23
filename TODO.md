@@ -63,3 +63,10 @@
   Fixed: generation no longer marks the project unsaved, and a bounds source layer edit marks it by itself.
   Covered by `LoadProject_BackgroundPrewarm_KeepsProjectClean`.
   Source: [ShellViewModel.Workspaces.cs](src/FreeformHelper.UI/ViewModels/ShellViewModel.Workspaces.cs#L191), [FreeformHelperViewModel.NotchTableGeneration.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.NotchTableGeneration.cs#L52), [FreeformHelperViewModel.Settings.Sync.cs](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Settings.Sync.cs#L215) and [the dirty-state guard](src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Operations.LayerSelection.cs#L25).
+
+# Styles with no user found (interaction state inventory, 2026-12-23)
+
+- [ ] No deadline. A read of the styles found no product view that uses `Button.icon`, `verificationTableRow`,
+  `verificationStepRailNode`, `panelBlockHeader`, `padInfoSectionToggle`, `shellTabStrip` or `BrushToggleChecked*`.
+  Prove that each one has no user (XAML, code and tests) before deleting it. Some share a selector with a style in use.
+  Refs [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64)
