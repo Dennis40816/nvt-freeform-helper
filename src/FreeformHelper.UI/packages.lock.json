@@ -82,13 +82,13 @@
       },
       "Nvt.Core.Avalonia": {
         "type": "Direct",
-        "requested": "[0.9.11, 0.9.11]",
-        "resolved": "0.9.11",
-        "contentHash": "7fh9J3bGBzHTb9PbSczjMjOGF07/2RnXmREgEm6s6nwehaxe40kyE7982pRt/Fw/P+6PIJAZ4xouTexTTuL8VA==",
+        "requested": "[0.9.18, 0.9.18]",
+        "resolved": "0.9.18",
+        "contentHash": "pQtpRAi4E3YZqi9hp3XLkkUhvz373jHI8exmcvCRZrO95eC2aLPrX93c3xUml9Cn1ozq4Tf4+zSMOB8juubFVg==",
         "dependencies": {
           "Avalonia": "12.1.1",
           "CommunityToolkit.Mvvm": "8.4.2",
-          "Nvt.Core": "0.9.11"
+          "Nvt.Core": "0.9.18"
         }
       },
       "Nvt.Core.Fonts": {
@@ -326,7 +326,7 @@
         "dependencies": {
           "FreeformHelper.Application": "[1.0.0-g.5, )",
           "FreeformHelper.Domain": "[1.0.0-g.5, )",
-          "Nvt.Core": "[0.9.11, 0.9.11]"
+          "Nvt.Core": "[0.9.18, 0.9.18]"
         }
       },
       "Clipper2": {
@@ -337,9 +337,9 @@
       },
       "Nvt.Core": {
         "type": "CentralTransitive",
-        "requested": "[0.9.11, 0.9.11]",
-        "resolved": "0.9.11",
-        "contentHash": "a8bssWOkQP1TY6D2CMJHJlFNGZVYIlKpi9K8cJ/orQ8bcj5v0SHdapzBLEL+0y4I//p1Xm3sbZRgbcVV5hO2aA=="
+        "requested": "[0.9.18, 0.9.18]",
+        "resolved": "0.9.18",
+        "contentHash": "h3DhaRvBPjFd3IH3Dxl8xoAE7qx99EeXZMserNF/h0xVnzJ3IYfww0XIabGnROJe4E2AgcpLBmdAl6/czGpuRw=="
       }
     },
     "net10.0/win-arm64": {
