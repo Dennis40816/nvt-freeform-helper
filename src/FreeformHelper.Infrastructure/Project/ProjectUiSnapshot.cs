@@ -304,6 +304,15 @@ public sealed class UiViewSnapshot
     /// Gets or sets preferred AA outline layer name for Coordinate page.
     /// </summary>
     public string CoordinatePreferredAaOutlineLayerName { get; set; } = string.Empty;
+
+    /// <summary>Returns a copy that shares no list or layer entry with this one.</summary>
+    public UiViewSnapshot Copy()
+    {
+        // Fields are copied as a whole, so a new value property needs no line here.
+        var copy = (UiViewSnapshot)MemberwiseClone();
+        copy.LayerSelections = LayerSelections.ConvertAll(static layer => layer.Copy());
+        return copy;
+    }
 }
 
 /// <summary>
@@ -319,6 +328,9 @@ public sealed class LayerSelectionSnapshot
     /// Gets or sets a value indicating whether the layer is selected (visible/active) in the UI.
     /// </summary>
     public bool IsSelected { get; set; }
+
+    /// <summary>Returns a copy of this entry.</summary>
+    public LayerSelectionSnapshot Copy() => (LayerSelectionSnapshot)MemberwiseClone();
 }
 
 /// <summary>

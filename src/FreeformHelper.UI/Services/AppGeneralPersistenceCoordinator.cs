@@ -98,7 +98,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             var uiSnapshot = _host.BuildUiSnapshot();
             var document = new AppGeneralSettingsDocument
             {
-                View = CloneViewSnapshot(uiSnapshot.View),
+                View = uiSnapshot.View.Copy(),
                 Import = CloneImportSnapshot(uiSnapshot.Import),
                 Behavior = new AppGeneralBehaviorSettings
                 {
@@ -107,7 +107,7 @@ internal sealed class AppGeneralPersistenceCoordinator
             };
             _host.SaveAppGeneralSettings(document);
             Snapshot = new(
-                CloneViewSnapshot(document.View),
+                document.View.Copy(),
                 CloneImportSnapshot(document.Import));
             HasDeferredChanges = false;
             _host.ReportAppGeneralSettingsPersisted();
@@ -148,7 +148,7 @@ internal sealed class AppGeneralPersistenceCoordinator
         }
 
         Snapshot = new(
-            CloneViewSnapshot(document.View),
+            document.View.Copy(),
             CloneImportSnapshot(document.Import));
         using (_host.EnterSettingsLoading())
         {
@@ -156,7 +156,7 @@ internal sealed class AppGeneralPersistenceCoordinator
         }
         _host.ReplaceProjectUiSnapshot(new ProjectUiSnapshot
         {
-            View = CloneViewSnapshot(Snapshot.View),
+            View = Snapshot.View.Copy(),
             Import = CloneImportSnapshot(Snapshot.Import)
         });
         _host.ReportAppGeneralSettingsLoaded();
@@ -169,60 +169,8 @@ internal sealed class AppGeneralPersistenceCoordinator
             return;
         }
 
-        _host.ApplyViewSnapshot(CloneViewSnapshot(Snapshot.View));
+        _host.ApplyViewSnapshot(Snapshot.View.Copy());
         _host.ReportAppVisualPreferencesApplied();
-    }
-
-    private static UiViewSnapshot CloneViewSnapshot(UiViewSnapshot source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        return new UiViewSnapshot
-        {
-            ShowCad = source.ShowCad,
-            ShowRegular = source.ShowRegular,
-            HighlightUnmatched = source.HighlightUnmatched,
-            HighlightFreeform = source.HighlightFreeform,
-            ColorCadByArea = source.ColorCadByArea,
-            CadLineWidth = source.CadLineWidth,
-            CadFillOpacity = source.CadFillOpacity,
-            CadLineOpacity = source.CadLineOpacity,
-            CadLineColor = source.CadLineColor,
-            RegularLineWidth = source.RegularLineWidth,
-            HighlightStrokeWidthAdjust = source.HighlightStrokeWidthAdjust,
-            RegularFillOpacity = source.RegularFillOpacity,
-            RegularLineOpacity = source.RegularLineOpacity,
-            RegularLineColor = source.RegularLineColor,
-            RegularSelectedColor = source.RegularSelectedColor,
-            RegularSelectedFillOpacity = source.RegularSelectedFillOpacity,
-            AreaBucketTolerance = source.AreaBucketTolerance,
-            MaxAreaBuckets = source.MaxAreaBuckets,
-            ShowDiffIndexOverlay = source.ShowDiffIndexOverlay,
-            ShowNotchCanvasPreview = source.ShowNotchCanvasPreview,
-            ShowNotchToRegularLabels = source.ShowNotchToRegularLabels,
-            GlobalFontSizePercent = source.GlobalFontSizePercent,
-            NotchPreviewVisualizationStep = source.NotchPreviewVisualizationStep,
-            NotchPreviewAutoPlayEnabled = source.NotchPreviewAutoPlayEnabled,
-            NotchPreviewAutoPlayIntervalMs = source.NotchPreviewAutoPlayIntervalMs,
-            NotchExportFileType = source.NotchExportFileType,
-            DxfLayerImagePreferredLayer = source.DxfLayerImagePreferredLayer,
-            DxfLayerImageWidthPixels = source.DxfLayerImageWidthPixels,
-            DxfLayerImageHeightPixels = source.DxfLayerImageHeightPixels,
-            DxfLayerImageLineWidthPixels = source.DxfLayerImageLineWidthPixels,
-            DxfLayerImagePaddingXPixels = source.DxfLayerImagePaddingXPixels,
-            DxfLayerImagePaddingYPixels = source.DxfLayerImagePaddingYPixels,
-            DxfLayerImageFormat = source.DxfLayerImageFormat,
-            DxfLayerImageUseDarkTheme = source.DxfLayerImageUseDarkTheme,
-            CoordinatePixelWidth = source.CoordinatePixelWidth,
-            CoordinatePixelHeight = source.CoordinatePixelHeight,
-            CoordinatePreferredAaOutlineLayerName = source.CoordinatePreferredAaOutlineLayerName,
-            LayerSelections = source.LayerSelections
-                .Select(static layer => new LayerSelectionSnapshot
-                {
-                    Name = layer.Name,
-                    IsSelected = layer.IsSelected
-                })
-                .ToList()
-        };
     }
 
     private static UiImportSnapshot CloneImportSnapshot(UiImportSnapshot source)
