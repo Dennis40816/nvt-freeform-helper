@@ -5,78 +5,48 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed class IndexMappingMaskAuditRowViewModel
 {
+    private readonly DxfRegularMaskAuditRow _row;
+
     public IndexMappingMaskAuditRowViewModel(DxfRegularMaskAuditRow row, Func<int, int?>? getOverrideRegularIndex = null)
     {
-        CadPadId = row.CadPadId;
-        RawRegularPadIndex = row.RawSeed.RegularPadIndex;
-        RawDiffIndex = row.RawSeed.BestMatchFwDiffIndex;
-        RawRegularCoverage = row.RawSeed.RegularCoverage;
-        RawCadCoverage = row.RawSeed.CadCoverage;
-        MaskedRegularPadIndex = row.MaskedSeed.RegularPadIndex;
-        MaskedDiffIndex = row.MaskedSeed.BestMatchFwDiffIndex;
-        MaskedSuggestionDiffIndex = row.IsMaskedDiffHeldByAnotherPad ? null : MaskedDiffIndex;
-        CsvConfirmedCandidates = row.CsvConfirmedCandidates;
-        CsvConfirmedConfidence = row.CsvConfirmedConfidence;
-        SuggestedDiffIndex = row.SuggestedDiffIndex;
-        CurrentAssignedDiffIndex = row.CurrentAssignedDiffIndex;
-        PrimaryAssignedDiffIndex = row.PrimaryAssignedDiffIndex ?? row.CurrentAssignedDiffIndex;
-        PassiveCompensationDiffIndex = row.PassiveCompensationDiffIndex;
-        RepairSuggestionDiffIndex = row.RepairSuggestionDiffIndex ?? row.SuggestedDiffIndex;
-        Mode = row.Mode;
-        ReasonCode = row.ReasonCode;
-        DecisionSource = row.DecisionSource;
-        GeometryCandidates = row.GeometryCandidates ?? Array.Empty<DxfRegularMaskAuditCandidate>();
-        RepairCandidateCount = row.RepairCandidateCount > 0
-            ? row.RepairCandidateCount
-            : (Mode == CadOutputFwDiffAssignmentMode.CsvConstrained
-                ? CsvConfirmedCandidates.Count
-                : GeometryCandidates.Count);
-        DetectedOffset = row.DetectedOffset;
-        OffsetSupportCount = row.OffsetSupportCount;
-        OffsetSupportRatio = row.OffsetSupportRatio;
-        SegmentConfidence = row.SegmentConfidence;
-        IcIndex = row.IcIndex;
-        RowIndex = row.RowIndex;
-        SegmentIndex = row.SegmentIndex;
-        SegmentMemberCount = row.SegmentMemberCount;
-        Status = row.Status;
-        Message = row.Message;
-        OverrideRegularPadIndex = getOverrideRegularIndex?.Invoke(row.CadPadId);
+        _row = row;
+        OverrideRegularPadIndex = getOverrideRegularIndex?.Invoke(row.Decision.CadPadId);
     }
 
-    public int CadPadId { get; }
-    public int? RawRegularPadIndex { get; }
-    public int? RawDiffIndex { get; }
-    public double? RawRegularCoverage { get; }
-    public double? RawCadCoverage { get; }
-    public int? MaskedRegularPadIndex { get; }
-    public int? MaskedDiffIndex { get; }
-    public int? MaskedSuggestionDiffIndex { get; }
-    public int? CurrentAssignedDiffIndex { get; }
-    public int? PrimaryAssignedDiffIndex { get; }
-    public int? PassiveCompensationDiffIndex { get; }
-    public int? RepairSuggestionDiffIndex { get; }
-    public CadOutputFwDiffAssignmentMode Mode { get; }
-    public CadOutputFwDiffAssignmentReasonCode ReasonCode { get; }
-    public CadOutputFwDiffAssignmentDecisionSource DecisionSource { get; }
-    public DxfRegularMaskAuditStatus Status { get; }
-    public string Message { get; }
+    private CadOutputFwDiffAssignmentDecision Decision => _row.Decision;
+    public int CadPadId => Decision.CadPadId;
+    public int? RawRegularPadIndex => Decision.RawSeed.RegularPadIndex;
+    public int? RawDiffIndex => Decision.RawSeed.BestMatchFwDiffIndex;
+    public double? RawRegularCoverage => Decision.RawSeed.RegularCoverage;
+    public double? RawCadCoverage => Decision.RawSeed.CadCoverage;
+    public int? MaskedRegularPadIndex => Decision.MaskedSeed.RegularPadIndex;
+    public int? MaskedDiffIndex => Decision.MaskedSeed.BestMatchFwDiffIndex;
+    public int? MaskedSuggestionDiffIndex => _row.IsMaskedDiffHeldByAnotherPad ? null : MaskedDiffIndex;
+    public int? CurrentAssignedDiffIndex => Decision.CurrentPrimaryDiffIndex;
+    public int? PrimaryAssignedDiffIndex => Decision.CurrentPrimaryDiffIndex;
+    public int? PassiveCompensationDiffIndex => Decision.PassiveCompensationDiffIndex;
+    public int? RepairSuggestionDiffIndex => Decision.RepairSuggestionDiffIndex ?? _row.SuggestedDiffIndex;
+    public CadOutputFwDiffAssignmentMode Mode => Decision.Mode;
+    public CadOutputFwDiffAssignmentReasonCode ReasonCode => Decision.ReasonCode;
+    public CadOutputFwDiffAssignmentDecisionSource DecisionSource => Decision.DecisionSource;
+    public DxfRegularMaskAuditStatus Status => _row.Status;
+    public string Message => _row.Message;
     public bool IsChangedByMask => Status == DxfRegularMaskAuditStatus.ChangedByMask;
     public bool IsRemovedByMask => Status == DxfRegularMaskAuditStatus.MaskRemovedMatch;
     public bool IsDecisionRelevant => Status != DxfRegularMaskAuditStatus.Unchanged;
-    public IReadOnlyList<DxfRegularMaskAuditCandidate> CsvConfirmedCandidates { get; }
-    public IReadOnlyList<DxfRegularMaskAuditCandidate> GeometryCandidates { get; }
-    public double? CsvConfirmedConfidence { get; }
-    public int? SuggestedDiffIndex { get; }
-    public int RepairCandidateCount { get; }
-    public int? DetectedOffset { get; }
-    public int OffsetSupportCount { get; }
-    public double? OffsetSupportRatio { get; }
-    public double? SegmentConfidence { get; }
-    public int? IcIndex { get; }
-    public int? RowIndex { get; }
-    public int? SegmentIndex { get; }
-    public int SegmentMemberCount { get; }
+    public IReadOnlyList<DxfRegularMaskAuditCandidate> CsvConfirmedCandidates => Decision.CsvConfirmedCandidates;
+    public IReadOnlyList<DxfRegularMaskAuditCandidate> GeometryCandidates => Decision.GeometryCandidates;
+    public double? CsvConfirmedConfidence => Decision.Confidence;
+    public int? SuggestedDiffIndex => _row.SuggestedDiffIndex;
+    public int RepairCandidateCount => Decision.RepairCandidateCount;
+    public int? DetectedOffset => Decision.DetectedOffset;
+    public int OffsetSupportCount => Decision.OffsetSupportCount;
+    public double? OffsetSupportRatio => Decision.OffsetSupportRatio;
+    public double? SegmentConfidence => Decision.SegmentConfidence;
+    public int? IcIndex => Decision.IcIndex;
+    public int? RowIndex => Decision.RowIndex;
+    public int? SegmentIndex => Decision.SegmentIndex;
+    public int SegmentMemberCount => Decision.SegmentMemberCount;
     public int? OverrideRegularPadIndex { get; }
     public int? PreferredLocateRegularPadIndex => MaskedRegularPadIndex ?? RawRegularPadIndex ?? (CsvConfirmedCandidates.Count > 0 ? (int?)CsvConfirmedCandidates[0].RegularPadIndex : null);
     public int? PreferredApplyRegularPadIndex => MaskedRegularPadIndex ?? (CsvConfirmedCandidates.Count > 0 ? (int?)CsvConfirmedCandidates[0].RegularPadIndex : null) ?? RawRegularPadIndex;

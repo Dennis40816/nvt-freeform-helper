@@ -15,7 +15,7 @@ public sealed class IndexMappingAlgorithmTraceProjectorBehaviorTests
     public void Build_MaskedDecision_ExplainsPassiveCompensationRepairAndCoverage()
     {
         using var culture = TestCulture.UseEnUs();
-        var audit = new DxfRegularMaskAuditRow(
+        var audit = TestMaskAuditRows.Create(
             CadPadId: 101, OrderedCadIndex: 0,
             RawSeed: new(501, 1, 10, 0.9, 0.25), MaskedSeed: new(502, 1, 12, 0.85, 0.3),
             CsvConfirmedCandidates: [new(502, 1, 12, 0.85, 0.3)], CsvConfirmedConfidence: 0.75,

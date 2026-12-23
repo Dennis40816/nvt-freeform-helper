@@ -30,18 +30,18 @@ public sealed class MaskPassiveOffsetFallbackBehaviorTests
             ordered, matches.CadToRegular, grid.Pads.ToDictionary(pad => pad.RegularPadId),
             ordered.ToDictionary(pad => pad.Id, _ => 0), new HashSet<int> { 0, 1, 2 }, assignments);
 
-        var blocked = Assert.Single(rows, row => row.CadPadId == 103);
-        Assert.Equal(13, blocked.RawSeed.BestMatchFwDiffIndex);
-        Assert.Equal(_expectedCandidateDiffIndices, blocked.GeometryCandidates!.Select(candidate => candidate.DiffIndex));
-        Assert.Empty(blocked.CsvConfirmedCandidates);
-        Assert.Equal(10, blocked.DetectedOffset);
-        Assert.Equal(3, blocked.OffsetSupportCount);
-        Assert.Equal(0.75d, blocked.OffsetSupportRatio);
-        Assert.Equal(16, blocked.PrimaryAssignedDiffIndex);
-        Assert.Equal(13, blocked.PassiveCompensationDiffIndex);
+        var blocked = Assert.Single(rows, row => row.Decision.CadPadId == 103);
+        Assert.Equal(13, blocked.Decision.RawSeed.BestMatchFwDiffIndex);
+        Assert.Equal(_expectedCandidateDiffIndices, blocked.Decision.GeometryCandidates!.Select(candidate => candidate.DiffIndex));
+        Assert.Empty(blocked.Decision.CsvConfirmedCandidates);
+        Assert.Equal(10, blocked.Decision.DetectedOffset);
+        Assert.Equal(3, blocked.Decision.OffsetSupportCount);
+        Assert.Equal(0.75d, blocked.Decision.OffsetSupportRatio);
+        Assert.Equal(16, blocked.Decision.CurrentPrimaryDiffIndex);
+        Assert.Equal(13, blocked.Decision.PassiveCompensationDiffIndex);
         Assert.Null(blocked.SuggestedDiffIndex);
-        Assert.Null(blocked.RepairSuggestionDiffIndex);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.InactiveBlocked, blocked.ReasonCode);
+        Assert.Null(blocked.Decision.RepairSuggestionDiffIndex);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.InactiveBlocked, blocked.Decision.ReasonCode);
         Assert.Equal(DxfRegularMaskAuditStatus.MaskRemovedMatch, blocked.Status);
         Assert.Equal(16, assignments[103]);
     }

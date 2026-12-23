@@ -171,7 +171,7 @@ public sealed partial class IndexMappingReportViewModelTests
             SampleIssues: Array.Empty<DxfRegularMappingIssue>(),
             MaskAuditRows: new[]
             {
-                new DxfRegularMaskAuditRow(
+                TestMaskAuditRows.Create(
                     CadPadId: 4823,
                     OrderedCadIndex: 0,
                     RawSeed: new CadBestMatchSeed(3844, 1, 324, 0.91, 0.89),
@@ -457,33 +457,40 @@ public sealed partial class IndexMappingReportViewModelTests
 
     private static DxfRegularMappingReport CreateVerificationMaskReport(DxfRegularMaskAuditStatus status)
     {
-        var row = CreateRepairOutcomeRow(9011, 22) with
+        var row = CreateRepairOutcomeRow(9011, 22);
+        row = row with
         {
-            CsvConfirmedCandidates = [new DxfRegularMaskAuditCandidate(10011, 1, 22, 0.9, 0.8)],
-            CsvConfirmedConfidence = 0.85,
-            PassiveCompensationDiffIndex = 23,
-            DetectedOffset = 2,
-            OffsetSupportCount = 3,
-            OffsetSupportRatio = 0.75,
-            SegmentConfidence = 0.9,
-            SegmentMemberCount = 4,
+            Decision = row.Decision with
+            {
+                CsvConfirmedCandidates = [new DxfRegularMaskAuditCandidate(10011, 1, 22, 0.9, 0.8)],
+                Confidence = 0.85,
+                PassiveCompensationDiffIndex = 23,
+                DetectedOffset = 2,
+                OffsetSupportCount = 3,
+                OffsetSupportRatio = 0.75,
+                SegmentConfidence = 0.9,
+                SegmentMemberCount = 4,
+            },
         };
         if (status == DxfRegularMaskAuditStatus.MaskRemovedMatch)
         {
             row = row with
             {
                 Status = status,
-                MaskedSeed = CadBestMatchSeed.Empty,
-                CsvConfirmedCandidates = [],
-                CsvConfirmedConfidence = null,
                 SuggestedDiffIndex = null,
-                CurrentAssignedDiffIndex = null,
-                RepairSuggestionDiffIndex = null,
-                PassiveCompensationDiffIndex = null,
-                DetectedOffset = null,
-                OffsetSupportCount = 0,
-                OffsetSupportRatio = null,
-                SegmentConfidence = null,
+                Decision = row.Decision with
+                {
+                    MaskedSeed = CadBestMatchSeed.Empty,
+                    CsvConfirmedCandidates = [],
+                    Confidence = null,
+                    CurrentPrimaryDiffIndex = null,
+                    RepairSuggestionDiffIndex = null,
+                    PassiveCompensationDiffIndex = null,
+                    DetectedOffset = null,
+                    OffsetSupportCount = 0,
+                    OffsetSupportRatio = null,
+                    SegmentConfidence = null,
+                },
             };
         }
 

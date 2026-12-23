@@ -326,7 +326,7 @@ public sealed class IndexMappingReportIntegratedLayoutTests
             clearOverride: static _ => true);
     }
 
-    private static DxfRegularMaskAuditRow CreateMaskRow(int cadId, int regularId, int diff) => new(
+    private static DxfRegularMaskAuditRow CreateMaskRow(int cadId, int regularId, int diff) => TestMaskAuditRows.Create(
         CadPadId: cadId, OrderedCadIndex: cadId,
         RawSeed: new CadBestMatchSeed(regularId, 1, diff, 0.8, 0.8),
         MaskedSeed: new CadBestMatchSeed(regularId, 1, diff, 0.8, 0.8),

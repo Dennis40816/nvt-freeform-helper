@@ -41,8 +41,8 @@ public sealed class AlgorithmCleanupCharacterizationTests
         });
         Assert.Equal(0, seed.RegularPadIndex);
         Assert.Equal(expectedDiff, seed.BestMatchFwDiffIndex);
-        Assert.Equal(seed, audit.RawSeed);
-        Assert.Equal(seed, audit.MaskedSeed);
+        Assert.Equal(seed, audit.Decision.RawSeed);
+        Assert.Equal(seed, audit.Decision.MaskedSeed);
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public sealed class AlgorithmCleanupCharacterizationTests
         var audit = Assert.Single(DxfRegularMaskAuditService.BuildAuditRows(new[] { cad }, links, regulars, ic, active));
 
         Assert.Equal(expected, seed.RegularPadIndex);
-        Assert.Equal(seed, audit.MaskedSeed);
+        Assert.Equal(seed, audit.Decision.MaskedSeed);
     }
 
     [Fact]

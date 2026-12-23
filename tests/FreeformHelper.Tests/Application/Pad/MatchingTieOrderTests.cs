@@ -71,7 +71,7 @@ public sealed class MatchingTieOrderTests
         var audit = Assert.Single(DxfRegularMaskAuditService.BuildAuditRows(new[] { cad }, links, regulars, ic, null));
 
         Assert.Equal(1, seed.RegularPadIndex);
-        Assert.Equal(seed, audit.RawSeed);
+        Assert.Equal(seed, audit.Decision.RawSeed);
     }
 
     [Fact]

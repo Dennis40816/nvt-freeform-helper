@@ -60,7 +60,7 @@ public sealed class IndexMappingDecisionRowSelectionTests
     public void FromMaskAudit_WithoutGeometryOrCandidates_DoesNotInventAnOverrideTarget()
     {
         using var culture = TestCulture.UseEnUs();
-        var audit = new DxfRegularMaskAuditRow(
+        var audit = TestMaskAuditRows.Create(
             CadPadId: 101, OrderedCadIndex: 0,
             RawSeed: CadBestMatchSeed.Empty, MaskedSeed: CadBestMatchSeed.Empty,
             CsvConfirmedCandidates: [], CsvConfirmedConfidence: null,
@@ -93,7 +93,7 @@ public sealed class IndexMappingDecisionRowSelectionTests
     public void FromMaskAudit_RemovedMatch_KeepsRawLocationAndOffersThePassiveCompensationDiff()
     {
         using var culture = TestCulture.UseEnUs();
-        var audit = new DxfRegularMaskAuditRow(
+        var audit = TestMaskAuditRows.Create(
             CadPadId: 101, OrderedCadIndex: 0,
             RawSeed: new(37, 0, 11, 0.9, 0.5), MaskedSeed: CadBestMatchSeed.Empty,
             CsvConfirmedCandidates: [], CsvConfirmedConfidence: null,

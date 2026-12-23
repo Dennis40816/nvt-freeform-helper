@@ -36,20 +36,20 @@ public sealed class MaskLocalRepairOwnerBehaviorTests
             activeRegularPadIds: null, currentAssignedDiffByCadId: assignments);
 
         Assert.Equal(2, rows.Count);
-        var repair = Assert.Single(rows, row => row.CadPadId == 100);
-        Assert.Equal(10, repair.RawSeed.BestMatchFwDiffIndex);
-        Assert.Equal(12, repair.PrimaryAssignedDiffIndex);
-        Assert.Equal(expectedRepairDiff, repair.RepairSuggestionDiffIndex);
-        Assert.Equal(expectedConfidence, repair.CsvConfirmedConfidence.GetValueOrDefault(), 6);
-        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, repair.ReasonCode);
-        Assert.Null(repair.PassiveCompensationDiffIndex);
-        var unmatched = Assert.Single(rows, row => row.CadPadId == 101);
-        Assert.False(unmatched.RawSeed.HasMatch);
-        Assert.Empty(unmatched.GeometryCandidates!);
+        var repair = Assert.Single(rows, row => row.Decision.CadPadId == 100);
+        Assert.Equal(10, repair.Decision.RawSeed.BestMatchFwDiffIndex);
+        Assert.Equal(12, repair.Decision.CurrentPrimaryDiffIndex);
+        Assert.Equal(expectedRepairDiff, repair.Decision.RepairSuggestionDiffIndex);
+        Assert.Equal(expectedConfidence, repair.Decision.Confidence.GetValueOrDefault(), 6);
+        Assert.Equal(CadOutputFwDiffAssignmentReasonCode.NeedsReview, repair.Decision.ReasonCode);
+        Assert.Null(repair.Decision.PassiveCompensationDiffIndex);
+        var unmatched = Assert.Single(rows, row => row.Decision.CadPadId == 101);
+        Assert.False(unmatched.Decision.RawSeed.HasMatch);
+        Assert.Empty(unmatched.Decision.GeometryCandidates!);
         Assert.Equal(DxfRegularMaskAuditStatus.NoRawBestMatch, unmatched.Status);
-        Assert.Equal(10, unmatched.PrimaryAssignedDiffIndex);
-        Assert.Null(unmatched.RepairSuggestionDiffIndex);
-        Assert.Null(unmatched.IcIndex);
+        Assert.Equal(10, unmatched.Decision.CurrentPrimaryDiffIndex);
+        Assert.Null(unmatched.Decision.RepairSuggestionDiffIndex);
+        Assert.Null(unmatched.Decision.IcIndex);
         Assert.Equal(12, assignments[100]);
         Assert.Equal(10, assignments[101]);
     }
