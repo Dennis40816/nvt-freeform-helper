@@ -183,7 +183,7 @@ public sealed class AppGeneralPersistenceSnapshotCharacterizationTests
         Assert.Equal(double.NaN, applied.CadFillOpacity);
     }
 
-    // A property of a new kind fails here, so a new list or object cannot be shared by the copy unnoticed.
+    // A view property of a new kind fails here, so a new list or object on the view cannot be shared unnoticed.
     private static UiViewSnapshot CreateViewWithoutDefaults()
     {
         var view = new UiViewSnapshot
