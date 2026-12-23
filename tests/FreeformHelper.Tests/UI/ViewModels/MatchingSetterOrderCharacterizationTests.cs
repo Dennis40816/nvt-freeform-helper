@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -47,24 +48,9 @@ public sealed class MatchingSetterOrderCharacterizationTests
         var property = typeof(FreeformHelperViewModel).GetProperty(name)!;
         var oldValue = property.GetValue(viewModel)!;
         object newValue = oldValue is bool flag ? !flag : (decimal)oldValue + 1m;
-        var trace = new List<string>();
-        // "?" is PropertyChanging and "!" is PropertyChanged. The value shows whether the write already happened.
-        void Record(string mark, string? changed)
-        {
-            if (changed == name)
-            {
-                trace.Add($"{mark}value={property.GetValue(viewModel)}");
-            }
-            else if (_hookNotifications.Contains(changed))
-            {
-                // The pitch notices also record the value, so a notice raised before the write shows.
-                var written = changed!.StartsWith("PitchSize", StringComparison.Ordinal) ? $"@{property.GetValue(viewModel)}" : "";
-                trace.Add($"{mark}{changed}{written}");
-            }
-        }
-
-        viewModel.PropertyChanging += (_, args) => Record("?", args.PropertyName);
-        viewModel.PropertyChanged += (_, args) => Record("!", args.PropertyName);
+        // The pitch notices also record the value, so a notice raised before the write shows.
+        var trace = PropertyNotificationTrace.Record(viewModel, name, () => property.GetValue(viewModel), _hookNotifications,
+            changed => changed.StartsWith("PitchSize", StringComparison.Ordinal) ? $"@{property.GetValue(viewModel)}" : "");
 
         property.SetValue(viewModel, oldValue);
         Assert.Empty(trace);

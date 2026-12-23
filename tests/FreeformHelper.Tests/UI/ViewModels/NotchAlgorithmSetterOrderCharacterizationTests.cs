@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -39,22 +40,7 @@ public sealed class NotchAlgorithmSetterOrderCharacterizationTests
         var property = typeof(FreeformHelperViewModel).GetProperty(name)!;
         var oldValue = property.GetValue(viewModel)!;
         object newValue = oldValue is bool flag ? !flag : (decimal)oldValue + delta;
-        var trace = new List<string>();
-        // "?" is PropertyChanging and "!" is PropertyChanged. The value shows whether the write already happened.
-        void Record(string mark, string? changed)
-        {
-            if (changed == name)
-            {
-                trace.Add($"{mark}value={property.GetValue(viewModel)}");
-            }
-            else if (_hookNotifications.Contains(changed))
-            {
-                trace.Add($"{mark}{changed}");
-            }
-        }
-
-        viewModel.PropertyChanging += (_, args) => Record("?", args.PropertyName);
-        viewModel.PropertyChanged += (_, args) => Record("!", args.PropertyName);
+        var trace = PropertyNotificationTrace.Record(viewModel, name, () => property.GetValue(viewModel), _hookNotifications);
 
         property.SetValue(viewModel, oldValue);
         Assert.Empty(trace);

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.UI.CadEditing;
@@ -34,17 +35,8 @@ public sealed partial class DxfEditViewModel
     public int RelayeredCadPadCount
     {
         get => CadDocument.EditDelta.Relayered;
-        set
-        {
-            if (value == RelayeredCadPadCount)
-            {
-                return;
-            }
-
-            OnPropertyChanging(nameof(RelayeredCadPadCount));
-            CadDocument.EditDelta = CadDocument.EditDelta with { Relayered = value };
-            OnPropertyChanged(nameof(RelayeredCadPadCount));
-        }
+        set => SetStored(RelayeredCadPadCount, value,
+            v => CadDocument.EditDelta = CadDocument.EditDelta with { Relayered = v });
     }
 
     /// <summary>Gets whether any CAD pad has been moved to a different layer.</summary>
@@ -57,17 +49,8 @@ public sealed partial class DxfEditViewModel
     public int RotatedCadPadCount
     {
         get => CadDocument.EditDelta.Rotated;
-        set
-        {
-            if (value == RotatedCadPadCount)
-            {
-                return;
-            }
-
-            OnPropertyChanging(nameof(RotatedCadPadCount));
-            CadDocument.EditDelta = CadDocument.EditDelta with { Rotated = value };
-            OnPropertyChanged(nameof(RotatedCadPadCount));
-        }
+        set => SetStored(RotatedCadPadCount, value,
+            v => CadDocument.EditDelta = CadDocument.EditDelta with { Rotated = v });
     }
 
     /// <summary>Gets whether any CAD pad geometry differs from baseline.</summary>
@@ -85,24 +68,18 @@ public sealed partial class DxfEditViewModel
     // the same notifications and callbacks as the stored properties they replaced.
     private DxfEditPanelInput _dxfEditPanel = DxfEditPanelInput.Initial;
 
+    private void SetStored<T>(T current, T value, Action<T> write, Action<T>? written = null,
+        [CallerMemberName] string property = "") =>
+        OwnerProperty.Set(current, value, write, property, OnPropertyChanging, OnPropertyChanged, written: written);
+
     /// <summary>
     /// Gets or sets the target DXF layer name used to move selected pads.
     /// </summary>
     public string DxfEditTargetLayerName
     {
         get => _dxfEditPanel.DxfEditTargetLayerName;
-        set
-        {
-            if (_dxfEditPanel.DxfEditTargetLayerName == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _dxfEditPanel = _dxfEditPanel with { DxfEditTargetLayerName = value };
-            OnDxfEditTargetLayerNameChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(DxfEditTargetLayerName, value,
+            v => _dxfEditPanel = _dxfEditPanel with { DxfEditTargetLayerName = v }, OnDxfEditTargetLayerNameChanged);
     }
 
     partial void OnDxfEditTargetLayerNameChanged(string value);
@@ -113,18 +90,8 @@ public sealed partial class DxfEditViewModel
     public DxfEditRotationScopeOption SelectedDxfEditRotationScopeOption
     {
         get => _dxfEditPanel.SelectedDxfEditRotationScopeOption;
-        set
-        {
-            if (_dxfEditPanel.SelectedDxfEditRotationScopeOption == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _dxfEditPanel = _dxfEditPanel with { SelectedDxfEditRotationScopeOption = value };
-            OnSelectedDxfEditRotationScopeOptionChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(SelectedDxfEditRotationScopeOption, value,
+            v => _dxfEditPanel = _dxfEditPanel with { SelectedDxfEditRotationScopeOption = v }, OnSelectedDxfEditRotationScopeOptionChanged);
     }
 
     partial void OnSelectedDxfEditRotationScopeOptionChanged(DxfEditRotationScopeOption value);
@@ -135,18 +102,8 @@ public sealed partial class DxfEditViewModel
     public string DxfEditRotationLayerName
     {
         get => _dxfEditPanel.DxfEditRotationLayerName;
-        set
-        {
-            if (_dxfEditPanel.DxfEditRotationLayerName == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _dxfEditPanel = _dxfEditPanel with { DxfEditRotationLayerName = value };
-            OnDxfEditRotationLayerNameChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(DxfEditRotationLayerName, value,
+            v => _dxfEditPanel = _dxfEditPanel with { DxfEditRotationLayerName = v }, OnDxfEditRotationLayerNameChanged);
     }
 
     partial void OnDxfEditRotationLayerNameChanged(string value);
@@ -157,18 +114,8 @@ public sealed partial class DxfEditViewModel
     public string DxfEditNewLayerName
     {
         get => _dxfEditPanel.DxfEditNewLayerName;
-        set
-        {
-            if (_dxfEditPanel.DxfEditNewLayerName == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _dxfEditPanel = _dxfEditPanel with { DxfEditNewLayerName = value };
-            OnDxfEditNewLayerNameChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(DxfEditNewLayerName, value,
+            v => _dxfEditPanel = _dxfEditPanel with { DxfEditNewLayerName = v }, OnDxfEditNewLayerNameChanged);
     }
 
     partial void OnDxfEditNewLayerNameChanged(string value);
@@ -179,18 +126,8 @@ public sealed partial class DxfEditViewModel
     public decimal DxfEditRotationDegrees
     {
         get => _dxfEditPanel.DxfEditRotationDegrees;
-        set
-        {
-            if (_dxfEditPanel.DxfEditRotationDegrees == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _dxfEditPanel = _dxfEditPanel with { DxfEditRotationDegrees = value };
-            OnDxfEditRotationDegreesChanged(value);
-            OnPropertyChanged();
-        }
+        set => SetStored(DxfEditRotationDegrees, value,
+            v => _dxfEditPanel = _dxfEditPanel with { DxfEditRotationDegrees = v }, OnDxfEditRotationDegreesChanged);
     }
 
     partial void OnDxfEditRotationDegreesChanged(decimal value);
@@ -201,17 +138,8 @@ public sealed partial class DxfEditViewModel
     public bool IsDxfEditAdvancedPanelExpanded
     {
         get => _dxfEditPanel.IsDxfEditAdvancedPanelExpanded;
-        set
-        {
-            if (_dxfEditPanel.IsDxfEditAdvancedPanelExpanded == value)
-            {
-                return;
-            }
-
-            OnPropertyChanging();
-            _dxfEditPanel = _dxfEditPanel with { IsDxfEditAdvancedPanelExpanded = value };
-            OnPropertyChanged();
-        }
+        set => SetStored(IsDxfEditAdvancedPanelExpanded, value,
+            v => _dxfEditPanel = _dxfEditPanel with { IsDxfEditAdvancedPanelExpanded = v });
     }
 
     /// <summary>
