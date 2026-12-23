@@ -39,7 +39,7 @@
                      IsVisible="{Binding ShouldShowNotchExportProgress}" Height="{StaticResource Space6}"/>
         <SelectableTextBlock Classes="stepNote" IsVisible="{Binding ShouldShowNotchExportProgress}"
                              Text="{Binding NotchExportProgressText}" TextWrapping="Wrap"/>
-        <Button Classes="actionDanger floating" Content="Clear result"
+        <Button Classes="actionDanger" Content="Clear result"
                 HorizontalAlignment="Right" Command="{Binding ClearStep5ResultCommand}"
                 ToolTip.Tip="Clears the export result and Validation Quick Trace."/>
       </StackPanel>

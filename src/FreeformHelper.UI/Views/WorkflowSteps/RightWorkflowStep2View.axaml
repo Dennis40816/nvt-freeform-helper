@@ -58,7 +58,7 @@
                                             YCommand="{Binding SetFreeformYCommand}"
                                             XYCommand="{Binding SetFreeformXYCommand}"/>
         <Separator/>
-        <Button Classes="actionDanger floating" Content="Clear result"
+        <Button Classes="actionDanger" Content="Clear result"
                 HorizontalAlignment="Right" Command="{Binding ClearStep2ResultCommand}"
                 ToolTip.Tip="Clears tagging and invalidates Steps 3 to 5 and validation."/>
       </StackPanel>

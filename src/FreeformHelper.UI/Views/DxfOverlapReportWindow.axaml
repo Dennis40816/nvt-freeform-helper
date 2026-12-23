@@ -42,7 +42,7 @@
             <TextBlock x:Name="CopyResult" Text="{Binding CopyResultText}" IsVisible="{Binding HasCopyResult}"
                        Foreground="{DynamicResource NfcSuccessTextBrush}" VerticalAlignment="Center"
                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-            <Button Grid.Column="1" Classes="actionPrimary floating" Content="Copy all"
+            <Button Grid.Column="1" Classes="actionPrimary" Content="Copy all"
                     HorizontalAlignment="Right" Click="CopyAll_Click" ToolTip.Tip="Copy overlap report text."/>
           </Grid>
         </Border>

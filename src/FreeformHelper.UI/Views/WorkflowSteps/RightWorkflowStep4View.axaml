@@ -17,7 +17,7 @@
       </panels:CollapsiblePanel.HeaderRight>
       <StackPanel Spacing="{StaticResource Space8}" HorizontalAlignment="Stretch">
 
-        <Button Classes="actionNeutral floating" Content="Analyze mapping"
+        <Button Classes="actionNeutral" Content="Analyze mapping"
                 Command="{Binding AnalyzeIndexMappingCommand}"
                 HorizontalAlignment="Stretch"
                 ToolTip.Tip="Analyze CAD–Regular mapping and open the report. Report text can be copied."/>
@@ -39,7 +39,7 @@
                           ColumnSpacing="{StaticResource Space8}">
                       <SelectableTextBlock Text="{Binding CompactText}" VerticalAlignment="Center"
                                            ToolTip.Tip="{Binding CadSummaryText}" TextWrapping="Wrap"/>
-                      <Button Classes="actionNeutral floating" Grid.Column="1"
+                      <Button Classes="actionNeutral" Grid.Column="1"
                               Content="Select"
                               Command="{Binding DataContext.SelectStep4DuplicateDiffGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                               CommandParameter="{Binding}"
@@ -66,7 +66,7 @@
                                        FormatString="0"
                                        Value="{Binding Step4Index.ShiftDelta, Mode=TwoWay}"
                                        ToolTip.Tip="Apply one shared diff offset to all selected CAD output pads."/>
-              <Button Classes="actionNeutral floating" Grid.Column="1"
+              <Button Classes="actionNeutral" Grid.Column="1"
                       Command="{Binding OffsetSelectedCadOutputFwDiffIndicesCommand}"
                       IsEnabled="{Binding CanOffsetSelectedCadOutputFwDiffIndices}"
                       Content="Shift"
@@ -94,7 +94,7 @@
         <SelectableTextBlock Classes="stepNote"
                              Text="{Binding NotchToFullRuleEngineSummary}"/>
         <Separator/>
-        <Button Classes="actionDanger floating" Content="Clear result"
+        <Button Classes="actionDanger" Content="Clear result"
                 HorizontalAlignment="Right" Command="{Binding ClearStep4ResultCommand}"
                 ToolTip.Tip="Clears mapping diagnostics and invalidates export and validation."/>
       </StackPanel>

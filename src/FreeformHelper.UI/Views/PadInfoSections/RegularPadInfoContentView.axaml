@@ -128,7 +128,7 @@
                                  IsVisible="{Binding HasPendingChanges}" HorizontalAlignment="Left"/>
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space8}" HorizontalAlignment="Right">
               <Button Classes="actionGhost" Content="Discard" Command="{Binding DiscardChangesCommand}"/>
-              <Button Classes="actionPrimary floating" Content="Apply changes"
+              <Button Classes="actionPrimary" Content="Apply changes"
                       IsEnabled="{Binding HasPendingChanges}" Command="{Binding ApplyChangesCommand}"
                       ToolTip.Tip="Apply changes and close."/>
             </StackPanel>

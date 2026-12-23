@@ -31,7 +31,7 @@
             <Button Classes="actionGhost" Content="Discard"
                     ToolTip.Tip="Discard changes and close."
                     Click="DiscardAndClose_Click"/>
-            <Button Classes="actionNeutral floating" Content="Apply"
+            <Button Classes="actionNeutral" Content="Apply"
                     ToolTip.Tip="Apply changes and close."
                     Click="ApplyAndClose_Click"/>
           </StackPanel>

@@ -106,7 +106,7 @@
             <SelectableTextBlock Text="Same LoadingSpinner control used by the CAD load host window."
                                  TextWrapping="Wrap"
                                  Foreground="{DynamicResource NfcTextMutedBrush}"/>
-            <Button Classes="actionNeutral floating" x:Name="DevTriggerSpinnerButton"
+            <Button Classes="actionNeutral" x:Name="DevTriggerSpinnerButton"
                     HorizontalAlignment="Left"
                     Content="Show loading spinner (1.5s)"
                     Click="OnDevTriggerSpinnerClick"/>

@@ -134,7 +134,7 @@
                 <SelectableTextBlock x:Name="PayloadCode" Text="{Binding SelectedRowCodePreviewText}"
                                      FontFamily="{DynamicResource FontFamilyCode}" TextWrapping="Wrap"/>
               </Border>
-              <Button x:Name="CopyPayloadButton" Classes="actionNeutral floating" HorizontalAlignment="Right" Click="CopyPayloadButton_Click">
+              <Button x:Name="CopyPayloadButton" Classes="actionNeutral" HorizontalAlignment="Right" Click="CopyPayloadButton_Click">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space4}">
                   <controls:FontIcon Classes="symbols iconSm" Glyph="{DynamicResource Nvt.Icon.ContentCopy}"/>
                   <TextBlock Text="Copy payload"/>
@@ -240,7 +240,7 @@
               </Grid>
             </Border>
           </StackPanel>
-          <Button x:Name="PassedChecksButton" Grid.Column="1" Classes="actionNeutral floating" VerticalAlignment="Bottom"
+          <Button x:Name="PassedChecksButton" Grid.Column="1" Classes="actionNeutral" VerticalAlignment="Bottom"
                   IsVisible="{Binding HasPassedExportChecks}">
             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space4}">
               <TextBlock Text="{Binding PassedChecksTitleText}"/>
@@ -291,8 +291,8 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-            <Button Classes="actionNeutral floating" Content="Cancel" Click="CancelButton_Click"/>
-            <Button x:Name="ExportButton" Classes="actionPrimary floating" Content="{Binding ExportButtonText}"
+            <Button Classes="actionNeutral" Content="Cancel" Click="CancelButton_Click"/>
+            <Button x:Name="ExportButton" Classes="actionPrimary" Content="{Binding ExportButtonText}"
                     IsEnabled="{Binding HasSelection}"
                     ToolTip.Tip="Export checked rows in their original order." Click="ExportButton_Click"/>
           </StackPanel>

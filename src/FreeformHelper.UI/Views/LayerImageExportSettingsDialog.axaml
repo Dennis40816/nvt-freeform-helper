@@ -49,8 +49,8 @@
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock x:Name="FooterText" Text="{Binding FooterText}" Classes="exportMuted"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Space8}">
-          <Button Content="Back" Classes="actionNeutral floating" Command="{Binding BackCommand}"/>
-          <Button x:Name="SaveButton" Content="Save…" Classes="actionPrimary floating" IsDefault="True" Command="{Binding SaveCommand}"/>
+          <Button Content="Back" Classes="actionNeutral" Command="{Binding BackCommand}"/>
+          <Button x:Name="SaveButton" Content="Save…" Classes="actionPrimary" IsDefault="True" Command="{Binding SaveCommand}"/>
         </StackPanel>
       </Grid>
     </Border>

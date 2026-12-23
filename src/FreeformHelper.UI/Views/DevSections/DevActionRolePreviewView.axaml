@@ -12,30 +12,30 @@
       <StackPanel x:Name="PrimaryButtonSamples" Spacing="{DynamicResource Space6}">
         <TextBlock Text="Primary: actionPrimary" FontWeight="SemiBold"/>
         <WrapPanel Orientation="Horizontal">
-          <Button Classes="actionPrimary floating" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <ToggleButton Classes="actionPrimary floating" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="actionPrimary floating" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="actionPrimary floating" Content="A long action label that must remain readable and trim within its slot"
+          <Button Classes="actionPrimary" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <ToggleButton Classes="actionPrimary" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="actionPrimary" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="actionPrimary" Content="A long action label that must remain readable and trim within its slot"
                   MaxWidth="{DynamicResource WorkspaceSummaryChipMaxWidth}" Margin="{DynamicResource InsetRight8Bottom6}"/>
         </WrapPanel>
       </StackPanel>
       <StackPanel x:Name="NeutralButtonSamples" Spacing="{DynamicResource Space6}">
         <TextBlock Text="Neutral: actionNeutral" FontWeight="SemiBold"/>
         <WrapPanel Orientation="Horizontal">
-          <Button Classes="actionNeutral floating" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <ToggleButton Classes="actionNeutral floating" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="actionNeutral floating" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="actionNeutral floating" Content="A long action label that must remain readable and trim within its slot"
+          <Button Classes="actionNeutral" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <ToggleButton Classes="actionNeutral" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="actionNeutral" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="actionNeutral" Content="A long action label that must remain readable and trim within its slot"
                   MaxWidth="{DynamicResource WorkspaceSummaryChipMaxWidth}" Margin="{DynamicResource InsetRight8Bottom6}"/>
         </WrapPanel>
       </StackPanel>
       <StackPanel x:Name="DangerButtonSamples" Spacing="{DynamicResource Space6}">
         <TextBlock Text="Danger: actionDanger" FontWeight="SemiBold"/>
         <WrapPanel Orientation="Horizontal">
-          <Button Classes="actionDanger floating" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <ToggleButton Classes="actionDanger floating" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="actionDanger floating" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="actionDanger floating" Content="A long action label that must remain readable and trim within its slot"
+          <Button Classes="actionDanger" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <ToggleButton Classes="actionDanger" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="actionDanger" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="actionDanger" Content="A long action label that must remain readable and trim within its slot"
                   MaxWidth="{DynamicResource WorkspaceSummaryChipMaxWidth}" Margin="{DynamicResource InsetRight8Bottom6}"/>
         </WrapPanel>
       </StackPanel>
@@ -62,10 +62,10 @@
       <StackPanel x:Name="ChipButtonSamples" Spacing="{DynamicResource Space6}">
         <TextBlock Text="Chip: chipAction" FontWeight="SemiBold"/>
         <WrapPanel Orientation="Horizontal">
-          <Button Classes="chipAction floating" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <ToggleButton Classes="chipAction floating" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="chipAction floating" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
-          <Button Classes="chipAction floating" Content="A long action label that must remain readable and trim within its slot"
+          <Button Classes="chipAction" Content="Rest" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <ToggleButton Classes="chipAction" Content="Checked" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="chipAction" Content="Disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
+          <Button Classes="chipAction" Content="A long action label that must remain readable and trim within its slot"
                   MaxWidth="{DynamicResource WorkspaceSummaryChipMaxWidth}" Margin="{DynamicResource InsetRight8Bottom6}"/>
         </WrapPanel>
       </StackPanel>

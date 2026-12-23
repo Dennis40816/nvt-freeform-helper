@@ -108,12 +108,12 @@
                       Orientation="Horizontal"
                       HorizontalAlignment="Right"
                       Spacing="{StaticResource Space8}">
-            <Button Classes="actionDanger floating"
+            <Button Classes="actionDanger"
                     Content="Reset all settings"
                     Click="ResetAllSettingsButton_Click"/>
-            <Button Classes="actionNeutral floating" Content="Cancel"
+            <Button Classes="actionNeutral" Content="Cancel"
                     Command="{Binding CancelCommand}"/>
-            <Button Classes="actionPrimary floating" Content="Save Settings"
+            <Button Classes="actionPrimary" Content="Save Settings"
                     Command="{Binding SaveCommand}"/>
           </StackPanel>
         </Grid>

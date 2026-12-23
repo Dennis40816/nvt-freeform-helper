@@ -2,6 +2,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:FreeformHelper.UI.Controls">
   <!-- Core owns public role appearance. These controls retain product geometry. -->
+  <!-- Core 0.9.18 draws role buttons flat at rest. Every role button that is not a ghost keeps its frame. -->
+  <Style Selector=":is(Button).actionPrimary:not(.actionGhost), :is(Button).actionNeutral:not(.actionGhost),
+                   :is(Button).actionDanger:not(.actionGhost), :is(Button).chipAction:not(.actionGhost),
+                   :is(Button).actionIconButton:not(.actionGhost)">
+    <Setter Property="controls:RestingFrame.IsKept" Value="True"/>
+  </Style>
   <Style Selector="Button.canvasToolbarIcon, ToggleButton.canvasToolbarIcon">
     <Setter Property="Width" Value="{StaticResource IconButtonSize}"/>
     <Setter Property="MinWidth" Value="{StaticResource IconButtonSize}"/>
