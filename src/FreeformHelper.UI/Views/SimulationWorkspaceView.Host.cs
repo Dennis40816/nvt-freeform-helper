@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
-using Avalonia.Platform.Storage;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 
@@ -18,16 +16,7 @@ public sealed partial class SimulationWorkspaceView
             return Array.Empty<string>();
         }
 
-        var result = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            AllowMultiple = true,
-            Title = "Import Diff CSV",
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                new("CSV") { Patterns = _csvFilePatterns },
-                new("All files") { Patterns = _allFilesPatterns },
-            },
-        });
+        var result = await storage.OpenFilePickerAsync(FilePickerOptionFactory.OpenDiffCsv());
 
         return result is { Count: > 0 }
             ? result.Select(static file => file.Path.LocalPath).ToArray()
@@ -36,47 +25,33 @@ public sealed partial class SimulationWorkspaceView
 
     private async Task<bool> SetClipboardTextAsync(string text)
     {
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is null)
+        if (!await TextExportHost.TrySetClipboardTextAsync(TopLevel.GetTopLevel(this), text))
         {
             ShowSimulationToast("Clipboard is unavailable.");
             return false;
         }
 
-        await clipboard.SetTextAsync(text);
         ShowSimulationToast("Copied copper path replay.");
         return true;
     }
 
     private async Task<bool> SaveTextFileAsync(SimulationWorkspaceViewModel.SimulationTextExportRequest request)
     {
-        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-        if (storage is null)
+        var outcome = await TextExportHost.SaveTextFileAsync(
+            TopLevel.GetTopLevel(this),
+            request.Title,
+            request.DefaultExtension,
+            request.SuggestedFileName,
+            request.FileTypeName,
+            request.Patterns,
+            request.Content);
+        ShowSimulationToast(outcome switch
         {
-            ShowSimulationToast("File saving is unavailable.");
-            return false;
-        }
-
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = request.Title,
-            DefaultExtension = request.DefaultExtension,
-            SuggestedFileName = request.SuggestedFileName,
-            FileTypeChoices = new List<FilePickerFileType>
-            {
-                new(request.FileTypeName) { Patterns = request.Patterns },
-                new("All files") { Patterns = _allFilesPatterns },
-            },
+            TextExportOutcome.Unavailable => "File saving is unavailable.",
+            TextExportOutcome.Cancelled => "Copper path replay export cancelled.",
+            _ => $"Exported copper path replay to {request.FileTypeName}.",
         });
-        if (file is null)
-        {
-            ShowSimulationToast("Copper path replay export cancelled.");
-            return false;
-        }
-
-        await TextExportWriter.WriteAsync(file.Path.LocalPath, request.Content, includeBom: true, CancellationToken.None);
-        ShowSimulationToast($"Exported copper path replay to {request.FileTypeName}.");
-        return true;
+        return outcome == TextExportOutcome.Saved;
     }
 
     private void ShowSimulationToast(string message)

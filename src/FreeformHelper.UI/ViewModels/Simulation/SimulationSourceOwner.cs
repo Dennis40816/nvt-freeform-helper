@@ -395,16 +395,6 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
         _setStatus($"Manual preset applied: uniform {SimulationWorkspaceViewModel.FormatWholeNumberDisplay(value)}.");
     }
 
-    private void SetValue<T>(ref T field, T value, string name, Action changed)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return;
-        }
-
-        _propertyChanging(name);
-        field = value;
-        changed();
-        _propertyChanged(name);
-    }
+    private void SetValue<T>(ref T field, T value, string name, Action changed) =>
+        OwnerProperty.Set(ref field, value, name, _propertyChanging, _propertyChanged, changed);
 }

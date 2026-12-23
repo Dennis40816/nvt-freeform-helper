@@ -1,6 +1,5 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
@@ -257,13 +256,7 @@ public sealed class FreeformDetectorTests
 
     private static CadPadSet BuildCadPadSet(int id, double minX, double minY, double maxX, double maxY)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(minX, minY, maxX, maxY);
         var cadPad = new CadPad(id, $"CAD{id}", "L1", polygon);
         return new CadPadSet(new[] { cadPad });
     }

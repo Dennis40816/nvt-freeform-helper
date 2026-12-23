@@ -11,6 +11,7 @@ using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -182,13 +183,6 @@ public sealed class LayerImageExportIntegratedLayoutTests
     private static TextBlock Label(LayerImageExportWindow window, string text) =>
         Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
             label => string.Equals(text, label.Text, StringComparison.Ordinal));
-
-    private static string TipText(Control control) => ToolTip.GetTip(control) switch
-    {
-        string text => text,
-        TextBlock text => text.Text ?? string.Empty,
-        _ => string.Empty,
-    };
 
     private static void PressKey(Window window, Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? symbol)
     {

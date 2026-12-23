@@ -17,18 +17,18 @@ internal static class IndexMappingVerificationWorkspaceProjector
         var maskRows = (report.MaskAuditRows ?? Array.Empty<DxfRegularMaskAuditRow>())
             .Select(row => new IndexMappingMaskAuditRowViewModel(row, getOverrideRegularIndex))
             .ToList();
-        var decisionContracts = IndexMappingDecisionRowProjector.BuildContracts(issues, maskRows);
+        var decisionRows = IndexMappingDecisionRowProjector.Build(issues, maskRows);
 
-        var metrics = BuildMetrics(decisionContracts);
+        var metrics = BuildMetrics(decisionRows);
         return new IndexMappingVerificationWorkspaceSnapshot(
             issues,
             maskRows,
-            decisionContracts,
+            decisionRows,
             metrics);
     }
 
     private static IndexMappingVerificationWorkspaceMetrics BuildMetrics(
-        IReadOnlyList<IndexMappingDecisionRowContract> decisionContracts)
+        IReadOnlyList<IndexMappingDecisionRowViewModel> decisionRows)
     {
         var countMismatch = 0;
         var unmapped = 0;
@@ -38,9 +38,9 @@ internal static class IndexMappingVerificationWorkspaceProjector
         var changedByMask = 0;
         var removedByMask = 0;
 
-        foreach (var contract in decisionContracts)
+        foreach (var row in decisionRows)
         {
-            switch (contract.FilterMode)
+            switch (row.FilterMode)
             {
                 case IndexMappingDecisionFilterMode.CountMismatch:
                     countMismatch++;

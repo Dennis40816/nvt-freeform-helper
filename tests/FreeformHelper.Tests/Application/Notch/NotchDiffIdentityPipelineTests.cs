@@ -1,7 +1,7 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -81,13 +81,7 @@ public sealed class NotchDiffIdentityPipelineTests
                 row: 0,
                 col: col,
                 index: col,
-                polygon: new Polygon2(new[]
-                {
-                    new Point2(col, 0),
-                    new Point2(col + 1, 0),
-                    new Point2(col + 1, 1),
-                    new Point2(col, 1),
-                }))
+                polygon: TestGeometryFactory.CreateRect(col, 0, col + 1, 1))
             {
                 IcIndex = 0,
                 DiffIndex = diffIndices[col],

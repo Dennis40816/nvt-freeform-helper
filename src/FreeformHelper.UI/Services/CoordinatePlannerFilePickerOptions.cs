@@ -10,59 +10,31 @@ internal static class CoordinatePlannerFilePickerOptions
 {
     private static readonly string[] _pngFilePatterns = ["*.png"];
     private static readonly string[] _bmpFilePatterns = ["*.bmp"];
-    private static readonly string[] _allFilesPatterns = ["*"];
 
     public static FilePickerSaveOptions SaveTextExport(
         string title,
         string defaultExtension,
         string suggestedFileName,
         string fileTypeName,
-        IReadOnlyList<string> patterns)
-    {
-        return new FilePickerSaveOptions
-        {
-            Title = title,
-            DefaultExtension = defaultExtension,
-            SuggestedFileName = suggestedFileName,
-            FileTypeChoices = new List<FilePickerFileType>
-            {
-                new FilePickerFileType(fileTypeName) { Patterns = patterns },
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
-    }
+        IReadOnlyList<string> patterns) => FilePickerOptionFactory.Save(
+            title,
+            defaultExtension,
+            suggestedFileName,
+            new FilePickerFileType(fileTypeName) { Patterns = patterns });
 
-    public static FilePickerSaveOptions SaveCornerCircleImage(int pixelWidth, int pixelHeight)
-    {
-        return new FilePickerSaveOptions
-        {
-            Title = "Export Corner Circle Image",
-            DefaultExtension = "png",
-            SuggestedFileName = string.Create(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"corner_circles_{pixelWidth}x{pixelHeight}.png"),
-            FileTypeChoices = new List<FilePickerFileType>
-            {
-                new FilePickerFileType("PNG") { Patterns = _pngFilePatterns },
-                new FilePickerFileType("BMP") { Patterns = _bmpFilePatterns },
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
-    }
+    public static FilePickerSaveOptions SaveCornerCircleImage(int pixelWidth, int pixelHeight) => SaveImage(
+        "Export Corner Circle Image",
+        string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"corner_circles_{pixelWidth}x{pixelHeight}.png"));
 
-    public static FilePickerSaveOptions SavePreviewImage()
-    {
-        return new FilePickerSaveOptions
-        {
-            Title = "Export Coordinate Preview",
-            DefaultExtension = "png",
-            SuggestedFileName = "coordinate_planner.png",
-            FileTypeChoices = new List<FilePickerFileType>
-            {
-                new FilePickerFileType("PNG") { Patterns = _pngFilePatterns },
-                new FilePickerFileType("BMP") { Patterns = _bmpFilePatterns },
-                new FilePickerFileType("All files") { Patterns = _allFilesPatterns },
-            }
-        };
-    }
+    public static FilePickerSaveOptions SavePreviewImage() =>
+        SaveImage("Export Coordinate Preview", "coordinate_planner.png");
+
+    private static FilePickerSaveOptions SaveImage(string title, string suggestedFileName) => FilePickerOptionFactory.Save(
+        title,
+        "png",
+        suggestedFileName,
+        new FilePickerFileType("PNG") { Patterns = _pngFilePatterns },
+        new FilePickerFileType("BMP") { Patterns = _bmpFilePatterns });
 }

@@ -52,34 +52,12 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
-        var undoSnapshot = CaptureLayerSelectionSnapshot();
-        var changed = false;
-        using (_layerOperations.Suppression.EnterLayerToggleChange())
-        {
-            foreach (var toggle in targets)
-            {
-                if (toggle.IsSelected == isSelected)
-                {
-                    continue;
-                }
-
-                toggle.IsSelected = isSelected;
-                changed = true;
-            }
-        }
-
-        if (!changed)
-        {
-            return;
-        }
-
-        _layerOperations.MarkUnsaved();
-        FilterCadPadsByLayer();
-
         var (display, _) = GetLayerCategoryMeta(category);
         var action = isSelected ? "On" : "Off";
-        _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), $"DXF layer category {display} {action}");
-        DxfEdit.RefreshLayerCategoryRows();
+        if (ApplyToggleSelection(targets, _ => isSelected, $"DXF layer category {display} {action}"))
+        {
+            DxfEdit.RefreshLayerCategoryRows();
+        }
     }
 
     private List<LayerToggle> GetLayerTogglesForCategory(DxfLayerCategory category, DxfLayerCatalog catalog)

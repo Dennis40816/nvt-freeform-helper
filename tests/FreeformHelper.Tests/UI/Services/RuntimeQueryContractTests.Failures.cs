@@ -198,6 +198,16 @@ public sealed partial class RuntimeQueryContractTests
         cases.Add("multi-owner", "cad-id=1;overlap-percent=x", "Argument '--overlap-percent' must be numeric.");
         cases.Add("multi-owner", "cad-id=1;overlap-percent=-1", "Argument '--overlap-percent' must be in [0, 100].");
         cases.Add("multi-owner", "cad-id=1;overlap-percent=101", "Argument '--overlap-percent' must be in [0, 100].");
+
+        // With two bad arguments, the first one in the command's check order wins.
+        cases.Add("notch", "limit=x", "Argument '--cad-id' is required for query notch.");
+        cases.Add("notch", "cad-id=1;limit=x;target-limit=x", "Argument '--limit' must be an integer.");
+        cases.Add("notch", "cad-id=1;target-limit=x;polygon-limit=x", "Argument '--target-limit' must be an integer.");
+        cases.Add("notch-stage", "polygon-limit=x", "Argument '--cad-id' is required for query notch-stage.");
+        cases.Add("multi-owner", "limit=x", "Argument '--cad-id' is required for query multi-owner.");
+        cases.Add("multi-owner", "cad-id=1;limit=x;overlap-percent=x", "Argument '--limit' must be an integer.");
+        cases.Add("terminal-links", "tail=x;limit=x", "Argument '--tail' must be an integer.");
+        cases.Add("export-notch", "format=binary", "Argument '--path' is required for query export-notch.");
         return cases;
     }
 

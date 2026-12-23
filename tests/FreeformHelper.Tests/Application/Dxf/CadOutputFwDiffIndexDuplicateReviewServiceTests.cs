@@ -1,6 +1,6 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests.Application.Dxf;
@@ -72,13 +72,7 @@ public sealed class CadOutputFwDiffIndexDuplicateReviewServiceTests
 
     private static CadPad BuildCadPad(int id, string layer, double minX, double minY, double maxX, double maxY)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(minX, minY, maxX, maxY);
         return new CadPad(
             id,
             $"CAD{id}",

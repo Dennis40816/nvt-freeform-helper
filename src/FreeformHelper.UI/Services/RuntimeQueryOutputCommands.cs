@@ -83,16 +83,12 @@ internal sealed class RuntimeQueryOutputCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetStringArg(args, "format", out var formatText, out var formatError) || formatError is not null)
         {
-            return formatError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--format' is required for query export-notch. Use csv (CSV review)|c-v21|c-v22.");
+            return formatError ?? RuntimeQueryCommandArguments.Missing("format", "export-notch", " Use csv (CSV review)|c-v21|c-v22.");
         }
 
         if (!RuntimeQueryArgumentParser.TryGetStringArg(args, "path", out var outputPath, out var pathError) || pathError is not null)
         {
-            return pathError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--path' is required for query export-notch.");
+            return pathError ?? RuntimeQueryCommandArguments.Missing("path", "export-notch");
         }
 
         var formatFailure = TryResolveNotchExportFormat(formatText, out var option, out var normalizedFormat);

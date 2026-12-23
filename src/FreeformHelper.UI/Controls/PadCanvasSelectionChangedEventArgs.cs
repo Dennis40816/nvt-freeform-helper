@@ -68,7 +68,7 @@ public sealed class PadCanvasSelectionChangedEventArgs : EventArgs
         return values.Distinct().OrderBy(static value => value).ToImmutableArray();
     }
 
-    private static bool IsStrictlyIncreasing(IReadOnlyList<int> values)
+    internal static bool IsStrictlyIncreasing(IReadOnlyList<int> values)
     {
         if (values.Count <= 1)
         {

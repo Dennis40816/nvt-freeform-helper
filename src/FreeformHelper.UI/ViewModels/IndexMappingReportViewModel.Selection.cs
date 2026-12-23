@@ -27,7 +27,7 @@ public sealed partial class IndexMappingReportViewModel
 
     partial void OnSelectedDecisionChanged(IndexMappingDecisionRowViewModel? value)
     {
-        foreach (var row in _allDecisionSeedRows)
+        foreach (var row in _workspaceSnapshot.DecisionRows)
         {
             row.IsInspectorSelected = ReferenceEquals(row, value);
         }

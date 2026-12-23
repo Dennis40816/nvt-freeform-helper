@@ -4,7 +4,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
@@ -107,8 +106,5 @@ public sealed partial class ProjectLoadingSecondaryWindowTests
         return (hidden, hiddenUndo, autoHidden);
     }
 
-    private static CadPad CreateCad(int id) => new(id, $"CAD{id}", "L1", new Polygon2(new[]
-    {
-        new Point2(0, 0), new Point2(10, 0), new Point2(10, 10), new Point2(0, 10)
-    }));
+    private static CadPad CreateCad(int id) => new(id, $"CAD{id}", "L1", TestGeometryFactory.CreateRect(0, 0, 10, 10));
 }

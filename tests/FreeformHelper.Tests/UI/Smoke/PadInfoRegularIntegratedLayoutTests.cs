@@ -14,6 +14,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Nvt.Core.Avalonia.Panels;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -303,14 +304,6 @@ public sealed class PadInfoRegularIntegratedLayoutTests
         Assert.NotNull(command);
         command.Execute(button.CommandParameter);
     }
-
-    private static string? TipText(Control control) =>
-        ToolTip.GetTip(control) switch
-        {
-            string text => text,
-            TextBlock block => block.Text,
-            _ => null,
-        };
 
     private static RegularPadInfoViewModel CreateInfo(
         bool matched = true,

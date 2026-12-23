@@ -9,6 +9,7 @@ using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -48,7 +49,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            NotchExportSelectionInteractionFixture.CloseWindows(owner);
+            CloseWindows(owner);
             await helper.WaitForGridRebuildIdleAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         }
     }
@@ -77,7 +78,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            NotchExportSelectionInteractionFixture.CloseWindows(window);
+            CloseWindows(window);
         }
     }
 
@@ -123,7 +124,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            NotchExportSelectionInteractionFixture.CloseWindows(window);
+            CloseWindows(window);
         }
     }
 
@@ -164,7 +165,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            NotchExportSelectionInteractionFixture.CloseWindows(window);
+            CloseWindows(window);
         }
     }
 
@@ -205,7 +206,7 @@ public sealed class NotchExportSelectionWindowEntryTests
         }
         finally
         {
-            NotchExportSelectionInteractionFixture.CloseWindows(window);
+            CloseWindows(window);
         }
     }
 

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -86,10 +86,7 @@ public sealed class NotchDiffIdentityPartialInputTests
 
     private static RegularPad CreatePad(int id, int diffIndex)
     {
-        return new RegularPad(0, id, id, new Polygon2(
-        [
-            new Point2(id, 0), new Point2(id + 1, 0), new Point2(id + 1, 1), new Point2(id, 1),
-        ]))
+        return new RegularPad(0, id, id, TestGeometryFactory.CreateRect(id, 0, id + 1, 1))
         { IcIndex = 0, DiffIndex = diffIndex };
     }
 }

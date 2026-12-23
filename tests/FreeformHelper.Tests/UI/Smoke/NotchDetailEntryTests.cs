@@ -13,6 +13,7 @@ using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -95,15 +96,5 @@ public sealed class NotchDetailEntryTests
         canvas.RaiseEvent(new PointerPressedEventArgs(canvas, pointer, root, position, 0,
             new PointerPointProperties(RawInputModifiers.RightMouseButton, PointerUpdateKind.RightButtonPressed),
             KeyModifiers.None, clickCount: 1));
-    }
-
-    private static void CloseWindows(Window owner)
-    {
-        foreach (var window in owner.OwnedWindows.ToArray())
-        {
-            window.Close();
-        }
-
-        owner.Close();
     }
 }

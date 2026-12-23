@@ -8,7 +8,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -92,12 +91,7 @@ public sealed class CornerCircleSectionScreenshotTests
 
     private static CornerCircleImage BuildSample()
     {
-        var area = new Polygon2([
-            new Point2(0, 0),
-            new Point2(SamplePixelWidth, 0),
-            new Point2(SamplePixelWidth, SamplePixelHeight),
-            new Point2(0, SamplePixelHeight),
-        ]);
+        var area = TestGeometryFactory.CreateRect(0, 0, SamplePixelWidth, SamplePixelHeight);
         var layout = CornerCircleLayoutCalculator.Calculate(new CornerCircleLayoutRequest(area, 30d));
         return CornerCircleImageRenderer.Render(SamplePixelWidth, SamplePixelHeight, layout, drawCenterRectangle: true);
     }

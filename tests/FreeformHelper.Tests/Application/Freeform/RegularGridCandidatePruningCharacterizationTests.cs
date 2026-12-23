@@ -1,6 +1,6 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -51,13 +51,7 @@ public sealed class RegularGridCandidatePruningCharacterizationTests
 
     private static CadPad CreateCadPad()
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(12, 12),
-            new Point2(14, 12),
-            new Point2(14, 14),
-            new Point2(12, 14),
-        });
+        var polygon = TestGeometryFactory.CreateRect(12, 12, 14, 14);
         return new CadPad(1, "L", "P", polygon);
     }
 
@@ -80,13 +74,7 @@ public sealed class RegularGridCandidatePruningCharacterizationTests
 
     private static RegularPad CreatePad(int row, int col, int id, double minX, double maxX, double minY, double maxY)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(minX, minY, maxX, maxY);
         return new RegularPad(row, col, id, polygon)
         {
             IcIndex = 0,

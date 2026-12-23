@@ -4,6 +4,7 @@ using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadEditing;
 using Xunit;
 
@@ -241,16 +242,10 @@ public sealed class DxfEditStateCaptureTests
     }
 
     private static CadPad CreateRotatedPad(int id)
-        => new(id, $"Pad {id}", "Original", new Polygon2(
-        [
-            new Point2(0, 0), new Point2(1, 0), new Point2(1, 2), new Point2(0, 2),
-        ]));
+        => new(id, $"Pad {id}", "Original", TestGeometryFactory.CreateRect(0, 0, 1, 2));
 
     private static CadPad CreatePad(int id, string layer = "Original")
-        => new(id, $"Pad {id}", layer, new Polygon2(
-        [
-            new Point2(0, 0), new Point2(2, 0), new Point2(2, 1), new Point2(0, 1),
-        ]));
+        => new(id, $"Pad {id}", layer, TestGeometryFactory.CreateRect(0, 0, 2, 1));
 
     private static ProjectDxfCombinedCadGroup CreateUnrestoredGroup(int groupId) => new()
     {

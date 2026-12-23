@@ -13,6 +13,7 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using FreeformHelper.UI.Views.WorkspaceSections;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
@@ -273,14 +274,6 @@ public sealed class SimulationIntegratedLayoutTests
             window.Close();
         }
     }
-
-    private static string? TipText(Control control) =>
-        ToolTip.GetTip(control) switch
-        {
-            string text => text,
-            TextBlock block => block.Text,
-            _ => null,
-        };
 
     private static IEnumerable<Button> VisiblePrimaryActions(Control view) => view.GetVisualDescendants()
         .OfType<Button>().Where(static button => button.IsEffectivelyVisible && button.Classes.Contains("actionPrimary"));

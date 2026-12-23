@@ -1,6 +1,6 @@
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Nvt.Core.Threading;
 
@@ -39,15 +39,9 @@ public sealed partial class DxfOverlapReportWindow : Window
         {
             await copyText(vm.ReportText);
         }
-        else
+        else if (!await TextExportHost.TrySetClipboardTextAsync(TopLevel.GetTopLevel(this), vm.ReportText))
         {
-            var topLevel = TopLevel.GetTopLevel(this);
-            if (topLevel?.Clipboard is null)
-            {
-                return;
-            }
-
-            await topLevel.Clipboard.SetTextAsync(vm.ReportText);
+            return;
         }
 
         vm.SetCopyCompleted(true);

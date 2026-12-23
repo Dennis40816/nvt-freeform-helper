@@ -16,20 +16,13 @@ using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using FreeformHelper.UI.Views.WorkspaceSections;
 using Xunit;
+using static FreeformHelper.Tests.TestInfrastructure.HeadlessViews;
 
 namespace FreeformHelper.Tests;
 
 [Collection("HeadlessUiSerial")]
 public sealed class IndexMappingReportIntegratedLayoutTests
 {
-    private static string? TipText(Control control) =>
-        ToolTip.GetTip(control) switch
-        {
-            string text => text,
-            TextBlock block => block.Text,
-            _ => null,
-        };
-
     private static readonly string[] _step4FooterLabels = ["Clear override", "Apply override", "Apply diff repair"];
     private static readonly string[] _step5FooterLabels = ["Apply segment repairs", "Apply visible repairs"];
     private static readonly string[] _columnLabels = ["CAD", "REG", "Result"];

@@ -2,7 +2,6 @@
 
 using System.Globalization;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
@@ -117,8 +116,7 @@ public sealed class CadMatchDetailsTextTests
 
     private static CadPadInfoViewModel CreatePadInfo(List<int> ids, List<PadMatchLink> links)
     {
-        var pad = new CadPad(11, "CAD11", "AA", new Polygon2(
-            [new Point2(0, 0), new Point2(10, 0), new Point2(10, 8), new Point2(0, 8)]));
+        var pad = new CadPad(11, "CAD11", "AA", TestGeometryFactory.CreateRect(0, 0, 10, 8));
         return new CadPadInfoViewModel(
             pads: [pad],
             getDxfIndex: static _ => null,

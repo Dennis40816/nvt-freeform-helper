@@ -1,6 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
-using Avalonia.Platform.Storage;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Nvt.Core.LogConsole;
@@ -13,8 +11,6 @@ namespace FreeformHelper.UI.Views;
 /// </summary>
 public partial class ConsolePanel : UserControl
 {
-    private const string LogFileExtension = "log";
-
     private ConsoleSession? _session;
     private Func<string, Task<bool>>? _clipboardWriter;
     private Func<Task<Stream?>>? _logStreamOpener;
@@ -84,17 +80,8 @@ public partial class ConsolePanel : UserControl
         }
     }
 
-    private async Task<bool> SetClipboardTextAsync(string text)
-    {
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is null)
-        {
-            return false;
-        }
-
-        await clipboard.SetTextAsync(text);
-        return true;
-    }
+    private Task<bool> SetClipboardTextAsync(string text) =>
+        TextExportHost.TrySetClipboardTextAsync(TopLevel.GetTopLevel(this), text);
 
     private async Task<Stream?> OpenLogStreamAsync()
     {
@@ -104,16 +91,7 @@ public partial class ConsolePanel : UserControl
             return null;
         }
 
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Save console log",
-            SuggestedFileName = "freeform-helper-console.log",
-            DefaultExtension = LogFileExtension,
-            FileTypeChoices = new[]
-            {
-                new FilePickerFileType("Log file") { Patterns = new[] { "*." + LogFileExtension } },
-            },
-        });
+        var file = await storage.SaveFilePickerAsync(FilePickerOptionFactory.SaveConsoleLog());
         return file is null ? null : await file.OpenWriteAsync();
     }
 }

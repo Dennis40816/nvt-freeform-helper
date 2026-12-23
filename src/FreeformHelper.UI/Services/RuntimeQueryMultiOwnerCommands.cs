@@ -27,17 +27,11 @@ internal sealed class RuntimeQueryMultiOwnerCommands
     {
         if (!RuntimeQueryArgumentParser.TryGetIntArg(args, "cad-id", 0, int.MaxValue, out var cadPadId, out var cadIdError) || cadIdError is not null)
         {
-            return cadIdError ?? RuntimeQueryResponseEnvelope.Failure(
-                code: "INVALID_ARGUMENTS",
-                message: "Argument '--cad-id' is required for query multi-owner.");
+            return cadIdError ?? RuntimeQueryCommandArguments.Missing("cad-id", "multi-owner");
         }
 
-        var limit = RuntimeQueryLimits.DefaultNotchRegularLimit;
-        if (RuntimeQueryArgumentParser.TryGetIntArg(args, "limit", 1, RuntimeQueryLimits.MaxNotchRegularLimit, out var parsedLimit, out var limitError))
-        {
-            limit = parsedLimit;
-        }
-        else if (limitError is not null)
+        if (RuntimeQueryCommandArguments.ReadOptionalInt(
+                args, "limit", 1, RuntimeQueryLimits.MaxNotchRegularLimit, RuntimeQueryLimits.DefaultNotchRegularLimit, out var limit) is { } limitError)
         {
             return limitError;
         }

@@ -145,13 +145,7 @@ public sealed partial class RuntimeQueryUseCaseTests
 
     private static CadPad CreateCadPad(int id, double minX, double minY, double maxX, double maxY)
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(minX, minY),
-            new Point2(maxX, minY),
-            new Point2(maxX, maxY),
-            new Point2(minX, maxY),
-        });
+        var polygon = TestGeometryFactory.CreateRect(minX, minY, maxX, maxY);
         return new CadPad(id, $"CAD{id}", "L1", polygon);
     }
 

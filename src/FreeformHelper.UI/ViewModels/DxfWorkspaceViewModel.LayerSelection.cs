@@ -113,27 +113,7 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
-        var undoSnapshot = CaptureLayerSelectionSnapshot();
-        var changed = false;
-        using (_layerOperations.Suppression.EnterLayerToggleChange())
-        {
-            foreach (var t in LayerToggles)
-            {
-                if (!t.IsSelected)
-                {
-                    t.IsSelected = true;
-                    changed = true;
-                }
-            }
-        }
-
-        if (changed)
-        {
-            _layerOperations.MarkUnsaved();
-            FilterCadPadsByLayer();
-            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "Select all DXF layers");
-        }
-
+        ApplyToggleSelection(LayerToggles, static _ => true, "Select all DXF layers");
         NotifyCadLayerAggregateStateChanged();
     }
 
@@ -147,27 +127,7 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
-        var undoSnapshot = CaptureLayerSelectionSnapshot();
-        var changed = false;
-        using (_layerOperations.Suppression.EnterLayerToggleChange())
-        {
-            foreach (var t in LayerToggles)
-            {
-                if (t.IsSelected)
-                {
-                    t.IsSelected = false;
-                    changed = true;
-                }
-            }
-        }
-
-        if (changed)
-        {
-            _layerOperations.MarkUnsaved();
-            FilterCadPadsByLayer();
-            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "Deselect all DXF layers");
-        }
-
+        ApplyToggleSelection(LayerToggles, static _ => false, "Deselect all DXF layers");
         NotifyCadLayerAggregateStateChanged();
     }
 
@@ -225,30 +185,33 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
+        ApplyToggleSelection(
+            soloSelect ? (IEnumerable<LayerToggle>)LayerToggles : [toggle],
+            current => soloSelect ? ReferenceEquals(current, toggle) : !current.IsSelected,
+            "DXF layer quick select");
+        NotifyCadLayerAggregateStateChanged();
+    }
+
+    /// <summary>
+    /// Sets each toggle to its target as one undoable edit and returns whether any toggle changed.
+    /// Each command decides for itself what to notify afterwards.
+    /// </summary>
+    private bool ApplyToggleSelection(IEnumerable<LayerToggle> toggles, Func<LayerToggle, bool> target, string undoLabel)
+    {
         var undoSnapshot = CaptureLayerSelectionSnapshot();
         var changed = false;
         using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
-            if (soloSelect)
+            foreach (var toggle in toggles)
             {
-                foreach (var t in LayerToggles)
+                var isSelected = target(toggle);
+                if (toggle.IsSelected == isSelected)
                 {
-                    var shouldSelect = ReferenceEquals(t, toggle);
-                    if (t.IsSelected != shouldSelect)
-                    {
-                        t.IsSelected = shouldSelect;
-                        changed = true;
-                    }
+                    continue;
                 }
-            }
-            else
-            {
-                var next = !toggle.IsSelected;
-                if (toggle.IsSelected != next)
-                {
-                    toggle.IsSelected = next;
-                    changed = true;
-                }
+
+                toggle.IsSelected = isSelected;
+                changed = true;
             }
         }
 
@@ -256,10 +219,10 @@ public sealed partial class DxfWorkspaceViewModel
         {
             _layerOperations.MarkUnsaved();
             FilterCadPadsByLayer();
-            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "DXF layer quick select");
+            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), undoLabel);
         }
 
-        NotifyCadLayerAggregateStateChanged();
+        return changed;
     }
 
     internal PendingLayerSelectionState PendingLayerSelection { get; } = new();

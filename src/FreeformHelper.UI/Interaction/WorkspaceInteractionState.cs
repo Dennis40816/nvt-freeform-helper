@@ -1,4 +1,5 @@
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.UI.Controls;
 
 namespace FreeformHelper.UI.Interaction;
 
@@ -111,34 +112,12 @@ public sealed class WorkspaceInteractionState
             return Array.Empty<int>();
         }
 
-        if (IsStrictlyIncreasing(values))
+        if (PadCanvasSelectionChangedEventArgs.IsStrictlyIncreasing(values))
         {
             return values;
         }
 
         return values.Distinct().OrderBy(v => v).ToList();
-    }
-
-    private static bool IsStrictlyIncreasing(IReadOnlyList<int> values)
-    {
-        if (values.Count <= 1)
-        {
-            return true;
-        }
-
-        var previous = values[0];
-        for (var i = 1; i < values.Count; i++)
-        {
-            var current = values[i];
-            if (current <= previous)
-            {
-                return false;
-            }
-
-            previous = current;
-        }
-
-        return true;
     }
 }
 

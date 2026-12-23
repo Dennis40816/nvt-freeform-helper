@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
@@ -155,13 +154,7 @@ public sealed class RegularVisibilityMaskServiceFailureTests
                     row,
                     col,
                     row * cols + col,
-                    new Polygon2(new[]
-                    {
-                        new Point2(col, row),
-                        new Point2(col + 1, row),
-                        new Point2(col + 1, row + 1),
-                        new Point2(col, row + 1),
-                    })));
+                    TestGeometryFactory.CreateRect(col, row, col + 1, row + 1)));
             }
         }
 

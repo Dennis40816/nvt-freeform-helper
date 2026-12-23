@@ -200,16 +200,6 @@ internal sealed class SettingsMappingExportDraftOwner
             ? _buildExportSafetySummary()
             : string.Empty;
 
-    private void SetValue<T>(ref T field, T value, string propertyName, Action<T>? changed = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return;
-        }
-
-        _propertyChanging(propertyName);
-        field = value;
-        changed?.Invoke(value);
-        _propertyChanged(propertyName);
-    }
+    private void SetValue<T>(ref T field, T value, string propertyName, Action<T>? changed = null) =>
+        OwnerProperty.Set(ref field, value, propertyName, _propertyChanging, _propertyChanged, changed);
 }

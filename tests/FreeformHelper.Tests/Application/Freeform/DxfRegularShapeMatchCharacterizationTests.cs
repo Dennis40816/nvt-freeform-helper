@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -62,13 +63,7 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
 
     private static CadPad CreateCadSquare()
     {
-        var polygon = new Polygon2(new[]
-        {
-            new Point2(1.5, 1.5),
-            new Point2(1.8, 1.5),
-            new Point2(1.8, 1.8),
-            new Point2(1.5, 1.8),
-        });
+        var polygon = TestGeometryFactory.CreateRect(1.5, 1.5, 1.8, 1.8);
         return new CadPad(1, "CAD", "P", polygon);
     }
 }

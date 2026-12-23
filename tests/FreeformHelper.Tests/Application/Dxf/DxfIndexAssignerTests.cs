@@ -1,7 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -84,12 +84,6 @@ public sealed class DxfIndexAssignerTests
             id,
             $"CAD{id}",
             "L1",
-            new Polygon2(new[]
-            {
-                new Point2(x0, y0),
-                new Point2(x1, y0),
-                new Point2(x1, y1),
-                new Point2(x0, y1)
-            }));
+            TestGeometryFactory.CreateRect(x0, y0, x1, y1));
     }
 }
