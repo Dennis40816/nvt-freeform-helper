@@ -182,7 +182,6 @@ public sealed class PadBestMatchProjectionCharacterizationTests
             RegularPads = new[] { regular },
             PadMatchLinks = new[] { new PadMatchLink(900, 37, 1, 1, 1) },
         };
-        PadCanvasPrivateAccess.HoverDebugVisible(canvas) = true;
         PadCanvasPrivateAccess.HoverDebugHit(canvas) = new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 37);
         Assert.Equal("REG 37 | CAD 0 | Diff 1037", PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas)?.Text);
         regular.ClearMatch();

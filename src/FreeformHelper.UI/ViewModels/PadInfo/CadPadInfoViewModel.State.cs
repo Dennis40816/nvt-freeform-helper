@@ -16,7 +16,6 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
             return; // Ignore changes during initial loading.
         }
 
-        _customValueDirty = value != _customValueInitial; // Mark as dirty if value changed.
         OnPropertyChanged(nameof(HasPendingChanges)); // Notify UI about pending changes.
     }
 

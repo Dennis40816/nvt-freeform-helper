@@ -44,11 +44,6 @@ public sealed partial class DxfEditChangeListViewModel
 
     private void NotifyPresentationChanged()
     {
-        OnPropertyChanged(nameof(HiddenCategoryText));
-        OnPropertyChanged(nameof(DuplicateCategoryText));
-        OnPropertyChanged(nameof(CombinedCategoryText));
-        OnPropertyChanged(nameof(MovedCategoryText));
-        OnPropertyChanged(nameof(RotatedCategoryText));
         OnPropertyChanged(nameof(BulkActionCount));
         OnPropertyChanged(nameof(RestoreSelectedDuplicateCount));
         OnPropertyChanged(nameof(RehideSelectedDuplicateCount));

@@ -103,10 +103,10 @@ public sealed class PadCanvasAreaColorCharacterizationTests
         };
 
         PadCanvasPrivateAccess.EnsureAreaColorCache(canvas);
-        var colors = PadCanvasPrivateAccess.CadAreaColorCache(canvas);
-        Assert.NotNull(colors);
-        Assert.Equal(pads.Count, colors.Count);
-        return colors;
+        var brushes = PadCanvasPrivateAccess.CadAreaBrushCache(canvas);
+        Assert.NotNull(brushes);
+        Assert.Equal(pads.Count, brushes.Count);
+        return brushes.ToDictionary(static pair => pair.Key, static pair => pair.Value.Color);
     }
 
     private static CadPad CreatePad(int id, double area)

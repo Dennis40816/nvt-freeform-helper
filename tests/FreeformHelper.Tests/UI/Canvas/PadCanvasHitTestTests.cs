@@ -213,7 +213,6 @@ public sealed class PadCanvasHitTestTests
 
         var hit = PadCanvasPrivateAccess.HitTestForHoverDebug(canvas, screenPoint, regularOnly: true);
         PadCanvasPrivateAccess.HoverDebugHit(canvas) = hit;
-        PadCanvasPrivateAccess.HoverDebugVisible(canvas) = true;
         PadCanvasPrivateAccess.HoverDebugRegularOnlyMode(canvas) = true;
 
         var snapshot = PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas);

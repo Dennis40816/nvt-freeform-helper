@@ -32,8 +32,8 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
     private bool _isLoading;
     private decimal _padWidthInitial;
     private decimal _padHeightInitial;
-    private bool _padWidthDirty;
-    private bool _padHeightDirty;
+    private bool IsPadWidthDirty => PadWidth != _padWidthInitial;
+    private bool IsPadHeightDirty => PadHeight != _padHeightInitial;
     private readonly DisplayValues _display;
 
     /// <summary>
@@ -96,7 +96,7 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
     public bool IsPadHeightMixed { get; }
 
     /// <inheritdoc />
-    public bool HasPendingChanges => _padWidthDirty || _padHeightDirty;
+    public bool HasPendingChanges => IsPadWidthDirty || IsPadHeightDirty;
 
     /// <summary>
     /// Gets or sets the width of the regular pad(s).
@@ -550,8 +550,6 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
         _isLoading = false;
         _padWidthInitial = PadWidth;
         _padHeightInitial = PadHeight;
-        _padWidthDirty = false;
-        _padHeightDirty = false;
         ShowGeometryDetails = false;
     }
 

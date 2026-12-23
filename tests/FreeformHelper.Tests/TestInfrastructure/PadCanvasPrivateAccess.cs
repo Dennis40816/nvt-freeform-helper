@@ -50,9 +50,6 @@ internal static class PadCanvasPrivateAccess
     private static extern ref HashSet<int> SelectedRegIdx(PadCanvasSelectionState state);
 
     // Hover-debug state.
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_hoverDebugVisible")]
-    public static extern ref bool HoverDebugVisible(PadCanvas canvas);
-
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_hoverDebugRegularOnlyMode")]
     public static extern ref bool HoverDebugRegularOnlyMode(PadCanvas canvas);
 
@@ -62,9 +59,6 @@ internal static class PadCanvasPrivateAccess
     // Caches.
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadGeometryCache")]
     public static extern ref Dictionary<int, Geometry>? CadGeometryCache(PadCanvas canvas);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadAreaColorCache")]
-    public static extern ref Dictionary<int, Color>? CadAreaColorCache(PadCanvas canvas);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadAreaBrushCache")]
     public static extern ref Dictionary<int, ISolidColorBrush>? CadAreaBrushCache(PadCanvas canvas);

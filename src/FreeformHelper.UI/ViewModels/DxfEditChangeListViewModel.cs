@@ -119,12 +119,13 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
 
     [ObservableProperty] private DxfEditChangeKind _selectedKind;
     [ObservableProperty] private DxfEditChangeListEntry? _selectedEntry;
-    [ObservableProperty] private int _hiddenCount;
-    [ObservableProperty] private int _duplicateCount;
-    [ObservableProperty] private int _combinedCount;
-    [ObservableProperty] private int _movedCount;
-    [ObservableProperty] private int _rotatedCount;
-    [ObservableProperty] private int _selectedVisibleCount;
+
+    public int HiddenCount => CountEntries(DxfEditChangeKind.Hidden);
+    public int DuplicateCount => CountEntries(DxfEditChangeKind.Duplicate);
+    public int CombinedCount => CountEntries(DxfEditChangeKind.Combined);
+    public int MovedCount => CountEntries(DxfEditChangeKind.Moved);
+    public int RotatedCount => CountEntries(DxfEditChangeKind.Rotated);
+    public int SelectedVisibleCount => Rows.Count(static row => row.IsSelected);
 
     public string TitleText => _titleText;
     public string SubtitleText => _subtitleText;
@@ -208,11 +209,6 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
             entry.PropertyChanged += OnEntryPropertyChanged;
         }
 
-        HiddenCount = _allEntries.Count(entry => entry.Kind == DxfEditChangeKind.Hidden);
-        DuplicateCount = _allEntries.Count(entry => entry.Kind == DxfEditChangeKind.Duplicate);
-        CombinedCount = _allEntries.Count(entry => entry.Kind == DxfEditChangeKind.Combined);
-        MovedCount = _allEntries.Count(entry => entry.Kind == DxfEditChangeKind.Moved);
-        RotatedCount = _allEntries.Count(entry => entry.Kind == DxfEditChangeKind.Rotated);
         RebuildVisibleRows();
     }
 
@@ -238,6 +234,12 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
         OnPropertyChanged(nameof(VisibleRowsSummaryText));
         OnPropertyChanged(nameof(SelectedVisibleRowsSummaryText));
         OnPropertyChanged(nameof(SummaryText));
+        // Category counts follow the entry list, not the check marks, so a selection change does not re-read them.
+        OnPropertyChanged(nameof(HiddenCategoryText));
+        OnPropertyChanged(nameof(DuplicateCategoryText));
+        OnPropertyChanged(nameof(CombinedCategoryText));
+        OnPropertyChanged(nameof(MovedCategoryText));
+        OnPropertyChanged(nameof(RotatedCategoryText));
         OnPropertyChanged(nameof(IsHiddenKindSelected));
         OnPropertyChanged(nameof(IsDuplicateKindSelected));
         OnPropertyChanged(nameof(IsCombinedKindSelected));
@@ -322,9 +324,10 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
         return row.Kind == DxfEditChangeKind.Duplicate && row.ActionLabel == "Hide again";
     }
 
+    private int CountEntries(DxfEditChangeKind kind) => _allEntries.Count(entry => entry.Kind == kind);
+
     private void UpdateSelectionSummary()
     {
-        SelectedVisibleCount = Rows.Count(static row => row.IsSelected);
         OnPropertyChanged(nameof(AreAllVisibleRowsSelected));
         OnPropertyChanged(nameof(SelectedVisibleRowsSummaryText));
         UpdateBulkActionState();

@@ -17,7 +17,6 @@ public sealed partial class PadCanvas
         (FontFamily)Avalonia.Application.Current!.Resources["FontFamilyUi"]!, FontStyle.Normal, FontWeight.SemiBold);
 
     // Flags for managing delayed FitToContent calls.
-    private bool _pendingFitToContent;
     private bool _fitToContentSubscribed;
 
     /// <summary>
@@ -52,7 +51,6 @@ public sealed partial class PadCanvas
     /// </summary>
     private void QueueFitToContent()
     {
-        _pendingFitToContent = true;
         if (_fitToContentSubscribed)
         {
             return; // Already subscribed, no need to subscribe again.
@@ -73,26 +71,16 @@ public sealed partial class PadCanvas
             return;
         }
 
-        // If FitToContent is no longer pending, unsubscribe.
-        if (!_pendingFitToContent)
-        {
-            LayoutUpdated -= OnLayoutUpdatedFitToContent;
-            _fitToContentSubscribed = false;
-            return;
-        }
-
         var wb = GetWorldBounds();
         // If no content or content is empty after layout, clean up and exit.
         if (wb is null || wb.Value.IsEmpty)
         {
-            _pendingFitToContent = false;
             LayoutUpdated -= OnLayoutUpdatedFitToContent;
             _fitToContentSubscribed = false;
             return;
         }
 
         // Execute the fit operation, then clean up.
-        _pendingFitToContent = false;
         LayoutUpdated -= OnLayoutUpdatedFitToContent;
         _fitToContentSubscribed = false;
         ApplyFit(wb.Value);

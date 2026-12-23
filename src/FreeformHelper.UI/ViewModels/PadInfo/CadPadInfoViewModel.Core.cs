@@ -32,7 +32,6 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     // Internal flags for change tracking.
     private bool _isLoading; // Prevents change tracking during initial loading.
     private decimal _customValueInitial; // The value of CustomValue when the ViewModel was loaded.
-    private bool _customValueDirty; // True if CustomValue has been changed from its initial state.
     private readonly IReadOnlyList<int> _allNotchOwnerCadIds = Array.Empty<int>();
 
     /// <summary>
@@ -116,7 +115,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                 : "Auto (geometry seed, unique per IC)";
 
     /// <inheritdoc />
-    public bool HasPendingChanges => _customValueDirty;
+    public bool HasPendingChanges => CustomValue != _customValueInitial;
 
     /// <summary>
     /// Gets or sets the custom numeric value associated with the CAD pad(s).

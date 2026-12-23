@@ -82,7 +82,6 @@ public sealed partial class PadCanvas
     private void RefreshThemeResources()
     {
         _labelLayoutCache.Clear();
-        _cadAreaColorCache = null;
         _cadAreaBrushCache = null;
         OnVisibleDrawResourceChanged();
         ApplyThemeDefaults();
@@ -135,7 +134,6 @@ public sealed partial class PadCanvas
     private void InvalidateCadDataCaches()
     {
         _cachedWorldBounds = null;
-        _cadAreaColorCache = null;
         _cadAreaBrushCache = null;
         _cadGeometryCache = null;
         _cadIndex = null;
@@ -164,7 +162,6 @@ public sealed partial class PadCanvas
     /// </summary>
     private void InvalidateCadAreaCaches()
     {
-        _cadAreaColorCache = null;
         _cadAreaBrushCache = null;
         RequestVisualRefresh();
     }
