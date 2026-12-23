@@ -365,7 +365,8 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Change(nameof(Vm.DxfEditTargetLayerName), state with { Target = "alpha" }, editCallback: true);
         Change(nameof(Vm.DxfEditRotationLayerName), state with { Rotation = "alpha" }, editCallback: true);
         frames.Add(new("changed", nameof(Vm.CanMoveSelectedCadPadsToLayer), state));
-        Change("alpha.IsSelected", state with { Toggles = "alpha:off,beta:on", All = false, Some = true, BulkText = "Partly on" });
+        // alpha is the reference layer, so it does not count and every other layer is still on.
+        Change("alpha.IsSelected", state with { Toggles = "alpha:off,beta:on" });
         // Auto-hide dirties the project after the suppressed toggle event, before the hint and aggregates.
         state = state with { Dirty = true };
         Change(nameof(Vm.DxfRegularSourceHint), state with { Hint = "Regular layer 'alpha': pads=1, matches X*Y=1*1." });

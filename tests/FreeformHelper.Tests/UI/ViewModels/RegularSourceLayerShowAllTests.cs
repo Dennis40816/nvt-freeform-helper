@@ -56,8 +56,13 @@ public sealed class RegularSourceLayerShowAllTests
             var savedPath = Path.Combine(directory.FullName, "saved.json");
             saver.PickSaveProjectPathAsync = () => Task.FromResult<string?>(savedPath);
             Assert.True(await saver.SaveProjectAsync());
+
+            // Earlier versions could save the source layer as shown. This version always saves it as hidden.
             var saved = JsonProjectStore.Load(savedPath);
-            Assert.True(saved.UiSnapshot.View.LayerSelections.Single(static layer => layer.Name == SourceLayer).IsSelected);
+            var sourceLayer = saved.UiSnapshot.View.LayerSelections.Single(static layer => layer.Name == SourceLayer);
+            Assert.False(sourceLayer.IsSelected);
+            sourceLayer.IsSelected = true;
+            await new JsonProjectStore().SaveAsync(savedPath, saved, TestContext.Current.CancellationToken);
 
             var reopened = await OpenProjectAsync(savedPath, directory.FullName);
             var after = await MatchAndExportAsync(reopened, Path.Combine(directory.FullName, "after.csv"));
@@ -150,29 +155,161 @@ public sealed class RegularSourceLayerShowAllTests
     }
 
     [AvaloniaFact]
-    public async Task MovingAPadIntoTheRegularSourceLayer_KeepsItsPadsOutOfMatch()
+    public async Task ShowAllLayers_TurnsTheBulkToggleOnAndTheNextClickHidesEveryLayer()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await OpenSourceProjectAsync(directory.FullName);
+            var notified = new List<string?>();
+            vm.PropertyChanged += (_, args) => notified.Add(args.PropertyName);
+            await DesignateSourceLayerAsync(vm);
+            Assert.True(vm.AreAllCadLayersSelected);
+            Assert.Contains(nameof(vm.AreAllCadLayersSelected), notified);
+
+            notified.Clear();
+            vm.RegularSourceMode = RegularSourceMode.GeneratedGrid;
+            Assert.False(vm.AreAllCadLayersSelected);
+            Assert.Contains(nameof(vm.AreAllCadLayersSelected), notified);
+            vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
+
+            vm.DxfWorkspace.ApplyCadLayerBulkToggle(false);
+            Assert.True(vm.DxfWorkspace.AreNoCadLayersSelected);
+            vm.DxfWorkspace.ApplyCadLayerBulkToggle(true);
+            Assert.Equal("All on", vm.DxfWorkspace.CadLayerBulkToggleText);
+            Assert.False(Toggle(vm, SourceLayer).IsSelected);
+            vm.DxfWorkspace.ApplyCadLayerBulkToggle(false);
+
+            Assert.True(vm.DxfWorkspace.AreNoCadLayersSelected);
+            Assert.Empty(vm.CadPads);
+            await vm.WaitForGridRebuildIdleAsync();
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ShowAllLayers_KeepsTheVisibleDxfExportUnchanged()
     {
         using var culture = TestCulture.UseEnUs();
         var directory = TestFiles.CreateTempDirectory();
         try
         {
             var vm = await LoadWithSourceLayerAsync(directory.FullName);
-            var moved = vm.CadPads[0].Id;
+            var before = await ExportVisibleDxfAsync(vm, Path.Combine(directory.FullName, "before.dxf"));
 
-            vm.ApplyCanvasSelection([moved], []);
-            vm.DxfEditTargetLayerName = SourceLayer;
-            vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+            vm.SelectAllLayers();
             await vm.WaitForGridRebuildIdleAsync();
-            var after = await MatchAsync(vm);
+            var after = await ExportVisibleDxfAsync(vm, Path.Combine(directory.FullName, "after.dxf"));
 
-            // The source layer now holds one pad more than the panel has cells, so no grid is built.
-            Assert.Empty(after);
+            Assert.Contains(SourceLayer, before, StringComparison.Ordinal);
+            Assert.Equal(before, after);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("signal", SourceLayer, 10)]
+    [InlineData(SourceLayer, "signal", 8)]
+    public async Task MovingAPadAcrossACorrectRegularSourceLayer_IsRejected(string from, string to, int wouldHave)
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await LoadWithSourceLayerAsync(directory.FullName);
+            var before = await MatchAsync(vm);
+            Assert.NotEmpty(before);
+            var cad = vm.CadDocument.Cad;
+
+            MovePad(vm, FirstPadOn(vm, from), to);
+            await vm.WaitForGridRebuildIdleAsync();
+
+            Assert.Contains($"needs 9 pads and would have {wouldHave}", vm.StatusText, StringComparison.Ordinal);
+            Assert.Same(cad, vm.CadDocument.Cad);
+            Assert.Equal(before, await MatchAsync(vm));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task MovingAPadIntoARegularSourceLayerWithAWrongCount_IsAllowedAndRepairsTheGrid()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await OpenSourceProjectAsync(directory.FullName);
+            var misplaced = FirstPadOn(vm, SourceLayer);
+            MovePad(vm, misplaced, "signal");
+            SelectSourceLayer(vm);
+            await vm.WaitForGridRebuildIdleAsync();
+            Assert.Empty(await MatchAsync(vm));
+
+            MovePad(vm, misplaced, SourceLayer);
+            await vm.WaitForGridRebuildIdleAsync();
+
+            Assert.Equal(9, vm.RegularPads.Count);
+            Assert.NotEmpty(await MatchAsync(vm));
             Assert.DoesNotContain(vm.CadPads, static pad => pad.Layer == SourceLayer);
         }
         finally
         {
             directory.Delete(recursive: true);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task RestoringAPadLayerThatBreaksTheRegularSourceCount_IsRejected()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await OpenSourceProjectAsync(directory.FullName);
+            var movedOut = FirstPadOn(vm, SourceLayer);
+            var movedIn = FirstPadOn(vm, "signal");
+            MovePad(vm, movedOut, "signal");
+            MovePad(vm, movedIn, SourceLayer);
+            SelectSourceLayer(vm);
+            await vm.WaitForGridRebuildIdleAsync();
+            var cad = vm.CadDocument.Cad;
+
+            vm.DxfEdit.ApplyDxfEditChangeEntry(vm.DxfEdit.BuildDxfEditChangeEntries().Single(entry => entry.CadPadId == movedIn));
+
+            Assert.Contains("needs 9 pads and would have 8", vm.StatusText, StringComparison.Ordinal);
+            Assert.Same(cad, vm.CadDocument.Cad);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static int FirstPadOn(FreeformHelperViewModel vm, string layer) =>
+        vm.CadDocument.Cad!.Pads.First(pad => pad.Layer == layer).Id;
+
+    private static void MovePad(FreeformHelperViewModel vm, int cadPadId, string layer)
+    {
+        vm.ApplyCanvasSelection([cadPadId], []);
+        vm.DxfEditTargetLayerName = layer;
+        vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+    }
+
+    private static async Task<string> ExportVisibleDxfAsync(FreeformHelperViewModel vm, string path)
+    {
+        vm.PickSaveExportPathAsync = (_, _) => Task.FromResult<string?>(path);
+        await vm.ExportDxfVisibleCommand.ExecuteAsync(null);
+        return await TestFiles.ReadContentAsync(path, TestContext.Current.CancellationToken);
     }
 
     private static LayerToggle Toggle(FreeformHelperViewModel vm, string layer) =>
@@ -213,12 +350,17 @@ public sealed class RegularSourceLayerShowAllTests
 
     private static async Task DesignateSourceLayerAsync(FreeformHelperViewModel vm)
     {
-        vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == SourceLayer);
-        vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
+        SelectSourceLayer(vm);
         await vm.WaitForGridRebuildIdleAsync();
 
         Assert.False(Toggle(vm, SourceLayer).IsSelected);
         Assert.Equal(9, vm.RegularPads.Count);
+    }
+
+    private static void SelectSourceLayer(FreeformHelperViewModel vm)
+    {
+        vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == SourceLayer);
+        vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
     }
 
     private static async Task<FreeformHelperViewModel> OpenSourceProjectAsync(string directory)

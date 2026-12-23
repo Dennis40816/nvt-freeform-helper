@@ -166,6 +166,11 @@ internal sealed partial class CadEditWorkflow(
             return;
         }
 
+        if (RejectsMove(result.Cad))
+        {
+            return;
+        }
+
         var undo = document.CaptureUndo();
         AcceptLayerChange(result.Cad, targetLayer);
         layers.SelectTargetLayer(targetLayer);
@@ -188,7 +193,7 @@ internal sealed partial class CadEditWorkflow(
         }
 
         var result = CadEditTransforms.MoveToLayer(document.Cad, [cadPadId], baseline.Layer);
-        if (result.ChangedCount == 0)
+        if (result.ChangedCount == 0 || RejectsMove(result.Cad))
         {
             return;
         }
@@ -202,6 +207,17 @@ internal sealed partial class CadEditWorkflow(
         _logger.Info(CultureInfo.InvariantCulture, "DXF layer restore applied. cadId={0}, layer={1}.", cadPadId, baseline.Layer);
         effects.MarkUnsaved();
         effects.PushUndo(() => RestoreUndo(undo), "DXF restore CAD layer");
+    }
+
+    private bool RejectsMove(CadPadSet moved)
+    {
+        var reason = layers.DescribeBlockedMove(moved);
+        if (reason is not null)
+        {
+            effects.SetStatus(reason);
+        }
+
+        return reason is not null;
     }
 
     private void AcceptLayerChange(CadPadSet cad, string visibleLayer)

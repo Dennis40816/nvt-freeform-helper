@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.CadExport;
@@ -8,8 +7,7 @@ namespace FreeformHelper.UI.CadExport;
 // Live UI-thread readers. Each operation captures only the inputs it needs before its dialog await.
 internal sealed record CadExportInputs(
     Func<IReadOnlyList<CadPad>> VisiblePads,
-    Func<RegularSourceMode> RegularSourceMode,
-    Func<string?> RegularSourceLayerName,
+    Func<string?> ReferenceLayerName,
     Func<(int? X, int? Y)> ActiveAreaPixels,
     Func<DxfLayerImageExportRequest> ImagePreferences);
 

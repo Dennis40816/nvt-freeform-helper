@@ -6,8 +6,9 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfWorkspaceViewModel
 {
-    /// <summary>Gets whether every available layer is selected.</summary>
-    public bool AreAllCadLayersSelected => LayerToggles.Count > 0 && LayerToggles.All(static toggle => toggle.IsSelected);
+    /// <summary>Gets whether every available layer is selected. The reference layer always stays off, so it does not count.</summary>
+    public bool AreAllCadLayersSelected => LayerToggles.Any(static toggle => toggle.IsSelected) &&
+        LayerToggles.All(toggle => toggle.IsSelected || IsReferenceLayer(toggle.Name));
 
     /// <summary>Gets whether every available layer is unselected.</summary>
     public bool AreNoCadLayersSelected => LayerToggles.Count > 0 && LayerToggles.All(static toggle => !toggle.IsSelected);
@@ -205,7 +206,7 @@ public sealed partial class DxfWorkspaceViewModel
             foreach (var toggle in toggles)
             {
                 var isSelected = target(toggle);
-                if (toggle.IsSelected == isSelected)
+                if (toggle.IsSelected == isSelected || IsReferenceLayer(toggle.Name))
                 {
                     continue;
                 }

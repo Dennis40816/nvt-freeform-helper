@@ -49,7 +49,8 @@ internal sealed record CadEditLayers(
     Action<CadPadSet> Update,
     Action<Dictionary<string, bool>, string> RestoreSelection,
     Func<CadPadSet, bool> MatchesCurrentLayers,
-    Action<string> SelectTargetLayer);
+    Action<string> SelectTargetLayer,
+    Func<CadPadSet, string?> DescribeBlockedMove);
 
 internal sealed record CadEditEffects(
     Action ClosePadInfo,

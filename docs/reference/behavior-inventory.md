@@ -496,6 +496,9 @@ anchor commit and the settings load/write. Appearance setters remain on
   - Two exceptions. A change made while layer toggle suppression is active returns at once. In
     `FromDxfLayer` mode, a selection change that leaves the Regular source layer visible hides that
     layer again, marks dirty (unless loading settings), filters the pads and pushes no Undo.
+  - `DxfWorkspaceViewModel.IsReferenceLayer` is the one test for that layer. Its pads never reach the
+    visible CAD pads, and bulk, category and solo selection skip it. A pad move or layer restore that
+    would break a correct pad count is blocked with a status text.
 - OnPropertyChanged（_dirtySettingNames）
   - `SettingsStateViewModel.IsDirtySetting` -> MarkUnsaved and scheduled app settings
     persistence, unless loading settings. Deferred writes still flush only after successful Save.
