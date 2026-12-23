@@ -145,7 +145,8 @@ public sealed class ConsoleStyleScopeTests
             Assert.Equal(32d, action.Bounds.Height);
             Assert.Equal(action.MinHeight, toggle.MinHeight);
             Assert.Equal(action.Bounds.Height, toggle.Bounds.Height);
-            Assert.Equal(action.Padding, toggle.Padding);
+            // The one deliberate difference from a general button: the toggle also holds its check mark.
+            Assert.Equal(window.FindResource("Inset8_0"), toggle.Padding);
             Assert.Equal(thickness, toggle.BorderThickness);
             Assert.Equal(radius, toggle.CornerRadius);
             Assert.Equal(action.CornerRadius, toggle.CornerRadius);

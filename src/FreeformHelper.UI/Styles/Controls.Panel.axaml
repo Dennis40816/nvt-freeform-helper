@@ -290,8 +290,10 @@
     <Setter Property="Padding" Value="{StaticResource Inset10_6}"/>
   </Style>
 
-  <!-- The check mark keeps its space when it is hidden, so a toggle never moves the buttons beside it. -->
+  <!-- The check mark keeps its space when it is hidden, so a toggle never moves the buttons beside it.
+       The tighter padding pays for that space, so the five toggles still fit one row at width 1280. -->
   <Style Selector="ToggleButton.canvasCheckToggle">
+    <Setter Property="Padding" Value="{StaticResource Inset8_0}"/>
     <Setter Property="ContentTemplate">
       <DataTemplate>
         <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">

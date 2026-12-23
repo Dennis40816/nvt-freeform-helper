@@ -198,6 +198,23 @@ public sealed class P1SelectionAppearanceTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task CanvasTogglesStayOnOneRowAtTheDefaultWindowWidthAsync()
+    {
+        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync(width: 1280);
+        await HeadlessUiPump.FlushQueueAsync();
+        var toggles = fixture.Window.GetVisualDescendants().OfType<CanvasOverlayControls>()
+            .Single(static overlay => overlay.IsEffectivelyVisible)
+            .GetVisualDescendants().OfType<ToggleButton>()
+            .Where(static toggle => toggle.IsEffectivelyVisible)
+            .ToArray();
+
+        Assert.Equal(5, toggles.Length);
+        Assert.Single(toggles
+            .Select(toggle => Avalonia.VisualExtensions.TranslatePoint(toggle, new Avalonia.Point(), fixture.Window)!.Value.Y)
+            .Distinct());
+    }
+
     [AvaloniaTheory]
     [InlineData("Dark")]
     [InlineData("Light")]

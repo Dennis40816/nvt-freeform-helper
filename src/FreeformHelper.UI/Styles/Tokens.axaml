@@ -423,6 +423,7 @@
   <x:Double x:Key="FormControlHeight">32</x:Double>
   <x:Double x:Key="ProductControlMinHeight">30</x:Double>
   <Thickness x:Key="Inset14_0">14,0</Thickness>
+  <Thickness x:Key="Inset8_0">8,0</Thickness>
   <x:Double x:Key="FormControlCompactHeight">24</x:Double>
   <x:Double x:Key="PanelFormFieldSpacing">4</x:Double>
   <x:Double x:Key="SpinButtonWidth">6</x:Double>
