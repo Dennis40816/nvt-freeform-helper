@@ -231,6 +231,37 @@ public sealed class ThemeBrushResolutionTests
         }
     }
 
+    // One app style keeps the frame, so a new role button cannot be left flat at rest.
+    [AvaloniaFact]
+    public async Task RoleButtonsKeepTheirFrameAtRestAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        string[] roles = ["actionPrimary", "actionNeutral", "actionDanger", "chipAction", "actionIconButton"];
+        var framed = roles.SelectMany(static role => new Button[]
+        {
+            new() { Content = role, Classes = { role } },
+            new ToggleButton { Content = role, Classes = { role } },
+        }).ToArray();
+        var ghost = new Button { Content = "ghost", Classes = { "actionNeutral", "actionGhost" } };
+        var panel = new StackPanel();
+        panel.Children.AddRange(framed);
+        panel.Children.Add(ghost);
+        var window = new Window { Width = 320, Height = 640, Content = panel };
+        window.Classes.Add("reducedMotion");
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            static byte FrameAlpha(Button button) => Assert.IsAssignableFrom<ISolidColorBrush>(button.BorderBrush).Color.A;
+            Assert.All(framed, static button => Assert.True(FrameAlpha(button) > 0, $"{button.GetType().Name} {button.Content}"));
+            Assert.Equal(0, FrameAlpha(ghost));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     // NFH replaces the Core accent, so the role buttons with text are measured here with the NFH colours.
     [AvaloniaTheory]
     [InlineData("Dark")]
