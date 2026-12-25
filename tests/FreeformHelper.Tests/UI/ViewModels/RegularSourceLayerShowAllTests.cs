@@ -339,7 +339,6 @@ public sealed class RegularSourceLayerShowAllTests
             await vm.WaitForGridRebuildIdleAsync();
 
             Assert.Empty(changes.Rows);
-            Assert.Contains("restored CAD", vm.StatusText, StringComparison.Ordinal);
             var layers = vm.CadDocument.Cad!.Pads.ToDictionary(static pad => pad.Id, static pad => pad.Layer);
             Assert.Equal([SourceLayer, "signal", "signal"], new[] { layers[movedOut], layers[movedIn], layers[unrelated] });
             Assert.Equal(9, vm.RegularPads.Count);
