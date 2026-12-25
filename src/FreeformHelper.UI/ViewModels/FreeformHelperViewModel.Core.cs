@@ -280,6 +280,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
                 _projectFile.EmbeddedRegularVisibilityMask = null;
                 _projectFile.EmbeddedRegularVisibilityMaskName = null;
             },
+            MarkUnsaved: MarkUnsaved,
             SetStatus: message => SetStatus(message),
             EnterStateChange: stateChange.Enter,
             IsStateChangeActive: stateChange.IsActive);

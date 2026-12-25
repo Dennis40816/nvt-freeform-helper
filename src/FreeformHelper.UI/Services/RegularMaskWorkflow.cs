@@ -72,6 +72,7 @@ internal sealed class RegularMaskWorkflow(
         }
 
         SetEnabled(value: true, refreshAssignment: false);
+        _effects.MarkUnsaved();
         // The mapping depends on the active pads, not on the toggle, so a new mask also applies while one is enabled.
         if (previousActiveIds?.SetEquals(Mask.ActiveRegularPadIds) != true)
         {
@@ -188,6 +189,7 @@ internal sealed class RegularMaskWorkflow(
 
         if (hadMask)
         {
+            _effects.MarkUnsaved();
             RefreshMappingAndSimulation();
             _effects.SetStatus("Regular visibility mask cleared. Step 4 uses pure geometry seed.");
         }
@@ -294,6 +296,7 @@ internal sealed class RegularMaskWorkflow(
             return;
         }
 
+        _effects.MarkUnsaved();
         RefreshMappingAndSimulation();
         _effects.SetStatus(value
             ? "Regular visibility mask enabled."
