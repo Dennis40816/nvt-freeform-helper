@@ -12,6 +12,47 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class DxfIndexStateSurvivalCharacterizationTests
 {
+    [AvaloniaTheory]
+    [InlineData("set", 38)]
+    [InlineData("clear", null)]
+    [InlineData("offset", 39)]
+    public async Task UndoSavedOutputIndexEdit_MarksUnsavedAndRefreshesDependentsAsync(string edit, int? savedIndex)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var id = vm.CadPads[0].Id;
+        vm.SetCadOutputFwDiffIndexOverride(id, 37);
+        switch (edit)
+        {
+            case "set":
+                vm.SetCadOutputFwDiffIndexOverride(id, 38);
+                break;
+            case "clear":
+                vm.ClearCadOutputFwDiffIndexOverride(id);
+                break;
+            case "offset":
+                vm.ApplyCanvasSelection([id], []);
+                vm.Step4Index.ShiftDelta = 2m;
+                vm.OffsetSelectedCadOutputFwDiffIndicesCommand.Execute(null);
+                break;
+        }
+
+        Assert.Equal(savedIndex, vm.GetCadOutputFwDiffIndexOverride(id));
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        Assert.False(vm.HasUnsavedChanges);
+        vm.NotchExportSummary = "Previous export completed.";
+        var revision = vm.SimulationWorkspaceSourceRevision;
+
+        vm.UndoCommand.Execute(null);
+
+        Assert.Equal(37, vm.GetCadOutputFwDiffIndexOverride(id));
+        Assert.True(vm.TryGetCadOutputFwDiffIndex(id, out var restored));
+        Assert.Equal(37, restored);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.SimulationWorkspaceSourceRevision > revision);
+        Assert.Equal("Notch export: not run.", vm.NotchExportSummary);
+    }
+
     [AvaloniaFact]
     public async Task LayerChangeAndHideUndo_KeepOverrideAndAnchorThroughProjectRoundTripAsync()
     {
