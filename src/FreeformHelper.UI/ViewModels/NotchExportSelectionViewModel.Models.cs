@@ -103,6 +103,9 @@ public sealed partial class NotchExportRowItemViewModel : ObservableObject
     public int RowIndex { get; }
     public NotchTableRow Row { get; }
 
+    internal (NotchAlgorithmVersion Version, int Ic, int Index) SelectionKey =>
+        (Row.Version, Row.IcIndex, Row.Version == NotchAlgorithmVersion.V22 ? Row.DiffIndex : RowIndex);
+
     [ObservableProperty] private bool _isSelected = true;
     [ObservableProperty] private bool _isPreviewSelected;
     [ObservableProperty] private NotchExportIcGroupViewModel? _visibleGroup;

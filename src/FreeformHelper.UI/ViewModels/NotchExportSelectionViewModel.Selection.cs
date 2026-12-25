@@ -96,19 +96,24 @@ public sealed partial class NotchExportSelectionViewModel
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(NotchExportRowItemViewModel.IsSelected))
+        if (e.PropertyName != nameof(NotchExportRowItemViewModel.IsSelected) ||
+            sender is not NotchExportRowItemViewModel row || _updatingSelection.IsActive)
         {
-            UpdateCounts();
-            OnPropertyChanged(nameof(AreAllVisibleRowsSelected));
+            return;
+        }
 
-            if (sender is NotchExportRowItemViewModel row &&
-                NotchExportSelectionSelectedRowService.ShouldAutoSelectRowFromSelectionToggle(
-                    SelectedRow,
-                    row,
-                    Rows))
+        using (_updatingSelection.Enter())
+        {
+            foreach (var member in _selectionGroups[row.SelectionKey])
             {
-                SelectedRow = row;
+                member.IsSelected = row.IsSelected;
             }
+        }
+
+        UpdateCounts();
+        if (NotchExportSelectionSelectedRowService.ShouldAutoSelectRowFromSelectionToggle(SelectedRow, row, Rows))
+        {
+            SelectedRow = row;
         }
     }
 

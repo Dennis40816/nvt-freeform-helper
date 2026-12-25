@@ -17,6 +17,8 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private readonly Dictionary<int, NotchExportIcGroupViewModel> _groupByIcIndex = new();
     private readonly Dictionary<NotchExportColumnFilterField, HashSet<string>> _columnFilters = new();
     private readonly List<NotchExportRowItemViewModel> _allRows = new();
+    private readonly ILookup<(NotchAlgorithmVersion, int, int), NotchExportRowItemViewModel> _selectionGroups;
+    private readonly UndoSuppression _updatingSelection = new();
     private readonly NotchTable _sourceTable;
     private readonly ObservableCollection<NotchExportRowItemViewModel> _rows = new();
     private readonly ObservableCollection<NotchExportIcGroupViewModel> _icGroups = new();
@@ -122,15 +124,13 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
 
         _sourceTable = table;
 
-        var rows = table.Rows
-            .Select((row, index) => new NotchExportRowItemViewModel(index, row))
-            .ToList();
+        _allRows.AddRange(table.Rows.Select((row, index) => new NotchExportRowItemViewModel(index, row)));
+        _selectionGroups = _allRows.ToLookup(static row => row.SelectionKey);
 
         Rows = new ReadOnlyObservableCollection<NotchExportRowItemViewModel>(_rows);
         WorkspaceLinkedRows = new ReadOnlyObservableCollection<NotchExportRowItemViewModel>(_workspaceLinkedRows);
-        foreach (var row in rows)
+        foreach (var row in _allRows)
         {
-            _allRows.Add(row);
             row.PropertyChanged += OnRowPropertyChanged;
         }
 
