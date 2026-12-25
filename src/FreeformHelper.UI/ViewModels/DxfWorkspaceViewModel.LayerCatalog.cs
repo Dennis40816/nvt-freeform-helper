@@ -118,7 +118,7 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
     {
-        PublishLayerToggles(snapshot.ToggleStates.Select(static state => (state.Name, state.IsSelected)));
+        PublishLayerToggles(snapshot.ToggleStates);
         HasCadLayers = snapshot.HasCadLayers;
 
         using (_layerOperations.Suppression.EnterBoundLayerSelectionChange())
@@ -149,13 +149,13 @@ public sealed partial class DxfWorkspaceViewModel
         FilterCadPadsByLayer();
     }
 
-    private void PublishLayerToggles(IEnumerable<(string Name, bool IsSelected)> states)
+    private void PublishLayerToggles(IEnumerable<CadLayerToggleState> states)
     {
         DetachLayerToggles();
         var toggles = new ObservableCollection<LayerToggle>();
         foreach (var state in states)
         {
-            var toggle = new LayerToggle(state.Name, state.IsSelected);
+            var toggle = new LayerToggle(state.Name, state.IsSelected) { OriginalName = state.OriginalName };
             toggle.PropertyChanging += OnLayerToggleChanging;
             toggle.PropertyChanged += OnLayerToggleChanged;
             toggles.Add(toggle);

@@ -157,6 +157,35 @@ internal sealed partial class CadEditWorkflow(
         effects.RebuildUnlessLayerFilterDoes();
     }
 
+    internal void RenameLayer(string from, string to)
+    {
+        var renames = layers.Renames();
+        var original = DxfEditRules.OriginalLayerName(renames, from);
+        if (original == to) renames.Remove(original);
+        else renames[original] = to;
+
+        // Both sides of the moved-pad comparison use the same project names.
+        var change = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [from] = to };
+        document.Cad = CadEditTransforms.ApplyLayerRenames(document.Cad!, change);
+        document.Edit.BaselineCad = CadEditTransforms.ApplyLayerRenames(document.Edit.BaselineCad!, change);
+        foreach (var pad in document.Edit.UnrestoredCombinedGroups.SelectMany(group => group.OutputPads))
+        {
+            pad.Layer = DxfEditRules.ProjectLayerName(change, pad.Layer);
+        }
+
+        document.InvalidateFilteredCad();
+        layers.PublishRename(from, to);
+        effects.ClosePadInfo();
+        effects.ClearSelection();
+        effects.RebuildUnlessLayerFilterDoes();
+        effects.MarkUnsaved();
+        effects.PushUndo(() =>
+        {
+            // Opening a different DXF replaces the map, even when the layer names coincide.
+            if (ReferenceEquals(renames, layers.Renames())) RenameLayer(to, from);
+        }, "DXF rename layer");
+    }
+
     internal void MoveToLayer(CadPadSet cad, HashSet<int> selectedIds, string targetLayer, string operationName)
     {
         var result = CadEditTransforms.MoveToLayer(cad, selectedIds, targetLayer);

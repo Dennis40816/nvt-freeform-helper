@@ -1,3 +1,4 @@
+using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
@@ -13,19 +14,20 @@ namespace FreeformHelper.UI.Services;
 /// </summary>
 public static class CadLayerUiSnapshotBuilder
 {
-    public static CadLayerUiSnapshot Build(CadLayerUiSnapshotRequest request)
+    public static CadLayerUiSnapshot Build(CadLayerUiSnapshotRequest request, IReadOnlyDictionary<string, string>? renames = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var layerNames = BuildLayerToggleNames(request.Cad, request.Catalog);
+        var layerNames = BuildLayerToggleNames(request.Cad, request.Catalog, renames);
         var layerSelectionLookup = BuildLayerSelectionLookup(request.LayerSelections);
-        var toggleStates = layerNames
-            .Select(name => new CadLayerToggleState(
-                name,
-                layerSelectionLookup.TryGetValue(name, out var isSelected)
-                    ? isSelected
-                    : ShouldSelectLayerByDefault(name, request.Catalog)))
-            .ToList();
+        var toggleStates = new List<CadLayerToggleState>(layerNames.Count);
+        foreach (var name in layerNames)
+        {
+            var original = DxfEditRules.OriginalLayerName(renames, name);
+            var selected = layerSelectionLookup.TryGetValue(original, out var saved)
+                ? saved : ShouldSelectLayerByDefault(original, request.Catalog);
+            toggleStates.Add(new CadLayerToggleState(name, selected, original));
+        }
 
         var boundLayerOptions = BuildBoundLayerOptions(
             layerNames,
@@ -83,16 +85,19 @@ public static class CadLayerUiSnapshotBuilder
                 StringComparer.OrdinalIgnoreCase);
     }
 
-    private static List<string> BuildLayerToggleNames(CadPadSet cad, DxfLayerCatalog catalog)
+    private static List<string> BuildLayerToggleNames(
+        CadPadSet cad, DxfLayerCatalog catalog, IReadOnlyDictionary<string, string>? renames)
     {
         var importedNames = LayerFilterUseCase.GetLayerNames(cad);
-        if (catalog.Layers.Count == 0)
+        if (catalog.Layers.Count == 0 && renames is not { Count: > 0 })
         {
             return importedNames.ToList();
         }
 
         return importedNames
-            .Concat(catalog.Layers.Select(static item => item.Name))
+            .Concat(catalog.Layers.Select(item => DxfEditRules.ProjectLayerName(renames, item.Name)))
+            // A project-created layer first acquires its pads during edit replay, after the initial selection.
+            .Concat(renames?.Values ?? [])
             .Where(static name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)

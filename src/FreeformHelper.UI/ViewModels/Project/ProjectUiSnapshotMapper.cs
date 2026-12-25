@@ -101,7 +101,9 @@ internal sealed class ProjectUiSnapshotMapper(ProjectSnapshotReaders readers)
             CoordinatePixelWidth = (double)_readers.ViewOptions.CoordinatePixelWidth(),
             CoordinatePixelHeight = (double)_readers.ViewOptions.CoordinatePixelHeight(),
             CoordinatePreferredAaOutlineLayerName = _readers.ViewOptions.CoordinatePreferredAaOutlineLayerName(),
-            // Capture the selection state of each layer toggle.
-            LayerSelections = _readers.Layers().Select(t => new LayerSelectionSnapshot { Name = t.Name, IsSelected = t.IsSelected }).ToList()
+            LayerSelections = BuildLayerSelections()
         };
+
+    public List<LayerSelectionSnapshot> BuildLayerSelections() =>
+        _readers.Layers().Select(t => new LayerSelectionSnapshot { Name = t.Name, IsSelected = t.IsSelected }).ToList();
 }
