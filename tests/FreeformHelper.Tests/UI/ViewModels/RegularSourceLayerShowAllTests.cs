@@ -5,6 +5,7 @@ using System.Text;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -214,6 +215,30 @@ public sealed class RegularSourceLayerShowAllTests
             Assert.Equal(RegularSourceMode.GeneratedGrid, vm.RegularSourceMode);
             Assert.False(published);
             Assert.NotSame(rows, vm.DxfEdit.LayerCategoryRows);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task VisibleDxfExport_IncludesEveryPadOnTheHiddenReferenceLayer()
+    {
+        using var culture = TestCulture.UseEnUs();
+        var directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            var vm = await LoadWithSourceLayerAsync(directory.FullName);
+            Toggle(vm, SourceLayer).IsSelected = false;
+            await vm.WaitForGridRebuildIdleAsync();
+            var path = Path.Combine(directory.FullName, "visible.dxf");
+
+            await ExportVisibleDxfAsync(vm, path);
+
+            var exported = DxfPadImporter.Import(path).Pads;
+            Assert.Equal(9, exported.Count(static pad => pad.Layer == SourceLayer));
+            Assert.Equal(2, exported.Count(static pad => pad.Layer == "signal"));
         }
         finally
         {
