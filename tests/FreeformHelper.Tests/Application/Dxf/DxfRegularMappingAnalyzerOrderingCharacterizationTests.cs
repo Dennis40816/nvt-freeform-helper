@@ -218,7 +218,7 @@ public sealed class DxfRegularMappingAnalyzerOrderingCharacterizationTests
     }
 
     [Fact]
-    public void AnalyzeWithTypedOverrides_ManualOverride_IsAppliedBeforeScoredPairs()
+    public void Analyze_ManualOverride_IsAppliedBeforeScoredPairs()
     {
         var grid = BuildRowGrid(2);
         var cad = new CadPadSet(new[]
@@ -226,12 +226,12 @@ public sealed class DxfRegularMappingAnalyzerOrderingCharacterizationTests
             BuildCad(1, grid.GetPad(0, 0).Bounds),
             BuildCad(2, grid.GetPad(0, 1).Bounds),
         });
-        var overrides = new Dictionary<CadPadId, RegularPadId>
+        var overrides = new Dictionary<int, int>
         {
-            [new CadPadId(1)] = new RegularPadId(1),
+            [1] = 1,
         };
 
-        var result = DxfRegularMappingAnalyzer.AnalyzeWithTypedOverrides(cad, grid, PaddingZero(), overrides);
+        var result = DxfRegularMappingAnalyzer.Analyze(cad, grid, PaddingZero(), overrides);
 
         // Overrides are applied first, so CAD 2 loses its only retained candidate (regular 1).
         var pair = Assert.Single(result.Pairs);

@@ -24,22 +24,6 @@ public sealed partial class DxfRegularMappingAnalyzer
             new CurrentCadAssignments(expectedDiffIndexByCadId, cadIcIndexByCadId), reportProgress);
     }
 
-    /// <summary>
-    /// Analyzes with typed override identities. A distinct name preserves legacy null-literal calls.
-    /// </summary>
-    public static DxfRegularMappingResult AnalyzeWithTypedOverrides(
-        CadPadSet cad,
-        RegularGrid grid,
-        IndexMappingSettings settings,
-        IReadOnlyDictionary<CadPadId, RegularPadId>? manualOverrides,
-        IReadOnlyDictionary<int, int>? expectedDiffIndexByCadId = null,
-        Action<double>? reportProgress = null,
-        IReadOnlyDictionary<int, int>? cadIcIndexByCadId = null)
-    {
-        return AnalyzeCore(cad, grid, settings, manualOverrides,
-            new CurrentCadAssignments(expectedDiffIndexByCadId, cadIcIndexByCadId), reportProgress);
-    }
-
     private static DxfRegularMappingResult AnalyzeCore(
         CadPadSet cad,
         RegularGrid grid,
