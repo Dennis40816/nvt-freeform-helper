@@ -194,8 +194,9 @@ public sealed partial class PadCanvas
         var hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
         if (regularOnly || !ShowCad || ReferencePads is not { Count: > 0 } pads) return hit;
 
-        if (hit.kind != HitKind.None && (hit != _selectionState.LastSingleSelectedPad ||
-            previousClick is not { } last || ExceedsDragThreshold(point, last))) return hit;
+        // A delayed single selection keeps the old Shift anchor. Use the accepted selection for click-through.
+        if (hit.kind != HitKind.None && (previousClick is not { } last || ExceedsDragThreshold(point, last) ||
+            _selectionState.SelectedCount != 1 || !IsHitSelected(hit))) return hit;
 
         var reference = PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values);
         return reference.kind == HitKind.Cad ? reference : hit;
@@ -337,9 +338,8 @@ public sealed partial class PadCanvas
 
         CancelPendingSingleSelection(); // Cancel any pending single selections.
         var alreadySelected = IsHitSelected(hit);
-        var totalSelected = _selectionState.SelectedCadIds.Count + _selectionState.SelectedRegularIndices.Count;
         // If the item is not selected, or it's the only selected item, select it.
-        if (!alreadySelected || totalSelected <= 1)
+        if (!alreadySelected || _selectionState.SelectedCount <= 1)
         {
             ApplyHitSelection(hit, toggle: false, additive: false);
         }
@@ -421,7 +421,9 @@ public sealed partial class PadCanvas
 
         var hit = _selectionState.PendingSingleHit.Value;
         _selectionState.PendingSingleHit = null;
-        ApplyHitSelection(hit, toggle: false, additive: false); // Apply the single selection.
+        var position = _selectionState.LastClickPosition;
+        ApplyHitSelection(hit, toggle: false, additive: false);
+        _selectionState.LastClickPosition = position;
     }
 
     /// <summary>

@@ -165,7 +165,7 @@ public sealed partial class PadCanvas
         ApplyExtendSelection,
         () => ClearSelectionInternal(),
         () => RequestVisualRefresh(),
-        () => _selectionState.SelectedCadIds.Count + _selectionState.SelectedRegularIndices.Count,
+        () => _selectionState.SelectedCount,
         IsHitSelected,
         SchedulePendingSingleSelection,
         ApplyHitSelection));
