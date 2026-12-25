@@ -55,7 +55,7 @@ public sealed class LayerFilterSequenceCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task ChoosingDxfRegularSourceLayer_HidesTheLayerThenMarksDirtyThenFiltersThenRefreshesTheHint()
+    public async Task ChoosingDxfRegularSourceLayer_RefiltersWithoutChangingTheEye()
     {
         using var culture = TestCulture.UseEnUs();
         using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
@@ -67,17 +67,16 @@ public sealed class LayerFilterSequenceCharacterizationTests
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         await vm.WaitForGridRebuildIdleAsync();
         Assert.Equal(2, vm.CadPads.Count);
-        // The layer choice itself is not a dirty setting, so the dirty flag here comes from the auto-hide.
         vm.HasUnsavedChanges = false;
         var events = RecordFirstChanges(vm, nameof(vm.HasUnsavedChanges), nameof(vm.CadPads), nameof(vm.DxfRegularSourceHint));
         var source = vm.LayerToggles.Single(static toggle => toggle.Name == "alpha");
-        source.PropertyChanged += (_, _) => events.Add($"hidden:{vm.CadPads.Count}");
 
         vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == "alpha");
         await vm.WaitForGridRebuildIdleAsync();
 
-        Assert.Equal(["hidden:2", nameof(vm.HasUnsavedChanges), nameof(vm.CadPads), nameof(vm.DxfRegularSourceHint)], events);
-        Assert.False(source.IsSelected);
+        Assert.Equal([nameof(vm.CadPads), nameof(vm.DxfRegularSourceHint), nameof(vm.HasUnsavedChanges)], events);
+        Assert.True(source.IsSelected);
+        Assert.True(source.IsReference);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
         Assert.Equal("Reference layer 'alpha': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
     }
@@ -108,7 +107,7 @@ public sealed class LayerFilterSequenceCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task RegularSourceLayerShownWhileSettingsLoad_IsHiddenAgainWithoutMarkingDirty()
+    public async Task RegularSourceLayerHiddenWhileSettingsLoad_StaysHiddenWithoutMarkingDirty()
     {
         using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
         var vm = await fixture.OpenAsync();
@@ -117,12 +116,12 @@ public sealed class LayerFilterSequenceCharacterizationTests
         vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == "alpha");
         await vm.WaitForGridRebuildIdleAsync();
         var source = vm.LayerToggles.Single(static toggle => toggle.Name == "alpha");
-        Assert.False(source.IsSelected);
+        Assert.True(source.IsSelected);
         vm.HasUnsavedChanges = false;
 
         using (FreeformHelperViewModelPrivateAccess.SettingsSuppression(vm).EnterSettingsLoading())
         {
-            source.IsSelected = true;
+            source.IsSelected = false;
         }
 
         Assert.False(source.IsSelected);

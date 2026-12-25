@@ -185,6 +185,13 @@ public sealed record SelectionSummary(
     bool WidthMixed,
     bool HeightMixed)
 {
+    public int ReferenceCount { get; init; }
+    public CadPad? ReferencePad { get; init; }
+    public bool HasReferencePad => ReferencePad is not null;
+    public string HeaderText => ReferenceCount == 0
+        ? $"Selected: CAD {CadCount} · Regular {RegularCount}"
+        : $"Selected: CAD {CadCount} · Reference {ReferenceCount}" + (RegularCount == 0 ? string.Empty : $" · Regular {RegularCount}");
+
     /// <summary>
     /// Gets the summary shown before the first selection update.
     /// It differs from the computed summary of an empty selection in the grid range text.

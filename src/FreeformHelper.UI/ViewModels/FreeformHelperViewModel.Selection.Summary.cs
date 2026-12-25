@@ -1,4 +1,5 @@
 using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.ViewModels.Selection;
 using SelectionSummaryModel = FreeformHelper.Application.Services.SelectionSummary;
 
@@ -13,7 +14,7 @@ public sealed partial class FreeformHelperViewModel
     {
         return new SelectionOwner<SelectionSummaryModel>(
             new SelectionSummaryPorts<SelectionSummaryModel>(
-                SelectionSummaryModel.Initial, SelectionSummaryUseCase.Compute, ProjectSelectionSummary,
+                SelectionSummaryModel.Initial, ComputeSelectionSummary, ProjectSelectionSummary,
                 OnPropertyChanging, OnPropertyChanged),
             new SelectionInteractionPorts(
                 () => _grid, () => RegularPads,
@@ -23,7 +24,7 @@ public sealed partial class FreeformHelperViewModel
                 value => _inspectorPanel = _inspectorPanel with { QuickFocusQueryText = value },
                 NotifyDxfEditPanelActionStateChanged, () => RefreshNotchCanvasPreview(showStatus: false),
                 ClearNotchCanvasPreview, LogSelectionTimings,
-                InteractionState.SelectedCadIdSet, InteractionState.SelectedRegularIndexSet),
+                InteractionState.SelectedCadIdSet, id => DxfWorkspace.ReferencePads.ContainsKey(id), InteractionState.SelectedRegularIndexSet),
             new SelectionManualPorts(
                 () => (ManualRowsRange, ManualColsRange),
                 value => ManualRowsRange = value, value => ManualColsRange = value,
@@ -42,6 +43,21 @@ public sealed partial class FreeformHelperViewModel
                 QueueDeferredCadInspectorSnapshotRefresh, QueueDeferredRegularInspectorSnapshotRefresh,
                 snapshot => PadInspectorUi.Snapshot = snapshot),
             CreateSelectionLocator(), CreateSelectionPreviewRefreshOwner());
+    }
+
+    private SelectionSummaryModel ComputeSelectionSummary(
+        RegularGrid? grid, IReadOnlyCollection<int> sensors, IReadOnlyCollection<int> regular)
+    {
+        var summary = SelectionSummaryUseCase.Compute(grid, sensors, regular);
+        var selected = InteractionState.SelectedCadIdSet;
+        var referenceCount = selected.Count - sensors.Count;
+        if (referenceCount == 0) return summary;
+
+        return summary with
+        {
+            ReferenceCount = referenceCount,
+            ReferencePad = SelectedPadCount == 1 ? DxfWorkspace.ReferencePads[selected.First()] : null,
+        };
     }
 
     private static SelectionSummaryFields ProjectSelectionSummary(SelectionSummaryModel summary) => new(

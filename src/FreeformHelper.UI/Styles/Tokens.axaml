@@ -49,6 +49,8 @@
 
       <!-- Canvas colors -->
       <Color x:Key="ColorCanvasBackground">#0A0A0A</Color>
+      <Color x:Key="ColorCanvasReference">#888D929A</Color>
+      <Color x:Key="ColorCanvasReferenceSelected">#F2F0EB</Color>
       <Color x:Key="ColorCanvasAxisLabel">#D2DCF0</Color>
       <Color x:Key="ColorCanvasIcBlockFill">#1F4DA3FF</Color>
       <Color x:Key="ColorCanvasIcBlockStroke">#A04DA3FF</Color>
@@ -158,6 +160,8 @@
 
       <!-- Canvas colors (light theme placeholders) -->
       <Color x:Key="ColorCanvasBackground">#FFFFFF</Color>
+      <Color x:Key="ColorCanvasReference">#99576070</Color>
+      <Color x:Key="ColorCanvasReferenceSelected">#202128</Color>
       <Color x:Key="ColorCanvasAxisLabel">#1E2430</Color>
       <Color x:Key="ColorCanvasIcBlockFill">#142B6CB0</Color>
       <Color x:Key="ColorCanvasIcBlockStroke">#8A2B6CB0</Color>
@@ -249,6 +253,8 @@
   <SolidColorBrush x:Key="BrushPadInfoPopoverBackground" Color="{DynamicResource ColorPadInfoPopoverBackground}"/>
 
   <SolidColorBrush x:Key="BrushCanvasBackground" Color="{DynamicResource ColorCanvasBackground}"/>
+  <SolidColorBrush x:Key="BrushCanvasReference" Color="{DynamicResource ColorCanvasReference}"/>
+  <SolidColorBrush x:Key="BrushCanvasReferenceSelected" Color="{DynamicResource ColorCanvasReferenceSelected}"/>
   <SolidColorBrush x:Key="BrushCanvasAxisLabel" Color="{DynamicResource ColorCanvasAxisLabel}"/>
   <SolidColorBrush x:Key="BrushCanvasIcBlockFill" Color="{DynamicResource ColorCanvasIcBlockFill}"/>
   <SolidColorBrush x:Key="BrushCanvasIcBlockStroke" Color="{DynamicResource ColorCanvasIcBlockStroke}"/>
@@ -663,6 +669,13 @@
   <GridLength x:Key="SplitterRowHeight">6</GridLength>
 
   <!-- Canvas tuning -->
+  <x:Double x:Key="CanvasReferenceScale">0.76</x:Double>
+  <x:Double x:Key="CanvasReferenceStroke">1</x:Double>
+  <x:Double x:Key="CanvasReferenceSelectedStroke">2</x:Double>
+  <media:DashStyle x:Key="CanvasReferenceDash" Dashes="{DynamicResource CanvasReferenceDashes}"/>
+  <collections:AvaloniaList x:Key="CanvasReferenceDashes" x:TypeArguments="x:Double">
+    <x:Double>4</x:Double><x:Double>3</x:Double>
+  </collections:AvaloniaList>
   <x:Double x:Key="CanvasCadLineWidth">0.2</x:Double>
   <x:Double x:Key="CanvasRegularLineWidth">0.2</x:Double>
   <x:Double x:Key="CanvasRegularFillAlpha">18</x:Double>

@@ -493,12 +493,15 @@ anchor commit and the settings load/write. Appearance setters remain on
     indexing, clears the match result with the Regular assignments and resets the workflow from Step1.
     The grid is rebuilt only when `RecalcBoundsOnLayerFilter` is on. Loading settings skips the reset
     and the rebuild.
-  - Two exceptions. A change made while layer toggle suppression is active returns at once. In
-    `FromDxfLayer` mode, a selection change that leaves the Regular source layer visible hides that
-    layer again, marks dirty (unless loading settings), filters the pads and pushes no Undo.
-  - `DxfWorkspaceViewModel.IsReferenceLayer` is the one test for that layer. Its pads never reach the
-    visible CAD pads, and bulk, category and solo selection skip it. A pad move or layer restore that
-    would break a correct pad count is blocked with a status text.
+  - Suppressed toggle events return immediately. A change to the reference eye alone (including
+    undo, solo or bulk changes) updates the drawing and visibility state without clearing Match,
+    indexing or the grid. Category rows count sensor layers. All on and solo include the reference eye.
+  - Settings and the layer menu use the same source mode and layer option. Changing the effective
+    reference layer refilters CAD before the settings rebuild. GridSourceRules supplies the reference
+    geometry and the count warning even when the grid cannot be built.
+  - Reference pads remain available to DXF edits. Selection excludes them from sensor counts, index
+    assignment and Notch. A mixed merge is refused. Moving or restoring pads cannot break a correct
+    source count. Visible DXF export still appends active reference pads when sensor output exists.
 - OnPropertyChanged（_dirtySettingNames）
   - `SettingsStateViewModel.IsDirtySetting` -> MarkUnsaved and scheduled app settings
     persistence, unless loading settings. Deferred writes still flush only after successful Save.
