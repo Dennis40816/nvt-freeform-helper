@@ -1,9 +1,8 @@
 # DXF layer rename · #64
 
-## 2026-12-25 · Local checkpoint
+## 2026-12-25 · Built and tested
 
-The `reference-layer` worktree is on `feat/ui/reference-layer`, targeting `main`. The implementation
-is `bde76f87` on top of `5e97e682`. This note is the only later change in this run. Read `AGENTS.md`,
+The `reference-layer` worktree is on `feat/ui/reference-layer`, targeting `main`. Read `AGENTS.md`,
 the DXF sections of `docs/reference/behavior-inventory.md` and `DXF-RENAME` in `ROADMAP.md` first.
 
 ## Done
@@ -11,24 +10,26 @@ the DXF sections of `docs/reference/behavior-inventory.md` and `DXF-RENAME` in `
 The row menu and F2 open one editor. Project load applies the name map before pad edits. Rename
 and undo update both the document and its moved-pad baseline. The catalog, visibility and shared
 preferences retain DXF names. The source DXF is unchanged. The two pad layer replacement loops
-now share one implementation. Net production growth was 182 lines.
+share one implementation.
 
-Codex ran locally under the owner's offline restrictions. Roslyn parsed 23 changed C# files.
-XML parsing and handler-name checks covered the changed AXAML. `git diff --check` passed on
-the implementation. No implementation files remain uncommitted. The pre-existing submodule
-change was excluded. Nothing was published.
+One run of the affected tests covered 2134 tests. Its two failures (rename buttons without
+tooltips, visual source baseline) are fixed. The rename, export content, layer category, layout
+guard and baseline tests pass after the last change (52 of 52). `lint.ps1 -UseNoAppHost` reports
+0 findings. With no renames, DXF export, Match and Notch give the same results as the base on three
+local samples.
+
+The panel was compared with the approved design image: the reference layer shows a check mark, the
+rename field is filled and its text is centred. The field also keeps the standard keyboard focus
+frame of the app.
 
 ## Left
 
-The owner will build and run tests using the heavy-work queue and an assigned slot. Focus on
-`LeftDxfLayerSearchTests`, `DxfExportContentEditsTests` and `LayerCategoryBoundaryCoverageTests`.
-Check the actual panel against the approved image and compare DXF, Match and Notch output with
-no renames. Verify renamed DXF and image output. No build, lint, tests or real-input checks ran here.
+Run `repo-health.ps1 -Mode Verify`, have the branch diff reviewed (`src` grows by more than 200
+lines), then open the pull request. Renamed layers appear under their new names in exported DXF
+files; say so in the pull request.
 
 ## Next command
 
-Review the implementation before following up on the owner's results.
-
 ```powershell
-git diff --stat 5e97e682 bde76f87 -- src tests
+git diff --stat origin/main...HEAD -- src tests
 ```
