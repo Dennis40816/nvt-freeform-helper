@@ -83,13 +83,10 @@ internal sealed class IndexAssignmentOwner
                 overrides[pair.Key] = pair.Value;
             }
 
-            UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
+            RefreshAfterIndexEdit();
         }, "CAD Output FW Diff override");
 
-        UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
-        _effects.InvalidateDownstream();
-        _effects.NotifySourceChanged();
-        _effects.MarkUnsaved();
+        RefreshAfterIndexEdit();
         _effects.Status(result.Message);
     }
 
@@ -106,13 +103,10 @@ internal sealed class IndexAssignmentOwner
         _effects.PushUndo(() =>
         {
             overrides[cadPadId] = result.PreviousIndex;
-            UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
+            RefreshAfterIndexEdit();
         }, "CAD Output FW Diff override clear");
 
-        UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
-        _effects.InvalidateDownstream();
-        _effects.NotifySourceChanged();
-        _effects.MarkUnsaved();
+        RefreshAfterIndexEdit();
         _effects.Status($"CAD Output FW Diff override cleared: CAD {cadPadId}.");
     }
 
@@ -158,11 +152,16 @@ internal sealed class IndexAssignmentOwner
             Settings.ResetAnchorSelection();
         }
 
+        RefreshAfterIndexEdit();
+        _effects.Status($"CAD Output FW Diff anchor cleared: IC {icIndex + 1} uses scan-order first CAD.");
+    }
+
+    private void RefreshAfterIndexEdit()
+    {
         UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
         _effects.InvalidateDownstream();
         _effects.NotifySourceChanged();
         _effects.MarkUnsaved();
-        _effects.Status($"CAD Output FW Diff anchor cleared: IC {icIndex + 1} uses scan-order first CAD.");
     }
 
     public bool TryGetCadOutputFwDiffIndex(int cadPadId, out int dxfIndex)
@@ -523,13 +522,10 @@ internal sealed class IndexAssignmentOwner
                 overrides[pair.Key] = pair.Value;
             }
 
-            UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
+            RefreshAfterIndexEdit();
         }, "CAD Output FW Diff offset");
 
-        UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
-        _effects.InvalidateDownstream();
-        _effects.NotifySourceChanged();
-        _effects.MarkUnsaved();
+        RefreshAfterIndexEdit();
         _effects.Status(plan.Message);
         _effects.Info(
             "Diff idx batch shift applied. selected={0}, delta={1}, missing={2}.",
