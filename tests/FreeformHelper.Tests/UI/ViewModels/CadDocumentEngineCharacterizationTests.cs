@@ -286,12 +286,12 @@ public sealed class CadDocumentEngineCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task LoadingAnotherProjectKeepsOldUndoThatCanRestorePreviousCadAsync()
+    public async Task LoadingAnotherProjectDropsUndoForThePreviousCadAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
-        var previousPads = vm.CadPads.ToArray();
-        await HideAsync(vm, previousPads[0].Id);
+        await HideAsync(vm, vm.CadPads[0].Id);
+        Assert.True(vm.CanUndo);
         var replacement = files.CreateViewModel();
         await replacement.OpenDxfCommand.ExecuteAsync(null);
         await WaitForGridRebuildAsync(replacement);
@@ -300,11 +300,11 @@ public sealed class CadDocumentEngineCharacterizationTests
         await ReloadAsync(vm, files.PathFor("project.json"));
 
         AssertPadsEqual(replacement.CadPads, vm.CadPads);
-        // KNOWN DEFECT: project load clears hidden batches but retains undo actions from the previous document.
-        Assert.True(vm.CanUndo);
+        Assert.False(vm.CanUndo);
+        Assert.False(vm.UndoCommand.CanExecute(null));
         vm.Undo();
         await WaitForGridRebuildAsync(vm);
-        AssertPadsEqual(previousPads, vm.CadPads);
+        AssertPadsEqual(replacement.CadPads, vm.CadPads);
         Assert.False(vm.CanUndo);
         vm.ResetAllDxfEditsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);

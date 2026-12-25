@@ -398,16 +398,16 @@ public sealed class DxfEditTransactionCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task UndoAfterProjectReplacementRestoresPreviousProjectsCadSnapshotAsync()
+    public async Task UndoAfterProjectReplacementKeepsTheLoadedCadAndCleanStateAsync()
     {
         using var files = new LoadingModeTestScope();
         using var replacementFiles = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
-        var original = Capture(vm);
         await SelectCadPadsAsync(vm, [vm.CadPads[0].Id]);
         vm.DeleteSelectedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.True(await vm.SaveProjectAsync());
+        Assert.True(vm.UndoCommand.CanExecute(null));
         var replacement = await DxfCharacterizationWorkspace.OpenAsync(replacementFiles, false,
             ("replacement", 100, 0, 110, 20));
         Assert.True(await replacement.SaveProjectAsync());
@@ -415,18 +415,17 @@ public sealed class DxfEditTransactionCharacterizationTests
         await vm.LoadProjectCommand.ExecuteAsync(null);
         await WaitForGridRebuildAsync(vm);
         Assert.Equal("replacement", Assert.Single(vm.CadPads).Layer);
-        Assert.True(vm.CanUndo);
+        Assert.False(vm.UndoCommand.CanExecute(null));
 
-        // KNOWN DEFECT: project replacement retains old CAD undo closures but keeps the replacement project's baseline.
         vm.UndoCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
 
-        AssertPadsEqual(original.Pads, vm.CadPads);
+        AssertPadsEqual(replacement.CadPads, vm.CadPads);
         Assert.Equal(0, vm.DeletedCadPadCount);
-        Assert.Equal(1, vm.RelayeredCadPadCount);
-        Assert.Equal(1, vm.RotatedCadPadCount);
+        Assert.Equal(0, vm.RelayeredCadPadCount);
+        Assert.Equal(0, vm.RotatedCadPadCount);
         Assert.False(vm.CanUndo);
-        Assert.True(vm.HasUnsavedChanges);
+        Assert.False(vm.HasUnsavedChanges);
     }
 
     [AvaloniaFact]

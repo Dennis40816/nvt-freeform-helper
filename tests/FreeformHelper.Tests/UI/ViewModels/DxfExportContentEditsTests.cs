@@ -105,6 +105,24 @@ public sealed class DxfExportContentEditsTests
         Assert.DoesNotContain(loaded.LayerToggles, row => row.Name == "panel");
     }
 
+    [AvaloniaFact]
+    public async Task ImportAfterLayerRenameDisablesUndoAndNotifiesTheCommandAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        await RenameAsync(vm, vm.LayerToggles[0].Name, "renamed");
+        Assert.True(vm.UndoCommand.CanExecute(null));
+        bool? available = null;
+        vm.UndoCommand.CanExecuteChanged += (_, _) => available = vm.UndoCommand.CanExecute(null);
+
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.False(available);
+        Assert.False(vm.CanUndo);
+        Assert.DoesNotContain(vm.LayerToggles, row => row.Name == "renamed");
+    }
+
     private static async Task RenameAsync(FreeformHelperViewModel vm, string from, string to)
     {
         var row = vm.LayerToggles.Single(layer => layer.Name == from);

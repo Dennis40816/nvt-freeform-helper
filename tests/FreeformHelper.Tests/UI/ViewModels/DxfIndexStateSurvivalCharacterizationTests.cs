@@ -41,6 +41,32 @@ public sealed class DxfIndexStateSurvivalCharacterizationTests
     }
 
     [AvaloniaFact]
+    public async Task ImportDropsPadUndoAndPreservesInterleavedSettingsInOrderAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var showCad = vm.ShowCad;
+        var overlay = vm.ShowDiffIndexOverlay;
+        var id = vm.CadPads[0].Id;
+        vm.ShowCad = !showCad;
+        vm.SetCadOutputFwDiffIndexOverride(id, 37);
+        vm.ShowDiffIndexOverlay = !overlay;
+        vm.ClearCadOutputFwDiffIndexOverride(id);
+        vm.SetCadOutputFwDiffIndexAnchorCadPad(id);
+
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.True(vm.UndoCommand.CanExecute(null));
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(overlay, vm.ShowDiffIndexOverlay);
+        Assert.Equal(!showCad, vm.ShowCad);
+        vm.UndoCommand.Execute(null);
+        Assert.Equal(showCad, vm.ShowCad);
+        Assert.False(vm.CanUndo);
+    }
+
+    [AvaloniaFact]
     public async Task LayerChangeAndHideUndo_KeepOverrideAndAnchorThroughProjectRoundTripAsync()
     {
         using var culture = TestCulture.UseEnUs();
