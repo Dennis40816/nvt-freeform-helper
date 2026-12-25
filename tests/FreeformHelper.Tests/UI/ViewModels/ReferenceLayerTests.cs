@@ -88,6 +88,43 @@ public sealed class ReferenceLayerTests
         Assert.Single(vm.RegularPads);
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReplacingLayers_ClearsThePublishedReferenceWhenAbsentOrHidden(bool replaceDxf)
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        var workspace = vm.DxfWorkspace;
+        var visible = workspace.VisibleReferencePads;
+        Assert.NotNull(visible);
+        workspace.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(workspace.VisibleReferencePads))
+            {
+                visible = workspace.VisibleReferencePads;
+            }
+        };
+
+        if (replaceDxf)
+        {
+            await files.OpenAsync(vm, ("other", 0, 0, 12, 12));
+            Assert.Equal("other", Assert.Single(vm.CadPads).Layer);
+        }
+        else
+        {
+            vm.LayerToggles.Single(row => row.IsReference).IsSelected = false;
+            vm.ApplyCanvasSelection([Assert.Single(vm.CadPads).Id], []);
+            vm.DxfEditNewLayerName = "moved";
+            vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+            await vm.WaitForGridRebuildIdleAsync();
+            Assert.Equal("moved", Assert.Single(vm.CadPads).Layer);
+            Assert.False(vm.LayerToggles.Single(row => row.IsReference).IsSelected);
+        }
+
+        Assert.Null(visible);
+    }
+
     private static async Task<FreeformHelperViewModel> OpenAsync(DxfEditingBehaviorTestScope files)
     {
         var vm = files.CreateViewModel();
