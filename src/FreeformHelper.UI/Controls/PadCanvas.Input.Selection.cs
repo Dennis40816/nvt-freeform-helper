@@ -477,6 +477,13 @@ public sealed partial class PadCanvas
         var stopwatch = Stopwatch.StartNew();
         EnsureSelectionIndexes(regularOnly, ShowRegular);
         var result = PadCanvasSelectionEngine.SelectPadsInWorldRect(wRect, CreateQueryState(ShowCad, ShowRegular), regularOnly);
+        if (!regularOnly && ReferenceFallback(result.CadIds.Count, result.RegularIndices.Count) is { } pads &&
+            (!additive || (_selectionState.SelectedRegularIndices.Count == 0 && _selectionState.SelectedCadIds.All(pads.ContainsKey))))
+        {
+            result.CadIds = PadCanvasSelectionEngine.IntersectingCadIds(pads.Values, wRect).ToArray();
+            result.CadCandidates += pads.Count;
+        }
+
         stopwatch.Stop();
         ApplyRectangleSelectionResult(
             result.CadIds,
@@ -545,26 +552,15 @@ public sealed partial class PadCanvas
                 additive: false));
     }
 
-    /// <summary>
-    /// Selects all available CAD and regular pads on the canvas.
-    /// </summary>
+    private IReadOnlyDictionary<int, CadPad>? ReferenceFallback(int sensorCount, int regularCount) =>
+        sensorCount == 0 && regularCount == 0 && ShowCad ? ReferencePads : null;
+
+    /// <summary>Selects all sensor and regular pads, or visible references when both lists are empty.</summary>
     public void SelectAllPads()
     {
-        ReplaceSelectionCore(
-            CadPads?.Select(pad => pad.Id) ?? Enumerable.Empty<int>(),
-            RegularPads?.Select(pad => pad.Index) ?? Enumerable.Empty<int>(),
-            invalidateVisual: true,
-            notifySelectionChanged: true,
-            afterMutation: () => RecordSelectionPerf(
-                elapsedMs: 0,
-                cadCandidates: _selectionState.SelectedCadIds.Count,
-                regularCandidates: _selectionState.SelectedRegularIndices.Count,
-                selectedCadCount: _selectionState.SelectedCadIds.Count,
-                selectedRegularCount: _selectionState.SelectedRegularIndices.Count,
-                usedCadIndex: false,
-                usedRegularIndex: false,
-                regularOnly: false,
-                additive: false));
+        var references = ReferenceFallback(CadPads?.Count ?? 0, RegularPads?.Count ?? 0);
+        SetSelection(references?.Keys ?? CadPads?.Select(static pad => pad.Id) ?? [],
+            RegularPads?.Select(static pad => pad.Index) ?? []);
     }
 
     /// <summary>
