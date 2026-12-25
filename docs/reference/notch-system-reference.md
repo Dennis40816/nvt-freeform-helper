@@ -186,7 +186,9 @@ generation path. Without a collector, no explanation objects or collections are 
 reachable area means `VirtualAreaCap`; an applied expansion reaching less than the regular
 area means `ReachableFreeArea`; otherwise it is `None`. Boundary remains diagnostic only.
 
-`NotchV22ExplanationComparer` compares payloads by `(IC, source diff, row ordinal)`;
+The test-only `NotchV22ExplanationComparer` in
+`tests/FreeformHelper.Tests/Application/Notch/NotchV22ExplanationComparer.cs`
+compares payloads by `(IC, source diff, row ordinal)`;
 ordinal 0 is MAIN and later ordinals are CONT. It reports changed/added/removed rows,
 before/after integers and rule codes, and the first differing step: candidate selection,
 overlap, Expand to empty rule/area, ratio before rounding, rounding, then guard/continuation split.

@@ -18,7 +18,7 @@ public sealed partial class FreeformHelperViewModel
         bool projectToCadOutputFwDiff = true,
         Action<string>? progressTextReporter = null)
         => new NotchGenerationService(CreateNotchGenerationOperations(), _notchExportGenerationCacheService,
-                _notchExportService, _logger)
+                _notchTableGenerator, _logger)
             .GenerateAsync(cad, grid, operationLabel, progress, workflowSnapshot,
                 reportStep5Progress, projectToCadOutputFwDiff, progressTextReporter);
 

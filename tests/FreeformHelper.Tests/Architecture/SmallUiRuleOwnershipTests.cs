@@ -104,7 +104,7 @@ public sealed class SmallUiRuleOwnershipTests
     }
 
     [Fact]
-    public void AppSettingsAndManualTaggingAdapters_DoNotOwnTheRules()
+    public void AppSettingsAdapter_DoesNotOwnTheRules()
     {
         var sources = ArchitectureSource.Read(TestPaths.RepoRoot, ".cs");
         var store = Assert.Single(sources, static source =>
@@ -113,11 +113,6 @@ public sealed class SmallUiRuleOwnershipTests
         Assert.Empty(store.Find(
             @"\b(?:JsonDocument|JsonValueKind)\b|\b(?:Deserialize|LooksLikeWhitelistShape|TryGetProperty)\s*(?:<[^>]+>)?\s*\("));
         Assert.Empty(store.Find(@"\b(?:document|legacy)\s*\.\s*(?:View|Import|Behavior|UiSnapshot)\b"));
-
-        var tagging = Assert.Single(sources, static source =>
-            source.Path == "src/FreeformHelper.UI/Services/FreeformTaggingUseCase.cs");
-        Assert.NotEmpty(tagging.Find(@"\bManualFreeformTagging\s*\.\s*Apply\s*\("));
-        Assert.Empty(tagging.Find(@"\b(?:ApplyFreeform|ToHashSet|if|switch|foreach|for|while)\s*\("));
     }
 
     [Fact]

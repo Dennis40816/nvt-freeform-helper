@@ -21,9 +21,9 @@ public sealed class NotchDetailUseCase
             return NotchDetailExplanation.WithoutRows("Row explanations require CadAllocation with V2.2 enabled.");
         }
 
-        var service = new NotchExportService();
+        var generator = new NotchTableGenerator();
         var collector = new NotchV22ExplanationCollector(selectedCad.Id);
-        var table = service.Generate(cad, grid, settings, activeRegularPadIds: activeRegularPadIds,
+        var table = generator.Generate(cad, grid, settings, activeRegularPadIds: activeRegularPadIds,
             cadOutputFwDiffIndexByCadId: cadOutputFwDiffByCadId, explanationCollector: collector);
         var projected = NotchCadOutputFwDiffProjectionService.Project(grid, table, cadOutputFwDiffByCadId);
         var selectedRows = NotchExportRowSelectionPolicy.Build(projected.Table.Rows.Select((row, ordinal) =>
@@ -40,14 +40,14 @@ public sealed class NotchDetailUseCase
             .Select(static regular => regular.RegularPadId).ToHashSet();
         var cells = grid.Pads.Where(pad => cellIds.Contains(pad.RegularPadId)).ToImmutableArray();
         return new NotchDetailExplanation(sources,
-            sources.Length > 0 ? string.Empty : NoRowsReason(selectedCad, cad, grid, settings, evidence, service),
+            sources.Length > 0 ? string.Empty : NoRowsReason(selectedCad, cad, grid, settings, evidence, generator),
             cells,
             cad.Pads.Where(pad => pad.Id != selectedCad.Id && cells.Any(regular => regular.Bounds.Intersects(pad.Bounds)))
                 .ToImmutableArray());
     }
 
     private static string NoRowsReason(CadPad selectedCad, CadPadSet cad, RegularGrid grid, ProjectSettings settings,
-        ImmutableArray<NotchV22RowExplanation> explanations, NotchExportService service)
+        ImmutableArray<NotchV22RowExplanation> explanations, NotchTableGenerator generator)
     {
         if (!cad.Pads.Any(pad => pad.Id == selectedCad.Id))
         {
@@ -71,7 +71,7 @@ public sealed class NotchDetailUseCase
         var v22Settings = NotchComputationSettingsSnapshotFactory.Create(settings);
         v22Settings.Notch.EnabledVersions.Clear();
         v22Settings.Notch.EnabledVersions.Add(NotchAlgorithmVersion.V22);
-        var eligibility = service.EvaluateCadRowEligibility(selectedCad, grid, v22Settings);
+        var eligibility = generator.EvaluateCadRowEligibility(selectedCad, grid, v22Settings);
         return "No V2.2 output row. " + (eligibility.EligibleVersions.Contains(NotchAlgorithmVersion.V22)
             ? "No freeform anchor or effective Expand to empty influence on an active regular."
             : eligibility.Reason);
