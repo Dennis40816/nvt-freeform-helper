@@ -67,6 +67,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private Action? _hidePanelForInspectRequested;
     private readonly RelayCommand _hidePanelForInspectCommand;
     private SimulationSafetyAuditResult? _simulationSafetyAudit;
+    private string? _simulationRefreshMessage;
     private readonly string _restoreShortcutHintText =
         "Need full AA view? Hide panel, inspect in workspace, then press Ctrl+Shift+E to restore.";
     private readonly string _subtitleText =
@@ -286,8 +287,11 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         _simulationSafetyAudit is { HasCells: true, HasViolations: false, HasPhysicalAuditRisks: true };
     public bool IsSimulationSafetyClean =>
         _simulationSafetyAudit is { HasCells: true, HasViolations: false, HasPhysicalAuditRisks: false };
-    public string SimulationSafetyExportBadgeText => SimulationSafetyTextProjector.BuildExportBadgeText(_simulationSafetyAudit);
-    public string SimulationSafetyExportSummaryText => SimulationSafetyTextProjector.BuildExportSummaryText(_simulationSafetyAudit);
+    public string SimulationSafetyExportBadgeText => _simulationRefreshMessage is null
+        ? SimulationSafetyTextProjector.BuildExportBadgeText(_simulationSafetyAudit)
+        : "Simulation audit: stale";
+    public string SimulationSafetyExportSummaryText =>
+        _simulationRefreshMessage ?? SimulationSafetyTextProjector.BuildExportSummaryText(_simulationSafetyAudit);
     public string SimulationSafetyExportHighRiskText => SimulationSafetyTextProjector.BuildExportHighRiskText(_simulationSafetyAudit);
 
     public NotchTable BuildSelectedTable()
@@ -298,9 +302,10 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         return NotchExportRowSelectionPolicy.Build(rows, SelectedVersionOption.Value, _sourceTable.Diagnostics);
     }
 
-    public void AttachSimulationSafetyAudit(SimulationSafetyAuditResult? audit)
+    public void AttachSimulationSafetyAudit(SimulationSafetyAuditResult? audit, string? refreshMessage = null)
     {
         _simulationSafetyAudit = audit;
+        _simulationRefreshMessage = refreshMessage;
         NotifySimulationSafetyExportChanged();
     }
 
