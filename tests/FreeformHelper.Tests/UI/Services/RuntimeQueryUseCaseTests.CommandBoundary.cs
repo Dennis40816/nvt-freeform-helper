@@ -1,6 +1,7 @@
 
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -377,7 +378,7 @@ public sealed partial class RuntimeQueryUseCaseTests
         helper.RegularPads.Add(regular);
         FreeformHelperViewModelPrivateAccess.Cad(helper) = cad;
         FreeformHelperViewModelPrivateAccess.Grid(helper) = grid;
-        helper.WorkflowDataForTests.LatestPadMatch = PadMatchService.Match(cad, grid);
+        helper.WorkflowDataForTests.LatestPadMatch = PadMatcher.Match(cad, grid);
         helper.CadIndexMaps.OutputFwDiffIndexByCadId[31] = 17;
         helper.CadIndexMaps.OutputFwDiffIndexByCadId[32] = 29;
         helper.CadIndexMaps.IcIndexByCadId[31] = 2;

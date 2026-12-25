@@ -32,17 +32,6 @@ public static class CadBestMatchSeedService
         return seedByCadId;
     }
 
-    public static Dictionary<int, int?> BuildSeedByCadId(
-        IReadOnlyList<CadPad> orderedCadPads,
-        IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
-        IReadOnlyDictionary<int, RegularPad> regularPadById,
-        IReadOnlyDictionary<int, int> cadIcIndexByCadId,
-        IReadOnlySet<int>? activeRegularPadIds = null)
-    {
-        return ProjectDiffByCadId(BuildSeedDetailsByCadId(
-            orderedCadPads, cadToRegular, regularPadById, cadIcIndexByCadId, activeRegularPadIds));
-    }
-
     public static Dictionary<int, int?> BuildCadStrictMatchDiffById(
         IReadOnlyList<CadPad> orderedCadPads,
         RegularGrid? grid,

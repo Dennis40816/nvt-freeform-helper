@@ -3,7 +3,6 @@ using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -17,10 +16,8 @@ public sealed class PadMatchOverlapContractTests
     private static readonly double[] _expectedEmptyCadProgress = { 0, 0.925, 1, 1 };
     private static readonly double[] _unitYEdges = { 0.0, 1.0 };
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Match_PreservesManyToManyEvidenceAndBestMatch(bool throughUiService)
+    [Fact]
+    public void Match_PreservesManyToManyEvidenceAndBestMatch()
     {
         var grid = CreateGrid(0, 1, 2, 3);
         var cad = new CadPadSet(new[]
@@ -39,9 +36,7 @@ public sealed class PadMatchOverlapContractTests
         }
 
         var progress = new List<double>();
-        var result = throughUiService
-            ? PadMatchService.Match(cad, grid, progress.Add)
-            : PadMatcher.Match(cad, grid, progress.Add);
+        var result = PadMatcher.Match(cad, grid, progress.Add);
         var expected = new[]
         {
             new PadMatchLink(201, 30, 1, 1, 2.0 / 3),

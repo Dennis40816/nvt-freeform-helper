@@ -25,11 +25,12 @@ public sealed class CascadeIcLayoutNormalizationBehaviorTests
     }
 
     [Fact]
-    public void HasSameChannels_ComparesMissingAndNonPositiveDetailsByTheirNormalizedValues()
+    public void Build_NonPositiveDetails_NormalizesChannelsOnBothAxes()
     {
-        Assert.True(CascadeIcLayoutService.HasSameChannels(null, [], [], null));
-        Assert.False(CascadeIcLayoutService.HasSameChannels(null, [8], [1], [8]));
-        Assert.False(CascadeIcLayoutService.HasSameChannels([16], [8], [16], null));
-        Assert.True(CascadeIcLayoutService.HasSameChannels([0, 16], [10, -2], [1, 16], [10, 1]));
+        var layout = CascadeIcLayoutService.Build(2, 16, 10, [0, 16], [10, -2]);
+
+        Assert.Equal(
+            new[] { new CascadeIcLayoutRow(1, 1, 10), new CascadeIcLayoutRow(2, 16, 1) },
+            layout.Rows);
     }
 }

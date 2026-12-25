@@ -4,16 +4,6 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.ViewModels.Sizing;
 
-internal readonly record struct ManualRangePlan(
-    bool HasError,
-    string Error,
-    bool SyncSelection,
-    bool ApplySizing,
-    IReadOnlyList<int> Rows,
-    IReadOnlyList<int> Cols,
-    decimal? Width,
-    decimal? Height);
-
 internal readonly record struct SizingMutationOutcome(bool Success, string? Error, Action Restore);
 
 internal delegate bool ManualRangeParser(string input, out List<int> indices, out string error);
@@ -32,7 +22,6 @@ internal readonly record struct ManualRangePorts(
     ManualRangeParser ParseCols,
     Func<IEnumerable<int>, string> FormatRanges,
     Func<int, int> ToDisplayRow,
-    Func<RegularGrid, string, string, decimal, decimal, ManualRangePlan> Evaluate,
     Action ClearSelection,
     Action<IReadOnlyList<int>, IReadOnlyList<int>> SelectRange);
 

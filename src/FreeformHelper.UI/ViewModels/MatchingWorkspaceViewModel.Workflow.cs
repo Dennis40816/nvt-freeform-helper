@@ -46,15 +46,6 @@ internal sealed partial class MatchingWorkspaceViewModel
 
     internal int ToDisplayRow(int actualRow) => ManualSizingService.ToDisplayRow(actualRow, ReadGrid()?.Rows ?? 0);
 
-    internal static ManualRangePlan EvaluateManualRange(
-        RegularGrid grid, string rows, string cols, decimal width, decimal height)
-    {
-        var plan = ManualSizingUseCase.Evaluate(grid, rows, cols, width, height);
-        return new ManualRangePlan(plan.HasError, plan.ErrorMessage,
-            plan.Action == ManualSizingAction.SyncSelection, plan.Action == ManualSizingAction.ApplySizing,
-            plan.Rows, plan.Cols, plan.Width, plan.Height);
-    }
-
     public Task MatchAsync() => Workflow.MatchAsync();
 
     public Task AutoDetectFreeformsAsync() => Workflow.AutoDetectFreeformsAsync();
