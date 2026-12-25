@@ -2,6 +2,7 @@
 
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -139,6 +140,33 @@ public sealed class ReferenceLayerTests
         Assert.Contains("would have 0", vm.StatusText, StringComparison.Ordinal);
         Assert.Equal("spare", vm.DxfEditNewLayerName);
         Assert.Equal(id, Assert.Single(vm.DxfWorkspace.ReferencePads.Keys));
+    }
+
+    [AvaloniaFact]
+    public async Task NotchExport_CountsOnlySensorsOnOpenAndDuringInspection()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        await using var fixture = new NotchExportSelectionInteractionFixture(vm);
+        await HeadlessUiPump.FlushQueueAsync();
+        await vm.WaitForGridRebuildIdleAsync();
+        var reference = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        var sensor = Assert.Single(vm.CadPads).Id;
+        vm.ApplyCanvasSelection([sensor, reference], []);
+
+        var result = fixture.OpenAsync();
+        await HeadlessUiPump.WaitUntilAsync(() => fixture.Owner.OwnedWindows.Count > 0, "Selection window did not open.");
+        var window = fixture.Window;
+        var selection = fixture.Selection;
+        var initial = selection.WorkspaceSelectionSummaryText;
+        selection.HidePanelForInspectCommand.Execute(null);
+        vm.ApplyCanvasSelection([reference], []);
+        var inspected = selection.WorkspaceSelectionSummaryText;
+        window.Close();
+        await result.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal("0 linked row(s) · CAD 1 · REG 0", initial);
+        Assert.Equal("0 linked row(s) · CAD 0 · REG 0", inspected);
     }
 
     private static async Task<FreeformHelperViewModel> OpenAsync(DxfEditingBehaviorTestScope files)
