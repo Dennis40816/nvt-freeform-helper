@@ -294,19 +294,27 @@
        The tighter padding pays for that space, so the five toggles still fit one row at width 1280. -->
   <Style Selector="ToggleButton.canvasCheckToggle">
     <Setter Property="Padding" Value="{StaticResource Inset8_0}"/>
-    <Setter Property="ContentTemplate">
-      <DataTemplate>
-        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}">
-          <controls:FontIcon Classes="symbols iconSm toggleMark" Glyph="{x:Static icons:NvtIcons.Check}"/>
-          <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
-        </StackPanel>
-      </DataTemplate>
+    <Setter Property="Template">
+      <ControlTemplate TargetType="ToggleButton">
+        <Border x:Name="RoleBorder" Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space6}"
+                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+            <controls:FontIcon Classes="symbols iconSm toggleMark" Glyph="{x:Static icons:NvtIcons.Check}"
+                               Foreground="{TemplateBinding Foreground}"/>
+            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                       VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="ToggleButton.canvasCheckToggle controls|FontIcon.toggleMark">
+  <Style Selector="ToggleButton.canvasCheckToggle /template/ controls|FontIcon.toggleMark">
     <Setter Property="Opacity" Value="0"/>
   </Style>
-  <Style Selector="ToggleButton.canvasCheckToggle:checked controls|FontIcon.toggleMark">
+  <Style Selector="ToggleButton.canvasCheckToggle:checked /template/ controls|FontIcon.toggleMark">
     <Setter Property="Opacity" Value="1"/>
   </Style>
 

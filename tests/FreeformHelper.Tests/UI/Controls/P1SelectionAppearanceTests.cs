@@ -162,10 +162,12 @@ public sealed class P1SelectionAppearanceTests
         }
     }
 
-    [AvaloniaFact]
-    public async Task CheckingACanvasToggleDoesNotMoveTheToolbarAsync()
+    [AvaloniaTheory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public async Task CheckingACanvasToggleDoesNotMoveTheToolbarAsync(string theme)
     {
-        HeadlessAppBootstrap.EnsureInitialized();
+        using var session = new ThemeSession(theme);
         var overlay = new CanvasOverlayControls();
         var window = new Window { Width = 1200, Height = 200, Content = overlay };
         try
@@ -184,6 +186,14 @@ public sealed class P1SelectionAppearanceTests
                 }
 
                 await HeadlessUiPump.FlushQueueAsync();
+                foreach (var toggle in toggles)
+                {
+                    var mark = Assert.Single(toggle.GetVisualDescendants().OfType<FontIcon>());
+                    var label = Assert.Single(toggle.GetVisualDescendants().OfType<TextBlock>(), static text => text is not FontIcon);
+                    Assert.Equal(toggle.Content, label.Text);
+                    Assert.Equal(isChecked ? 1d : 0d, mark.Opacity);
+                    Assert.True(mark.Bounds.Width > 0);
+                }
                 return toggles.Select(static toggle => toggle.Bounds).ToArray();
             }
 

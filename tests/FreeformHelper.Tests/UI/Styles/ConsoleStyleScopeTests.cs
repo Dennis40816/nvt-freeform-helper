@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.Views;
 using Xunit;
 
@@ -141,6 +142,10 @@ public sealed class ConsoleStyleScopeTests
             toggle.IsChecked = isChecked;
             SetState(toggle, state);
             window.Dispatcher.RunJobs();
+            var mark = Assert.Single(toggle.GetVisualDescendants().OfType<FontIcon>());
+            var label = Assert.Single(toggle.GetVisualDescendants().OfType<TextBlock>(), static text => text is not FontIcon);
+            Assert.Equal(toggle.Foreground, mark.Foreground);
+            Assert.Equal(toggle.Foreground, label.Foreground);
             Assert.Equal(32d, action.Height);
             Assert.Equal(32d, action.Bounds.Height);
             Assert.Equal(action.MinHeight, toggle.MinHeight);
