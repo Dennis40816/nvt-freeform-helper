@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using FreeformHelper.Application.Services;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -123,6 +124,11 @@ public sealed partial class NotchExportSelectionViewModel
             _allRows,
             Rows,
             SelectedVersionOption.Value);
+        var source = _sourceTable.ToFullCoverageAudit;
+        _coverage = _summarySnapshot.SelectedCount == _allRows.Count || source.ExpectedTargets.Count == 0
+            ? source
+            : NotchExportRowSelectionPolicy.EvaluateCoverage(
+                source.BucketCount, source.ExpectedTargets, BuildSelectedTable().Rows);
         SelectedCount = _summarySnapshot.SelectedCount;
         foreach (var group in IcGroups)
         {
