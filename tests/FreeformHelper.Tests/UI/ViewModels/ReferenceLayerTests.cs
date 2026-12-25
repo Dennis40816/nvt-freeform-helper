@@ -125,6 +125,22 @@ public sealed class ReferenceLayerTests
         Assert.Null(visible);
     }
 
+    [AvaloniaFact]
+    public async Task RejectedReferenceMove_KeepsTheProposedLayerName()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        var id = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        vm.ApplyCanvasSelection([id], []);
+        vm.DxfEditNewLayerName = "spare";
+
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+
+        Assert.Contains("would have 0", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal("spare", vm.DxfEditNewLayerName);
+        Assert.Equal(id, Assert.Single(vm.DxfWorkspace.ReferencePads.Keys));
+    }
+
     private static async Task<FreeformHelperViewModel> OpenAsync(DxfEditingBehaviorTestScope files)
     {
         var vm = files.CreateViewModel();
