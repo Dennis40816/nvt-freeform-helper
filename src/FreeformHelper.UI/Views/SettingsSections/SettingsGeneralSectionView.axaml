@@ -158,7 +158,7 @@
                       Grid.ColumnSpan="2"
                       Classes="panelFormField settingsFieldTile"
                       VerticalAlignment="Bottom">
-            <corePrimitives:InfoLabel Text="Regular layer" Tip="DXF layer used as regular geometry when Regular source is DXF layer."/>
+            <corePrimitives:InfoLabel Text="Reference layer" Tip="DXF layer used as regular geometry when Regular source is DXF layer."/>
             <ComboBox Classes="regularLayerSelector"
                       IsEnabled="{Binding IsDxfLayerRegularSource}"
                       ItemsSource="{Binding RegularSourceLayerOptions}"

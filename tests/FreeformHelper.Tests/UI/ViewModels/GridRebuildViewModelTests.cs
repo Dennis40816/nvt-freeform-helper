@@ -52,7 +52,7 @@ public sealed class GridRebuildViewModelTests : FreeformHelperViewModelTestBase
         Assert.Empty(vm.SelectedRegularPadIndices);
         Assert.Empty(host.SelectedRegularIds);
         Assert.Equal("DXF not loaded; unable to use DXF layer regular source.", vm.StatusText);
-        Assert.Equal("Load DXF first.\nThen select a regular source layer.", vm.CanvasHintText);
+        Assert.Equal("Load DXF first.\nThen select a reference layer.", vm.CanvasHintText);
         Assert.True(host.InvalidateCount > 0);
         Assert.Equal(0, host.FitToContentCount);
     }

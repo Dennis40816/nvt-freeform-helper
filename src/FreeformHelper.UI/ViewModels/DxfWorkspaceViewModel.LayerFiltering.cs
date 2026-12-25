@@ -157,7 +157,7 @@ public sealed partial class DxfWorkspaceViewModel
         }
 
         DxfEdit.RefreshLayerCategoryRows();
-        _layerOperations.Logger.Info(CultureInfo.InvariantCulture, "Auto-hidden regular source layer from CAD view: {0}", ReferenceLayerName);
+        _layerOperations.Logger.Info(CultureInfo.InvariantCulture, "Auto-hidden reference layer from CAD view: {0}", ReferenceLayerName);
         return true;
     }
 
@@ -172,7 +172,7 @@ public sealed partial class DxfWorkspaceViewModel
         var (after, x, y) = ValidateRegularSource(moved);
         return after.State == DxfRegularSourceState.Ready
             ? null
-            : $"DXF edit: nothing changed. Regular source layer '{ReferenceLayerName}' needs {x * y} pads and would have {after.PadCount}.";
+            : $"DXF edit: nothing changed. Reference layer '{ReferenceLayerName}' needs {x * y} pads and would have {after.PadCount}.";
     }
 
     private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad)
@@ -198,10 +198,10 @@ public sealed partial class DxfWorkspaceViewModel
         DxfRegularSourceHint = source.State switch
         {
             DxfRegularSourceState.MissingDxf => "DXF regular source: load DXF first.",
-            DxfRegularSourceState.MissingLayer => "DXF regular source: select a regular layer.",
-            DxfRegularSourceState.NoVisiblePads => $"Regular layer '{layerName}' has no visible pads.",
+            DxfRegularSourceState.MissingLayer => "DXF regular source: select a reference layer.",
+            DxfRegularSourceState.NoVisiblePads => $"Reference layer '{layerName}' has no visible pads.",
             DxfRegularSourceState.CountMismatch => source.MismatchHint!,
-            _ => $"Regular layer '{layerName}': pads={source.Pads!.Count}, matches X*Y={x}*{y}.",
+            _ => $"Reference layer '{layerName}': pads={source.Pads!.Count}, matches X*Y={x}*{y}.",
         };
     }
 
