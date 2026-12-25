@@ -1,3 +1,4 @@
+using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
@@ -74,7 +75,8 @@ public static class CoordinatePlannerActiveAreaResolver
 
     public static string? ResolvePreferredLayerName(
         IReadOnlyCollection<string> layerNames,
-        string? preferredLayerName)
+        string? preferredLayerName,
+        IReadOnlyDictionary<string, string>? renames = null)
     {
         ArgumentNullException.ThrowIfNull(layerNames);
         if (layerNames.Count == 0)
@@ -85,15 +87,16 @@ public static class CoordinatePlannerActiveAreaResolver
         var normalizedPreferred = preferredLayerName?.Trim();
         if (!string.IsNullOrWhiteSpace(normalizedPreferred))
         {
+            var preferred = DxfEditRules.ProjectLayerName(renames, normalizedPreferred);
             var preferredMatch = layerNames.FirstOrDefault(layerName =>
-                string.Equals(layerName, normalizedPreferred, StringComparison.OrdinalIgnoreCase));
+                string.Equals(layerName, preferred, StringComparison.OrdinalIgnoreCase));
             if (!string.IsNullOrWhiteSpace(preferredMatch))
             {
                 return preferredMatch;
             }
         }
 
-        return layerNames.FirstOrDefault(layerName =>
-            string.Equals(layerName, DefaultActiveAreaLayerName, StringComparison.OrdinalIgnoreCase));
+        var fallback = DxfEditRules.ProjectLayerName(renames, DefaultActiveAreaLayerName);
+        return layerNames.FirstOrDefault(layerName => string.Equals(layerName, fallback, StringComparison.OrdinalIgnoreCase));
     }
 }

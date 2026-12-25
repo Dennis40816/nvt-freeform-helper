@@ -77,55 +77,82 @@
                 <ItemsControl ItemsSource="{Binding LayerToggles}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                      <Grid Classes="layerRow" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto"
-                            IsVisible="{Binding #LayerEye.IsVisible}">
-                        <ToggleButton x:Name="LayerEye" Classes="layerToggle actionGhost flat"
-                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                      Padding="{DynamicResource Inset4}" ToolTip.Tip="Ctrl+click: show only this layer.">
-                          <ToggleButton.IsVisible>
-                            <MultiBinding Converter="{x:Static converters:LayerSearchConverters.IsMatch}">
-                              <Binding Path="Name"/>
-                              <Binding Path="#LayerSearch.Query"/>
-                            </MultiBinding>
-                          </ToggleButton.IsVisible>
-                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Space6}">
-                            <controls:FontIcon Classes="symbols iconSm"
-                                               Glyph="{Binding IsSelected, Converter={StaticResource LayerVisibilityGlyph}}"/>
-                            <controls:HighlightedTextBlock Grid.Column="1" Text="{Binding Name}"
-                                                           VerticalAlignment="Center" ClipToBounds="True">
-                              <controls:HighlightedTextBlock.Ranges>
-                                <MultiBinding Converter="{x:Static converters:LayerSearchConverters.Ranges}">
-                                  <Binding Path="Name"/>
-                                  <Binding Path="#LayerSearch.Query"/>
-                                </MultiBinding>
-                              </controls:HighlightedTextBlock.Ranges>
-                            </controls:HighlightedTextBlock>
+                      <Grid IsVisible="{Binding #LayerEye.IsVisible}" KeyDown="LayerRow_KeyDown">
+                        <Grid Classes="layerRow" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto"
+                              IsVisible="{Binding !IsRenaming}">
+                          <ToggleButton x:Name="LayerEye" Classes="layerToggle actionGhost flat"
+                                        IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Padding="{DynamicResource Inset4}" ToolTip.Tip="{Binding NameToolTip}">
+                            <ToggleButton.IsVisible>
+                              <MultiBinding Converter="{x:Static converters:LayerSearchConverters.IsMatch}">
+                                <Binding Path="Name"/>
+                                <Binding Path="#LayerSearch.Query"/>
+                              </MultiBinding>
+                            </ToggleButton.IsVisible>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Space6}">
+                              <controls:FontIcon Classes="symbols iconSm"
+                                                 Glyph="{Binding IsSelected, Converter={StaticResource LayerVisibilityGlyph}}"/>
+                              <controls:HighlightedTextBlock Grid.Column="1" Text="{Binding Name}"
+                                                             VerticalAlignment="Center" ClipToBounds="True">
+                                <controls:HighlightedTextBlock.Ranges>
+                                  <MultiBinding Converter="{x:Static converters:LayerSearchConverters.Ranges}">
+                                    <Binding Path="Name"/>
+                                    <Binding Path="#LayerSearch.Query"/>
+                                  </MultiBinding>
+                                </controls:HighlightedTextBlock.Ranges>
+                              </controls:HighlightedTextBlock>
+                            </Grid>
+                          </ToggleButton>
+                          <Border Grid.Column="1" IsVisible="{Binding IsReference}" VerticalAlignment="Center"
+                                  Background="{DynamicResource NfcBorderMutedBrush}" CornerRadius="{DynamicResource RadiusSm}"
+                                  Padding="{DynamicResource Inset6_2}">
+                            <TextBlock Text="Reference" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"/>
+                          </Border>
+                          <Button Grid.Column="2" Classes="actionGhost flat layerMenu" Content="…"
+                                  AutomationProperties.Name="Layer actions" Padding="{DynamicResource InsetNone}"
+                                  MinWidth="{DynamicResource Space20}" Width="{DynamicResource Space20}">
+                            <Button.Flyout>
+                              <MenuFlyout Placement="RightEdgeAlignedBottom">
+                                <MenuItem Header="Use as reference layer" ToggleType="Radio"
+                                          IsChecked="{Binding IsReference, Mode=OneWay}" Click="UseAsReferenceLayer_Click"/>
+                                <MenuItem Header="Rename" InputGesture="F2" Click="RenameLayer_Click"/>
+                                <MenuItem Header="Show only this layer" Click="ShowOnlyLayer_Click"/>
+                              </MenuFlyout>
+                            </Button.Flyout>
+                          </Button>
+                          <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*"
+                                IsVisible="{Binding ReferenceWarning, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
+                                ColumnSpacing="{DynamicResource Space4}" Margin="{DynamicResource InsetLeft18}">
+                            <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Warning}"
+                                               Foreground="{DynamicResource NfcWarningTextBrush}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding ReferenceWarning}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource NfcWarningTextBrush}"/>
                           </Grid>
-                        </ToggleButton>
-                        <Border Grid.Column="1" IsVisible="{Binding IsReference}" VerticalAlignment="Center"
-                                Background="{DynamicResource NfcBorderMutedBrush}" CornerRadius="{DynamicResource RadiusSm}"
-                                Padding="{DynamicResource Inset6_2}">
-                          <TextBlock Text="Reference" FontWeight="SemiBold" FontSize="{DynamicResource FontSizeSm}"/>
-                        </Border>
-                        <Button Grid.Column="2" Classes="actionGhost flat layerMenu" Content="…"
-                                AutomationProperties.Name="Layer actions" Padding="{DynamicResource InsetNone}"
-                                MinWidth="{DynamicResource Space20}" Width="{DynamicResource Space20}">
-                          <Button.Flyout>
-                            <MenuFlyout>
-                              <MenuItem Header="Use as reference layer" ToggleType="Radio"
-                                        IsChecked="{Binding IsReference, Mode=OneWay}" Click="UseAsReferenceLayer_Click"/>
-                              <MenuItem Header="Show only this layer" Click="ShowOnlyLayer_Click"/>
-                            </MenuFlyout>
-                          </Button.Flyout>
-                        </Button>
-                        <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*"
-                              IsVisible="{Binding ReferenceWarning, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
-                              ColumnSpacing="{DynamicResource Space4}" Margin="{DynamicResource InsetLeft18}">
-                          <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Warning}"
-                                             Foreground="{DynamicResource NfcWarningTextBrush}"/>
-                          <TextBlock Grid.Column="1" Text="{Binding ReferenceWarning}" TextWrapping="Wrap"
-                                     Foreground="{DynamicResource NfcWarningTextBrush}"/>
+                        </Grid>
+                        <Grid IsVisible="{Binding IsRenaming}" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
+                              ColumnSpacing="{DynamicResource Space6}" RowSpacing="{DynamicResource Space2}">
+                          <controls:FontIcon Classes="symbols iconSm" Margin="{DynamicResource InsetLeft4}"
+                                             Glyph="{Binding IsSelected, Converter={StaticResource LayerVisibilityGlyph}}"/>
+                          <TextBox Grid.Column="1" AutomationProperties.Name="Layer name"
+                                   Text="{Binding RenameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                   Background="{DynamicResource NfcBorderMutedBrush}" BorderThickness="{DynamicResource InsetNone}"
+                                   CornerRadius="{DynamicResource RadiusSm}" Padding="{DynamicResource Inset6_2}">
+                            <TextBox.InnerRightContent>
+                              <StackPanel Orientation="Horizontal">
+                                <Button Classes="actionIconButton actionGhost flat" IsEnabled="{Binding CanConfirmRename}"
+                                        AutomationProperties.Name="Confirm rename" Click="ConfirmRename_Click">
+                                  <controls:FontIcon Classes="symbols" Glyph="{x:Static icons:NvtIcons.Check}"/>
+                                </Button>
+                                <Button Classes="actionIconButton actionGhost flat"
+                                        AutomationProperties.Name="Cancel rename" Click="CancelRename_Click">
+                                  <controls:FontIcon Classes="symbols" Glyph="{x:Static icons:NvtIcons.Close}"/>
+                                </Button>
+                              </StackPanel>
+                            </TextBox.InnerRightContent>
+                          </TextBox>
+                          <TextBlock Grid.Row="1" Grid.Column="1" Text="Name already used" IsVisible="{Binding NameAlreadyUsed}"
+                                     Foreground="{DynamicResource NfcDangerTextBrush}" FontSize="{DynamicResource FontSizeSm}"/>
                         </Grid>
                       </Grid>
                     </DataTemplate>

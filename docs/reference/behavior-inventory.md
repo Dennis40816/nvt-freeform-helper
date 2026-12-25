@@ -50,6 +50,11 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
 - Layer search contract:
   - The `Search layers` box above the layer list filters the rows by name (every term, case-insensitive) and highlights the matches. It is the same control as in the layer image export window.
   - It only filters the list. Layer visibility and the bounds source layer do not change, and `Layers On / Off` still applies to all layers.
+- Layer rename contract:
+  - The row menu and F2 open the same editor. Enter or the check mark accepts a trimmed, nonempty name unique among the other rows regardless of case. Escape or the cross cancels.
+  - A rename marks the project dirty and adds one undo entry. Like a layer move it closes pad info, clears selection, refilters CAD, resets Match and rebuilds without fitting the view.
+  - The project maps original DXF names to current names in `dxfLayerRenames`. Restoring an original name removes its entry. Both DXF sources apply the map before pad edit replay. The source file stays untouched.
+  - Export, reference and bounds use current names. Layer categories, saved visibility and shared image and Coordinate preferences use original names. A renamed row shows its original name in the tooltip.
   - `Esc` in the box and the clear button remove the query.
 - `Export Notch Rows` hide / restore contract:
   - The panel can temporarily `Hide panel (inspect AA)`, while AA remains usable in the main view.

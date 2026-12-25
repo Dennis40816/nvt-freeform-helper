@@ -111,6 +111,27 @@ public sealed class LayerCategoryBoundaryCoverageTests
         Assert.Equal(canUndo, vm.CanUndo);
     }
 
+    [AvaloniaFact]
+    public async Task RenamedTextLayerStillRespondsToItsDxfCategoryAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = files.CreateViewModel();
+        var path = CreateCategoryDxf(files);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(path);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        var labels = vm.LayerToggles.Single(row => row.Name == "labels");
+        labels.BeginRename(vm.LayerToggles);
+        labels.RenameText = "notes";
+        vm.ConfirmLayerRename(labels);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        var text = Assert.Single(vm.DxfEdit.LayerCategoryRows, row => row.Category == FreeformHelperViewModel.DxfLayerCategory.Text);
+        text.DisableCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.False(Assert.Single(vm.LayerToggles, row => row.Name == "notes").IsSelected);
+        Assert.DoesNotContain(vm.LayerToggles, row => row.Name == "labels");
+    }
+
     private static string CreateCategoryDxf(LoadingModeTestScope files)
     {
         var source = CreateTempDxfFile(("alpha", 0, 0, 10, 10), ("beta", 20, 0, 30, 10));
