@@ -54,7 +54,7 @@ public sealed partial class FreeformHelperViewModel
             logLevel: () => SelectedLogLevelOption.Value, maskSourcePath: () => RegularMask.Workflow.SourcePath,
             useMask: () => RegularMask.IsEnabled),
         imagePreferences: () => _dxfLayerImageExportPreferences,
-        layers: () => LayerToggles.Select(t => (t.Name, t.IsSelected)));
+        layers: () => LayerToggles.Select(t => (t.OriginalName, t.IsSelected)));
 
     /// <summary>
     /// Applies persisted UI view settings from a <see cref="UiViewSnapshot"/>.

@@ -4,7 +4,9 @@ using System.Globalization;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Infrastructure.Dxf;
+using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -16,6 +18,102 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class DxfExportContentEditsTests
 {
+    [AvaloniaFact]
+    public async Task RenameFollowsTheReferenceBoundsAndHiddenEyeThroughProjectLoadAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 10), ("cells", 0, 0, 20, 20), ("cells", 20, 0, 40, 20));
+        var cells = vm.LayerToggles.Single(row => row.Name == "cells");
+        vm.UseAsReferenceLayer(cells);
+        vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(option => option.Name == cells.Name);
+        cells.IsSelected = false;
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.True(await vm.SaveProjectAsync());
+
+        await RenameAsync(vm, "cells", "reference");
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.Equal("reference", vm.SelectedRegularSourceLayerOption.Name);
+        Assert.Equal("reference", vm.SelectedBoundLayerOption.Name);
+        Assert.Equal(0, vm.RelayeredCadPadCount);
+        Assert.True(await vm.SaveProjectAsync());
+        var project = JsonProjectStore.Load(files.PathFor("project.json"));
+        Assert.Equal("reference", project.DxfLayerRenames["cells"]);
+        Assert.Empty(project.DxfCadLayerOverrides);
+        var loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+        Assert.Equal("reference", loaded.SelectedBoundLayerOption.Name);
+        Assert.Equal("reference", loaded.SelectedRegularSourceLayerOption.Name);
+        Assert.False(Assert.Single(loaded.LayerToggles, row => row.IsReference).IsSelected);
+        Assert.Equal("signal", Assert.Single(loaded.CadPads).Layer);
+        var text = await ExportAsync(loaded, files.PathFor("visible.dxf"), visibleOnly: true);
+        Assert.Equal(2, ReadExportedPads(text).Count(pad => pad.Layer == "reference"));
+
+        await RenameAsync(loaded, "reference", "cells");
+        Assert.True(await loaded.SaveProjectAsync());
+        Assert.Empty(JsonProjectStore.Load(files.PathFor("project.json")).DxfLayerRenames);
+    }
+
+    [AvaloniaFact]
+    public async Task RenameKeepsMovesAndMergesAndUsesOriginalNamesForAppPreferencesAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("AA.drawing", 0, 0, 10, 10), ("AA.drawing", 10, 0, 20, 10), ("signal", 30, 0, 40, 10), ("guard", 0, 12, 10, 18));
+        var moved = Assert.Single(vm.CadPads, pad => pad.Layer == "signal");
+        await SelectCadPadsAsync(vm, vm.CadPads.Where(pad => pad.Layer == "AA.drawing").Select(pad => pad.Id).ToArray());
+        vm.CombineSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        await SelectCadPadsAsync(vm, [moved.Id]);
+        vm.DxfEditTargetLayerName = "AA.drawing";
+        vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        await RenameAsync(vm, "AA.drawing", "outline");
+        var coordinates = await vm.CreateCoordinatePlannerWorkspaceSessionAsync();
+        Assert.Equal("outline", coordinates?.PreferredActiveAreaOutlineLayerName);
+        vm.ApplyCoordinatePlannerPreferences(640, 480, "outline");
+        vm.RememberDxfLayerImageExportRequest(new("outline", 640, 480, 1, 0, 0, DxfLayerImageFormat.Png, false));
+        await RenameAsync(vm, "outline", "panel");
+        vm.PersistAppGeneralSettingsNow();
+        var app = files.AppStore.TryLoad()!.View;
+        Assert.Equal("AA.drawing", app.DxfLayerImagePreferredLayer);
+        Assert.Equal("AA.drawing", app.CoordinatePreferredAaOutlineLayerName);
+        Assert.Contains(app.LayerSelections, layer => layer.Name == "AA.drawing");
+        Assert.True(await vm.SaveProjectAsync());
+        var project = JsonProjectStore.Load(files.PathFor("project.json"));
+        Assert.Equal("panel", Assert.Single(project.DxfLayerRenames).Value);
+        Assert.Equal("panel", project.DxfCadLayerOverrides[moved.Id]);
+        Assert.Equal("panel", Assert.Single(Assert.Single(project.DxfCombinedCadGroups).OutputPads).Layer);
+
+        var loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+        Assert.Equal(1, loaded.RelayeredCadPadCount);
+        Assert.Equal(1, loaded.CombinedCadPadCount);
+        Assert.Equal("panel", (await loaded.CreateCoordinatePlannerWorkspaceSessionAsync())?.PreferredActiveAreaOutlineLayerName);
+        var image = loaded.BuildLayerImageExportContext(loaded.CadPads, static (_, _) => Task.FromResult<string?>(null));
+        Assert.Equal("panel", Assert.Single(image.InitialCheckedLayers));
+        var text = await ExportAsync(loaded, files.PathFor("all.dxf"), visibleOnly: false);
+        Assert.Equal(["guard", "panel", "panel"], ReadExportedPads(text).Select(pad => pad.Layer).Order(StringComparer.Ordinal).ToArray());
+
+        loaded.PickOpenDxfPathAsync = () => Task.FromResult(project.LastDxfPath);
+        await loaded.OpenDxfCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+        Assert.Contains(loaded.LayerToggles, row => row.Name == "AA.drawing");
+        Assert.DoesNotContain(loaded.LayerToggles, row => row.Name == "panel");
+    }
+
+    private static async Task RenameAsync(FreeformHelperViewModel vm, string from, string to)
+    {
+        var row = vm.LayerToggles.Single(layer => layer.Name == from);
+        row.BeginRename(vm.LayerToggles);
+        row.RenameText = to;
+        vm.ConfirmLayerRename(row);
+        await vm.WaitForGridRebuildIdleAsync();
+    }
+
     [AvaloniaFact]
     public async Task ExportDxfVisibleCommand_RotatedPad_WritesCurrentVerticesOnceWithoutOriginalVerticesAsync()
     {

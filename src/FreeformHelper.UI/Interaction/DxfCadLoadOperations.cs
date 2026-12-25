@@ -48,4 +48,4 @@ public sealed record CadLayerUiSnapshot(
     string SelectedDxfEditRotationLayerName);
 
 /// <summary>A layer visibility value prepared by the snapshot builder.</summary>
-public readonly record struct CadLayerToggleState(string Name, bool IsSelected);
+public readonly record struct CadLayerToggleState(string Name, bool IsSelected, string OriginalName);

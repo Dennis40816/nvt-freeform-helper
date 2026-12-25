@@ -124,6 +124,7 @@ Firm decision: `CoordinatePixelWidth/Height`, `MappingWeight*`, and candidate/co
 | Validation diagnostics (internal Step6) | `NotchValidationRegularPadId` | No | No | Inspector > Diagnostics | Existing validation action/session; no pad selection is required when a REG id is entered |
 | DXF edit session | `HiddenCadPadIds`/`DxfCombinedCadGroups`/`DxfCadLayerOverrides` (project state) | No | No | No | `DXF edits` actions on the left; the summary badge opens `DxfEditChangeListWindow` |
 | CAD load overlay workflow | `IsCadLoadCanvasOverlayVisible` (transient UI state) | No | No | No | `Open DXF` / `Load Project` share `RunWithCadLoadCanvasOverlayAsync(...)`; `FreeformHelperView` displays only an inline centered spinner |
+| Layer names | `DxfLayerRenames` (project only) | No | No | No | DXF > Layers > Rename or F2. Settings shows the current reference and bounds names. The shared view snapshot keeps DXF names for visibility, layer images and Coordinate. |
 | Layer visibility and categories | `LayerToggles` | No | No | No | DXF > Layers contains aggregate visibility and Polyline/Block/Text On/Off. `DxfEditViewModel` projects current catalog/selection state and uses `ApplyLayerCategorySelection`; load, individual toggles, actions and undo refresh the rows. Settings Cancel has no category operation to roll back |
 
 ## Persistence hierarchy (comparison)

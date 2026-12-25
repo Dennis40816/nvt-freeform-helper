@@ -12,6 +12,7 @@ public sealed class ProjectFile
     private Dictionary<int, double> _cadPadCustomValues = new();
     private HashSet<int> _hiddenCadPadIds = new();
     private HashSet<int> _visibleDuplicateCadPadIds = new();
+    private Dictionary<string, string> _dxfLayerRenames = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<int, string> _dxfCadLayerOverrides = new();
     private Dictionary<int, ProjectCadGeometrySnapshot> _dxfCadGeometryOverrides = new();
     private List<ProjectDxfCombinedCadGroup> _dxfCombinedCadGroups = new();
@@ -102,6 +103,13 @@ public sealed class ProjectFile
     {
         get => _visibleDuplicateCadPadIds;
         set => _visibleDuplicateCadPadIds = CopyOrEmpty(value);
+    }
+
+    /// <summary>Project layer names keyed by the original DXF layer name. Older projects have no renames.</summary>
+    public Dictionary<string, string> DxfLayerRenames
+    {
+        get => _dxfLayerRenames;
+        set => _dxfLayerRenames = new(value ?? [], StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

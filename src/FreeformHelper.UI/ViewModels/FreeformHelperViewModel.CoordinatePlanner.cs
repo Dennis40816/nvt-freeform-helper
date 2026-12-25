@@ -1,3 +1,4 @@
+using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Services;
@@ -83,7 +84,8 @@ public sealed partial class FreeformHelperViewModel
     {
         var normalizedPixelWidth = Math.Max(1, pixelWidth);
         var normalizedPixelHeight = Math.Max(1, pixelHeight);
-        var normalizedLayerName = preferredActiveAreaOutlineLayerName?.Trim() ?? string.Empty;
+        var normalizedLayerName = DxfEditRules.OriginalLayerName(
+            _projectFile.DxfLayerRenames, DxfEditRules.NormalizeLayerName(preferredActiveAreaOutlineLayerName));
 
         if (CoordinatePixelWidth != normalizedPixelWidth)
         {
@@ -108,6 +110,6 @@ public sealed partial class FreeformHelperViewModel
     {
         return CoordinatePlannerActiveAreaResolver.ResolvePreferredLayerName(
             layerNames,
-            CoordinatePreferredAaOutlineLayerName);
+            CoordinatePreferredAaOutlineLayerName, _projectFile.DxfLayerRenames);
     }
 }

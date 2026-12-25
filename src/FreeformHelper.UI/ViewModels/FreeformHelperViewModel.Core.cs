@@ -124,7 +124,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             SyncHiddenCadIdsToProject, SyncCombinedCadState, SyncDuplicateCadState);
         var layers = new CadEditLayers(
             DxfWorkspace.CaptureLayerSelectionSnapshot, DxfWorkspace.PreserveDxfDependentLayerSelections, UpdateLayerToggles,
-            DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit, CadLayersMatchDocument, name => DxfEditTargetLayerName = name,
+            () => _projectFile.DxfLayerRenames, PublishLayerRename, DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit,
+            CadLayersMatchDocument, name => DxfEditTargetLayerName = name,
             DxfWorkspace.DescribeBlockedPadMove, DxfWorkspace.IsReferenceLayer);
         var effects = new CadEditEffects(
             InteractionState.ClosePadInfo, () => _selectionCoordinator.ClearSelection(CanvasHost),
@@ -168,8 +169,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var inputs = new CadExportInputs(
             () => CadPads, () => DxfWorkspace.ReferenceLayerName,
             () => (_projectFile.Settings.ActiveAreaPixels.X, _projectFile.Settings.ActiveAreaPixels.Y),
-            () => _dxfLayerImagePreferenceState.Value);
-        var effects = new CadExportEffects(SetStatus, SetStatusError, _dxfLayerImagePreferenceState.Remember);
+            ProjectImagePreferences);
+        var effects = new CadExportEffects(SetStatus, SetStatusError, RememberDxfLayerImageExportRequest);
         return new CadExportViewModel(
             dialogs => new CadExportWorkflow(CadDocument, dialogs, inputs, effects, _logger), CreateEditingAsyncCommand);
     }

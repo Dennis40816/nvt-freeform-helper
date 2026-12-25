@@ -47,6 +47,8 @@ internal sealed record CadEditLayers(
     Func<Dictionary<string, bool>> CaptureSelection,
     Action PreserveDependentSelections,
     Action<CadPadSet> Update,
+    Func<Dictionary<string, string>> Renames,
+    Action<string, string> PublishRename,
     Action<Dictionary<string, bool>, string> RestoreSelection,
     Func<CadPadSet, bool> MatchesCurrentLayers,
     Action<string> SelectTargetLayer,

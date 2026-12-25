@@ -51,7 +51,7 @@ public sealed partial class FreeformHelperViewModel
             SelectedRegularSourceLayerName: SelectedRegularSourceLayerOption?.Name,
             SelectedDxfEditTargetLayerName: DxfEditTargetLayerName,
             SelectedDxfEditRotationLayerName: DxfEditRotationLayerName,
-            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers));
+            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers), _projectFile.DxfLayerRenames);
     }
 
     /// <summary>
@@ -136,6 +136,7 @@ public sealed partial class FreeformHelperViewModel
             },
             ResetHiddenCadPads = () =>
             {
+                _projectFile.DxfLayerRenames = [];
                 previous = CaptureCadEditNotifications();
                 _cadEditWorkflow.ResetHiddenPads(previous);
             },
