@@ -177,6 +177,55 @@ public sealed class PadCanvasPointerReleasedTests
     }
 
     [AvaloniaFact]
+    public void BoxAndShift_SelectReferencesOnlyWhenNoSensorOrRegularPadIsHit()
+    {
+        var canvas = CreateCanvas();
+        var first = TestGeometryFactory.CreateCadPad(21, "cells", 0, 0, 10, 10);
+        var second = TestGeometryFactory.CreateCadPad(22, "cells", 10, 0, 20, 10);
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [first.Id] = first, [second.Id] = second };
+        var changes = new List<PadCanvasSelectionChangedEventArgs>();
+        canvas.SelectionChanged += (_, e) => changes.Add(e);
+
+        Drag(canvas, new Point2(1, 1), new Point2(19, 9));
+        Assert.Empty(changes[^1].SelectedCadPadIds);
+        Assert.Equal([0, 1], changes[^1].SelectedRegularPadIndices);
+        canvas.ShowRegular = false;
+        Drag(canvas, new Point2(19, 1), new Point2(1, 9), RawInputModifiers.Alt);
+        Assert.Empty(changes[^1].SelectedCadPadIds);
+        Drag(canvas, new Point2(1, 1), new Point2(19, 9));
+        Assert.Equal([first.Id, second.Id], changes[^1].SelectedCadPadIds);
+
+        canvas.ClearSelection();
+        Click(canvas, _secondRegular);
+        Click(canvas, _firstRegular, RawInputModifiers.Shift);
+        Assert.Equal([first.Id, second.Id], changes[^1].SelectedCadPadIds);
+    }
+
+    [AvaloniaFact]
+    public void SelectAll_FallsBackToVisibleReferencesOnlyWhenBothPadListsAreEmpty()
+    {
+        var canvas = CreateCanvas();
+        var pad = TestGeometryFactory.CreateCadPad(21, "cells", 0, 0, 10, 10);
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+        var changes = new List<PadCanvasSelectionChangedEventArgs>();
+        canvas.SelectionChanged += (_, e) => changes.Add(e);
+
+        canvas.SelectAllPads();
+        Assert.Equal([20], changes[^1].SelectedCadPadIds);
+        canvas.CadPads = [];
+        canvas.SelectAllPads();
+        Assert.Empty(changes[^1].SelectedCadPadIds);
+        Assert.Equal([0, 1], changes[^1].SelectedRegularPadIndices);
+        canvas.RegularPads = [];
+        canvas.ShowCad = false;
+        canvas.SelectAllPads();
+        Assert.Empty(changes[^1].SelectedCadPadIds);
+        canvas.ShowCad = true;
+        canvas.SelectAllPads();
+        Assert.Equal(pad.Id, Assert.Single(changes[^1].SelectedCadPadIds));
+    }
+
+    [AvaloniaFact]
     public void DoubleClickOnACoveredPosition_StillOpensTheSensorDetails()
     {
         var canvas = CreateCanvas();
