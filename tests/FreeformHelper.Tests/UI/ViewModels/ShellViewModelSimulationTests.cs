@@ -109,6 +109,49 @@ public sealed class ShellViewModelSimulationTests
         Assert.True(shell.Simulation.HasNoWorkspace);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReturningToSimulationKeepsInputsUntilExplicitRefreshAsync(bool useCsv)
+    {
+        using var shell = new ShellViewModel { IsDevPageAvailable = true };
+        var workspace = CreateWorkspace(shell.FreeformHelper.SimulationWorkspaceSourceRevision);
+        await shell.ShowSimulationAsync(workspace);
+        if (useCsv)
+        {
+            workspace.PickOpenDiffCsvPathsAsync = () =>
+                Task.FromResult<IReadOnlyList<string>>([SimulationWorkspaceTestData.WriteSingleFrameCsv()]);
+            await workspace.ImportCsvCommand.ExecuteAsync(null);
+            Assert.True(workspace.HasCsvData);
+        }
+        else
+        {
+            workspace.SelectRegularPad(0);
+            workspace.SelectedManualValue = 12;
+            workspace.ApplySelectedOverrideCommand.Execute(null);
+            Assert.True(workspace.HasManualOverrides);
+        }
+
+        shell.ShowWorkspaceCommand.Execute(null);
+        shell.Simulation.UpdateSourceRevision(workspace.SourceRevision + 1);
+        shell.Simulation.RequestBuildWorkspaceAsync = () =>
+        {
+            shell.Simulation.CurrentWorkspace = CreateWorkspace(shell.Simulation.SourceRevision);
+            return Task.CompletedTask;
+        };
+
+        await shell.ShowSimulationCommand.ExecuteAsync(null);
+
+        Assert.Same(workspace, shell.Simulation.CurrentWorkspace);
+        Assert.True(shell.Simulation.IsWorkspaceStale);
+        Assert.Equal(useCsv, workspace.HasCsvData);
+        Assert.Equal(!useCsv, workspace.HasManualOverrides);
+
+        await shell.Simulation.OpenSimulationCommand.ExecuteAsync(null);
+        Assert.NotSame(workspace, shell.Simulation.CurrentWorkspace);
+        Assert.False(shell.Simulation.IsWorkspaceStale);
+    }
+
     [Fact]
     public async Task ShowSimulationCommand_RepeatedSelectionWithStaleWorkspace_RebuildsWorkspace()
     {
