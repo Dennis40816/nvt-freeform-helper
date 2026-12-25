@@ -53,7 +53,8 @@ internal sealed record CadEditLayers(
     Func<CadPadSet, bool> MatchesCurrentLayers,
     Action<string> SelectTargetLayer,
     Func<CadPadSet, string?> DescribeBlockedMove,
-    Func<string, bool> IsReferenceLayer);
+    Func<string, bool> IsReferenceLayer,
+    Func<IReadOnlyDictionary<int, CadPad>> ReferencePads);
 
 internal sealed record CadEditEffects(
     Action ClosePadInfo,

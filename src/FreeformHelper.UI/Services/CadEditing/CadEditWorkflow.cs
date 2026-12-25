@@ -201,7 +201,9 @@ internal sealed partial class CadEditWorkflow(
         }
 
         var undo = document.CaptureUndo();
+        var reference = layers.ReferencePads();
         AcceptLayerChange(result.Cad, targetLayer);
+        RebuildIfReferenceChanged(reference);
         layers.SelectTargetLayer(targetLayer);
         publication.Relayered(null);
         effects.ClosePadInfo();
@@ -225,7 +227,18 @@ internal sealed partial class CadEditWorkflow(
             return;
         }
 
+        var reference = layers.ReferencePads();
         baselines.ForEach(RestoreLayer);
+        RebuildIfReferenceChanged(reference);
+    }
+
+    private void RebuildIfReferenceChanged(IReadOnlyDictionary<int, CadPad> before)
+    {
+        var after = layers.ReferencePads();
+        if (before.Count != after.Count || before.Keys.Any(id => !after.ContainsKey(id)))
+        {
+            effects.RebuildUnlessLayerFilterDoes();
+        }
     }
 
     private void RestoreLayer(CadPad baseline)
