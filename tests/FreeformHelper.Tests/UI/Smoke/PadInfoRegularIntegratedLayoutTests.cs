@@ -252,13 +252,14 @@ public sealed class PadInfoRegularIntegratedLayoutTests
             var section = none.GetVisualAncestors().OfType<Border>()
                 .First(static border => border.BorderThickness.Top > 0 && border.BorderThickness.Left == 0);
             var bounds = buttons.Select(button => new Rect(button.TranslatePoint(default, section)!.Value, button.Bounds.Size)).ToArray();
-            Assert.Equal(0, bounds[0].Left, 1);
-            Assert.Equal(section.Bounds.Width, bounds[^1].Right, 1);
+            // The choices sit inside Core's segment group, which insets them on both sides.
+            Assert.Equal(4, bounds[0].Left, 1);
+            Assert.Equal(section.Bounds.Width - 4, bounds[^1].Right, 1);
             Assert.All(bounds, bound => Assert.InRange(Math.Abs(bound.Width - bounds[0].Width), 0, 1));
             Assert.All(bounds.Zip(bounds.Skip(1)), pair =>
             {
                 Assert.Equal(pair.First.Top, pair.Second.Top);
-                Assert.Equal(6, pair.Second.Left - pair.First.Right, 1);
+                Assert.Equal(2, pair.Second.Left - pair.First.Right, 1);
             });
         }
         finally

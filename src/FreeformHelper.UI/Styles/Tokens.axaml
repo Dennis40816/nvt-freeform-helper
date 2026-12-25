@@ -3,18 +3,19 @@
                     xmlns:media="clr-namespace:Avalonia.Media;assembly=Avalonia.Base"
                     xmlns:collections="clr-namespace:Avalonia.Collections;assembly=Avalonia.Base">
   <!-- Shared by the Core accent brush and Fluent's per-variant palette. -->
-  <Color x:Key="ColorAccentDark">#53A6FF</Color>
+  <Color x:Key="ColorAccentDark">#F2EFE6</Color>
+  <Color x:Key="ColorControlAccentDark">#787A82</Color>
   <Color x:Key="ColorAccentLight">#2967A9</Color>
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Dark">
       <SolidColorBrush x:Key="NfcAccentBrush" Color="{StaticResource ColorAccentDark}"/>
-      <SolidColorBrush x:Key="NotificationCardInformationBackgroundBrush" Color="{StaticResource ColorAccentDark}"/>
-      <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#86C0FF"/>
-      <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#192941"/>
-      <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#152134"/>
-      <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#53A6FF"/>
-      <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#86C0FF"/>
-      <SolidColorBrush x:Key="NfcAccentBorderLightBrush" Color="#53A6FF"/>
+      <SolidColorBrush x:Key="NotificationCardInformationBackgroundBrush" Color="{StaticResource ColorControlAccentDark}"/>
+      <SolidColorBrush x:Key="NfcAccentStrongBrush" Color="#FFFDF6"/>
+      <SolidColorBrush x:Key="NfcAccentSurfaceBrush" Color="#2C2D31"/>
+      <SolidColorBrush x:Key="NfcAccentSurfaceSubtleBrush" Color="#38393D"/>
+      <SolidColorBrush x:Key="NfcAccentBorderBrush" Color="#2C2D31"/>
+      <SolidColorBrush x:Key="NfcAccentBorderStrongBrush" Color="#38393D"/>
+      <SolidColorBrush x:Key="NfcAccentBorderLightBrush" Color="#2C2D31"/>
       <!-- Checked text toggle: white text stays readable, also on the dimmed canvas toolbar. -->
       <SolidColorBrush x:Key="BrushToggleCheckedBackground" Color="#2967A9"/>
       <SolidColorBrush x:Key="BrushToggleCheckedForeground" Color="#FFFFFF"/>
@@ -42,10 +43,10 @@
       <Color x:Key="ColorCoordinatePlannerLabelForeground">#E8EDF4</Color>
 
       <!-- Pad info popover -->
-      <Color x:Key="ColorPadInfoPanelBackground">#B20F131A</Color>
-      <Color x:Key="ColorPadInfoPopoverBackground">#FF0F131A</Color>
+      <Color x:Key="ColorPadInfoPanelBackground">#B2111318</Color>
+      <Color x:Key="ColorPadInfoPopoverBackground">#FF111318</Color>
       <!-- BoxShadow format: offsetX offsetY blur spread color, separated by commas -->
-      <media:BoxShadows x:Key="ShadowPadInfoConfirm">0 0 0 1 #2B4A73, 0 0 16 0 #0E1A2B</media:BoxShadows>
+      <media:BoxShadows x:Key="ShadowPadInfoConfirm">0 0 0 1 #2C2F38, 0 0 16 0 #0B0C10</media:BoxShadows>
 
       <!-- Canvas colors -->
       <Color x:Key="ColorCanvasBackground">#0A0A0A</Color>
@@ -423,6 +424,7 @@
   <x:Double x:Key="FormControlHeight">32</x:Double>
   <x:Double x:Key="ProductControlMinHeight">30</x:Double>
   <Thickness x:Key="Inset14_0">14,0</Thickness>
+  <Thickness x:Key="Inset8_0">8,0</Thickness>
   <x:Double x:Key="FormControlCompactHeight">24</x:Double>
   <x:Double x:Key="PanelFormFieldSpacing">4</x:Double>
   <x:Double x:Key="SpinButtonWidth">6</x:Double>

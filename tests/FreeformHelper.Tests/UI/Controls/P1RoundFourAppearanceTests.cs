@@ -158,17 +158,16 @@ public sealed class P1RoundFourAppearanceTests(ITestOutputHelper output)
         Assert.NotEmpty(marked);
         foreach (var button in marked)
         {
+            SelectionAssert.FilledTab(button);
             var body = RoleBorder(button);
-            Assert.Equal(0, ColorOf(body.Background).A);
             Assert.True(body.BorderThickness.Left > 0);
-            Assert.Equal(ResourceColor(button, "NfcAccentBrush"), ColorOf(body.BorderBrush));
             Assert.Equal(RoleBorder(rightTab).CornerRadius, body.CornerRadius);
         }
 
         var bulk = Assert.Single(window.GetVisualDescendants().OfType<ToggleButton>(), static button => button.Classes.Contains("dxfLayerBulkToggleButton"));
         var fill = RoleBorder(bulk);
         var checkedFill = ColorOf(fill.Background);
-        Assert.Equal(ResourceColor(bulk, "NfcAccentSurfaceBrush"), checkedFill);
+        Assert.Equal(ResourceColor(bulk, theme == "Dark" ? "Nvt.Tab.SelectedFillBrush" : "NfcAccentSurfaceBrush"), checkedFill);
         fixture.Helper.IsCadLayerBulkToggleChecked = false;
         await HeadlessUiPump.FlushQueueAsync();
         Assert.False(bulk.IsChecked);
@@ -265,18 +264,9 @@ public sealed class P1RoundFourAppearanceTests(ITestOutputHelper output)
         var surface = row.GetVisualAncestors().OfType<Border>()
             .Select(static border => border.Background).OfType<ISolidColorBrush>()
             .First(static brush => brush.Color.A == 255).Color;
-        var a = RelativeLuminance(text);
-        var b = RelativeLuminance(surface);
-        var contrast = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+        var contrast = ColorContrast.Ratio(text, surface);
         output.WriteLine($"{row.ActualThemeVariant} {glyph}: text={text}, surface={surface}, contrast={contrast:F2}:1");
         Assert.True(contrast >= 3, $"Layer label contrast is {contrast:F2}:1.");
-    }
-
-    private static double RelativeLuminance(Color color)
-    {
-        static double Channel(byte value) => value / 255d <= 0.04045
-            ? value / 255d / 12.92 : Math.Pow(((value / 255d) + 0.055) / 1.055, 2.4);
-        return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
     }
 
     [AvaloniaTheory]

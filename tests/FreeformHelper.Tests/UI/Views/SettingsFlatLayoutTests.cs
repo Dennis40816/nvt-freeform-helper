@@ -280,8 +280,13 @@ public sealed class SettingsFlatLayoutTests
                 Assert.Equal(names[0], Assert.Single(shown, text => names.Contains(text)));
                 Assert.DoesNotContain("Navigation", shown);
                 Assert.DoesNotContain("Freeform Helper", shown);
-                var selected = Assert.Single(window.GetVisualDescendants().OfType<ToggleButton>(),
-                    static button => button is not ToggleSwitch && button.Classes.Contains("marked") && button.IsChecked == true);
+                var navigation = Assert.Single(window.GetVisualDescendants().OfType<Border>(),
+                        static border => border.Classes.Contains("settingsNavRail"))
+                    .GetVisualDescendants().OfType<ToggleButton>().ToArray();
+                Assert.Equal(titles.Count, navigation.Length);
+                Assert.All(navigation, static item => Assert.Contains("actionGhost", item.Classes));
+                SelectionAssert.CheckedIsVisiblyDistinct(navigation);
+                var selected = Assert.Single(navigation, static item => item.IsChecked == true);
                 Assert.Equal(names[0], selected.Content);
                 Assert.EndsWith(draft.SettingsSelectedSectionDescription, TipText(selected), StringComparison.Ordinal);
             }
