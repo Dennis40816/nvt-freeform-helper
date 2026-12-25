@@ -63,7 +63,7 @@ public sealed partial class DxfWorkspaceViewModel
     private List<LayerToggle> GetLayerTogglesForCategory(DxfLayerCategory category, DxfLayerCatalog catalog)
     {
         return LayerToggles
-            .Where(toggle => LayerMatchesCategory(toggle.Name, category, catalog))
+            .Where(toggle => !IsReferenceLayer(toggle.Name) && LayerMatchesCategory(toggle.Name, category, catalog))
             .ToList();
     }
 

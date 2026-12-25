@@ -20,7 +20,7 @@ internal sealed partial class DxfEditWorkflow(
     public void CombineSelectedCadPads() => engine.CombineSelectedCadPads();
     public void ClearCombinedCadPads() => engine.ClearCombinedCadPads();
     public void ToggleDuplicateEntry(int cadPadId) => engine.ToggleDuplicateEntry(cadPadId);
-    public void RestoreLayer(int cadPadId) => engine.RestoreLayer(cadPadId);
+    public void RestoreLayers(IReadOnlyCollection<int> cadPadIds) => engine.RestoreLayers(cadPadIds);
     public void RestoreGeometry(int cadPadId) => engine.RestoreGeometry(cadPadId);
 
     public void RotateSelectedCadPads()

@@ -6,7 +6,9 @@ public sealed partial class FreeformHelperViewModel
 {
     private IReadOnlyList<CadPad> ResolveCadPadsForComputationSource()
     {
-        return CadPads.Count > 0 ? CadPads : (_cad?.Pads ?? CadPads);
+        return CadPads.Count > 0 || _cad is null
+            ? CadPads
+            : _cad.Pads.Where(pad => !DxfWorkspace.IsReferenceLayer(pad.Layer)).ToList();
     }
 
     private List<CadPad> GetCadPadsForNotchComputation(int? targetCadPadId = null)

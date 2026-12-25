@@ -166,6 +166,11 @@ internal sealed partial class CadEditWorkflow(
             return;
         }
 
+        if (RejectsMove(result.Cad))
+        {
+            return;
+        }
+
         var undo = document.CaptureUndo();
         AcceptLayerChange(result.Cad, targetLayer);
         layers.SelectTargetLayer(targetLayer);
@@ -179,15 +184,23 @@ internal sealed partial class CadEditWorkflow(
         effects.PushUndo(() => RestoreUndo(undo), "DXF move CAD pads to layer");
     }
 
-    internal void RestoreLayer(int cadPadId)
+    // The rows of one action are accepted or rejected together, so only their combined result has to fit the reference layer.
+    internal void RestoreLayers(IReadOnlyCollection<int> cadPadIds)
     {
-        var baseline = document.Edit.BaselineCad?.Pads.FirstOrDefault(pad => pad.Id == cadPadId);
-        if (document.Cad is null || baseline is null)
+        var baselines = cadPadIds.Select(id => document.Edit.BaselineCad?.Pads.FirstOrDefault(pad => pad.Id == id))
+            .OfType<CadPad>().ToList();
+        if (document.Cad is not { } cad || RejectsMove(baselines.Aggregate(cad,
+            static (current, pad) => CadEditTransforms.MoveToLayer(current, [pad.Id], pad.Layer).Cad)))
         {
             return;
         }
 
-        var result = CadEditTransforms.MoveToLayer(document.Cad, [cadPadId], baseline.Layer);
+        baselines.ForEach(RestoreLayer);
+    }
+
+    private void RestoreLayer(CadPad baseline)
+    {
+        var result = CadEditTransforms.MoveToLayer(document.Cad!, [baseline.Id], baseline.Layer);
         if (result.ChangedCount == 0)
         {
             return;
@@ -198,10 +211,21 @@ internal sealed partial class CadEditWorkflow(
         publication.Relayered(null);
         effects.ClosePadInfo();
         effects.ClearSelection();
-        effects.SetStatus($"DXF edit: restored CAD {cadPadId} to layer '{baseline.Layer}'.");
-        _logger.Info(CultureInfo.InvariantCulture, "DXF layer restore applied. cadId={0}, layer={1}.", cadPadId, baseline.Layer);
+        effects.SetStatus($"DXF edit: restored CAD {baseline.Id} to layer '{baseline.Layer}'.");
+        _logger.Info(CultureInfo.InvariantCulture, "DXF layer restore applied. cadId={0}, layer={1}.", baseline.Id, baseline.Layer);
         effects.MarkUnsaved();
         effects.PushUndo(() => RestoreUndo(undo), "DXF restore CAD layer");
+    }
+
+    private bool RejectsMove(CadPadSet moved)
+    {
+        var reason = layers.DescribeBlockedMove(moved);
+        if (reason is not null)
+        {
+            effects.SetStatus(reason);
+        }
+
+        return reason is not null;
     }
 
     private void AcceptLayerChange(CadPadSet cad, string visibleLayer)

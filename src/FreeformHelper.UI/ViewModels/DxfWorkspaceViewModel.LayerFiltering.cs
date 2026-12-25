@@ -24,6 +24,14 @@ public sealed partial class DxfWorkspaceViewModel
 
     private CadDocumentSession Document => _layerOperations.Document;
 
+    /// <summary>Gets the layer that supplies the Regular grid, or null when no layer does.</summary>
+    internal string? ReferenceLayerName =>
+        _layerOperations.ReadRegularSource().Mode == RegularSourceMode.FromDxfLayer ? SelectedRegularSourceLayerOption?.Name : null;
+
+    /// <summary>Returns whether the layer supplies the Regular grid. Its pads are never CAD output pads.</summary>
+    internal bool IsReferenceLayer(string layerName) =>
+        !string.IsNullOrWhiteSpace(layerName) && string.Equals(layerName, ReferenceLayerName, StringComparison.OrdinalIgnoreCase);
+
     internal void FilterCadPadsByLayer()
     {
         if (Document.Cad is null)
@@ -42,6 +50,7 @@ public sealed partial class DxfWorkspaceViewModel
 
         try
         {
+            ApplyRegularSourceLayerAutoHidePolicy(filterCadPads: false);
             IndexMapping.Assignment.UpdateCadOutputFwDiffIndexing(BuildVisibleCadPads(Document.Cad));
             InvalidateMatchAfterFilter();
 
@@ -73,7 +82,7 @@ public sealed partial class DxfWorkspaceViewModel
     {
         var result = LayerFilterUseCase.Filter(
             cad, LayerToggles.Select(static toggle => (toggle.Name, toggle.IsSelected)).ToArray());
-        return result.VisiblePads.Where(pad => !Document.IsEffectivelyHidden(pad.Id)).ToList();
+        return result.VisiblePads.Where(pad => !Document.IsEffectivelyHidden(pad.Id) && !IsReferenceLayer(pad.Layer)).ToList();
     }
 
     /// <summary>
@@ -130,27 +139,15 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal bool ApplyRegularSourceLayerAutoHidePolicy(bool filterCadPads = true)
     {
-        if (_layerOperations.ReadRegularSource().Mode != RegularSourceMode.FromDxfLayer)
-        {
-            return false;
-        }
-
-        var regularLayer = SelectedRegularSourceLayerOption?.Name;
-        if (string.IsNullOrWhiteSpace(regularLayer))
-        {
-            return false;
-        }
-
-        var target = LayerToggles.FirstOrDefault(toggle =>
-            string.Equals(toggle.Name, regularLayer, StringComparison.OrdinalIgnoreCase));
-        if (target is null || !target.IsSelected)
+        var shown = LayerToggles.Where(toggle => toggle.IsSelected && IsReferenceLayer(toggle.Name)).ToList();
+        if (shown.Count == 0)
         {
             return false;
         }
 
         using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
-            target.IsSelected = false;
+            shown.ForEach(static toggle => toggle.IsSelected = false);
         }
 
         _layerOperations.MarkUnsaved();
@@ -160,24 +157,44 @@ public sealed partial class DxfWorkspaceViewModel
         }
 
         DxfEdit.RefreshLayerCategoryRows();
-        _layerOperations.Logger.Info(CultureInfo.InvariantCulture, "Auto-hidden regular source layer from CAD view: {0}", regularLayer);
+        _layerOperations.Logger.Info(CultureInfo.InvariantCulture, "Auto-hidden regular source layer from CAD view: {0}", ReferenceLayerName);
         return true;
+    }
+
+    /// <summary>Explains why a pad move would break a correct reference layer, or returns null when it may go ahead.</summary>
+    internal string? DescribeBlockedPadMove(CadPadSet moved)
+    {
+        if (ReferenceLayerName is null || ValidateRegularSource(Document.Cad).Source.State != DxfRegularSourceState.Ready)
+        {
+            return null;
+        }
+
+        var (after, x, y) = ValidateRegularSource(moved);
+        return after.State == DxfRegularSourceState.Ready
+            ? null
+            : $"DXF edit: nothing changed. Regular source layer '{ReferenceLayerName}' needs {x * y} pads and would have {after.PadCount}.";
+    }
+
+    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad)
+    {
+        var settings = _layerOperations.ReadRegularSource();
+        var x = Math.Max(1, (int)Math.Round(settings.X));
+        var y = Math.Max(1, (int)Math.Round(settings.Y));
+        var cascade = Math.Max(1, (int)Math.Round(settings.Cascade));
+        return (GridSourceRules.ValidateDxfLayer(
+            cad, SelectedRegularSourceLayerOption?.Name, Document.BuildEffectiveHiddenIds(), x, y, cascade), x, y);
     }
 
     internal void RefreshDxfRegularSourceHint()
     {
-        var settings = _layerOperations.ReadRegularSource();
-        if (settings.Mode != RegularSourceMode.FromDxfLayer)
+        if (_layerOperations.ReadRegularSource().Mode != RegularSourceMode.FromDxfLayer)
         {
             DxfRegularSourceHint = string.Empty;
             return;
         }
 
         var layerName = SelectedRegularSourceLayerOption?.Name;
-        var x = Math.Max(1, (int)Math.Round(settings.X));
-        var y = Math.Max(1, (int)Math.Round(settings.Y));
-        var cascade = Math.Max(1, (int)Math.Round(settings.Cascade));
-        var source = GridSourceRules.ValidateDxfLayer(Document.Cad, layerName, Document.BuildEffectiveHiddenIds(), x, y, cascade);
+        var (source, x, y) = ValidateRegularSource(Document.Cad);
         DxfRegularSourceHint = source.State switch
         {
             DxfRegularSourceState.MissingDxf => "DXF regular source: load DXF first.",

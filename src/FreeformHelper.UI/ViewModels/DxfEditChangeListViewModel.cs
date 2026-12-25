@@ -64,7 +64,7 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
     private readonly ObservableCollection<DxfEditChangeListEntry> _rows = new();
     private readonly Func<List<DxfEditChangeListEntry>> _entryLoader;
     private readonly Action<DxfEditChangeListEntry> _focusEntry;
-    private readonly Action<DxfEditChangeListEntry> _applyEntry;
+    private readonly Action<IReadOnlyList<DxfEditChangeListEntry>> _applyEntries;
     private readonly string _restoreSelectedDuplicateGlyph = NvtIcons.Undo;
     private readonly string _rehideSelectedDuplicateGlyph = NvtIcons.VisibilityOff;
     private IReadOnlyList<DxfEditChangeListEntry> _allEntries = Array.Empty<DxfEditChangeListEntry>();
@@ -75,11 +75,11 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
         DxfEditChangeKind initialKind,
         Func<List<DxfEditChangeListEntry>> entryLoader,
         Action<DxfEditChangeListEntry> focusEntry,
-        Action<DxfEditChangeListEntry> applyEntry)
+        Action<IReadOnlyList<DxfEditChangeListEntry>> applyEntries)
     {
         _entryLoader = entryLoader;
         _focusEntry = focusEntry;
-        _applyEntry = applyEntry;
+        _applyEntries = applyEntries;
         Rows = new ReadOnlyObservableCollection<DxfEditChangeListEntry>(_rows);
         SetHiddenKindCommand = Editing.Create(() => SelectedKind = DxfEditChangeKind.Hidden);
         SetDuplicateKindCommand = Editing.Create(() => SelectedKind = DxfEditChangeKind.Duplicate);
@@ -87,7 +87,7 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
         SetMovedKindCommand = Editing.Create(() => SelectedKind = DxfEditChangeKind.Moved);
         SetRotatedKindCommand = Editing.Create(() => SelectedKind = DxfEditChangeKind.Rotated);
         RefreshCommand = Editing.Create(RefreshEntries);
-        ApplySelectedEntriesCommand = Editing.Create(ApplySelectedEntries, () => CanApplySelectedEntries);
+        ApplySelectedEntriesCommand = Editing.Create(() => ApplySelectedEntries(static _ => true), () => CanApplySelectedEntries);
         RestoreSelectedDuplicateEntriesCommand = Editing.Create(RestoreSelectedDuplicateEntries, () => CanRestoreSelectedDuplicateEntries);
         RehideSelectedDuplicateEntriesCommand = Editing.Create(RehideSelectedDuplicateEntries, () => CanRehideSelectedDuplicateEntries);
         FocusSelectedEntryCommand = Editing.Create(FocusSelectedEntry, () => SelectedEntry?.CanFocus == true);
@@ -258,22 +258,6 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
         }
     }
 
-    private void ApplySelectedEntries()
-    {
-        var selectedRows = GetApplicableSelectedRows();
-        if (selectedRows.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var entry in selectedRows)
-        {
-            _applyEntry(entry);
-        }
-
-        RefreshEntries();
-    }
-
     private void RestoreSelectedDuplicateEntries()
     {
         ApplySelectedEntries(IsRestorableDuplicate);
@@ -292,11 +276,7 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
             return;
         }
 
-        foreach (var entry in selectedRows)
-        {
-            _applyEntry(entry);
-        }
-
+        _applyEntries(selectedRows);
         RefreshEntries();
     }
 
@@ -369,7 +349,7 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
             return;
         }
 
-        _applyEntry(SelectedEntry);
+        _applyEntries([SelectedEntry]);
         RefreshEntries();
     }
 

@@ -4,7 +4,6 @@ using System.Globalization;
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
-using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.CadExport;
@@ -71,13 +70,8 @@ internal sealed class CadExportWorkflow(
     private List<CadPad> BuildVisibleDxfExportPads(CadPadSet cad)
     {
         var pads = inputs.VisiblePads().ToList();
-        if (pads.Count == 0 || inputs.RegularSourceMode() != RegularSourceMode.FromDxfLayer)
-        {
-            return pads;
-        }
-
-        var regularLayerName = inputs.RegularSourceLayerName();
-        if (string.IsNullOrWhiteSpace(regularLayerName))
+        var regularLayerName = inputs.ReferenceLayerName();
+        if (pads.Count == 0 || string.IsNullOrWhiteSpace(regularLayerName))
         {
             return pads;
         }
