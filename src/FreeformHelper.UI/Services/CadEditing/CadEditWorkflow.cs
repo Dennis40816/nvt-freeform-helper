@@ -16,7 +16,7 @@ internal sealed partial class CadEditWorkflow(
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private static readonly Logger _editLogger = LogManager.GetLogger("FreeformHelper.UI.ViewModels.FreeformHelperViewModel");
 
-    internal void RestoreUndo(CadEditUndoSnapshot snapshot)
+    internal void RestoreUndo(CadEditUndoSnapshot snapshot, Dictionary<string, bool>? layerSelection = null)
     {
         var previous = publication.Capture();
         document.RestoreUndo(snapshot);
@@ -27,24 +27,22 @@ internal sealed partial class CadEditWorkflow(
         publication.Combined(previous);
         publication.Hidden(previous);
         publication.Duplicate(previous, true);
-        RestoreUndoLayers();
+        RestoreUndoLayers(layerSelection);
         effects.RebuildUnlessLayerFilterDoes();
         effects.MarkUnsaved();
     }
 
-    private void RestoreUndoLayers()
+    private void RestoreUndoLayers(Dictionary<string, bool>? selection)
     {
         if (document.Cad is not null && !layers.MatchesCurrentLayers(document.Cad))
         {
-            var selection = layers.CaptureSelection();
+            selection ??= layers.CaptureSelection();
             layers.PreserveDependentSelections();
             layers.Update(document.Cad);
-            layers.RestoreSelection(selection, string.Empty);
         }
-        else
-        {
-            effects.Filter();
-        }
+
+        if (selection is null) effects.Filter();
+        else layers.RestoreSelection(selection, string.Empty);
     }
 
     internal void ClearRuntime(bool resetBaseline, CadEditNotificationSnapshot previous)
@@ -200,8 +198,7 @@ internal sealed partial class CadEditWorkflow(
             return;
         }
 
-        var undo = document.CaptureUndo();
-        AcceptLayerChange(result.Cad, targetLayer);
+        var undo = AcceptLayerChange(result.Cad, targetLayer);
         layers.SelectTargetLayer(targetLayer);
         publication.Relayered(null);
         effects.ClosePadInfo();
@@ -210,7 +207,7 @@ internal sealed partial class CadEditWorkflow(
         _logger.Info(CultureInfo.InvariantCulture, "DXF layer move applied. op={0}, targetLayer={1}, changedPads={2}.",
             operationName, targetLayer, result.ChangedCount);
         effects.MarkUnsaved();
-        effects.PushUndo(() => RestoreUndo(undo), "DXF move CAD pads to layer");
+        effects.PushUndo(undo, "DXF move CAD pads to layer");
     }
 
     // The rows of one action are accepted or rejected together, so only their combined result has to fit the reference layer.
@@ -235,15 +232,14 @@ internal sealed partial class CadEditWorkflow(
             return;
         }
 
-        var undo = document.CaptureUndo();
-        AcceptLayerChange(result.Cad, baseline.Layer);
+        var undo = AcceptLayerChange(result.Cad, baseline.Layer);
         publication.Relayered(null);
         effects.ClosePadInfo();
         effects.ClearSelection();
         effects.SetStatus($"DXF edit: restored CAD {baseline.Id} to layer '{baseline.Layer}'.");
         _logger.Info(CultureInfo.InvariantCulture, "DXF layer restore applied. cadId={0}, layer={1}.", baseline.Id, baseline.Layer);
         effects.MarkUnsaved();
-        effects.PushUndo(() => RestoreUndo(undo), "DXF restore CAD layer");
+        effects.PushUndo(undo, "DXF restore CAD layer");
     }
 
     private bool RejectsMove(CadPadSet moved)
@@ -257,13 +253,15 @@ internal sealed partial class CadEditWorkflow(
         return reason is not null;
     }
 
-    private void AcceptLayerChange(CadPadSet cad, string visibleLayer)
+    private Action AcceptLayerChange(CadPadSet cad, string visibleLayer)
     {
+        var undo = document.CaptureUndo();
         var selection = layers.CaptureSelection();
         document.Cad = cad;
         document.InvalidateFilteredCad();
         layers.PreserveDependentSelections();
         layers.Update(cad);
         layers.RestoreSelection(selection, visibleLayer);
+        return () => RestoreUndo(undo, selection);
     }
 }
