@@ -246,6 +246,7 @@ public sealed partial class DxfWorkspaceViewModel
             }
         }
 
+        OnPropertyChanged(nameof(VisibleReferencePads));
         // The moved pads keep their old layer in the visible pad list until it is filtered again, so filter on every move.
         FilterCadPadsByLayer();
 
