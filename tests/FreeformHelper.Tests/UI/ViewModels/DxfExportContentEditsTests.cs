@@ -127,6 +127,37 @@ public sealed class DxfExportContentEditsTests
         Assert.Equal("signal", Assert.Single(vm.LayerToggles).Name);
     }
 
+    [AvaloniaFact]
+    public async Task ReopeningAfterUndoingARename_RestoresTheCreatedLayerAndItsSettingsAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 10), ("signal", 0, 0, 20, 20), ("signal", 20, 0, 40, 20));
+        vm.ApplyCanvasSelection(vm.CadPads.Where(pad => pad.Bounds.Width == 20).Select(pad => pad.Id).ToArray(), []);
+        vm.DxfEditNewLayerName = "cells";
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+        var cells = vm.LayerToggles.Single(row => row.Name == "cells");
+        vm.UseAsReferenceLayer(cells);
+        vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(option => option.Name == cells.Name);
+        cells.IsSelected = false;
+        await vm.WaitForGridRebuildIdleAsync();
+        await RenameAsync(vm, "cells", "source");
+        vm.UndoCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal("cells", vm.SelectedRegularSourceLayerOption.Name);
+        Assert.True(await vm.SaveProjectAsync());
+
+        var loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+
+        Assert.Equal("cells", loaded.SelectedBoundLayerOption.Name);
+        Assert.Equal("cells", loaded.SelectedRegularSourceLayerOption.Name);
+        Assert.False(Assert.Single(loaded.LayerToggles, row => row.IsReference).IsSelected);
+        Assert.Equal(2, loaded.RegularPads.Count);
+        Assert.Single(loaded.CadPads);
+    }
+
     private static async Task RenameAsync(FreeformHelperViewModel vm, string from, string to)
     {
         var row = vm.LayerToggles.Single(layer => layer.Name == from);
