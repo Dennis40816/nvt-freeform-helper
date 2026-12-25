@@ -112,30 +112,31 @@ internal sealed partial class DxfEditWorkflow(
             return;
         }
 
-        MoveSelectedCadPadsToLayerCore(newLayerName, operationName: "create layer and move");
-        interaction.SetNewLayerName(string.Empty);
+        if (MoveSelectedCadPadsToLayerCore(newLayerName, operationName: "create layer and move"))
+        {
+            interaction.SetNewLayerName(string.Empty);
+        }
     }
 
-    private void MoveSelectedCadPadsToLayerCore(string targetLayerName, string operationName)
+    private bool MoveSelectedCadPadsToLayerCore(string targetLayerName, string operationName)
     {
         if (!engine.TryGetLoadedCad("DXF edit: import DXF first.", out var cad))
         {
             _logger.Debug(CultureInfo.InvariantCulture, "DXF layer move skipped: no DXF loaded.");
-            return;
+            return false;
         }
 
         var selected = interaction.SelectedCadIds()
             .Where(id => !document.IsEffectivelyHidden(id))
-            .Distinct()
-            .ToList();
+            .ToHashSet();
         if (selected.Count == 0)
         {
             effects.SetStatus("DXF edit: select CAD pads first.");
             _logger.Debug(CultureInfo.InvariantCulture, "DXF layer move skipped: no CAD pad selected.");
-            return;
+            return false;
         }
 
-        engine.MoveToLayer(cad, selected.ToHashSet(), targetLayerName, operationName);
+        return engine.MoveToLayer(cad, selected, targetLayerName, operationName);
     }
 
     public void RestoreHiddenEntry(int cadPadId)
