@@ -170,7 +170,8 @@ public sealed class P1SelectionAppearanceTests
         using var session = new ThemeSession(theme);
         var selected = new ToggleButton { Classes = { "productFilterChip" }, Content = "Selected", IsChecked = true };
         var hovered = new ToggleButton { Classes = { "productFilterChip" }, Content = "Hovered" };
-        var focused = new Button { Classes = { "productChipAction" }, Content = "Focused" };
+        // A chip with a variant class: the variant sets its own frame and must not hide the focus frame.
+        var focused = new Button { Classes = { "productChipAction", "duplicate" }, Content = "Focused" };
         var window = new Window { Content = new StackPanel { Children = { selected, hovered, focused } } };
         try
         {
@@ -184,6 +185,8 @@ public sealed class P1SelectionAppearanceTests
             Assert.True(window.TryFindResource("Nvt.Tab.SelectedFillBrush", window.ActualThemeVariant, out var fill));
             Assert.Equal(Solid(fill as IBrush), Solid(selected.Background));
             Assert.NotEqual(Solid(selected.Background), Solid(hovered.Background));
+            Assert.True(window.TryFindResource("Nvt.Controls.FocusBrush", window.ActualThemeVariant, out var focusFrame));
+            Assert.Equal(Solid(focusFrame as IBrush), Solid(focused.BorderBrush));
             Assert.True(ColorContrast.Ratio(Solid(focused.BorderBrush), Solid(focused.Background)) >= 3d);
         }
         finally
