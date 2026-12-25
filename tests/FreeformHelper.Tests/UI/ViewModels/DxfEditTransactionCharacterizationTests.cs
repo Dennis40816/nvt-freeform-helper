@@ -111,7 +111,7 @@ public sealed class DxfEditTransactionCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task OldDialogRestoresMatchingHiddenIdInReplacementProjectAsync()
+    public async Task OldDialogCannotRestoreMatchingHiddenIdInReplacementProjectAsync()
     {
         using var files = new LoadingModeTestScope();
         using var replacementFiles = new LoadingModeTestScope();
@@ -137,22 +137,40 @@ public sealed class DxfEditTransactionCharacterizationTests
         await vm.LoadProjectCommand.ExecuteAsync(null);
         await WaitForGridRebuildAsync(vm);
         Assert.True(duringLoad.WasInvoked);
-        Assert.Same(oldRow, dialog.SelectedEntry);
-        Assert.True(dialog.ApplySelectedEntryCommand.CanExecute(null));
+        Assert.False(dialog.ApplySelectedEntryCommand.CanExecute(null));
         Assert.False(vm.CanUndo);
-        // KNOWN DEFECT: an old dialog can edit a replacement project when CAD IDs collide.
         dialog.ApplySelectedEntryCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
 
-        Assert.Empty(dialog.Rows);
-        AssertPadEqual(newPad, Assert.Single(vm.CadPads, pad => pad.Id == newPad.Id));
-        Assert.Equal(0, vm.DeletedCadPadCount);
-        Assert.True(vm.HasUnsavedChanges);
-        vm.UndoCommand.Execute(null);
-        await WaitForGridRebuildAsync(vm);
         Assert.DoesNotContain(vm.CadPads, pad => pad.Id == newPad.Id);
         Assert.Equal(1, vm.DeletedCadPadCount);
+        Assert.False(vm.HasUnsavedChanges);
         Assert.False(vm.CanUndo);
+    }
+
+    [AvaloniaFact]
+    public async Task OldDialogCannotApplyCheckedRowsAfterDxfImportAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var id = vm.CadPads[0].Id;
+        await HideWithoutUndoAsync(vm, id);
+        var dialog = await OpenChangesAsync(vm, DxfEditChangeKind.Hidden);
+        dialog.AreAllVisibleRowsSelected = true;
+        Assert.True(dialog.ApplySelectedEntriesCommand.CanExecute(null));
+
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Contains(vm.CadPads, pad => pad.Id == id);
+        await HideWithoutUndoAsync(vm, id);
+        dialog.RefreshCommand.Execute(null);
+        Assert.False(dialog.ApplySelectedEntriesCommand.CanExecute(null));
+        dialog.ApplySelectedEntriesCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.DoesNotContain(vm.CadPads, pad => pad.Id == id);
+        var current = await OpenChangesAsync(vm, DxfEditChangeKind.Hidden);
+        Assert.True(current.ApplySelectedEntryCommand.CanExecute(null));
     }
 
     [AvaloniaTheory]
