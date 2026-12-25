@@ -40,6 +40,7 @@ public sealed partial class FreeformHelperViewModel
                             .ToArray()));
                     DxfWorkspace.ApplyCadLayerUiSnapshot(layers);
                 }));
+        CadDocument.ImportOptions = outcome.ImportOptions;
     }
 
     private const int MaxBoundLayerDropdownLayers = 256;
