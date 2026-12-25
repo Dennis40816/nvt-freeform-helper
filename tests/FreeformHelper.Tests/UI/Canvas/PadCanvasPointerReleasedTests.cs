@@ -129,21 +129,33 @@ public sealed class PadCanvasPointerReleasedTests
     }
 
     [AvaloniaFact]
-    public void ClickRelease_VisibleReferenceWinsOverTheGridUntilTheEyeIsOff()
+    public void ClickRelease_RegularPadWinsOverTheReferenceUntilTheSecondClick()
     {
         var canvas = CreateCanvas();
         var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(0, 0, 10, 10));
         canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
-        var selected = new List<int>();
-        canvas.SelectionChanged += (_, e) => selected.AddRange(e.SelectedCadPadIds);
 
-        Click(canvas, _firstRegular);
-        Assert.Equal(pad.Id, Assert.Single(selected));
-
-        canvas.ReferencePads = null;
         Click(canvas, _firstRegular);
         AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0);
         Assert.Empty(PadCanvasPrivateAccess.SelectedCadIds(canvas));
+
+        Click(canvas, _firstRegular, offsetX: 3);
+        AssertSame(PadCanvasPrivateAccess.SelectedCadIds(canvas), pad.Id);
+
+        Click(canvas, _firstRegular);
+        AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0);
+    }
+
+    [AvaloniaFact]
+    public void ClickRelease_OnAReferencePadWithNoOtherPad_SelectsItAtOnce()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(20, 0, 30, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+
+        Click(canvas, _emptySpace);
+
+        AssertSame(PadCanvasPrivateAccess.SelectedCadIds(canvas), pad.Id);
     }
 
     [AvaloniaFact]
