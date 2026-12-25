@@ -186,18 +186,18 @@ internal sealed partial class CadEditWorkflow(
         }, "DXF rename layer");
     }
 
-    internal void MoveToLayer(CadPadSet cad, HashSet<int> selectedIds, string targetLayer, string operationName)
+    internal bool MoveToLayer(CadPadSet cad, HashSet<int> selectedIds, string targetLayer, string operationName)
     {
         var result = CadEditTransforms.MoveToLayer(cad, selectedIds, targetLayer);
         if (result.ChangedCount == 0)
         {
             effects.SetStatus($"DXF edit: selected pads are already in layer '{targetLayer}'.");
-            return;
+            return true;
         }
 
         if (RejectsMove(result.Cad))
         {
-            return;
+            return false;
         }
 
         var undo = document.CaptureUndo();
@@ -211,6 +211,7 @@ internal sealed partial class CadEditWorkflow(
             operationName, targetLayer, result.ChangedCount);
         effects.MarkUnsaved();
         effects.PushUndo(() => RestoreUndo(undo), "DXF move CAD pads to layer");
+        return true;
     }
 
     // The rows of one action are accepted or rejected together, so only their combined result has to fit the reference layer.
