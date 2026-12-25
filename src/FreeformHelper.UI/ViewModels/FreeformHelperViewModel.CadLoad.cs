@@ -32,7 +32,12 @@ public sealed partial class FreeformHelperViewModel
                 PublishLayersAsync: async getCatalog =>
                 {
                     var layers = await Task.Run(() => BuildCadLayerUiSnapshot(
-                        outcome.Cad, snapshot?.LayerSelections, getCatalog(), snapshot is null ? null : _projectFile.DxfCadLayerOverrides.Values));
+                        outcome.Cad, snapshot?.LayerSelections, getCatalog(),
+                        snapshot is null ? null : _projectFile.DxfCadLayerOverrides.Values
+                            .Concat(_projectFile.DxfCombinedCadGroups
+                                .SelectMany(static group => group.OutputPads)
+                                .Select(static pad => pad.Layer))
+                            .ToArray()));
                     DxfWorkspace.ApplyCadLayerUiSnapshot(layers);
                 }));
     }
