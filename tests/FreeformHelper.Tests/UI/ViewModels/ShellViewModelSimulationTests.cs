@@ -132,6 +132,44 @@ public sealed class ShellViewModelSimulationTests
         Assert.False(shell.Simulation.IsWorkspaceStale);
     }
 
+    [AvaloniaTheory]
+    [InlineData(100d, false)]
+    [InlineData(1000d, true)]
+    public async Task ExportRequestsRefreshInsteadOfUsingAnOldAuditAsync(double input, bool exceededCap)
+    {
+        using var files = new OperationProgressLifecycleTestScope();
+        var vm = await files.CreateExportReadyAsync();
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = true };
+        var grid = TestGeometryFactory.CreateLinearRegularGrid([9, 10]);
+        var table = new NotchTable([NotchExportSelectionTestData.CreateLinkedRow(combinePercent: 100)]);
+        var session = SimulationWorkspaceTestData.CreateSession(grid, table, vm.SimulationWorkspaceSourceRevision);
+        var workspace = SimulationWorkspaceTestData.CreateViewModel(session);
+        workspace.GlobalValue = input;
+        shell.Simulation.CurrentWorkspace = workspace;
+        Assert.Equal(exceededCap, workspace.HasSimulationSafetyViolations);
+        shell.Simulation.UpdateSourceRevision(workspace.SourceRevision + 1);
+        NotchExportSelectionViewModel? dialog = null;
+        vm.OpenNotchExportSelectionAsync = selection =>
+        {
+            dialog = selection;
+            return Task.FromResult<NotchTable?>(selection.BuildSelectedTable());
+        };
+        var reachedSave = false;
+        vm.PickSaveNotchPathAsync = (_, _) =>
+        {
+            reachedSave = true;
+            return Task.FromResult<string?>(null);
+        };
+
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+
+        Assert.NotNull(dialog);
+        Assert.False(dialog.IsSimulationSafetyClean);
+        Assert.False(dialog.TryGetExportBlockMessage(out _, out _));
+        Assert.Contains("Refresh Simulation", dialog.SimulationSafetyExportSummaryText, StringComparison.Ordinal);
+        Assert.True(reachedSave);
+    }
+
     [Fact]
     public void SimulationSafetyOverview_WhenWorkspaceHasNoCells_UsesNotRunAvailabilityStatus()
     {
