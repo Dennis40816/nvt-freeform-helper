@@ -90,6 +90,9 @@ public sealed partial class FreeformHelperViewModel
         RecalcBoundsOnLayerFilter = grid.RecalcBoundsOnLayerFilter;
         _pendingLayerSelection.BoundLayerName = grid.BoundLayerName;
         _pendingLayerSelection.RegularSourceLayerName = grid.RegularSourceLayerName;
+        // A missing saved name means the default. Only a direct DXF import inherits the live choice.
+        if (string.IsNullOrWhiteSpace(grid.BoundLayerName)) SelectedBoundLayerOption = BoundLayerOptions[0];
+        if (string.IsNullOrWhiteSpace(grid.RegularSourceLayerName)) SelectedRegularSourceLayerOption = RegularSourceLayerOptions[0];
     }
 
     private void LoadNotchSettingsToUi(NotchSettings notch)
