@@ -226,6 +226,26 @@ public sealed class PadCanvasPointerReleasedTests
     }
 
     [AvaloniaFact]
+    public void SecondClickAfterDelayedCollapse_SelectsTheCoveredReference()
+    {
+        var canvas = CreateCanvas();
+        var reference = TestGeometryFactory.CreateCadPad(21, "cells", 30, 0, 40, 10);
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference };
+        canvas.SetSelection([20], [0]);
+        var changes = new List<PadCanvasSelectionChangedEventArgs>();
+        canvas.SelectionChanged += (_, e) => changes.Add(e);
+
+        Click(canvas, _cadOnly);
+        PadCanvasPrivateAccess.ApplyPendingSingleSelection(canvas);
+        Assert.Equal(20, Assert.Single(Assert.Single(changes).SelectedCadPadIds));
+        Assert.Empty(changes[0].SelectedRegularPadIndices);
+
+        Click(canvas, _cadOnly, offsetX: 3);
+
+        Assert.Equal(reference.Id, Assert.Single(changes[^1].SelectedCadPadIds));
+    }
+
+    [AvaloniaFact]
     public void DoubleClickOnACoveredPosition_StillOpensTheSensorDetails()
     {
         var canvas = CreateCanvas();
