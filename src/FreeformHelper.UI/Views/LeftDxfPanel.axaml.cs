@@ -41,9 +41,11 @@ public partial class LeftDxfPanel : UserControl
 
     private void UseAsReferenceLayer_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is MenuItem { DataContext: LayerToggle row } && DataContext is FreeformHelperViewModel vm)
+        if (sender is MenuItem { DataContext: LayerToggle row } item && DataContext is FreeformHelperViewModel vm)
         {
             vm.UseAsReferenceLayer(row);
+            // A click flips the check mark; choosing the current reference layer again must keep it.
+            item.SetCurrentValue(MenuItem.IsCheckedProperty, row.IsReference);
         }
     }
 

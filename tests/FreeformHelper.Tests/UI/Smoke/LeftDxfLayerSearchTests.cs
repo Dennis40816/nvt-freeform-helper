@@ -144,6 +144,9 @@ public sealed class LeftDxfLayerSearchTests
             Assert.True(assign.IsChecked);
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == "Reference" && text.DataContext == eye.DataContext);
+            assign.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await vm.WaitForGridRebuildIdleAsync();
+            Assert.True(assign.IsChecked);
 
             var solo = Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Header, "Show only this layer"));
             solo.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
