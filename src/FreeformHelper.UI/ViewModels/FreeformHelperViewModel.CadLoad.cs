@@ -116,6 +116,8 @@ public sealed partial class FreeformHelperViewModel
         LoadProject,
     }
 
+    private void OnDrawingReplaced() => UndoCoordinator.DiscardDrawingEdits();
+
     private void ClearDxfLayerCatalog()
     {
         DxfWorkspace.ClearLayerCatalog();
@@ -143,6 +145,7 @@ public sealed partial class FreeformHelperViewModel
             },
             ResetHiddenCadPads = () =>
             {
+                OnDrawingReplaced();
                 _projectFile.DxfLayerRenames = [];
                 _projectFile.CadOutputFwDiffIndexOverrides.Clear();
                 FwAssignmentSettings.ClearStoredAnchors();

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Nvt.Core.Lifecycle;
+
 namespace FreeformHelper.UI.ViewModels.Undo;
 
 /// <summary>Coordinates the shared history and suppression without owning a second stack.</summary>
@@ -8,9 +10,7 @@ internal sealed class UndoOwner
     private readonly Func<bool> _isLoading;
     private readonly Func<bool> _isSuppressed;
     private readonly Func<IDisposable> _enterSuppression;
-    private readonly Action<Action, string> _push;
-    private readonly Func<(bool Found, Action? Undo, string? Description)> _pop;
-    private readonly Func<bool> _canUndo;
+    private readonly UndoService _history;
     private readonly Action _refreshCommand;
     private readonly Action<string> _setStatus;
     private readonly Action<string> _propertyChanged;
@@ -19,9 +19,7 @@ internal sealed class UndoOwner
         Func<bool> isLoading,
         Func<bool> isSuppressed,
         Func<IDisposable> enterSuppression,
-        Action<Action, string> push,
-        Func<(bool Found, Action? Undo, string? Description)> pop,
-        Func<bool> canUndo,
+        UndoService history,
         Action refreshCommand,
         Action<string> setStatus,
         Action<string> propertyChanged)
@@ -29,15 +27,35 @@ internal sealed class UndoOwner
         _isLoading = isLoading;
         _isSuppressed = isSuppressed;
         _enterSuppression = enterSuppression;
-        _push = push;
-        _pop = pop;
-        _canUndo = canUndo;
+        _history = history;
         _refreshCommand = refreshCommand;
         _setStatus = setStatus;
         _propertyChanged = propertyChanged;
     }
 
-    public bool CanUndo => _canUndo();
+    public bool CanUndo => _history.CanUndo;
+
+    // Core stores only an action and display text. Mark the action so filtering never depends on the text.
+    private sealed class DrawingUndo(Action undo)
+    {
+        public void Invoke() => undo();
+    }
+
+    public static Action ForDrawing(Action undo) => new DrawingUndo(undo).Invoke;
+
+    public void DiscardDrawingEdits()
+    {
+        var retained = new Stack<UndoAction>();
+        var removed = false;
+        while (_history.TryPop(out var entry))
+        {
+            if (entry.Undo.Target is DrawingUndo) removed = true;
+            else retained.Push(entry);
+        }
+
+        foreach (var item in retained) _history.Push(item.Undo, item.Description);
+        if (removed) NotifyHistoryChanged();
+    }
 
     public void PushUndo(Action undo, string description)
     {
@@ -46,9 +64,8 @@ internal sealed class UndoOwner
             return;
         }
 
-        _push(undo, description);
-        _refreshCommand();
-        _propertyChanged(nameof(CanUndo));
+        _history.Push(undo, description);
+        NotifyHistoryChanged();
     }
 
     public void TrackUndo<T>(T oldValue, T newValue, Action<T> assign, string description)
@@ -68,18 +85,22 @@ internal sealed class UndoOwner
 
     public void Undo()
     {
-        var entry = _pop();
-        if (!entry.Found)
+        if (!_history.TryPop(out var entry))
         {
             return;
         }
 
         using (_enterSuppression())
         {
-            entry.Undo!();
+            entry.Undo();
         }
 
         _setStatus($"Undo: {entry.Description}");
+        NotifyHistoryChanged();
+    }
+
+    private void NotifyHistoryChanged()
+    {
         _refreshCommand();
         _propertyChanged(nameof(CanUndo));
     }

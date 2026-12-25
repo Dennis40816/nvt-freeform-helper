@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.ViewModels.Undo;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -58,6 +59,9 @@ internal sealed class IndexAssignmentOwner
             : null;
     }
 
+    private void PushOverrideUndo(Action undo, string description) =>
+        _effects.PushUndo(UndoOwner.ForDrawing(undo), description);
+
     public void SetCadOutputFwDiffIndexOverride(int cadPadId, int targetIndex)
     {
         var overrides = _inputs.Project().CadOutputFwDiffIndexOverrides;
@@ -67,7 +71,7 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        _effects.PushUndo(() =>
+        PushOverrideUndo(() =>
         {
             if (result.HadPrevious)
             {
@@ -103,7 +107,7 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        _effects.PushUndo(() =>
+        PushOverrideUndo(() =>
         {
             overrides[cadPadId] = result.PreviousIndex;
             UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
@@ -515,7 +519,7 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        _effects.PushUndo(() =>
+        PushOverrideUndo(() =>
         {
             overrides.Clear();
             foreach (var pair in previousOverrides)
