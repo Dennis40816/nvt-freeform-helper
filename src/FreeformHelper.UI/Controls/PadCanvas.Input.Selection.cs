@@ -182,7 +182,7 @@ public sealed partial class PadCanvas
     private HitResult HitTest(Point screenPoint, bool regularOnly = false) =>
         ResolveHit(screenPoint, regularOnly, previousClick: null);
 
-    // A second single click and a system double click use the same hit order.
+    // A second click at the same position reaches a covered reference pad. A double click still opens the pad on top.
     private HitResult HitTestClick(Point point, bool regularOnly) =>
         ResolveHit(point, regularOnly, _selectionState.LastClickPosition);
 
@@ -326,7 +326,7 @@ public sealed partial class PadCanvas
     /// <returns>True if the double click was handled, false otherwise.</returns>
     private bool HandleDoubleClick(Point screenPoint)
     {
-        var hit = HitTestClick(screenPoint, regularOnly: false);
+        var hit = HitTest(screenPoint);
         if (hit.kind == HitKind.None)
         {
             ClearSelectionInternal(); // Clear selection if double-clicked on empty space.
