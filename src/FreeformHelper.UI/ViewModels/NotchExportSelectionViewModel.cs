@@ -19,6 +19,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private readonly List<NotchExportRowItemViewModel> _allRows = new();
     private readonly ILookup<(NotchAlgorithmVersion, int, int), NotchExportRowItemViewModel> _selectionGroups;
     private readonly UndoSuppression _updatingSelection = new();
+    private readonly UndoSuppression _batchSelection = new();
     private readonly NotchTable _sourceTable;
     private NotchToFullCoverageAudit _coverage = NotchToFullCoverageAudit.Empty;
     private readonly ObservableCollection<NotchExportRowItemViewModel> _rows = new();
@@ -182,7 +183,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     public bool AreAllVisibleRowsSelected
     {
         get => Rows.Count > 0 && Rows.All(static row => row.IsSelected);
-        set => SetVisibleRowsSelection(value);
+        set => ChangeRowSelections(() => NotchExportSelectionRowSelectionService.SetGroupSelection(Rows, value));
     }
     public bool HasExportTypeOptions => ExportTypeOptions.Count > 0;
     public bool CanSelectExportType => ExportTypeOptions.Count > 1;
@@ -527,30 +528,5 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         }
 
         return VersionOptions.FirstOrDefault(option => option.Value == pinnedVersion);
-    }
-
-    private void SetVisibleRowsSelection(bool selected)
-    {
-        if (Rows.Count == 0)
-        {
-            return;
-        }
-
-        var changed = false;
-        foreach (var row in Rows)
-        {
-            if (row.IsSelected == selected)
-            {
-                continue;
-            }
-
-            row.IsSelected = selected;
-            changed = true;
-        }
-
-        if (!changed)
-        {
-            OnPropertyChanged(nameof(AreAllVisibleRowsSelected));
-        }
     }
 }

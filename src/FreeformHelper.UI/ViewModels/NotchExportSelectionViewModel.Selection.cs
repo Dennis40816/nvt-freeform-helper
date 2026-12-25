@@ -23,7 +23,6 @@ public sealed partial class NotchExportSelectionViewModel
 
         UpdateCounts();
         OnPropertyChanged(nameof(SelectedRowPositionText));
-        OnPropertyChanged(nameof(AreAllVisibleRowsSelected));
         NotifyProjectionViewStateChanged();
     }
 
@@ -71,7 +70,7 @@ public sealed partial class NotchExportSelectionViewModel
             return;
         }
 
-        NotchExportSelectionRowSelectionService.SetGroupSelection(group.Rows, selected);
+        ChangeRowSelections(() => NotchExportSelectionRowSelectionService.SetGroupSelection(group.Rows, selected));
     }
 
     private void SelectPreviewRow(NotchExportRowItemViewModel? row)
@@ -92,7 +91,30 @@ public sealed partial class NotchExportSelectionViewModel
 
     private void UseShownOnly()
     {
-        NotchExportSelectionRowSelectionService.SelectVisibleOnly(_allRows, Rows);
+        ChangeRowSelections(() => NotchExportSelectionRowSelectionService.SelectVisibleOnly(_allRows, Rows));
+    }
+
+    private void ChangeRowSelections(Action change)
+    {
+        // Finish iterating the visible rows before the selected-only filter removes any of them.
+        using (_batchSelection.Enter())
+        {
+            change();
+        }
+
+        RefreshSelection();
+    }
+
+    private void RefreshSelection()
+    {
+        if (ShowSelectedOnly)
+        {
+            RebuildVisibleRows();
+        }
+        else
+        {
+            UpdateCounts();
+        }
     }
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -111,7 +133,11 @@ public sealed partial class NotchExportSelectionViewModel
             }
         }
 
-        UpdateCounts();
+        if (!_batchSelection.IsActive)
+        {
+            RefreshSelection();
+        }
+
         if (NotchExportSelectionSelectedRowService.ShouldAutoSelectRowFromSelectionToggle(SelectedRow, row, Rows))
         {
             SelectedRow = row;
