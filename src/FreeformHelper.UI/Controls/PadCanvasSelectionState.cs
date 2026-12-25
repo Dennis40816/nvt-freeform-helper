@@ -10,6 +10,7 @@ internal sealed class PadCanvasSelectionState
 {
     public HashSet<int> SelectedCadIds { get; } = new();
     public HashSet<int> SelectedRegularIndices { get; } = new();
+    public int SelectedCount => SelectedCadIds.Count + SelectedRegularIndices.Count;
     public DispatcherTimer? PendingSingleTimer { get; set; }
     public PadCanvas.HitResult? PendingSingleHit { get; set; }
     public int PendingSelectionVersion { get; set; }
