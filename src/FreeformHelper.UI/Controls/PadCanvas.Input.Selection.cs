@@ -182,7 +182,8 @@ public sealed partial class PadCanvas
     private HitResult HitTest(Point screenPoint, bool regularOnly = false) =>
         ResolveHit(screenPoint, regularOnly, previousClick: null);
 
-    // A second click at the same position reaches a covered reference pad. A double click still opens the pad on top.
+    // Sensor and regular pads win over a reference pad. A second click at the same position reaches the covered
+    // reference pad. A double click still opens the pad on top.
     private HitResult HitTestClick(Point point, bool regularOnly) =>
         ResolveHit(point, regularOnly, _selectionState.LastClickPosition);
 
@@ -193,7 +194,7 @@ public sealed partial class PadCanvas
         var hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
         if (regularOnly || !ShowCad || ReferencePads is not { Count: > 0 } pads) return hit;
 
-        if (hit.kind == HitKind.Cad && (hit != _selectionState.LastSingleSelectedPad ||
+        if (hit.kind != HitKind.None && (hit != _selectionState.LastSingleSelectedPad ||
             previousClick is not { } last || ExceedsDragThreshold(point, last))) return hit;
 
         var reference = PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values);
