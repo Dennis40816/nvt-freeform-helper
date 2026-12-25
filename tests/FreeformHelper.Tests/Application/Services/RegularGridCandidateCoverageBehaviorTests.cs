@@ -4,7 +4,6 @@ using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -188,14 +187,14 @@ public sealed class RegularGridCandidateCoverageBehaviorTests
             HeightScope = HeightAdjustmentScope.ColumnLocal,
         };
         _ = GridBuildService.Build(null, settings, settings.AlignmentMode);
-        var sizing = PadEditUseCase.ApplySizing(settings, settings.AlignmentMode,
-            cad: null, rows: [1], cols: [0], widthMm: 6m, heightMm: null);
+        var sizing = ManualSizingService.ApplySizing(settings, settings.AlignmentMode,
+            cad: null, rows: [1], cols: [0], width: 6, height: null);
         Assert.True(sizing.Success, sizing.Error);
         var grid = GridBuildService.Build(null, settings, settings.AlignmentMode);
         if (changeHeight)
         {
-            sizing = PadEditUseCase.ApplySizing(settings, settings.AlignmentMode,
-                cad: null, rows: [0], cols: [1], widthMm: null, heightMm: 6m);
+            sizing = ManualSizingService.ApplySizing(settings, settings.AlignmentMode,
+                cad: null, rows: [0], cols: [1], width: null, height: 6);
             Assert.True(sizing.Success, sizing.Error);
             grid = GridBuildService.Build(null, settings, settings.AlignmentMode);
         }

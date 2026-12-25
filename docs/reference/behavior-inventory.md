@@ -636,18 +636,18 @@ converging on the same operation/result owners, without a second computation pat
 
 ---
 
-## Current status of the seven UseCases (R13.005 calibration)
+## Current owners of the seven planned UseCase responsibilities (R13.005 calibration)
 
-The seven UseCases listed in the original draft are not currently "all complete"; the accurate status is 6 partially implemented and 1 not implemented. `SelectionCoordinator` and status/undo are additional coordination components and are not counted among these seven UseCases.
+The seven responsibilities listed in the original draft are not currently "all complete"; six are partially converged and one is not implemented. The table names the current owners, including direct Application services. `SelectionCoordinator` and status/undo are additional coordination components and are not counted among these seven responsibilities.
 
-| UseCase | g1 status | Converged responsibilities | Responsibilities / owners not yet converged |
+| Current owner | Status | Converged responsibilities | Responsibilities / owners not yet converged |
 | --- | --- | --- | --- |
 | `GridRebuildUseCase` | Partial | All rebuild requests go through `TriggerGridRebuildAsync -> RequestAsync -> RebuildGridAsync` and coalesce pending requests | `preserveSelection/reason` is not yet a typed request; selection clear, fit, and status are still owned by the VM low-level rebuild (R13.302/R13.403) |
-| `ManualSizingUseCase` | Partial | range parse, validation, and action plan | Mutation is performed by VM/`PadEditUseCase`; mixed state, Undo, rebuild, and fit have not formed a single result/side-effect owner (R13.402) |
+| `ManualSizingUseCase` | Partial | range parse, validation, and action plan | The VM calls `ManualSizingService` for mutation, converting nullable decimal UI dimensions to nullable doubles; mixed state, Undo, rebuild, and fit have not formed a single result/side-effect owner (R13.402) |
 | `LayerFilterUseCase` | Partial | pure allowed-layer / visible-CAD result | toggle, workflow reset, FW diff assignment, and rebuild/fit are still owned by VM orchestration (R13.403) |
 | `CadLoadUseCase` | Partial | raw DXF/project import; Open DXF shares the outcome through `CadLoadWorkflowService` | Project load replay, layers, selection, and rebuild side effects are still orchestrated by persistence/VM (R13.403) |
-| `FreeformTaggingUseCase` | Partial | manual/auto assignment mutation helpers | manual/auto each handle override, Undo, dirty, preview, and status (R13.403) |
-| `PadEditUseCase` | Partial | regular sizing apply/reset/set-dimensions | CAD custom edit still bypasses the use case; Undo/status/rebuild/dirty are still owned by the VM (R13.402) |
+| `ManualFreeformTagging` / `FreeformDetector` | Partial | manual/auto assignment mutation through Application implementations | manual/auto each handle override, Undo, dirty, preview, and status (R13.403) |
+| `ManualSizingService` | Partial | regular sizing apply/reset | CAD custom edit uses its separate sizing flow; Undo/status/rebuild/dirty are still owned by the UI sizing workflow (R13.402) |
 | `CanvasViewUseCase` | Not implemented | None | Fit/Reset/Zoom remain distributed across commands, rebuild, and `PadCanvas` input/view; R13.302 must first define the fit side-effect policy before deciding whether a new type is needed |
 
 ## Existing coordination components and side-effect owners

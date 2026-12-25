@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
+using FreeformHelper.Application.Services;
 
-namespace FreeformHelper.Application.Services;
+namespace FreeformHelper.Tests;
 
 public enum NotchV22DifferenceKind
 {

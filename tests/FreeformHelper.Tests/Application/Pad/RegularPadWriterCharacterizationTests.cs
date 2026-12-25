@@ -1,3 +1,4 @@
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -96,7 +97,7 @@ public sealed class RegularPadWriterCharacterizationTests
         var before = grid.Pads.Select(StateWithoutTag).ToArray();
         var file = new ProjectFile { FreeformOverrides = new() { [first.Index] = FreeformType.None } };
 
-        FreeformTaggingUseCase.ApplyAutoDetectAssignments(grid, new Dictionary<int, FreeformType>
+        FreeformDetector.ApplyAssignments(grid, new Dictionary<int, FreeformType>
         {
             [first.Index] = FreeformType.YWay,
             [999] = FreeformType.XYWay,
@@ -131,7 +132,7 @@ public sealed class RegularPadWriterCharacterizationTests
 
         for (var repeat = 0; repeat < 2; repeat++)
         {
-            var touched = FreeformTaggingUseCase.ApplyManual(grid, [first.Index, first.Index, 999], type);
+            var touched = ManualFreeformTagging.Apply(grid, [first.Index, first.Index, 999], type);
 
             Assert.Equal(2, touched);
             Assert.Equal(type, first.Freeform);
@@ -144,7 +145,7 @@ public sealed class RegularPadWriterCharacterizationTests
     [Fact]
     public void ManualAssignments_EmptySelectionDoesNotReadTheGrid()
     {
-        Assert.Equal(0, FreeformTaggingUseCase.ApplyManual(null!, [], FreeformType.None));
+        Assert.Equal(0, ManualFreeformTagging.Apply(null!, [], FreeformType.None));
     }
 
     [Fact]
@@ -154,11 +155,11 @@ public sealed class RegularPadWriterCharacterizationTests
         var grid = new RegularGrid(2, 2, [2, 5, 8], [-1, 3, 7], [pad]);
         var before = StateWithoutTag(pad);
 
-        Assert.Equal(0, FreeformTaggingUseCase.ApplyManual(grid, [999], FreeformType.None));
+        Assert.Equal(0, ManualFreeformTagging.Apply(grid, [999], FreeformType.None));
         Assert.Equal(FreeformType.XYWay, pad.Freeform);
         Assert.Equal(before, StateWithoutTag(pad));
         var emptyGrid = new RegularGrid(2, 2, [2, 5, 8], [-1, 3, 7], []);
-        Assert.Equal(0, FreeformTaggingUseCase.ApplyManual(emptyGrid, [pad.Index], FreeformType.None));
+        Assert.Equal(0, ManualFreeformTagging.Apply(emptyGrid, [pad.Index], FreeformType.None));
     }
 
     [Fact]
@@ -166,8 +167,8 @@ public sealed class RegularPadWriterCharacterizationTests
     {
         var grid = new RegularGrid(2, 2, [2, 5, 8], [-1, 3, 7], [CreatePad()]);
 
-        Assert.Throws<NullReferenceException>(() => FreeformTaggingUseCase.ApplyManual(grid, null!, FreeformType.None));
-        Assert.Throws<NullReferenceException>(() => FreeformTaggingUseCase.ApplyManual(null!, [43], FreeformType.None));
+        Assert.Throws<NullReferenceException>(() => ManualFreeformTagging.Apply(grid, null!, FreeformType.None));
+        Assert.Throws<NullReferenceException>(() => ManualFreeformTagging.Apply(null!, [43], FreeformType.None));
     }
 
     private static RegularPad CreatePad() => new(1, 0, 43, TestGeometryFactory.CreateRect(2, 3, 5, 7))

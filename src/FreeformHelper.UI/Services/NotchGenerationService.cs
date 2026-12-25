@@ -14,12 +14,12 @@ namespace FreeformHelper.UI.Services;
 internal sealed class NotchGenerationService(
     NotchGenerationOperations operations,
     NotchExportGenerationCacheService cache,
-    NotchExportService exportService,
+    NotchTableGenerator generator,
     Logger logger)
 {
     private readonly NotchGenerationOperations _operations = operations;
     private readonly NotchExportGenerationCacheService _notchExportGenerationCacheService = cache;
-    private readonly NotchExportService _notchExportService = exportService;
+    private readonly NotchTableGenerator _notchTableGenerator = generator;
     private readonly Logger _logger = logger;
 
     internal async Task<NotchTableGenerationResult?> GenerateAsync(
@@ -160,7 +160,7 @@ internal sealed class NotchGenerationService(
             inputs.Step3Revision,
             inputs.SettingsFingerprint,
             inputs.ExportSettings,
-            () => Task.Run(() => _notchExportService.ResolveCadAllocationBatch(
+            () => Task.Run(() => _notchTableGenerator.ResolveCadAllocationBatch(
                 cad,
                 grid,
                 inputs.ExportSettings,
@@ -194,7 +194,7 @@ internal sealed class NotchGenerationService(
         IProgress<NotchGenerationProgress>? effectiveProgress,
         bool isBatchCacheHit)
     {
-        var table = await Task.Run(() => NotchExportService.ProjectCadAllocationResolvedBatch(
+        var table = await Task.Run(() => NotchTableGenerator.ProjectCadAllocationResolvedBatch(
             resolvedBatch,
             inputs.ExportSettings,
             effectiveProgress,

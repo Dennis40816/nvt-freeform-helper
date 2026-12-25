@@ -70,7 +70,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     // Instances of various services responsible for business logic and data manipulation.
     private readonly JsonProjectStore _projectStore = new();
     private readonly DxfImportService _dxfImportService = new();
-    private readonly NotchExportService _notchExportService = new();
+    private readonly NotchTableGenerator _notchTableGenerator = new();
 
     // --- Internal State Management ---
     // Independent nesting-safe suppression counters; UI-thread-only access.

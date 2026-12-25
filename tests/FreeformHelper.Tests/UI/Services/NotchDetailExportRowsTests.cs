@@ -6,7 +6,6 @@ using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -22,7 +21,7 @@ public sealed class NotchDetailExportRowsTests
             gridOrigin: NotchHolePanelFixture.StaggerForwardOrigin);
         var settings = NotchHolePanelFixture.CreateSettings(capsEnabled: true);
         var map = projectDiff ? new Dictionary<int, int> { [1] = 144 } : [];
-        var table = new NotchExportService().Generate(panel.Cad, panel.Grid, settings,
+        var table = new NotchTableGenerator().Generate(panel.Cad, panel.Grid, settings,
             cadOutputFwDiffIndexByCadId: map);
         var projected = NotchCadOutputFwDiffProjectionService.Project(panel.Grid, table, map);
         var rows = NotchV22ExportRows.Project(projected.Table.Rows, settings.Notch.NullValue, settings.Notch.ExportProfile);

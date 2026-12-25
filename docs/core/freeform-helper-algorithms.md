@@ -103,8 +103,8 @@ These telemetry values are logged as `PERF PADMATCH` in the UI.
 Main entry points:
 - UI：`AutoDetectFreeformsAsync()`
   - `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.MatchWorkflow.cs`
-- UseCase：`FreeformTaggingUseCase.BuildAutoDetectAssignments(...)` and `ApplyAutoDetectAssignments(...)`
-  - `src/FreeformHelper.UI/Services/FreeformTaggingUseCase.cs`
+- Manual tagging: `ManualFreeformTagging.Apply(...)`
+  - `src/FreeformHelper.Application/Services/ManualFreeformTagging.cs`
 - Application：`FreeformDetector.DetectAssignments(...)` and `ApplyAssignments(...)`
   - `src/FreeformHelper.Application/Services/FreeformDetector.cs`
 
@@ -272,8 +272,12 @@ Main entry points:
   - `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.Persistence.cs`
 - Generator: `NotchTableGenerator.Generate(...)`
   - `src/FreeformHelper.Application/Services/NotchTableGenerator.cs`
-- facade：`NotchExportService`
-  - `src/FreeformHelper.UI/Services/NotchExportService.cs`
+- Exporter: `NotchTableExporter`
+  - `src/FreeformHelper.Application/Export/NotchTableExporter.cs`
+
+The main ViewModel shares one `NotchTableGenerator` between generation and inspector
+eligibility so its allocation memo survives repeated calls. Notch Detail creates a
+fresh generator for each uncached explanation run.
 
 ### 7.1 Computation mode
 `CadAllocation` is the only mode. Project migration converts old numeric mode `0` to `1` and publishes a visible/console notice after load. Obsolete `lenScale` fields are ignored.
@@ -354,7 +358,7 @@ Corresponding locations:
 | Step1 Match | `PadMatcher.Match` / `MatchOverlap` | `src/FreeformHelper.Application/Services/PadMatcher.cs` |
 | Step1 Result | `PadMatchResult`, `PadMatchLink` | `src/FreeformHelper.Application/Services/PadMatchResult.cs` |
 | Step2 Freeform | `FreeformDetector.DetectAssignments` / `ApplyAssignments` | `src/FreeformHelper.Application/Services/FreeformDetector.cs` |
-| Step2 UseCase | `FreeformTaggingUseCase.BuildAutoDetectAssignments` / `ApplyAutoDetectAssignments` | `src/FreeformHelper.UI/Services/FreeformTaggingUseCase.cs` |
+| Step2 Manual Tagging | `ManualFreeformTagging.Apply` | `src/FreeformHelper.Application/Services/ManualFreeformTagging.cs` |
 | Step3 Compensation | `NotchV22CompensationService.Compute` | `src/FreeformHelper.Application/Services/NotchV22CompensationService.cs` |
 | Step3 Gate | `NotchToFullRuleEngine.Evaluate` | `src/FreeformHelper.Application/Services/NotchToFullRuleEngine.cs` |
 | Step3 Final Outline | `NotchV22FinalOutlineService.Build` | `src/FreeformHelper.Application/Services/NotchV22FinalOutlineService.cs` |
@@ -362,7 +366,7 @@ Corresponding locations:
 | Step4 Diagnostics | `DxfRegularMappingAnalyzer.Analyze` | `src/FreeformHelper.Application/Services/DxfRegularMappingAnalyzer.cs` |
 | Step4 UI | `AnalyzeIndexMappingAsync` | `src/FreeformHelper.UI/ViewModels/FreeformHelperViewModel.IndexMapping.cs` |
 | Step5 Generation | `NotchTableGenerator.Generate` | `src/FreeformHelper.Application/Services/NotchTableGenerator.cs` |
-| Step5 Export | `NotchExportService` | `src/FreeformHelper.UI/Services/NotchExportService.cs` |
+| Step5 Export | `NotchTableExporter` | `src/FreeformHelper.Application/Export/NotchTableExporter.cs` |
 | Workflow Orchestration | `WorkflowPipelineService` | `src/FreeformHelper.UI/Services/WorkflowPipelineService.cs` |
 
 ## 11. Recommended Reading Order (Code)
