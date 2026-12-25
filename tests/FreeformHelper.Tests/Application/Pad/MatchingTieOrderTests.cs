@@ -88,9 +88,9 @@ public sealed class MatchingTieOrderTests
             [10] = new[] { new PadMatchLink(10, 8, 1, 1, 1), new PadMatchLink(10, 3, 1, 1, 1) },
         };
 
-        var seed = CadBestMatchSeedService.BuildSeedByCadId(new[] { cad }, links, regulars, new Dictionary<int, int>())[10];
+        var seed = CadBestMatchSeedService.BuildSeedDetailsByCadId(new[] { cad }, links, regulars, new Dictionary<int, int>())[10];
 
-        Assert.Equal(8, seed);
+        Assert.Equal(8, seed.BestMatchFwDiffIndex);
     }
 
     [Fact]
