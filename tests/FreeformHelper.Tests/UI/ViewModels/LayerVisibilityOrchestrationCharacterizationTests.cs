@@ -49,7 +49,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         Assert.Equal("alpha", vm.SelectedRegularSourceLayerOption.Name);
         Assert.Equal("alpha", vm.DxfEditTargetLayerName);
         Assert.Equal("alpha", vm.DxfEditRotationLayerName);
-        Assert.Equal("Regular layer 'alpha': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
+        Assert.Equal("Reference layer 'alpha': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
         Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "alpha").IsSelected);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
     }
