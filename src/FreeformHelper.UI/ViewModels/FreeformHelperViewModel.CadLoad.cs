@@ -137,6 +137,9 @@ public sealed partial class FreeformHelperViewModel
             ResetHiddenCadPads = () =>
             {
                 _projectFile.DxfLayerRenames = [];
+                _projectFile.CadOutputFwDiffIndexOverrides.Clear();
+                FwAssignmentSettings.ClearStoredAnchors();
+                FwAssignmentSettings.ResetAnchorSelection();
                 previous = CaptureCadEditNotifications();
                 _cadEditWorkflow.ResetHiddenPads(previous);
             },
