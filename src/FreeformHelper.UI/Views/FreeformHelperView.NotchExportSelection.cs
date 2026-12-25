@@ -62,15 +62,15 @@ public sealed partial class FreeformHelperView
             }
         };
 
-        selectionHandler = (_, args) => viewModel.ApplyWorkspaceSelection(args.CadIds, args.RegularIndices);
-
         window.CompletionRequested += completionHandler;
         if (helperViewModel is not null)
         {
+            void SyncSelection() => viewModel.ApplyWorkspaceSelection(
+                helperViewModel.SelectedCadPadIds.ToArray(), helperViewModel.InteractionState.SelectedRegularIndices);
+
+            selectionHandler = (_, _) => SyncSelection();
             helperViewModel.InteractionState.SelectionChanged += selectionHandler;
-            viewModel.ApplyWorkspaceSelection(
-                helperViewModel.InteractionState.SelectedCadIds,
-                helperViewModel.InteractionState.SelectedRegularIndices);
+            SyncSelection();
         }
 
         window.Show(owner);
