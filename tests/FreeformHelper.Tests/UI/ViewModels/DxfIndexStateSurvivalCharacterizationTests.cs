@@ -13,6 +13,34 @@ namespace FreeformHelper.Tests;
 public sealed class DxfIndexStateSurvivalCharacterizationTests
 {
     [AvaloniaFact]
+    public async Task OpeningAnotherDxfClearsPadAssignmentsAndLoadingTheSavedProjectRestoresThemAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        using var next = new DxfEditingBehaviorTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var overrideId = vm.CadPads[0].Id;
+        var anchorId = vm.CadPads[1].Id;
+        vm.SetCadOutputFwDiffIndexOverride(overrideId, 37);
+        vm.SetCadOutputFwDiffIndexAnchorCadPad(anchorId);
+        AssertIndexChoices(vm, overrideId, anchorId);
+        Assert.True(await vm.SaveProjectAsync());
+
+        await next.OpenAsync(vm, ("first", 1, 1, 9, 9), ("second", 21, 1, 29, 9));
+
+        Assert.Contains(vm.CadPads, static pad => pad.Layer == "first");
+        Assert.Contains(vm.CadPads, pad => pad.Id == overrideId);
+        Assert.Null(vm.GetCadOutputFwDiffIndexOverride(overrideId));
+        Assert.Empty(vm.CadOutputFwDiffIndexOverrideCadIds);
+        Assert.False(vm.IsCadOutputFwDiffIndexAnchorCadPad(anchorId));
+        Assert.Empty(vm.CadOutputFwDiffIndexAnchorCadIdsForCanvas);
+        Assert.Equal(-1m, vm.CadOutputFwDiffIndexAnchorCadId);
+
+        await vm.LoadProjectCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        AssertIndexChoices(vm, overrideId, anchorId);
+    }
+
+    [AvaloniaFact]
     public async Task LayerChangeAndHideUndo_KeepOverrideAndAnchorThroughProjectRoundTripAsync()
     {
         using var culture = TestCulture.UseEnUs();
