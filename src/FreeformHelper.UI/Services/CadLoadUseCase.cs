@@ -35,7 +35,7 @@ public sealed class CadLoadUseCase
         }
 
         var cad = _importFromPath(path, options);
-        return BuildOutcome(cad, CadLoadSource.Path, path);
+        return BuildOutcome(cad, CadLoadSource.Path, path, options);
     }
 
     public CadLoadOutcome? TryLoadFromEmbedded(byte[]? data, DxfImportOptions options)
@@ -47,13 +47,13 @@ public sealed class CadLoadUseCase
 
         using var ms = new MemoryStream(data);
         var cad = _importFromStream(ms, options);
-        return BuildOutcome(cad, CadLoadSource.Embedded, null);
+        return BuildOutcome(cad, CadLoadSource.Embedded, null, options);
     }
 
-    private static CadLoadOutcome BuildOutcome(CadPadSet cad, CadLoadSource source, string? sourcePath)
+    private static CadLoadOutcome BuildOutcome(CadPadSet cad, CadLoadSource source, string? sourcePath, DxfImportOptions options)
     {
         var duplicateSanitization = CadPadExactDuplicateSanitizer.Sanitize(cad);
-        return new CadLoadOutcome(cad, source, sourcePath, duplicateSanitization);
+        return new CadLoadOutcome(cad, source, sourcePath, duplicateSanitization) { ImportOptions = options };
     }
 
     public CadLoadOutcome? TryLoadFromProject(string? lastPath, byte[]? embedded, DxfImportOptions options)
@@ -118,4 +118,7 @@ public sealed record CadLoadOutcome(
     CadLoadSource Source,
     string? SourcePath,
     CadPadExactDuplicateSanitizationResult DuplicateSanitization,
-    string? FallbackWarning = null);
+    string? FallbackWarning = null)
+{
+    internal DxfImportOptions? ImportOptions { get; init; }
+}

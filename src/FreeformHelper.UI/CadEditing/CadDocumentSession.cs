@@ -3,6 +3,7 @@
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Dxf;
 
 namespace FreeformHelper.UI.CadEditing;
 
@@ -11,6 +12,7 @@ namespace FreeformHelper.UI.CadEditing;
 internal sealed class CadDocumentSession
 {
     internal CadPadSet? Cad;
+    internal DxfImportOptions? ImportOptions { get; set; }
 
     internal CadEditState Edit { get; } = new();
 

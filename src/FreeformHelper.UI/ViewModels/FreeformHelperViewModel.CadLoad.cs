@@ -34,6 +34,7 @@ public sealed partial class FreeformHelperViewModel
                     var layers = await Task.Run(() => BuildCadLayerUiSnapshot(outcome.Cad, snapshot?.LayerSelections, getCatalog()));
                     DxfWorkspace.ApplyCadLayerUiSnapshot(layers);
                 }));
+        CadDocument.ImportOptions = outcome.ImportOptions;
     }
 
     private const int MaxBoundLayerDropdownLayers = 256;
