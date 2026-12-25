@@ -20,7 +20,7 @@ internal static class SettingsApplyCoordinator
         {
             SettingsOrchestrationActions.NotifyIsPanelAlignment,
             SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource,
-            SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy,
+            SettingsOrchestrationActions.RefilterForRegularSource,
             SettingsOrchestrationActions.InvalidateNotchValidationCache,
             SettingsOrchestrationActions.ShowSettingsResetStatus,
         })

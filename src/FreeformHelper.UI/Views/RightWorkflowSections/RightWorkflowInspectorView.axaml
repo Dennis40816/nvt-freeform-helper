@@ -94,7 +94,29 @@
     </DataTemplate>
     </UserControl.Resources>
     <StackPanel Spacing="{StaticResource Space10}" IsVisible="{Binding IsRightPanelInspectorTab}">
+    <Border Classes="workspaceSectionCard" IsVisible="{Binding SelectionSummaryResult.HasReferencePad}">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
+            RowSpacing="{DynamicResource Space10}" ColumnSpacing="{DynamicResource Space8}">
+        <TextBlock Grid.ColumnSpan="2" Text="Reference pad" FontWeight="SemiBold"
+                   FontSize="{DynamicResource FontSizePanelBlockTitle}"/>
+        <TextBlock Grid.Row="1" Text="Layer"/>
+        <SelectableTextBlock Grid.Row="1" Grid.Column="1" TextAlignment="Right" TextWrapping="Wrap"
+                             Text="{Binding SelectionSummaryResult.ReferencePad.Layer}"/>
+        <TextBlock Grid.Row="2" Text="Size"/>
+        <SelectableTextBlock Grid.Row="2" Grid.Column="1" TextAlignment="Right">
+          <SelectableTextBlock.Text>
+            <MultiBinding StringFormat="{}{0:F2} x {1:F2} mm">
+              <Binding Path="SelectionSummaryResult.ReferencePad.Bounds.Width"/>
+              <Binding Path="SelectionSummaryResult.ReferencePad.Bounds.Height"/>
+            </MultiBinding>
+          </SelectableTextBlock.Text>
+        </SelectableTextBlock>
+        <TextBlock Grid.Row="3" Text="Match"/>
+        <TextBlock Grid.Row="3" Grid.Column="1" TextAlignment="Right" Text="Not included"/>
+      </Grid>
+    </Border>
     <controls:HidePanelBlock Title="Inspector snapshot"
+                             IsVisible="{Binding !SelectionSummaryResult.HasReferencePad}"
                              IsExpanded="True"
                              IsCollapsible="False">
       <StackPanel Spacing="{StaticResource Space8}"
@@ -316,10 +338,10 @@
         </panels:CollapsiblePanel>
       </StackPanel>
     </controls:HidePanelBlock>
-    <SelectableTextBlock Classes="settingsSectionTitle" Text="Diagnostics"/>
-    <stepViews:RightWorkflowStep4View x:Name="Step4Block"/>
+    <SelectableTextBlock Classes="settingsSectionTitle" Text="Diagnostics" IsVisible="{Binding !SelectionSummaryResult.HasReferencePad}"/>
+    <stepViews:RightWorkflowStep4View x:Name="Step4Block" IsVisible="{Binding !SelectionSummaryResult.HasReferencePad}"/>
 
-    <panels:CollapsiblePanel x:Name="Step6Block"
+    <panels:CollapsiblePanel x:Name="Step6Block" IsVisible="{Binding !SelectionSummaryResult.HasReferencePad}"
                              Title="Validation Quick Trace"
                              IsExpanded="{Binding IsStep6Expanded, Mode=TwoWay}">
       <StackPanel Spacing="{StaticResource Space8}" HorizontalAlignment="Stretch">

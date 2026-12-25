@@ -112,6 +112,48 @@ public sealed class LeftDxfLayerSearchTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task LayerMenu_AssignsTheSettingsSourceAndCanShowOnlyThatLayer()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var view = new LeftDxfPanel { DataContext = vm };
+        var window = new Window { Width = 600, Height = 1000, Content = view };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var eye = Row(view, "beta");
+            eye.Focus();
+            var button = Assert.Single(view.GetVisualDescendants().OfType<Button>(),
+                item => item.DataContext == eye.DataContext && item.Flyout is MenuFlyout);
+            var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+            menu.ShowAt(button);
+            await HeadlessUiPump.FlushQueueAsync();
+            var assign = Assert.IsType<MenuItem>(menu.Items[0]);
+            assign.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await vm.WaitForGridRebuildIdleAsync();
+
+            Assert.True(vm.IsDxfLayerRegularSource);
+            Assert.Equal("beta", vm.SelectedRegularSourceLayerOption.Name);
+            menu.Hide();
+            eye.Focus();
+            menu.ShowAt(button);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(assign.IsChecked);
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == "Reference" && text.DataContext == eye.DataContext);
+
+            Assert.IsType<MenuItem>(menu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await vm.WaitForGridRebuildIdleAsync();
+            Assert.Equal("beta", Assert.Single(vm.LayerToggles, static row => row.IsSelected).Name);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static LayerSearchBox Search(LeftDxfPanel view) =>
         Assert.Single(view.GetVisualDescendants().OfType<LayerSearchBox>());
 

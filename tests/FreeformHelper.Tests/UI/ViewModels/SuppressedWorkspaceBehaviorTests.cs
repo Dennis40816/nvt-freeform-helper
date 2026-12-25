@@ -86,9 +86,10 @@ public sealed class SuppressedWorkspaceBehaviorTests
         Assert.False(vm.CanUndo);
         vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(option => option.Name == "alpha");
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
-        Assert.False(vm.LayerToggles.Single(toggle => toggle.Name == "alpha").IsSelected);
+        Assert.True(vm.LayerToggles.Single(toggle => toggle.Name == "alpha").IsSelected);
         Assert.Single(vm.CadPads);
         vm.RegularSourceMode = RegularSourceMode.GeneratedGrid;
+        Assert.Equal(2, vm.CadPads.Count);
         vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
         vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(option => option.Name == "beta");
         await WaitForGridRebuildAsync(vm);

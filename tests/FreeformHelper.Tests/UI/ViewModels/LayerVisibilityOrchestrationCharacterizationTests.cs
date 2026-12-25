@@ -15,7 +15,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task OpenDxf_PublishesSelectionsEditTargetsAutoHideHintsAndAggregatesBeforeFiltering(bool reload)
+    public async Task OpenDxf_PublishesSelectionsEditTargetsHintsAndAggregatesBeforeFiltering(bool reload)
     {
         using var culture = TestCulture.UseEnUs();
         using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
@@ -50,7 +50,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         Assert.Equal("alpha", vm.DxfEditTargetLayerName);
         Assert.Equal("alpha", vm.DxfEditRotationLayerName);
         Assert.Equal("Reference layer 'alpha': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
-        Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "alpha").IsSelected);
+        Assert.True(vm.LayerToggles.Single(static toggle => toggle.Name == "alpha").IsSelected);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
     }
 
@@ -67,7 +67,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
             "changing:DxfEditLayerOptions", "changed:DxfEditLayerOptions",
             "changing:DxfEditTargetLayerName", "changed:DxfEditSelectionSummary", "changed:DxfEditTargetLayerName",
             "changing:DxfEditRotationLayerName", "changed:DxfEditSelectionSummary", "changed:DxfEditRotationLayerName",
-            "changed:DxfEditSelectionSummary", "auto-hide:alpha",
+            "changed:DxfEditSelectionSummary",
             "changing:DxfRegularSourceHint", "changed:DxfRegularSourceHint",
             "changed:AreAllCadLayersSelected", "changed:AreNoCadLayersSelected", "changed:AreSomeCadLayersSelected",
             "changed:IsCadLayerBulkToggleChecked", "changed:CadLayerBulkToggleText", "changed:CadLayerBulkToggleToolTip",
@@ -167,7 +167,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task RegularSourceToggle_AutoHidesBeforeFilteringWithoutGuardUndoOrAggregateNotifications()
+    public async Task ReferenceEye_RecordsVisibilityWithoutFilteringOrInvalidatingResults()
     {
         using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
         var vm = await fixture.OpenAsync();
@@ -179,7 +179,7 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         await vm.WaitForGridRebuildIdleAsync();
         var source = vm.LayerToggles.Single(static toggle => toggle.Name == "alpha");
-        Assert.False(source.IsSelected);
+        Assert.True(source.IsSelected);
         var regular = vm.RegularPads;
         vm.MappingDiagnosticsResult = new MappingDiagnosticsResult("seeded", ["old issue"], true);
         vm.CadOutputFwDiffAssignmentSummary = "seeded assignment";
@@ -187,20 +187,18 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         using var trace = new VisibilityTrace(vm);
         vm.EnsureNoPendingEdits = () => { trace.Events.Add("guard"); return false; };
 
-        source.IsSelected = true;
+        source.IsSelected = false;
 
-        Assert.False(source.IsSelected);
+        Assert.Null(vm.DxfWorkspace.VisibleReferencePads);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
         Assert.Same(regular, vm.RegularPads);
-        AssertBefore(trace.Events, "dirty", "filter");
-        AssertBefore(trace.Events, "filter", "assignment");
-        AssertBefore(trace.Events, "assignment", "downstream");
-        Assert.DoesNotContain("guard", trace.Events);
-        Assert.DoesNotContain("undo", trace.Events);
-        Assert.Empty(trace.AggregateEvents);
+        Assert.Contains("dirty", trace.Events);
+        Assert.True(vm.CanUndo);
+        Assert.Equal(AggregateNames(), trace.AggregateEvents);
+        Assert.DoesNotContain("filter", trace.Events);
         Assert.DoesNotContain("rebuild", trace.Events);
-        Assert.NotEqual("seeded assignment", vm.CadOutputFwDiffAssignmentSummary);
-        Assert.Equal(MappingDiagnosticsResult.NotRunSummary, vm.MappingDiagnosticsResult.Summary);
+        Assert.Equal("seeded assignment", vm.CadOutputFwDiffAssignmentSummary);
+        Assert.Equal("seeded", vm.MappingDiagnosticsResult.Summary);
     }
 
     [AvaloniaFact]

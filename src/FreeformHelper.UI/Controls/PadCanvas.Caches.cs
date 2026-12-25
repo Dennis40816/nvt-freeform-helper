@@ -27,20 +27,7 @@ public sealed partial class PadCanvas
             return;
         }
 
-        // If there are no CAD pads, clear the cache and return.
-        if (CadPads is not { Count: > 0 })
-        {
-            _cadGeometryCache = null;
-            return;
-        }
-
-        // Build the geometry cache: map CadPadId to its corresponding Avalonia Geometry.
-        var map = new Dictionary<int, Geometry>(CadPads.Count);
-        foreach (var pad in CadPads)
-        {
-            map[pad.Id] = PolygonGeometry.Build(pad.Polygon);
-        }
-        _cadGeometryCache = map;
+        _cadGeometryCache = CanvasCadPads.ToDictionary(static pad => pad.Id, static pad => (Geometry)PolygonGeometry.Build(pad.Polygon));
     }
 
     // --- Brush Caching ---

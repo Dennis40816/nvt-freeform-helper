@@ -54,7 +54,7 @@ internal static class PadCanvasSelectionEngine
         return new HitResult(HitKind.None, 0);
     }
 
-    private static HitResult TryHitCadByCandidates(Point2 world, IEnumerable<CadPad> candidates)
+    internal static HitResult TryHitCadByCandidates(Point2 world, IEnumerable<CadPad> candidates)
     {
         CadPad? best = null;
         foreach (var pad in candidates)

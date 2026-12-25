@@ -9,7 +9,10 @@ public sealed partial class FreeformHelperViewModel
         => IndexMapping.Assignment.GetCadOutputFwDiffIndexOverride(cadPadId);
 
     public void SetCadOutputFwDiffIndexOverride(int cadPadId, int targetIndex)
-        => IndexMapping.Assignment.SetCadOutputFwDiffIndexOverride(cadPadId, targetIndex);
+    {
+        if (DxfWorkspace.ReferencePads.ContainsKey(cadPadId)) return;
+        IndexMapping.Assignment.SetCadOutputFwDiffIndexOverride(cadPadId, targetIndex);
+    }
 
     public void ClearCadOutputFwDiffIndexOverride(int cadPadId)
         => IndexMapping.Assignment.ClearCadOutputFwDiffIndexOverride(cadPadId);

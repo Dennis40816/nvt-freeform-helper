@@ -59,7 +59,7 @@ public sealed class CadExportCharacterizationTests
         vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(option => option.Name == "alpha");
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         await WaitForGridRebuildAsync(vm);
-        Assert.False(vm.LayerToggles.Single(layer => layer.Name == "alpha").IsSelected);
+        vm.LayerToggles.Single(layer => layer.Name == "alpha").IsSelected = false;
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
 
         var exported = await ExportDxfAsync(vm, files.PathFor("visible.dxf"), visibleOnly: true);

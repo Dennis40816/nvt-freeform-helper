@@ -2,6 +2,7 @@
 
 using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
 
@@ -69,6 +70,14 @@ public sealed partial class FreeformHelperViewModel
 
     public void ApplyLayerSelection(LayerToggle toggle, bool soloSelect) =>
         DxfWorkspace.ApplyLayerSelection(toggle, soloSelect);
+
+    internal void UseAsReferenceLayer(LayerToggle row)
+    {
+        if (!CanProceedWithPendingEdits()) return;
+
+        SelectedRegularSourceLayerOption = RegularSourceLayerOptions.First(option => option.Name == row.Name);
+        RegularSourceMode = RegularSourceMode.FromDxfLayer;
+    }
 
     // Compatibility adapter for the protected settings sync callback; the child owns the state.
     private PendingLayerSelectionState _pendingLayerSelection => DxfWorkspace.PendingLayerSelection;

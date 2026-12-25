@@ -27,11 +27,15 @@ public sealed class RegularSourceLayerShowAllTests
         try
         {
             var vm = await LoadWithSourceLayerAsync(directory.FullName);
+            Toggle(vm, SourceLayer).IsSelected = false;
             var before = await MatchAndExportAsync(vm, Path.Combine(directory.FullName, "before.csv"));
             Assert.NotEmpty(before);
+            var match = vm.WorkflowDataForTests.LatestPadMatch;
 
             vm.SelectAllLayers();
             await vm.WaitForGridRebuildIdleAsync();
+            Assert.Same(match, vm.WorkflowDataForTests.LatestPadMatch);
+            Assert.Equal(9, vm.DxfWorkspace.VisibleReferencePads?.Count);
             var after = await MatchAndExportAsync(vm, Path.Combine(directory.FullName, "after.csv"));
 
             Assert.Equal(before.Select(Describe), after.Select(Describe));
@@ -43,8 +47,10 @@ public sealed class RegularSourceLayerShowAllTests
         }
     }
 
-    [AvaloniaFact]
-    public async Task ReopeningAProjectSavedWithAllLayersShown_HidesTheRegularSourceLayerAgain()
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReopeningAProject_PreservesTheReferenceEyeAndNotchRows(bool shown)
     {
         using var culture = TestCulture.UseEnUs();
         var directory = TestFiles.CreateTempDirectory();
@@ -52,23 +58,17 @@ public sealed class RegularSourceLayerShowAllTests
         {
             var saver = await LoadWithSourceLayerAsync(directory.FullName);
             var before = await MatchAndExportAsync(saver, Path.Combine(directory.FullName, "before.csv"));
-            saver.SelectAllLayers();
+            Toggle(saver, SourceLayer).IsSelected = shown;
             await saver.WaitForGridRebuildIdleAsync();
             var savedPath = Path.Combine(directory.FullName, "saved.json");
             saver.PickSaveProjectPathAsync = () => Task.FromResult<string?>(savedPath);
             Assert.True(await saver.SaveProjectAsync());
 
-            // Earlier versions could save the source layer as shown. This version always saves it as hidden.
-            var saved = JsonProjectStore.Load(savedPath);
-            var sourceLayer = saved.UiSnapshot.View.LayerSelections.Single(static layer => layer.Name == SourceLayer);
-            Assert.False(sourceLayer.IsSelected);
-            sourceLayer.IsSelected = true;
-            await new JsonProjectStore().SaveAsync(savedPath, saved, TestContext.Current.CancellationToken);
-
             var reopened = await OpenProjectAsync(savedPath, directory.FullName);
             var after = await MatchAndExportAsync(reopened, Path.Combine(directory.FullName, "after.csv"));
 
-            Assert.False(reopened.LayerToggles.Single(static toggle => toggle.Name == SourceLayer).IsSelected);
+            Assert.Equal(shown, Toggle(reopened, SourceLayer).IsSelected);
+            Assert.Equal(shown, reopened.DxfWorkspace.VisibleReferencePads is not null);
             Assert.DoesNotContain(reopened.CadPads, static pad => pad.Layer == SourceLayer);
             Assert.Equal(before.Select(Describe), after.Select(Describe));
         }
@@ -89,6 +89,8 @@ public sealed class RegularSourceLayerShowAllTests
 
             vm.ApplyLayerSelection(Toggle(vm, SourceLayer), soloSelect: true);
             await vm.WaitForGridRebuildIdleAsync();
+            Assert.True(Toggle(vm, SourceLayer).IsSelected);
+            Assert.False(Toggle(vm, "signal").IsSelected);
             var links = await MatchAsync(vm);
 
             Assert.DoesNotContain(vm.CadPads, static pad => pad.Layer == SourceLayer);
@@ -171,7 +173,9 @@ public sealed class RegularSourceLayerShowAllTests
 
             notified.Clear();
             vm.RegularSourceMode = RegularSourceMode.GeneratedGrid;
-            Assert.False(vm.AreAllCadLayersSelected);
+            Assert.True(vm.AreAllCadLayersSelected);
+            Assert.False(Toggle(vm, SourceLayer).IsReference);
+            Assert.Equal(11, vm.CadPads.Count);
             Assert.Contains(nameof(vm.AreAllCadLayersSelected), notified);
             vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
 
@@ -179,7 +183,7 @@ public sealed class RegularSourceLayerShowAllTests
             Assert.True(vm.DxfWorkspace.AreNoCadLayersSelected);
             vm.DxfWorkspace.ApplyCadLayerBulkToggle(true);
             Assert.Equal("All on", vm.DxfWorkspace.CadLayerBulkToggleText);
-            Assert.False(Toggle(vm, SourceLayer).IsSelected);
+            Assert.True(Toggle(vm, SourceLayer).IsSelected);
             vm.DxfWorkspace.ApplyCadLayerBulkToggle(false);
 
             Assert.True(vm.DxfWorkspace.AreNoCadLayersSelected);
@@ -211,9 +215,10 @@ public sealed class RegularSourceLayerShowAllTests
             vm.ResetAllSettingsToDefaults();
             await vm.WaitForGridRebuildIdleAsync();
 
-            // The source layer is an ordinary hidden layer again, so not every layer is on.
+            // Reset changes the source, preserving the eye state.
             Assert.Equal(RegularSourceMode.GeneratedGrid, vm.RegularSourceMode);
-            Assert.False(published);
+            Assert.True(published);
+            Assert.Equal(11, vm.CadPads.Count);
             Assert.NotSame(rows, vm.DxfEdit.LayerCategoryRows);
         }
         finally
@@ -254,6 +259,7 @@ public sealed class RegularSourceLayerShowAllTests
         try
         {
             var vm = await LoadWithSourceLayerAsync(directory.FullName);
+            Toggle(vm, SourceLayer).IsSelected = false;
             var before = await ExportVisibleDxfAsync(vm, Path.Combine(directory.FullName, "before.dxf"));
 
             vm.SelectAllLayers();
@@ -308,12 +314,14 @@ public sealed class RegularSourceLayerShowAllTests
             MovePad(vm, misplaced, "signal");
             SelectSourceLayer(vm);
             await vm.WaitForGridRebuildIdleAsync();
+            Assert.Equal("Needs 9 pads, has 8", Toggle(vm, SourceLayer).ReferenceWarning);
             Assert.Empty(await MatchAsync(vm));
 
             MovePad(vm, misplaced, SourceLayer);
             await vm.WaitForGridRebuildIdleAsync();
 
             Assert.Equal(9, vm.RegularPads.Count);
+            Assert.Null(Toggle(vm, SourceLayer).ReferenceWarning);
             Assert.NotEmpty(await MatchAsync(vm));
             Assert.DoesNotContain(vm.CadPads, static pad => pad.Layer == SourceLayer);
         }
@@ -432,7 +440,7 @@ public sealed class RegularSourceLayerShowAllTests
         SelectSourceLayer(vm);
         await vm.WaitForGridRebuildIdleAsync();
 
-        Assert.False(Toggle(vm, SourceLayer).IsSelected);
+        Assert.True(Toggle(vm, SourceLayer).IsReference);
         Assert.Equal(9, vm.RegularPads.Count);
     }
 

@@ -31,6 +31,7 @@ internal sealed partial class GridRebuildOwner
 
         if (!buildResult.Success || buildResult.Grid is null)
         {
+            _ports.Build.RefreshSourceHint();
             _ports.Effects.SetStatus(buildResult.StatusText);
             ShowEmptyGridResult(buildResult.CanvasHint ?? string.Empty);
             return;

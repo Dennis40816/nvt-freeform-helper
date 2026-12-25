@@ -144,7 +144,6 @@ public sealed partial class DxfWorkspaceViewModel
         PendingLayerSelection.BoundLayerName = null;
         PendingLayerSelection.RegularSourceLayerName = null;
         DxfEdit.NotifyDxfEditPanelActionStateChanged();
-        ApplyRegularSourceLayerAutoHidePolicy(filterCadPads: false);
         RefreshDxfRegularSourceHint();
         NotifyCadLayerAggregateStateChanged();
         FilterCadPadsByLayer();
