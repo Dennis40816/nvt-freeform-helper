@@ -336,7 +336,7 @@ public sealed class DxfEditTransactionCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task RestoreLastUndoRehidesPadButLosesItsBatchBeforeRestoringOlderBatchAsync()
+    public async Task RestoreLastUndoRehidesPadAndPreservesBatchOrderAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
@@ -352,14 +352,19 @@ public sealed class DxfEditTransactionCharacterizationTests
         await WaitForGridRebuildAsync(vm);
         Assert.Empty(vm.CadPads);
         Assert.False(vm.CanUndo);
-        // KNOWN DEFECT: restore-last pops its batch before the undo snapshot, so undo cannot restore that batch.
+
         vm.RestoreLastDeletedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
 
-        Assert.Equal(first.Id, Assert.Single(vm.CadPads).Id);
+        Assert.Equal(last.Id, Assert.Single(vm.CadPads).Id);
         Assert.Equal(1, vm.DeletedCadPadCount);
         vm.RestoreLastDeletedCadPadsCommand.Execute(null);
-        Assert.Equal(first.Id, Assert.Single(vm.CadPads).Id);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Contains(vm.CadPads, pad => pad.Id == first.Id);
+        Assert.Equal(0, vm.DeletedCadPadCount);
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(last.Id, Assert.Single(vm.CadPads).Id);
         vm.UndoCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.Empty(vm.CadPads);
