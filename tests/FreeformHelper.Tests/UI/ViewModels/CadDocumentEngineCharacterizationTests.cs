@@ -398,7 +398,7 @@ public sealed class CadDocumentEngineCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task UndoRestoreLastDoesNotPutTheLatestHiddenBatchBackInHistoryAsync()
+    public async Task UndoRestoreLastPutsTheLatestHiddenBatchBackInHistoryAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
@@ -415,12 +415,11 @@ public sealed class CadDocumentEngineCharacterizationTests
         vm.RestoreLastDeletedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
 
-        // KNOWN DEFECT: restore-last pops its batch before capturing undo, so undo loses that batch's restore history.
-        AssertPadEqual(baseline[0], Assert.Single(vm.CadPads));
+        AssertPadEqual(baseline[1], Assert.Single(vm.CadPads));
         vm.RestoreLastDeletedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
-        AssertPadEqual(baseline[0], Assert.Single(vm.CadPads));
-        Assert.Equal(1, vm.DeletedCadPadCount);
+        AssertPadsEqual(baseline, vm.CadPads);
+        Assert.Equal(0, vm.DeletedCadPadCount);
     }
 
     [AvaloniaFact]
