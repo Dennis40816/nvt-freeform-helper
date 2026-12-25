@@ -147,6 +147,39 @@ public sealed class PadCanvasPointerReleasedTests
     }
 
     [AvaloniaFact]
+    public void SecondClickAtTheSamePosition_SelectsTheCoveredReferenceWithoutOpeningSensorDetails()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(30, 0, 40, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+        var opened = false;
+        var selected = new List<int>();
+        canvas.CadPadContextRequested += (_, _) => opened = true;
+        canvas.SelectionChanged += (_, e) => selected.AddRange(e.SelectedCadPadIds);
+
+        Click(canvas, _cadOnly);
+        Click(canvas, _cadOnly);
+        Assert.Equal([20, pad.Id], selected);
+        Assert.False(opened);
+    }
+
+    [AvaloniaFact]
+    public void RepeatedAltClick_StillSelectsTheRegularPad()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(0, 0, 10, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+        PadCanvasSelectionChangedEventArgs? selection = null;
+        canvas.SelectionChanged += (_, e) => selection = e;
+        Click(canvas, _firstRegular, RawInputModifiers.Alt);
+        Click(canvas, _firstRegular, RawInputModifiers.Alt);
+
+        Assert.NotNull(selection);
+        Assert.Equal(0, Assert.Single(selection.SelectedRegularPadIndices));
+        Assert.Empty(selection.SelectedCadPadIds);
+    }
+
+    [AvaloniaFact]
     public void ClickRelease_OnEmptySpace_ClearsTheSelectionAndTheAnchor()
     {
         var canvas = CreateCanvas();
