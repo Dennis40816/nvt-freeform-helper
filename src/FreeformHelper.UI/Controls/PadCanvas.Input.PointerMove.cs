@@ -5,6 +5,9 @@ namespace FreeformHelper.UI.Controls;
 
 public sealed partial class PadCanvas
 {
+    private static bool ExceedsDragThreshold(Point point, Point start) =>
+        Math.Abs(point.X - start.X) > DragThreshold || Math.Abs(point.Y - start.Y) > DragThreshold;
+
     /// <summary>
     /// Handles <see cref="PointerEventArgs"/> events for mouse movement.
     /// Manages panning and initiation of box selection.
@@ -41,8 +44,7 @@ public sealed partial class PadCanvas
             ClearHoverDebugHit(invalidateVisual: false);
             if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect)) // If not yet box selecting, check if drag threshold is met.
             {
-                var delta = p - _pointerDown; // Distance from initial mouse down.
-                if (Math.Abs(delta.X) > DragThreshold || Math.Abs(delta.Y) > DragThreshold)
+                if (ExceedsDragThreshold(p, _pointerDown))
                 {
                     _gestures |= PadCanvasGestures.BoxSelect; // Start box selection.
                     _boxStart = _pointerDown; // Box starts from the initial mouse down.

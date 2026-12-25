@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Avalonia;
 using Avalonia.Threading;
 
 namespace FreeformHelper.UI.Controls;
@@ -13,5 +14,6 @@ internal sealed class PadCanvasSelectionState
     public PadCanvas.HitResult? PendingSingleHit { get; set; }
     public int PendingSelectionVersion { get; set; }
     public int SelectionVersion { get; set; }
+    public Point? LastClickPosition { get; set; }
     public PadCanvas.HitResult? LastSingleSelectedPad { get; set; }
 }

@@ -21,6 +21,11 @@ public sealed partial class PadCanvas
         var props = e.GetCurrentPoint(this).Properties;
         _lastPointer = e.GetPosition(this); // Record current pointer position.
 
+        if (!props.IsLeftButtonPressed || e.KeyModifiers != KeyModifiers.None || IsSpaceDown())
+        {
+            _selectionState.LastClickPosition = null;
+        }
+
         // If any mouse button is pressed, cancel any pending single selections.
         if (props.IsLeftButtonPressed || props.IsRightButtonPressed)
         {
@@ -39,7 +44,7 @@ public sealed partial class PadCanvas
                 return;
             }
 
-            if (e.ClickCount >= 2) // Double click
+            if (e.ClickCount >= 2 && !modifiers.HasFlag(KeyModifiers.Alt)) // Double click
             {
                 if (HandleDoubleClick(_lastPointer))
                 {
@@ -143,7 +148,9 @@ public sealed partial class PadCanvas
         // --- Single Click Selection Completion ---
         if (_gestures.HasFlag(PadCanvasGestures.LeftPress))
         {
-            CreateClickReleaseHandler().Handle(e.GetPosition(this), e.KeyModifiers);
+            var position = e.GetPosition(this);
+            CreateClickReleaseHandler().Handle(position, e.KeyModifiers);
+            _selectionState.LastClickPosition = e.KeyModifiers == KeyModifiers.None ? position : null;
             _gestures &= ~PadCanvasGestures.LeftPress;
             ReleaseGestureCapture(e.Pointer);
             e.Handled = true;
@@ -152,7 +159,7 @@ public sealed partial class PadCanvas
     }
 
     private PadCanvasClickReleaseHandler CreateClickReleaseHandler() => new(new PadCanvasClickReleaseHandler.Services(
-        HitTest,
+        HitTestClick,
         () => _selectionState.LastSingleSelectedPad,
         hit => _selectionState.LastSingleSelectedPad = hit,
         ApplyExtendSelection,
