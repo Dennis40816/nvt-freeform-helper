@@ -179,22 +179,25 @@ public sealed partial class PadCanvas
     /// <param name="screenPoint">The point in screen coordinates.</param>
     /// <param name="regularOnly">If true, hit-test runs in regular-only mode (CAD is ignored).</param>
     /// <returns>A <see cref="HitResult"/> indicating the hit item.</returns>
-    private HitResult HitTest(Point screenPoint, bool regularOnly = false)
+    private HitResult HitTest(Point screenPoint, bool regularOnly = false) =>
+        ResolveHit(screenPoint, regularOnly, previousClick: null);
+
+    // A second single click and a system double click use the same hit order.
+    private HitResult HitTestClick(Point point, bool regularOnly) =>
+        ResolveHit(point, regularOnly, _selectionState.LastClickPosition);
+
+    private HitResult ResolveHit(Point point, bool regularOnly, Point? previousClick)
     {
-        var world = ScreenToWorld(screenPoint);
+        var world = ScreenToWorld(point);
         EnsureSelectionIndexes(regularOnly: false, showRegular: ShowRegular);
         var hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
-        if (regularOnly || hit.kind == HitKind.Cad) return hit;
+        if (regularOnly || !ShowCad || ReferencePads is not { Count: > 0 } pads) return hit;
 
-        var reference = HitReference(world);
+        if (hit.kind == HitKind.Cad && (hit != _selectionState.LastSingleSelectedPad ||
+            previousClick is not { } last || ExceedsDragThreshold(point, last))) return hit;
+
+        var reference = PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values);
         return reference.kind == HitKind.Cad ? reference : hit;
-    }
-
-    private HitResult HitReference(Point2 world)
-    {
-        return ShowCad && ReferencePads is { Count: > 0 } pads
-            ? PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values)
-            : default;
     }
 
     private void EnsureSelectionIndexes(bool regularOnly, bool showRegular)
@@ -323,7 +326,7 @@ public sealed partial class PadCanvas
     /// <returns>True if the double click was handled, false otherwise.</returns>
     private bool HandleDoubleClick(Point screenPoint)
     {
-        var hit = HitTest(screenPoint);
+        var hit = HitTestClick(screenPoint, regularOnly: false);
         if (hit.kind == HitKind.None)
         {
             ClearSelectionInternal(); // Clear selection if double-clicked on empty space.
@@ -338,6 +341,12 @@ public sealed partial class PadCanvas
         if (!alreadySelected || totalSelected <= 1)
         {
             ApplyHitSelection(hit, toggle: false, additive: false);
+        }
+
+        if (hit.kind == HitKind.Cad && ReferencePads?.ContainsKey(hit.idOrIndex) == true)
+        {
+            _selectionState.LastSingleSelectedPad = hit;
+            return true;
         }
 
         // Raise context menu events based on the type of double-clicked item.
@@ -562,6 +571,7 @@ public sealed partial class PadCanvas
     /// </summary>
     private void RaiseSelectionChanged()
     {
+        _selectionState.LastClickPosition = null;
         _selectionState.SelectionVersion++; // Increment version to invalidate old pending selections.
         OnVisibleDrawSelectionChanged();
         SelectionChanged?.Invoke(this, new PadCanvasSelectionChangedEventArgs(_selectionState.SelectedCadIds, _selectionState.SelectedRegularIndices));
