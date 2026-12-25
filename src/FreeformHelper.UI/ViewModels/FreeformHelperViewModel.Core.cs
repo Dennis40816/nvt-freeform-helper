@@ -133,7 +133,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var interaction = CreateDxfEditInteraction();
         var workflow = new CadEditWorkflow(CadDocument, publication, layers, effects, interaction);
         var actions = new DxfEditWorkflow(CadDocument, workflow, publication, layers, effects, interaction);
-        return (workflow, new CadEditReplay(CadDocument, workflow, publication, layers), actions, interaction);
+        return (workflow, new CadEditReplay(CadDocument, workflow, publication, PublishReplayedLayers), actions, interaction);
     }
 
     private DxfEditInteraction CreateDxfEditInteraction() => new(

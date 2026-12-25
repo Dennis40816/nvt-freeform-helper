@@ -62,6 +62,12 @@ public sealed partial class FreeformHelperViewModel
     private void UpdateLayerToggles(CadPadSet cad) =>
         DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, layerSelections: null));
 
+    private void PublishReplayedLayers(CadPadSet cad)
+    {
+        DxfWorkspace.PreserveDxfDependentLayerSelections();
+        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, _projectFile.UiSnapshot.View.LayerSelections));
+    }
+
     private static string BuildCadLoadStatus(CadLoadOutcome outcome, CadLoadContext context, string? projectPath)
     {
         var sourceLabel = outcome.Source == CadLoadSource.Path ? "path" : "embedded";
