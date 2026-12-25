@@ -106,8 +106,7 @@ public sealed partial class FreeformHelperViewModel
 
         _projectFile.Settings = defaultsSettings;
         _projectFile.UiSnapshot = defaultsUi;
-        _projectFile.CadOutputFwDiffIndexAnchorCadPadByIc.Clear();
-        _projectFile.CadOutputFwDiffIndexAnchorCadPadId = null;
+        FwAssignmentSettings.ClearStoredAnchors();
 
         _appGeneralPersistenceCoordinator.SuppressPersistence = true;
         try

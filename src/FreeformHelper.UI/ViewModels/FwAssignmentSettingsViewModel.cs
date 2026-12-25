@@ -67,13 +67,18 @@ internal sealed class FwAssignmentSettingsViewModel(
         settings.CadOutputFwDiffAutoMode = CadOutputFwDiffAutoMode;
     }
 
-    public bool TryCommitAnchor()
+    public void ClearStoredAnchors()
     {
         var project = inputs.Project();
+        project.CadOutputFwDiffIndexAnchorCadPadByIc.Clear();
+        project.CadOutputFwDiffIndexAnchorCadPadId = null;
+    }
+
+    public bool TryCommitAnchor()
+    {
         if (CadOutputFwDiffIndexAnchorCadId < 0)
         {
-            project.CadOutputFwDiffIndexAnchorCadPadByIc.Clear();
-            project.CadOutputFwDiffIndexAnchorCadPadId = null;
+            ClearStoredAnchors();
             effects.Status("CAD Output FW Diff anchor cleared for all ICs.");
             return true;
         }
@@ -86,6 +91,7 @@ internal sealed class FwAssignmentSettingsViewModel(
             return false;
         }
 
+        var project = inputs.Project();
         project.CadOutputFwDiffIndexAnchorCadPadByIc[icIndex] = cadId;
         project.CadOutputFwDiffIndexAnchorCadPadId = null;
         effects.Status($"CAD Output FW Diff anchor saved: IC {icIndex + 1} -> CAD {cadId}.");
