@@ -105,6 +105,28 @@ public sealed class DxfExportContentEditsTests
         Assert.DoesNotContain(loaded.LayerToggles, row => row.Name == "panel");
     }
 
+    [AvaloniaFact]
+    public async Task CreatingALayerWithAnotherLayersOriginalName_RejectsTheMoveAndExplainsWhyAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 10), ("signal", 10, 0, 20, 10));
+        await RenameAsync(vm, "signal", "trace");
+        var id = vm.CadPads[0].Id;
+        vm.ApplyCanvasSelection([id], []);
+        vm.DxfEditNewLayerName = " SIGNAL ";
+
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+
+        Assert.Contains("original name of layer 'trace'", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal(id, Assert.Single(vm.SelectedCadPadIds));
+        Assert.All(vm.CadPads, pad => Assert.Equal("trace", pad.Layer));
+        Assert.Equal(0, vm.RelayeredCadPadCount);
+        vm.UndoCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal("signal", Assert.Single(vm.LayerToggles).Name);
+    }
+
     private static async Task RenameAsync(FreeformHelperViewModel vm, string from, string to)
     {
         var row = vm.LayerToggles.Single(layer => layer.Name == from);
