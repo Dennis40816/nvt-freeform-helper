@@ -11,6 +11,31 @@ namespace FreeformHelper.Tests;
 public sealed class NotchV22ContinuationGenerationTests
 {
     [Fact]
+    public void GenerationRejectsANullValueUsedByTheGridEvenWithoutAnIncomingTransfer()
+    {
+        var (cad, grid, settings) = CreateScenario(columns: 3);
+        settings.Notch.NullValue = 0;
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new NotchTableGenerator().Generate(cad, grid, settings));
+
+        Assert.Equal("Null value 0 conflicts with a diff index on IC 1.", error.Message);
+    }
+
+    [Fact]
+    public void ReusingABatchRejectsANullValueThatNowMatchesATarget()
+    {
+        var (cad, grid, settings) = CreateScenario(columns: 3);
+        var batch = new NotchTableGenerator().ResolveCadAllocationBatch(cad, grid, settings);
+        settings.Notch.NullValue = 2;
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            NotchTableGenerator.ProjectCadAllocationResolvedBatch(batch, settings));
+
+        Assert.Equal("Null value 2 conflicts with a diff index on IC 1.", error.Message);
+    }
+
+    [Fact]
     public void TwoLegsPreserveTheExistingPayload()
     {
         var (cad, grid, settings) = CreateScenario(columns: 3);
