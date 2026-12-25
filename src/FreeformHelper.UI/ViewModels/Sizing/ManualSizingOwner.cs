@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Globalization;
+using FreeformHelper.Application.Services;
 
 namespace FreeformHelper.UI.ViewModels.Sizing;
 
@@ -305,22 +306,22 @@ internal sealed class ManualSizingOwner
             return;
         }
 
-        var plan = _ports.Range.Evaluate(_ports.Grid()!, ManualRowsRange, ManualColsRange, PendingColumnWidth, PendingRowHeight);
+        var plan = ManualSizingUseCase.Evaluate(_ports.Grid()!, ManualRowsRange, ManualColsRange, PendingColumnWidth, PendingRowHeight);
         if (plan.HasError)
         {
-            ManualRangeError = plan.Error;
+            ManualRangeError = plan.ErrorMessage;
             return;
         }
 
         ManualRangeError = string.Empty; // Clear errors if parsing successful.
 
-        if (plan.SyncSelection)
+        if (plan.Action == ManualSizingAction.SyncSelection)
         {
             _ports.Range.SelectRange(plan.Rows, plan.Cols);
             return;
         }
 
-        if (plan.ApplySizing)
+        if (plan.Action == ManualSizingAction.ApplySizing)
         {
             ApplySizingToCells(plan.Rows, plan.Cols, plan.Width, plan.Height);
             var rowLabel = _ports.Range.FormatRanges(plan.Rows.Select(ToDisplayRow));
