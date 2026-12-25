@@ -54,6 +54,11 @@
     <Setter Property="IsVisible" Value="False"/>
   </Style>
 
+  <!-- The inline rename field keeps its filled surface while it has focus. -->
+  <Style Selector="TextBox.layerRenameBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource NfcBorderMutedBrush}"/>
+  </Style>
+
   <!-- Layer visibility is conveyed by the eye glyph and text, without a selected row surface. -->
   <Style Selector="ToggleButton.layerToggle:checked:not(:pointerover):not(:pressed)">
     <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>

@@ -114,7 +114,7 @@
                                   MinWidth="{DynamicResource Space20}" Width="{DynamicResource Space20}">
                             <Button.Flyout>
                               <MenuFlyout Placement="RightEdgeAlignedBottom">
-                                <MenuItem Header="Use as reference layer" ToggleType="Radio"
+                                <MenuItem Header="Use as reference layer" ToggleType="CheckBox"
                                           IsChecked="{Binding IsReference, Mode=OneWay}" Click="UseAsReferenceLayer_Click"/>
                                 <MenuItem Header="Rename" InputGesture="F2" Click="RenameLayer_Click"/>
                                 <MenuItem Header="Show only this layer" Click="ShowOnlyLayer_Click"/>
@@ -134,7 +134,8 @@
                               ColumnSpacing="{DynamicResource Space6}" RowSpacing="{DynamicResource Space2}">
                           <controls:FontIcon Classes="symbols iconSm" Margin="{DynamicResource InsetLeft4}"
                                              Glyph="{Binding IsSelected, Converter={StaticResource LayerVisibilityGlyph}}"/>
-                          <TextBox Grid.Column="1" AutomationProperties.Name="Layer name"
+                          <TextBox Grid.Column="1" Classes="layerRenameBox" AutomationProperties.Name="Layer name"
+                                   VerticalContentAlignment="Center"
                                    Text="{Binding RenameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                    Background="{DynamicResource NfcBorderMutedBrush}" BorderThickness="{DynamicResource InsetNone}"
                                    CornerRadius="{DynamicResource RadiusSm}" Padding="{DynamicResource Inset6_2}">
