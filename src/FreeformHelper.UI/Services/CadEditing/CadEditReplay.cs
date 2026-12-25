@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using FreeformHelper.Application.CadEditing;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
@@ -11,7 +12,7 @@ namespace FreeformHelper.UI.Services.CadEditing;
 
 // UI-thread project replay. Baseline installation remains before this ordered edit replay.
 internal sealed class CadEditReplay(
-    CadDocumentSession document, CadEditWorkflow workflow, CadEditPublication publication, CadEditLayers layers)
+    CadDocumentSession document, CadEditWorkflow workflow, CadEditPublication publication, Action<CadPadSet> publishLayers)
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -24,8 +25,6 @@ internal sealed class CadEditReplay(
             return ClearWithoutCad(state, previous);
         }
 
-        var selection = layers.CaptureSelection();
-        layers.PreserveDependentSelections();
         workflow.ClearRuntime(resetBaseline: false, previous);
         ApplyLayerOverrides(state.CadLayerOverrides);
         ApplyGeometryOverrides(state.CadGeometryOverrides);
@@ -39,8 +38,7 @@ internal sealed class CadEditReplay(
         publication.Relayered(previous);
         publication.Rotated(previous);
         publication.Combined(previous);
-        layers.Update(document.Cad);
-        layers.RestoreSelection(selection, string.Empty);
+        publishLayers(document.Cad);
         return replay;
     }
 
