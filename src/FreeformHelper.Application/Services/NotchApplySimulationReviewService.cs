@@ -93,6 +93,9 @@ public static class NotchApplySimulationReviewService
         var filteredRows = table.Rows
             .Where(row => row.Version == version)
             .ToList();
+        var targets = filteredRows.SelectMany(NotchDiffIdentityPipeline.EnumerateTransferTargets,
+            static (row, diff) => new NotchDiffKey(row.IcIndex, diff));
+        NotchDiffIdentityPipeline.ValidateNullDiff(nullDiffValue, NotchDiffIdentityPipeline.GridDiffs(grid).Concat(targets));
         var filteredTable = new NotchTable(filteredRows);
 
         var simulation = NotchApplySimulationService.Simulate(

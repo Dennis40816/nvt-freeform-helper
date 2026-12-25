@@ -50,7 +50,8 @@ public sealed partial class NotchTableGenerator
             .ToDictionary(
                 static group => group.Key,
                 group => group
-                    .SelectMany(row => EnumerateEmittedTargetDiffs(row, nullValue))
+                    .SelectMany(NotchDiffIdentityPipeline.EnumerateTransferTargets)
+                    .Where(diff => diff != nullValue)
                     .ToHashSet());
 
         var coveredTargetDiffCount = 0;
@@ -82,19 +83,5 @@ public sealed partial class NotchTableGenerator
             ExpectedTargetDiffCount: expectedTargetDiffCount,
             CoveredTargetDiffCount: coveredTargetDiffCount,
             MissingGaps: missingGaps);
-    }
-
-    private static IEnumerable<int> EnumerateEmittedTargetDiffs(NotchTableRow row, int nullValue)
-    {
-        var node = row.V22Node ?? NotchV22Node.FromValues(row.Values);
-        if (node.TargetDiffIndex1 != nullValue && node.TargetRatioPercent1 != 0)
-        {
-            yield return node.TargetDiffIndex1;
-        }
-
-        if (node.TargetDiffIndex2 != nullValue && node.TargetRatioPercent2 != 0)
-        {
-            yield return node.TargetDiffIndex2;
-        }
     }
 }
