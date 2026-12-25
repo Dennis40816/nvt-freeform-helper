@@ -14,11 +14,13 @@ namespace FreeformHelper.UI.Services;
 /// </summary>
 public static class CadLayerUiSnapshotBuilder
 {
-    public static CadLayerUiSnapshot Build(CadLayerUiSnapshotRequest request, IReadOnlyDictionary<string, string>? renames = null)
+    public static CadLayerUiSnapshot Build(
+        CadLayerUiSnapshotRequest request, IReadOnlyDictionary<string, string>? renames = null,
+        IReadOnlyCollection<string>? replayLayerNames = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var layerNames = BuildLayerToggleNames(request.Cad, request.Catalog, renames);
+        var layerNames = BuildLayerToggleNames(request.Cad, request.Catalog, renames, replayLayerNames);
         var layerSelectionLookup = BuildLayerSelectionLookup(request.LayerSelections);
         var toggleStates = new List<CadLayerToggleState>(layerNames.Count);
         foreach (var name in layerNames)
@@ -86,10 +88,10 @@ public static class CadLayerUiSnapshotBuilder
     }
 
     private static List<string> BuildLayerToggleNames(
-        CadPadSet cad, DxfLayerCatalog catalog, IReadOnlyDictionary<string, string>? renames)
+        CadPadSet cad, DxfLayerCatalog catalog, IReadOnlyDictionary<string, string>? renames, IReadOnlyCollection<string>? replayLayerNames)
     {
         var importedNames = LayerFilterUseCase.GetLayerNames(cad);
-        if (catalog.Layers.Count == 0 && renames is not { Count: > 0 })
+        if (catalog.Layers.Count == 0 && renames is not { Count: > 0 } && replayLayerNames is not { Count: > 0 })
         {
             return importedNames.ToList();
         }
@@ -98,6 +100,7 @@ public static class CadLayerUiSnapshotBuilder
             .Concat(catalog.Layers.Select(item => DxfEditRules.ProjectLayerName(renames, item.Name)))
             // A project-created layer first acquires its pads during edit replay, after the initial selection.
             .Concat(renames?.Values ?? [])
+            .Concat(replayLayerNames ?? [])
             .Where(static name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)
