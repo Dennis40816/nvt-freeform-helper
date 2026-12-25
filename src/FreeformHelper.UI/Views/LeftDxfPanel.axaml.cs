@@ -39,6 +39,22 @@ public partial class LeftDxfPanel : UserControl
         LayerTogglePointerPressed?.Invoke(button, e);
     }
 
+    private void UseAsReferenceLayer_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: LayerToggle row } && DataContext is FreeformHelperViewModel vm)
+        {
+            vm.UseAsReferenceLayer(row);
+        }
+    }
+
+    private void ShowOnlyLayer_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: LayerToggle row } && DataContext is FreeformHelperViewModel vm)
+        {
+            vm.ApplyLayerSelection(row, soloSelect: true);
+        }
+    }
+
     private void ResetAllDxfEditsButton_Click(object? sender, RoutedEventArgs e)
     {
         _uiEvents?.Run("Dxf.ResetAllEdits", _ => ResetAllDxfEditsAsync(), CancellationToken.None);

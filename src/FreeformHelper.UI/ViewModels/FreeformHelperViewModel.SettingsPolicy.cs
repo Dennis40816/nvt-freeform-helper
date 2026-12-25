@@ -13,11 +13,9 @@ public sealed partial class FreeformHelperViewModel
             case SettingsOrchestrationActions.NotifyIsPanelAlignment: OnPropertyChanged(nameof(IsPanelAlignment)); break;
             case SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource:
                 OnPropertyChanged(nameof(IsDxfLayerRegularSource));
-                if (!IsDxfLayerRegularSource) DxfWorkspace.NotifyCadLayerAggregateStateChanged();
                 break;
-            case SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy:
-                DxfWorkspace.ApplyRegularSourceLayerAutoHidePolicy();
-                if (IsDxfLayerRegularSource) DxfWorkspace.NotifyCadLayerAggregateStateChanged();
+            case SettingsOrchestrationActions.RefilterForRegularSource:
+                DxfWorkspace.RefilterForRegularSource();
                 break;
             case SettingsOrchestrationActions.InvalidateNotchValidationCache: InvalidateNotchValidationCache(); break;
             case SettingsOrchestrationActions.ShowSettingsResetStatus: SetStatus("Settings reset to defaults."); break;

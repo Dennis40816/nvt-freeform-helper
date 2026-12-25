@@ -35,9 +35,19 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
     public SelectionState RegularSelection { get; }
     public SelectionLocator Locator { get; }
     public SelectionPreviewRefreshOwner Preview { get; }
-    public IReadOnlySet<int> SelectedCadPadIds => _interaction.AcceptedCadIds;
+    // DXF edits use the complete selection. Workflow and inspector inputs only include sensor IDs.
+    public IReadOnlySet<int> SelectedCadPadIds
+    {
+        get
+        {
+            var ids = _interaction.AcceptedCadIds;
+            return ids.Any(_interaction.IsReferencePad)
+                ? ids.Where(id => !_interaction.IsReferencePad(id)).ToHashSet()
+                : ids;
+        }
+    }
     public IReadOnlyCollection<int> SelectedRegularPadIndices => RegularSelection.RegularIndices;
-    public int SelectedPadCount => SelectedCadPadIds.Count + RegularSelection.RegularIndices.Count;
+    public int SelectedPadCount => _interaction.AcceptedCadIds.Count + RegularSelection.RegularIndices.Count;
     public string CadSelectionText => _summary.Project(_summaryResult).CadSelectionText;
     public string RegularSelectionText => _summary.Project(_summaryResult).RegularSelectionText;
     public string SelectionDetailText => _summary.Project(_summaryResult).SelectionDetailText;

@@ -56,7 +56,7 @@ public static class GridSourceRules
 
         return layerPads.Count == x * y
             ? new(DxfRegularSourceState.Ready, layerPads, null, layerPads.Count)
-            : new(DxfRegularSourceState.CountMismatch, null, BuildDxfRegularSourceMismatchHint(layerPads.Count, x, y, cascade), layerPads.Count);
+            : new(DxfRegularSourceState.CountMismatch, layerPads, BuildDxfRegularSourceMismatchHint(layerPads.Count, x, y, cascade), layerPads.Count);
     }
 
     public static GridSourceSelection SelectGeneratedGrid(CadPadSet? cad, GridAlignmentMode alignmentMode)
@@ -196,6 +196,6 @@ public enum DxfRegularSourceState
     Ready,
 }
 
-/// <summary>The facts both callers turn into their own messages. Pads are set only when ready.</summary>
+/// <summary>Keep the source geometry available for inspection even when its count prevents grid construction.</summary>
 public sealed record DxfRegularSourceValidation(
     DxfRegularSourceState State, IReadOnlyList<CadPad>? Pads, string? MismatchHint, int PadCount = 0);

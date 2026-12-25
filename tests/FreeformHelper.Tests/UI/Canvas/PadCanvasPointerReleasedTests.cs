@@ -129,6 +129,24 @@ public sealed class PadCanvasPointerReleasedTests
     }
 
     [AvaloniaFact]
+    public void ClickRelease_VisibleReferenceWinsOverTheGridUntilTheEyeIsOff()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(0, 0, 10, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+        var selected = new List<int>();
+        canvas.SelectionChanged += (_, e) => selected.AddRange(e.SelectedCadPadIds);
+
+        Click(canvas, _firstRegular);
+        Assert.Equal(pad.Id, Assert.Single(selected));
+
+        canvas.ReferencePads = null;
+        Click(canvas, _firstRegular);
+        AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0);
+        Assert.Empty(PadCanvasPrivateAccess.SelectedCadIds(canvas));
+    }
+
+    [AvaloniaFact]
     public void ClickRelease_OnEmptySpace_ClearsTheSelectionAndTheAnchor()
     {
         var canvas = CreateCanvas();

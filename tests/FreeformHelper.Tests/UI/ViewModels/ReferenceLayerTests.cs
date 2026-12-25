@@ -1,0 +1,102 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Settings;
+using FreeformHelper.UI.ViewModels;
+using Xunit;
+
+namespace FreeformHelper.Tests;
+
+[Collection("HeadlessUiSerial")]
+public sealed class ReferenceLayerTests
+{
+    [AvaloniaFact]
+    public async Task SwitchingToAHiddenSource_RefiltersBothLayersBeforeTheGridRebuild()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        var sensor = vm.LayerToggles.Single(static row => row.Name == "sensor");
+        sensor.IsSelected = false;
+        Assert.Empty(vm.CadPads);
+
+        vm.UseAsReferenceLayer(sensor);
+
+        Assert.Equal("sensor", vm.SelectedRegularSourceLayerOption.Name);
+        Assert.True(sensor.IsReference);
+        Assert.Null(vm.DxfWorkspace.VisibleReferencePads);
+        Assert.Equal("reference", Assert.Single(vm.CadPads).Layer);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(6, Assert.Single(vm.RegularPads).Bounds.Width, 5);
+
+        vm.RegularSourceMode = RegularSourceMode.GeneratedGrid;
+        Assert.False(sensor.IsReference);
+        Assert.Equal("reference", Assert.Single(vm.CadPads).Layer);
+        await vm.WaitForGridRebuildIdleAsync();
+    }
+
+    [AvaloniaFact]
+    public async Task ReferenceSelection_ShowsGeometryWithoutIndexNotchOrMixedMerge()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        var pad = Assert.Single(vm.DxfWorkspace.ReferencePads.Values);
+        var sensor = Assert.Single(vm.CadPads);
+        var opened = false;
+        vm.OpenNotchDetailAsync = _ => { opened = true; return Task.CompletedTask; };
+
+        vm.ApplyCanvasSelection([pad.Id], []);
+        vm.SetCadOutputFwDiffIndexOverride(pad.Id, 1);
+        await vm.ShowNotchDetailCommand.ExecuteAsync(null);
+
+        Assert.Same(pad, vm.SelectionSummaryResult.ReferencePad);
+        Assert.Equal("Selected: CAD 0 · Reference 1", vm.SelectionSummaryResult.HeaderText);
+        Assert.False(vm.TryGetCadOutputFwDiffIndex(pad.Id, out _));
+        Assert.Null(vm.GetCadOutputFwDiffIndexOverride(pad.Id));
+        Assert.False(opened);
+        Assert.Null(vm.NotchCacheForTests.LastGeneratedTable);
+
+        vm.ApplyCanvasSelection([sensor.Id, pad.Id], []);
+        Assert.Equal("Selected: CAD 1 · Reference 1", vm.SelectionSummaryResult.HeaderText);
+        vm.CombineSelectedCadPadsCommand.Execute(null);
+        Assert.False(vm.HasCombinedCadPads);
+        Assert.Equal(0, vm.DeletedCadPadCount);
+    }
+
+    [AvaloniaFact]
+    public async Task RotatingThenDeletingAReferencePad_RebuildsTheGridAndUpdatesTheCountWarning()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        var row = vm.LayerToggles.Single(static item => item.IsReference);
+        var id = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        vm.ApplyCanvasSelection([id], []);
+        vm.DxfEditRotationDegrees = 90;
+        vm.RotateSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(8, Assert.Single(vm.RegularPads).Bounds.Width, 5);
+
+        vm.ApplyCanvasSelection([id], []);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.Empty(vm.RegularPads);
+        Assert.Equal("Needs 1 pads, has 0", row.ReferenceWarning);
+        Assert.Empty(vm.DxfWorkspace.ReferencePads);
+        vm.RestoreLastDeletedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Null(row.ReferenceWarning);
+        Assert.Single(vm.RegularPads);
+    }
+
+    private static async Task<FreeformHelperViewModel> OpenAsync(DxfEditingBehaviorTestScope files)
+    {
+        var vm = files.CreateViewModel();
+        var cascade = Assert.Single(vm.CascadeIcSettings);
+        cascade.XChannels = cascade.YChannels = 1;
+        await files.OpenAsync(vm, ("reference", 0, 0, 10, 8), ("sensor", 2, 2, 8, 6));
+        vm.UseAsReferenceLayer(vm.LayerToggles.Single(static row => row.Name == "reference"));
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(10, Assert.Single(vm.RegularPads).Bounds.Width, 5);
+        return vm;
+    }
+}

@@ -183,7 +183,18 @@ public sealed partial class PadCanvas
     {
         var world = ScreenToWorld(screenPoint);
         EnsureSelectionIndexes(regularOnly: false, showRegular: ShowRegular);
-        return PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
+        var hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
+        if (regularOnly || hit.kind == HitKind.Cad) return hit;
+
+        var reference = HitReference(world);
+        return reference.kind == HitKind.Cad ? reference : hit;
+    }
+
+    private HitResult HitReference(Point2 world)
+    {
+        return ShowCad && ReferencePads is { Count: > 0 } pads
+            ? PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values)
+            : default;
     }
 
     private void EnsureSelectionIndexes(bool regularOnly, bool showRegular)
@@ -273,9 +284,9 @@ public sealed partial class PadCanvas
     // Helper method to get the center of a pad.
     private Point GetPadCenter(HitResult hit)
     {
-        if (hit.kind == HitKind.Cad && CadPads is { Count: > 0 })
+        if (hit.kind == HitKind.Cad)
         {
-            foreach (var cad in CadPads)
+            foreach (var cad in CanvasCadPads)
             {
                 if (cad.Id != hit.idOrIndex)
                 {

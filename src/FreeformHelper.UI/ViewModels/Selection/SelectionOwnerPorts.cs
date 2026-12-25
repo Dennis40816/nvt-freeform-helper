@@ -38,6 +38,7 @@ internal readonly record struct SelectionInteractionPorts(
     Action ClearPreview,
     Action<SelectionTimings> LogTimings,
     IReadOnlySet<int> AcceptedCadIds,
+    Func<int, bool> IsReferencePad,
     IReadOnlySet<int> AcceptedRegularIndices);
 
 internal readonly record struct SelectionManualPorts(

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
@@ -32,7 +31,25 @@ public sealed partial class DxfWorkspaceViewModel
     internal bool IsReferenceLayer(string layerName) =>
         !string.IsNullOrWhiteSpace(layerName) && string.Equals(layerName, ReferenceLayerName, StringComparison.OrdinalIgnoreCase);
 
-    internal void FilterCadPadsByLayer()
+    internal IReadOnlyDictionary<int, CadPad> ReferencePads { get; private set; } = new Dictionary<int, CadPad>();
+
+    public IReadOnlyDictionary<int, CadPad>? VisibleReferencePads =>
+        LayerToggles.Any(static row => row.IsReference && row.IsSelected) ? ReferencePads : null;
+
+    internal void RefilterForRegularSource()
+    {
+        // The settings plan already schedules a rebuild with fit.
+        if (Document.Cad is not null && (ReferenceLayerName is not null || LayerToggles.Any(static row => row.IsReference)))
+        {
+            FilterCadPads(rebuildBounds: false);
+        }
+
+        NotifyCadLayerAggregateStateChanged();
+    }
+
+    internal void FilterCadPadsByLayer() => FilterCadPads(RecalcBoundsOnLayerFilter);
+
+    private void FilterCadPads(bool rebuildBounds)
     {
         if (Document.Cad is null)
         {
@@ -50,13 +67,12 @@ public sealed partial class DxfWorkspaceViewModel
 
         try
         {
-            ApplyRegularSourceLayerAutoHidePolicy(filterCadPads: false);
             IndexMapping.Assignment.UpdateCadOutputFwDiffIndexing(BuildVisibleCadPads(Document.Cad));
             InvalidateMatchAfterFilter();
 
             // If configured, trigger a grid rebuild when layer filters change (as bounds might change).
             // Suppress during bulk loads; callers will request an explicit rebuild.
-            if (RecalcBoundsOnLayerFilter && !_layerOperations.Suppression.IsSettingsLoadingActive)
+            if (rebuildBounds && !_layerOperations.Suppression.IsSettingsLoadingActive)
             {
                 _layerOperations.RebuildGridWithoutFit();
             }
@@ -137,30 +153,6 @@ public sealed partial class DxfWorkspaceViewModel
         return Document.BuildActiveCad();
     }
 
-    internal bool ApplyRegularSourceLayerAutoHidePolicy(bool filterCadPads = true)
-    {
-        var shown = LayerToggles.Where(toggle => toggle.IsSelected && IsReferenceLayer(toggle.Name)).ToList();
-        if (shown.Count == 0)
-        {
-            return false;
-        }
-
-        using (_layerOperations.Suppression.EnterLayerToggleChange())
-        {
-            shown.ForEach(static toggle => toggle.IsSelected = false);
-        }
-
-        _layerOperations.MarkUnsaved();
-        if (filterCadPads)
-        {
-            FilterCadPadsByLayer();
-        }
-
-        DxfEdit.RefreshLayerCategoryRows();
-        _layerOperations.Logger.Info(CultureInfo.InvariantCulture, "Auto-hidden reference layer from CAD view: {0}", ReferenceLayerName);
-        return true;
-    }
-
     /// <summary>Explains why a pad move would break a correct reference layer, or returns null when it may go ahead.</summary>
     internal string? DescribeBlockedPadMove(CadPadSet moved)
     {
@@ -189,12 +181,17 @@ public sealed partial class DxfWorkspaceViewModel
     {
         if (_layerOperations.ReadRegularSource().Mode != RegularSourceMode.FromDxfLayer)
         {
+            PublishReferencePads(null, null);
             DxfRegularSourceHint = string.Empty;
             return;
         }
 
         var layerName = SelectedRegularSourceLayerOption?.Name;
         var (source, x, y) = ValidateRegularSource(Document.Cad);
+        var warning = source.State is DxfRegularSourceState.CountMismatch or DxfRegularSourceState.NoVisiblePads
+            ? $"Needs {x * y} pads, has {source.PadCount}"
+            : null;
+        PublishReferencePads(source.Pads, warning);
         DxfRegularSourceHint = source.State switch
         {
             DxfRegularSourceState.MissingDxf => "DXF regular source: load DXF first.",
@@ -203,6 +200,19 @@ public sealed partial class DxfWorkspaceViewModel
             DxfRegularSourceState.CountMismatch => source.MismatchHint!,
             _ => $"Reference layer '{layerName}': pads={source.Pads!.Count}, matches X*Y={x}*{y}.",
         };
+    }
+
+    private void PublishReferencePads(IReadOnlyList<CadPad>? pads, string? warning)
+    {
+        var previous = VisibleReferencePads;
+        ReferencePads = (pads ?? []).ToDictionary(static pad => pad.Id);
+        foreach (var row in LayerToggles)
+        {
+            row.IsReference = IsReferenceLayer(row.Name);
+            row.ReferenceWarning = row.IsReference ? warning : null;
+        }
+
+        if (!ReferenceEquals(previous, VisibleReferencePads)) OnPropertyChanged(nameof(VisibleReferencePads));
     }
 
     internal void InitializeLayerSelectionOptions()

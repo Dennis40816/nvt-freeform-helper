@@ -72,6 +72,12 @@ internal sealed partial class CadEditWorkflow
             return null;
         }
 
+        if (sourcePads.Any(pad => layers.IsReferenceLayer(pad.Layer)) && sourcePads.Any(pad => !layers.IsReferenceLayer(pad.Layer)))
+        {
+            effects.SetStatus("DXF merge: reference pads cannot be merged with sensor pads.");
+            return null;
+        }
+
         return sourcePads;
     }
 
