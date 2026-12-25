@@ -369,7 +369,7 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Change("alpha.IsSelected", state with { Toggles = "alpha:off,beta:on" });
         // Auto-hide dirties the project after the suppressed toggle event, before the hint and aggregates.
         state = state with { Dirty = true };
-        Change(nameof(Vm.DxfRegularSourceHint), state with { Hint = "Regular layer 'alpha': pads=1, matches X*Y=1*1." });
+        Change(nameof(Vm.DxfRegularSourceHint), state with { Hint = "Reference layer 'alpha': pads=1, matches X*Y=1*1." });
         frames.AddRange(_aggregateNames.Select(name => new PublicationFrame("changed", name, state)));
         Change(nameof(Vm.CadPads), state with { VisibleLayers = "beta" });
         return frames;

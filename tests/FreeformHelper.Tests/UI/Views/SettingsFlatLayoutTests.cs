@@ -28,7 +28,7 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.General, "AA pixels Y", "ActiveAreaPixels.PixelsY"),
         (SettingsWindowSection.General, "Scan order", "SelectedScanOrderOption"),
         (SettingsWindowSection.General, "Regular source", "SelectedRegularSourceModeOption"),
-        (SettingsWindowSection.General, "Regular layer", "SelectedRegularSourceLayerOption"),
+        (SettingsWindowSection.General, "Reference layer", "SelectedRegularSourceLayerOption"),
         (SettingsWindowSection.General, "Grid padding (%)", "GridPaddingPercent"),
         (SettingsWindowSection.General, "Panel bias X", "PanelBiasX"),
         (SettingsWindowSection.General, "Panel bias Y", "PanelBiasY"),
@@ -455,7 +455,7 @@ public sealed class SettingsFlatLayoutTests
         {
             SettingsGeneralSectionView => new[]
             {
-                ("Regular layer", draft.IsDxfLayerRegularSource),
+                ("Reference layer", draft.IsDxfLayerRegularSource),
                 ("Panel bias X", draft.IsPanelAlignment),
                 ("Panel bias Y", draft.IsPanelAlignment),
             },

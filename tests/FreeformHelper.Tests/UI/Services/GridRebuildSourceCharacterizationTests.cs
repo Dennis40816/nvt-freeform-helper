@@ -17,9 +17,9 @@ public sealed class GridRebuildSourceCharacterizationTests
 
     [Theory]
     [InlineData(false, null, "DXF not loaded; unable to use DXF layer regular source.",
-        "Load DXF first.\nThen select a regular source layer.")]
-    [InlineData(true, null, "Select a regular source layer.", "Select a DXF layer for regular source.")]
-    [InlineData(true, " ", "Select a regular source layer.", "Select a DXF layer for regular source.")]
+        "Load DXF first.\nThen select a reference layer.")]
+    [InlineData(true, null, "Select a reference layer.", "Select a DXF reference layer.")]
+    [InlineData(true, " ", "Select a reference layer.", "Select a DXF reference layer.")]
     public void MissingDxfSourceInputsFailBeforeGridValidation(bool hasCad, string? layer, string status, string hint)
     {
         var settings = CreateSettings();
@@ -52,8 +52,8 @@ public sealed class GridRebuildSourceCharacterizationTests
 
         Assert.False(result.Success);
         Assert.Null(result.Grid);
-        Assert.Equal("Selected regular source layer has no visible pads.", result.StatusText);
-        Assert.Equal("Selected regular layer has no pads.", result.CanvasHint);
+        Assert.Equal("Selected reference layer has no visible pads.", result.StatusText);
+        Assert.Equal("Selected reference layer has no pads.", result.CanvasHint);
         Assert.Null(result.DxfRegularSourceHint);
     }
 
@@ -196,11 +196,11 @@ public sealed class GridRebuildSourceCharacterizationTests
     }
 
     [Theory]
-    [InlineData(0, 0, 0, 1, "Regular layer pads=0, current X*Y=0*0=0. Closest exact pair: X=1, Y=1.")]
-    [InlineData(-1, 2, 0, 2, "Regular layer pads=-1, current X*Y=2*0=0. Closest exact pair: X=2, Y=1. " +
+    [InlineData(0, 0, 0, 1, "Reference layer pads=0, current X*Y=0*0=0. Closest exact pair: X=1, Y=1.")]
+    [InlineData(-1, 2, 0, 2, "Reference layer pads=-1, current X*Y=2*0=0. Closest exact pair: X=2, Y=1. " +
         "With Cascade=2, suggested per-IC X: 1/1.")]
-    [InlineData(7, 3, 2, 1, "Regular layer pads=7, current X*Y=3*2=6. Closest exact pair: X=7, Y=1.")]
-    [InlineData(6, 2, 0, 1, "Regular layer pads=6, current X*Y=2*0=0. Keep X=2 -> set Y=3. Closest exact pair: X=2, Y=3.")]
+    [InlineData(7, 3, 2, 1, "Reference layer pads=7, current X*Y=3*2=6. Closest exact pair: X=7, Y=1.")]
+    [InlineData(6, 2, 0, 1, "Reference layer pads=6, current X*Y=2*0=0. Keep X=2 -> set Y=3. Closest exact pair: X=2, Y=3.")]
     public void SourceHintsKeepFallbackAndExactFactorChoices(int count, int x, int y, int cascade, string expected)
     {
         using var culture = TestCulture.UseEnUs();
@@ -220,7 +220,7 @@ public sealed class GridRebuildSourceCharacterizationTests
         var columns = GridIcChannelAllocationService.ResolvePerIcColumns(settings);
 
         Assert.Equal(_manualPerIcColumns, columns);
-        Assert.Equal("Regular layer pads=6, current X*Y=6*1=6. Keep Y=1 -> set X=6. Keep X=6 -> set Y=1. " +
+        Assert.Equal("Reference layer pads=6, current X*Y=6*1=6. Keep Y=1 -> set X=6. Keep X=6 -> set Y=1. " +
             "With Cascade=2, suggested per-IC X: 3/3.", hint);
     }
 

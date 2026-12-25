@@ -79,7 +79,7 @@ public sealed class LayerFilterSequenceCharacterizationTests
         Assert.Equal(["hidden:2", nameof(vm.HasUnsavedChanges), nameof(vm.CadPads), nameof(vm.DxfRegularSourceHint)], events);
         Assert.False(source.IsSelected);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
-        Assert.Equal("Regular layer 'alpha': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
+        Assert.Equal("Reference layer 'alpha': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
     }
 
     [AvaloniaFact]
