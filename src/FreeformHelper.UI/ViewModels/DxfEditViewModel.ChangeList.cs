@@ -6,6 +6,18 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfEditViewModel
 {
+    // The view owns one modeless window. Do not keep it alive after the user closes it.
+    private WeakReference<DxfEditChangeListViewModel>? _changeList;
+
+    internal void CloseChangeList()
+    {
+        if (_changeList is null || !_changeList.TryGetTarget(out var list)) return;
+
+        _changeList = null;
+        list.Editing.Disable();
+        list.CloseCommand.Execute(null);
+    }
+
     private async Task OpenHiddenDxfEditChangeListAsync()
         => await ShowDxfEditChangeListAsync(DxfEditChangeKind.Hidden);
 
@@ -32,6 +44,7 @@ public sealed partial class DxfEditViewModel
             FocusDxfEditChangeEntry,
             ApplyDxfEditChangeEntries);
         viewModel.Editing.AttachProject(this);
+        _changeList = new(viewModel);
         await OpenDxfEditChangeListAsync(viewModel);
     }
 

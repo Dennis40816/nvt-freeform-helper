@@ -109,7 +109,11 @@ public sealed partial class FreeformHelperViewModel
         LoadProject,
     }
 
-    private void OnDrawingReplaced() => UndoCoordinator.DiscardDrawingEdits();
+    private void OnDrawingReplaced()
+    {
+        DxfEdit.CloseChangeList();
+        UndoCoordinator.DiscardDrawingEdits();
+    }
 
     private void ClearDxfLayerCatalog()
     {
