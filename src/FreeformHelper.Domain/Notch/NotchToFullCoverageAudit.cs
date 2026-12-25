@@ -16,6 +16,9 @@ public sealed record NotchToFullCoverageAudit(
         CoveredTargetDiffCount: 0,
         MissingGaps: Array.Empty<NotchToFullCoverageGap>());
 
+    /// <summary>All potential gaps, including targets covered by the original export rows.</summary>
+    public IReadOnlyList<NotchToFullCoverageGap> ExpectedTargets { get; init; } = [];
+
     /// <summary>The number of missing targets, counted separately for each IC and source diff bucket.</summary>
     public int MissingTargetDiffCount => MissingGaps.Count;
 

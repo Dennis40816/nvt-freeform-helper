@@ -25,7 +25,8 @@ public sealed partial class NotchExportSelectionViewModel
 
     private void SetWorkspaceLinkedRowsSelected(bool selected)
     {
-        NotchExportSelectionRowSelectionService.SetWorkspaceLinkedRowsSelected(WorkspaceLinkedRows, selected);
+        ChangeRowSelections(() =>
+            NotchExportSelectionRowSelectionService.SetWorkspaceLinkedRowsSelected(WorkspaceLinkedRows, selected));
     }
 
     private string BuildWorkspaceSelectionSummaryText()

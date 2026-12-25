@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using FreeformHelper.Application.Export;
-using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using NotchExportFileType = FreeformHelper.UI.ViewModels.FreeformHelperViewModel.NotchExportFileType;
@@ -111,7 +110,7 @@ public sealed partial class NotchWorkspaceViewModel
 
         _notchExportWorkflow.ReportNotchExportStage2Summary(status, exportKind, table, crossIcMismatch);
 
-        var safetyAudit = _exportOperations.ReadSafetyAudit();
+        var (safetyAudit, refreshMessage) = _exportOperations.ReadSafetyAudit();
         if (_exportOperations.GetSelectionDialog() is null)
         {
             return _notchExportWorkflow.ResolveNotchExportTableWithoutSelectionDialog(status, exportKind, table, safetyAudit);
@@ -119,7 +118,8 @@ public sealed partial class NotchWorkspaceViewModel
 
         var isCurrent = _notchExportWorkflow.CaptureGenerationCurrency();
         _notchExportWorkflow.ReportExportStage(exportKind, 3, "Waiting row selection dialog");
-        var selectionViewModel = CreateNotchExportSelectionViewModel(table, allowExportTypeSelection, safetyAudit);
+        var selectionViewModel = CreateNotchExportSelectionViewModel(table, allowExportTypeSelection);
+        selectionViewModel.AttachSimulationSafetyAudit(safetyAudit, refreshMessage);
         var selectedTable = await _exportOperations.GetSelectionDialog()!(selectionViewModel);
         if (selectedTable is null)
         {
@@ -152,8 +152,7 @@ public sealed partial class NotchWorkspaceViewModel
 
     private NotchExportSelectionViewModel CreateNotchExportSelectionViewModel(
         NotchTable table,
-        bool allowExportTypeSelection,
-        SimulationSafetyAuditResult? safetyAudit)
+        bool allowExportTypeSelection)
     {
         var selectionViewModel = allowExportTypeSelection
             ? new NotchExportSelectionViewModel(
@@ -163,7 +162,6 @@ public sealed partial class NotchWorkspaceViewModel
                 SelectedNotchExportFileTypeOption)
             : new NotchExportSelectionViewModel(table, _exportOperations.PreviewRow);
         _exportOperations.AttachEditing(selectionViewModel);
-        selectionViewModel.AttachSimulationSafetyAudit(safetyAudit);
         return selectionViewModel;
     }
 

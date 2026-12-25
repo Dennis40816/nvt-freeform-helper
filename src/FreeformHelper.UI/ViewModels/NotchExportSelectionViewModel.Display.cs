@@ -61,6 +61,16 @@ public sealed partial class NotchExportSelectionViewModel
         OnPropertyChanged(nameof(NoCadFilterText));
         OnPropertyChanged(nameof(HasNoRows));
         OnPropertyChanged(nameof(VisibleRowsSelection));
+        OnPropertyChanged(nameof(HasToFullCoveragePass));
+        OnPropertyChanged(nameof(HasToFullCoverageWarning));
+        OnPropertyChanged(nameof(HasNoToFullCoverageWarning));
+        OnPropertyChanged(nameof(HasToFullCoverageMissingList));
+        OnPropertyChanged(nameof(ToFullCoverageBadgeText));
+        OnPropertyChanged(nameof(ToFullCoverageSummaryText));
+        OnPropertyChanged(nameof(ToFullCoverageDetailText));
+        OnPropertyChanged(nameof(ToFullCoverageMissingListText));
+        OnPropertyChanged(nameof(HasPassedExportChecks));
+        OnPropertyChanged(nameof(PassedChecksTitleText));
     }
 
     private void NotifyInspectorDisplayChanged()

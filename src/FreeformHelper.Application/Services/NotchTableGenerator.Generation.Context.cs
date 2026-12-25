@@ -64,11 +64,13 @@ public sealed partial class NotchTableGenerator
     }
 
     private sealed class ResolvedCadAllocationBatch(
+        NotchDiffKey[] gridDiffs,
         CanonicalCandidateBuildResult canonicalCandidateBuild,
         long buildProfilesElapsedMs,
         CadAllocationResolutionSettings resolutionSettings) : CadAllocationResolvedBatch(
             canonicalCandidateBuild.SelectedSparseResult)
     {
+        public readonly NotchDiffKey[] GridDiffs = gridDiffs;
         public readonly CanonicalCandidateBuildResult CanonicalCandidateBuild = canonicalCandidateBuild;
         public readonly long BuildProfilesElapsedMs = buildProfilesElapsedMs;
         public readonly CadAllocationResolutionSettings ResolutionSettings = resolutionSettings;

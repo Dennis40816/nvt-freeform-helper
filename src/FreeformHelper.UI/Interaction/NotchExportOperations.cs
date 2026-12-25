@@ -12,7 +12,7 @@ internal sealed record NotchExportOperations(
     Func<Func<CadPadSet, RegularGrid, string, bool, Task<NotchTable?>>, NotchExportPorts> CreatePorts,
     NotchExportOperationPorts WorkflowOperations,
     Func<CadPadSet, RegularGrid, string, IProgress<NotchGenerationProgress>, Task<NotchTableGenerationResult?>> GenerateAsync,
-    Func<SimulationSafetyAuditResult?> ReadSafetyAudit,
+    Func<(SimulationSafetyAuditResult? Audit, string? RefreshMessage)> ReadSafetyAudit,
     Func<Func<NotchExportSelectionViewModel, Task<NotchTable?>>?> GetSelectionDialog,
     Action<NotchExportSelectionViewModel> AttachEditing,
     Action<NotchTableRow> PreviewRow,

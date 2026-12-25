@@ -17,7 +17,11 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private readonly Dictionary<int, NotchExportIcGroupViewModel> _groupByIcIndex = new();
     private readonly Dictionary<NotchExportColumnFilterField, HashSet<string>> _columnFilters = new();
     private readonly List<NotchExportRowItemViewModel> _allRows = new();
+    private readonly ILookup<(NotchAlgorithmVersion, int, int), NotchExportRowItemViewModel> _selectionGroups;
+    private readonly UndoSuppression _updatingSelection = new();
+    private readonly UndoSuppression _batchSelection = new();
     private readonly NotchTable _sourceTable;
+    private NotchToFullCoverageAudit _coverage = NotchToFullCoverageAudit.Empty;
     private readonly ObservableCollection<NotchExportRowItemViewModel> _rows = new();
     private readonly ObservableCollection<NotchExportIcGroupViewModel> _icGroups = new();
     private readonly ObservableCollection<NotchExportRowItemViewModel> _workspaceLinkedRows = new();
@@ -65,6 +69,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private Action? _hidePanelForInspectRequested;
     private readonly RelayCommand _hidePanelForInspectCommand;
     private SimulationSafetyAuditResult? _simulationSafetyAudit;
+    private string? _simulationRefreshMessage;
     private readonly string _restoreShortcutHintText =
         "Need full AA view? Hide panel, inspect in workspace, then press Ctrl+Shift+E to restore.";
     private readonly string _subtitleText =
@@ -122,15 +127,13 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
 
         _sourceTable = table;
 
-        var rows = table.Rows
-            .Select((row, index) => new NotchExportRowItemViewModel(index, row))
-            .ToList();
+        _allRows.AddRange(table.Rows.Select((row, index) => new NotchExportRowItemViewModel(index, row)));
+        _selectionGroups = _allRows.ToLookup(static row => row.SelectionKey);
 
         Rows = new ReadOnlyObservableCollection<NotchExportRowItemViewModel>(_rows);
         WorkspaceLinkedRows = new ReadOnlyObservableCollection<NotchExportRowItemViewModel>(_workspaceLinkedRows);
-        foreach (var row in rows)
+        foreach (var row in _allRows)
         {
-            _allRows.Add(row);
             row.PropertyChanged += OnRowPropertyChanged;
         }
 
@@ -180,7 +183,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     public bool AreAllVisibleRowsSelected
     {
         get => Rows.Count > 0 && Rows.All(static row => row.IsSelected);
-        set => SetVisibleRowsSelection(value);
+        set => ChangeRowSelections(() => NotchExportSelectionRowSelectionService.SetGroupSelection(Rows, value));
     }
     public bool HasExportTypeOptions => ExportTypeOptions.Count > 0;
     public bool CanSelectExportType => ExportTypeOptions.Count > 1;
@@ -271,14 +274,14 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     public string WorkspaceSelectionSummaryText => BuildWorkspaceSelectionSummaryText();
     public bool CanHidePanelForInspect => _hidePanelForInspectRequested is not null;
     public string RestoreShortcutHintText => _restoreShortcutHintText;
-    public bool HasToFullCoverageWarning => _sourceTable.ToFullCoverageAudit.HasMissingCoverage;
-    public bool HasToFullCoveragePass => _sourceTable.ToFullCoverageAudit.HasExpectations && !_sourceTable.ToFullCoverageAudit.HasMissingCoverage;
-    public bool HasNoToFullCoverageExpectations => !_sourceTable.ToFullCoverageAudit.HasExpectations;
-    public bool HasToFullCoverageMissingList => _sourceTable.ToFullCoverageAudit.HasMissingCoverage;
-    public string ToFullCoverageBadgeText => BuildToFullCoverageBadgeText(_sourceTable.ToFullCoverageAudit);
-    public string ToFullCoverageSummaryText => BuildToFullCoverageSummaryText(_sourceTable.ToFullCoverageAudit);
-    public string ToFullCoverageDetailText => BuildToFullCoverageDetailText(_sourceTable.ToFullCoverageAudit);
-    public string ToFullCoverageMissingListText => BuildToFullCoverageMissingListText(_sourceTable.ToFullCoverageAudit);
+    public bool HasToFullCoverageWarning => _coverage.HasMissingCoverage;
+    public bool HasToFullCoveragePass => _coverage.HasExpectations && !_coverage.HasMissingCoverage;
+    public bool HasNoToFullCoverageExpectations => !_coverage.HasExpectations;
+    public bool HasToFullCoverageMissingList => HasToFullCoverageWarning;
+    public string ToFullCoverageBadgeText => BuildToFullCoverageBadgeText(_coverage);
+    public string ToFullCoverageSummaryText => BuildToFullCoverageSummaryText(_coverage);
+    public string ToFullCoverageDetailText => BuildToFullCoverageDetailText(_coverage);
+    public string ToFullCoverageMissingListText => BuildToFullCoverageMissingListText(_coverage);
     public bool HasSimulationSafetyAudit => _simulationSafetyAudit?.HasCells == true;
     public bool HasNoSimulationSafetyAudit => !HasSimulationSafetyAudit;
     public bool IsExportBlockedBySimulationSafety => _simulationSafetyAudit?.HasViolations == true;
@@ -286,8 +289,11 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         _simulationSafetyAudit is { HasCells: true, HasViolations: false, HasPhysicalAuditRisks: true };
     public bool IsSimulationSafetyClean =>
         _simulationSafetyAudit is { HasCells: true, HasViolations: false, HasPhysicalAuditRisks: false };
-    public string SimulationSafetyExportBadgeText => SimulationSafetyTextProjector.BuildExportBadgeText(_simulationSafetyAudit);
-    public string SimulationSafetyExportSummaryText => SimulationSafetyTextProjector.BuildExportSummaryText(_simulationSafetyAudit);
+    public string SimulationSafetyExportBadgeText => _simulationRefreshMessage is null
+        ? SimulationSafetyTextProjector.BuildExportBadgeText(_simulationSafetyAudit)
+        : "Simulation audit: stale";
+    public string SimulationSafetyExportSummaryText =>
+        _simulationRefreshMessage ?? SimulationSafetyTextProjector.BuildExportSummaryText(_simulationSafetyAudit);
     public string SimulationSafetyExportHighRiskText => SimulationSafetyTextProjector.BuildExportHighRiskText(_simulationSafetyAudit);
 
     public NotchTable BuildSelectedTable()
@@ -298,9 +304,10 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         return NotchExportRowSelectionPolicy.Build(rows, SelectedVersionOption.Value, _sourceTable.Diagnostics);
     }
 
-    public void AttachSimulationSafetyAudit(SimulationSafetyAuditResult? audit)
+    public void AttachSimulationSafetyAudit(SimulationSafetyAuditResult? audit, string? refreshMessage = null)
     {
         _simulationSafetyAudit = audit;
+        _simulationRefreshMessage = refreshMessage;
         NotifySimulationSafetyExportChanged();
     }
 
@@ -521,30 +528,5 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         }
 
         return VersionOptions.FirstOrDefault(option => option.Value == pinnedVersion);
-    }
-
-    private void SetVisibleRowsSelection(bool selected)
-    {
-        if (Rows.Count == 0)
-        {
-            return;
-        }
-
-        var changed = false;
-        foreach (var row in Rows)
-        {
-            if (row.IsSelected == selected)
-            {
-                continue;
-            }
-
-            row.IsSelected = selected;
-            changed = true;
-        }
-
-        if (!changed)
-        {
-            OnPropertyChanged(nameof(AreAllVisibleRowsSelected));
-        }
     }
 }

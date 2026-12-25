@@ -418,7 +418,7 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
     public bool IsCopperSource => _source.IsCopperSource;
     public bool IsManualSource => _source.IsManualSource;
     public bool ShowSimulationDiagnostics => _snapshot is not null;
-    public bool HasUserDerivedState => HasCsvFiles || HasManualOverrides || IsCopperSource;
+    public bool HasUserDerivedState => HasCsvFiles || HasManualOverrides || GlobalValue != DefaultGlobalValue || IsCopperSource;
     public bool CanAutoRefreshFromSourceChange => !HasUserDerivedState;
     public bool CanPlayFrames => _playback.CanPlayFrames;
     public bool CanStepFrames => _playback.CanStepFrames;

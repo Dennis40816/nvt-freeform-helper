@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using FreeformHelper.Application.Services;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -22,7 +23,6 @@ public sealed partial class NotchExportSelectionViewModel
 
         UpdateCounts();
         OnPropertyChanged(nameof(SelectedRowPositionText));
-        OnPropertyChanged(nameof(AreAllVisibleRowsSelected));
         NotifyProjectionViewStateChanged();
     }
 
@@ -70,7 +70,7 @@ public sealed partial class NotchExportSelectionViewModel
             return;
         }
 
-        NotchExportSelectionRowSelectionService.SetGroupSelection(group.Rows, selected);
+        ChangeRowSelections(() => NotchExportSelectionRowSelectionService.SetGroupSelection(group.Rows, selected));
     }
 
     private void SelectPreviewRow(NotchExportRowItemViewModel? row)
@@ -91,24 +91,56 @@ public sealed partial class NotchExportSelectionViewModel
 
     private void UseShownOnly()
     {
-        NotchExportSelectionRowSelectionService.SelectVisibleOnly(_allRows, Rows);
+        ChangeRowSelections(() => NotchExportSelectionRowSelectionService.SelectVisibleOnly(_allRows, Rows));
+    }
+
+    private void ChangeRowSelections(Action change)
+    {
+        // Finish iterating the visible rows before the selected-only filter removes any of them.
+        using (_batchSelection.Enter())
+        {
+            change();
+        }
+
+        RefreshSelection();
+    }
+
+    private void RefreshSelection()
+    {
+        if (ShowSelectedOnly)
+        {
+            RebuildVisibleRows();
+        }
+        else
+        {
+            UpdateCounts();
+        }
     }
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(NotchExportRowItemViewModel.IsSelected))
+        if (e.PropertyName != nameof(NotchExportRowItemViewModel.IsSelected) ||
+            sender is not NotchExportRowItemViewModel row || _updatingSelection.IsActive)
         {
-            UpdateCounts();
-            OnPropertyChanged(nameof(AreAllVisibleRowsSelected));
+            return;
+        }
 
-            if (sender is NotchExportRowItemViewModel row &&
-                NotchExportSelectionSelectedRowService.ShouldAutoSelectRowFromSelectionToggle(
-                    SelectedRow,
-                    row,
-                    Rows))
+        using (_updatingSelection.Enter())
+        {
+            foreach (var member in _selectionGroups[row.SelectionKey])
             {
-                SelectedRow = row;
+                member.IsSelected = row.IsSelected;
             }
+        }
+
+        if (!_batchSelection.IsActive)
+        {
+            RefreshSelection();
+        }
+
+        if (NotchExportSelectionSelectedRowService.ShouldAutoSelectRowFromSelectionToggle(SelectedRow, row, Rows))
+        {
+            SelectedRow = row;
         }
     }
 
@@ -118,6 +150,11 @@ public sealed partial class NotchExportSelectionViewModel
             _allRows,
             Rows,
             SelectedVersionOption.Value);
+        var source = _sourceTable.ToFullCoverageAudit;
+        _coverage = _summarySnapshot.SelectedCount == _allRows.Count || source.ExpectedTargets.Count == 0
+            ? source
+            : NotchExportRowSelectionPolicy.EvaluateCoverage(
+                source.BucketCount, source.ExpectedTargets, BuildSelectedTable().Rows);
         SelectedCount = _summarySnapshot.SelectedCount;
         foreach (var group in IcGroups)
         {

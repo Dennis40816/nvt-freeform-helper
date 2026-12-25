@@ -44,31 +44,14 @@ public sealed partial class NotchTableGenerator
             return NotchToFullCoverageAudit.Empty;
         }
 
-        var emittedTargetsByBucket = canonicalRows
-            .Where(static row => row.Version == NotchAlgorithmVersion.V22)
-            .GroupBy(static row => (row.IcIndex, row.DiffIndex))
-            .ToDictionary(
-                static group => group.Key,
-                group => group
-                    .SelectMany(row => EnumerateEmittedTargetDiffs(row, nullValue))
-                    .ToHashSet());
-
-        var coveredTargetDiffCount = 0;
-        var missingGaps = new List<NotchToFullCoverageGap>();
+        var expected = new List<NotchToFullCoverageGap>();
         foreach (var bucket in expectedTargetsByBucket
                      .OrderBy(static entry => entry.Key.IcIndex)
                      .ThenBy(static entry => entry.Key.DiffIndex))
         {
-            emittedTargetsByBucket.TryGetValue(bucket.Key, out var emittedTargets);
             foreach (var target in bucket.Value.OrderBy(static entry => entry.Key))
             {
-                if (emittedTargets is not null && emittedTargets.Contains(target.Key))
-                {
-                    coveredTargetDiffCount++;
-                    continue;
-                }
-
-                missingGaps.Add(new NotchToFullCoverageGap(
+                expected.Add(new NotchToFullCoverageGap(
                     bucket.Key.IcIndex,
                     bucket.Key.DiffIndex,
                     target.Key,
@@ -76,25 +59,7 @@ public sealed partial class NotchTableGenerator
             }
         }
 
-        var expectedTargetDiffCount = expectedTargetsByBucket.Sum(static bucket => bucket.Value.Count);
-        return new NotchToFullCoverageAudit(
-            BucketCount: expectedTargetsByBucket.Count,
-            ExpectedTargetDiffCount: expectedTargetDiffCount,
-            CoveredTargetDiffCount: coveredTargetDiffCount,
-            MissingGaps: missingGaps);
-    }
-
-    private static IEnumerable<int> EnumerateEmittedTargetDiffs(NotchTableRow row, int nullValue)
-    {
-        var node = row.V22Node ?? NotchV22Node.FromValues(row.Values);
-        if (node.TargetDiffIndex1 != nullValue && node.TargetRatioPercent1 != 0)
-        {
-            yield return node.TargetDiffIndex1;
-        }
-
-        if (node.TargetDiffIndex2 != nullValue && node.TargetRatioPercent2 != 0)
-        {
-            yield return node.TargetDiffIndex2;
-        }
+        return NotchExportRowSelectionPolicy.EvaluateCoverage(
+            expectedTargetsByBucket.Count, expected, canonicalRows, nullValue);
     }
 }
