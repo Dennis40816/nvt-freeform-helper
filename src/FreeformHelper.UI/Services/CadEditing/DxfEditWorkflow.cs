@@ -105,6 +105,13 @@ internal sealed partial class DxfEditWorkflow(
             return;
         }
 
+        var currentName = DxfEditRules.ProjectLayerName(layers.Renames(), newLayerName);
+        if (!string.Equals(newLayerName, currentName, StringComparison.OrdinalIgnoreCase))
+        {
+            effects.SetStatus($"DXF edit: nothing changed. '{newLayerName}' is the original name of layer '{currentName}'.");
+            return;
+        }
+
         MoveSelectedCadPadsToLayerCore(newLayerName, operationName: "create layer and move");
         interaction.SetNewLayerName(string.Empty);
     }
