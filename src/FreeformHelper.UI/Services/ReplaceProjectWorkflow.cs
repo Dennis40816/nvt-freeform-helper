@@ -2,7 +2,7 @@
 
 namespace FreeformHelper.UI.Services;
 
-/// <summary>Plans replacement inside the load session and completes a requested save after that session ends.</summary>
+/// <summary>Plans project or DXF replacement and completes a requested save before loading.</summary>
 internal static class ReplaceProjectWorkflow
 {
     internal static async Task<ReplaceProjectPlan> PrepareAsync(

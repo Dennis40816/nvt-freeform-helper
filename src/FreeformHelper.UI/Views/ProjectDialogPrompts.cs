@@ -36,12 +36,12 @@ internal static class ProjectDialogPrompts
 
         var dialog = new ConfirmDialog(
             "Unsaved project",
-            "Save the current project before loading another one?",
+            "Save the current project before opening the selected file?",
             "Save and load",
             "Load without saving",
             emphasizeCancel: true,
-            confirmTip: "Save the current project, then load the selected one.",
-            cancelTip: "Discard the unsaved changes and load the selected project.",
+            confirmTip: "Save the current project, then open the selected file.",
+            cancelTip: "Discard the unsaved changes and open the selected file.",
             consequenceText: string.IsNullOrWhiteSpace(backupPath)
                 ? "Project has not been saved, and the backup copy could not be written."
                 : $"Project has not been saved. A backup copy was written to {backupPath}. It stays there until the next backup replaces it.",

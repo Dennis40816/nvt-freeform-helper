@@ -121,7 +121,7 @@ public sealed partial class FreeformHelperViewModel
     /// Prompts the user for a file, imports the CAD pads, updates the UI, and rebuilds the grid.
     /// </summary>
     private Task OpenDxfAsync() => DxfWorkspace.OpenDxfAsync(
-        () => PickOpenDxfPathAsync, CanProceedWithPendingEdits, SetStatus, ImportDxfFromPathAsync);
+        () => PickOpenDxfPathAsync, CanProceedWithPendingEdits, SetStatus, _projectPersistenceCoordinator, ImportDxfFromPathAsync);
 
     private async Task ImportDxfFromPathAsync(string path, Func<DxfImportOptions> buildDxfOptions)
     {

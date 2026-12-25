@@ -63,42 +63,62 @@ internal sealed class ProjectPersistenceCoordinator(
             });
     }
 
+    public async Task OpenDxfAsync(Func<Task<string?>> pickPathAsync, Func<string, Task> importAsync)
+    {
+        var plan = await PrepareReplacementAsync(pickPathAsync);
+        if (plan.Outcome == ProjectReplacementOutcome.Load)
+        {
+            await importAsync(plan.Path!);
+            return;
+        }
+
+        await SaveThenLoadAsync(plan, importAsync);
+    }
+
     public async Task LoadProjectAsync()
     {
         ProjectReplacementPlan? plan = null;
         _ = await _session.RunLoadAsync(async () =>
         {
-            var status = _operations.CreateStatus("LoadProject");
-            if (_persistence.GetLoadPicker() is null)
+            if (_persistence.GetLoadPicker() is not { } pickPathAsync)
             {
-                status.ReportBlocked("Load project: dialog handler not wired.");
+                _operations.CreateStatus("LoadProject").ReportBlocked("Load project: dialog handler not wired.");
                 return ProjectLoadCommandResult.Failed("LOAD_FAILED", "Load project: dialog handler not wired.");
             }
 
-            var prepared = await _persistence.PrepareReplacementAsync(
-                _persistence.GetLoadPicker()!, _session.HasUnsavedWork, TryBackUpUnsavedProjectAsync);
+            var prepared = await PrepareReplacementAsync(pickPathAsync);
             plan = prepared;
             if (prepared.Outcome != ProjectReplacementOutcome.Load)
             {
-                if (prepared.Outcome == ProjectReplacementOutcome.Cancel && prepared.Path is not null)
-                {
-                    status.ReportBlocked(prepared.Message);
-                }
-
                 return ProjectLoadCommandResult.Failed("CANCELLED", prepared.Message, prepared.Path);
             }
 
             return await LoadProjectFromPathCoreAsync(prepared.Path!);
         });
 
+        await SaveThenLoadAsync(plan, LoadProjectFromPathAsync);
+    }
+
+    private async Task<ProjectReplacementPlan> PrepareReplacementAsync(Func<Task<string?>> pickPathAsync)
+    {
+        var plan = await _persistence.PrepareReplacementAsync(pickPathAsync, _session.HasUnsavedWork, TryBackUpUnsavedProjectAsync);
+        if (plan is { Outcome: ProjectReplacementOutcome.Cancel, Path: not null })
+        {
+            _operations.CreateStatus("LoadProject").ReportBlocked(plan.Message);
+        }
+
+        return plan;
+    }
+
+    private async Task SaveThenLoadAsync(ProjectReplacementPlan? plan, Func<string, Task> loadAsync)
+    {
         if (plan is not { Outcome: ProjectReplacementOutcome.SaveThenLoad } savePlan)
         {
             return;
         }
 
         if (!await _persistence.SaveThenLoadAsync(
-            savePlan.Path!, savePlan.BackupPath, SaveProjectAsync, _persistence.DeleteBackup,
-            async path => { _ = await LoadProjectFromPathAsync(path); }))
+            savePlan.Path!, savePlan.BackupPath, SaveProjectAsync, _persistence.DeleteBackup, loadAsync))
         {
             _operations.CreateStatus("LoadProject").ReportBlocked("Load cancelled: the project was not saved, so unsaved changes were kept.");
         }
