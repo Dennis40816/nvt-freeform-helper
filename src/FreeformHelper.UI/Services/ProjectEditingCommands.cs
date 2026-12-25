@@ -10,7 +10,7 @@ namespace FreeformHelper.UI.Services;
 public sealed class ProjectEditingCommands : ObservableObject
 {
     private readonly List<IRelayCommand> _commands = [];
-    private readonly Func<bool>? _isProjectEditingEnabled;
+    private Func<bool>? _isProjectEditingEnabled;
     private IProjectEditingAvailability? _project;
 
     public ProjectEditingCommands()
@@ -23,6 +23,12 @@ public sealed class ProjectEditingCommands : ObservableObject
     }
 
     public bool IsProjectEditingEnabled => _isProjectEditingEnabled?.Invoke() ?? _project?.IsProjectEditingEnabled ?? true;
+
+    internal void Disable()
+    {
+        _isProjectEditingEnabled = static () => false;
+        AttachProject(null);
+    }
 
     internal void AttachProject(IProjectEditingAvailability? project)
     {
