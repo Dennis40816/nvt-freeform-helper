@@ -166,39 +166,22 @@ public sealed partial class PadCanvas
             notifySelectionChanged: true);
     }
 
-    // Defines the kind of item hit during a hit test.
     internal enum HitKind { None, Cad, Regular }
-
-    // Represents the result of a hit test, indicating the type of item and its ID/index.
     internal readonly record struct HitResult(HitKind kind, int idOrIndex);
 
-    /// <summary>
-    /// Performs a hit test at the given screen point to identify which pad (if any) was clicked.
-    /// Prioritizes CAD pads over regular pads, and smaller pads over larger overlapping ones.
-    /// </summary>
-    /// <param name="screenPoint">The point in screen coordinates.</param>
-    /// <param name="regularOnly">If true, hit-test runs in regular-only mode (CAD is ignored).</param>
-    /// <returns>A <see cref="HitResult"/> indicating the hit item.</returns>
-    private HitResult HitTest(Point screenPoint, bool regularOnly = false) =>
-        ResolveHit(screenPoint, regularOnly, previousClick: null);
-
-    // Sensor and regular pads win over a reference pad. A second click at the same position reaches the covered
-    // reference pad. A double click still opens the pad on top.
-    private HitResult HitTestClick(Point point, bool regularOnly) =>
-        ResolveHit(point, regularOnly, _selectionState.LastClickPosition);
-
-    private HitResult ResolveHit(Point point, bool regularOnly, Point? previousClick)
+    // Only a repeated single click can reach a covered reference. A double click still opens the pad on top.
+    private HitResult HitTest(Point point, bool regularOnly = false, Point? previousClick = null)
     {
-        var world = ScreenToWorld(point);
+        Point2 world = ScreenToWorld(point);
         EnsureSelectionIndexes(regularOnly: false, showRegular: ShowRegular);
-        var hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
+        HitResult hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
         if (regularOnly || !ShowCad || ReferencePads is not { Count: > 0 } pads) return hit;
 
         // A delayed single selection keeps the old Shift anchor. Use the accepted selection for click-through.
         if (hit.kind != HitKind.None && (previousClick is not { } last || ExceedsDragThreshold(point, last) ||
             _selectionState.SelectedCount != 1 || !IsHitSelected(hit))) return hit;
 
-        var reference = PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values);
+        HitResult reference = PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values);
         return reference.kind == HitKind.Cad ? reference : hit;
     }
 
@@ -215,16 +198,11 @@ public sealed partial class PadCanvas
         }
     }
 
-    private HitResult HitTestForHoverDebug(Point screenPoint, bool regularOnly = false)
+    private HitResult HitTestForHoverDebug(Point point, bool regularOnly)
     {
-        var world = ScreenToWorld(screenPoint);
-        if (regularOnly)
-        {
-            EnsureSelectionIndexes(regularOnly: true, showRegular: true);
-            return PadCanvasSelectionEngine.HitTest(world, CreateQueryState(showCad: false, showRegular: true), regularOnly: true);
-        }
-
-        return HitTest(screenPoint, regularOnly: false);
+        if (!regularOnly) return HitTest(point);
+        EnsureSelectionIndexes(regularOnly: true, showRegular: true);
+        return PadCanvasSelectionEngine.HitTest(ScreenToWorld(point), CreateQueryState(showCad: false, showRegular: true), regularOnly);
     }
 
     /// <summary>
@@ -266,59 +244,22 @@ public sealed partial class PadCanvas
             notifySelectionChanged: true);
     }
 
-    /// <summary>
-    /// Applies an extend selection, selecting all pads between an anchor pad and a current hit pad.    
-    /// This clears existing selections and then selects the range.
-    /// </summary>
-    /// <param name="anchorHit">The result of the hit test for the anchor pad (last single selected).</param>
-    /// <param name="currentHit">The result of the hit test for the currently clicked pad.</param>      
     private void ApplyExtendSelection(HitResult anchorHit, HitResult currentHit)
     {
-        // Determine the bounding rectangle covering both anchor and current hit.
-        Point anchorCenter = GetPadCenter(anchorHit);
-        Point currentCenter = GetPadCenter(currentHit);
-
-        var worldRect = PadSelectionPolicy.ExtendBounds(
-            new Point2(anchorCenter.X, anchorCenter.Y), new Point2(currentCenter.X, currentCenter.Y));
-
-        SelectPadsInWorldRect(worldRect, additive: false);
-
+        SelectPadsInWorldRect(PadSelectionPolicy.ExtendBounds(GetPadCenter(anchorHit), GetPadCenter(currentHit)), additive: false);
         InvalidateVisual();
         RaiseSelectionChanged();
     }
-    // Helper method to get the center of a pad.
-    private Point GetPadCenter(HitResult hit)
+
+    private Point2 GetPadCenter(HitResult hit)
     {
-        if (hit.kind == HitKind.Cad)
+        Rect2? bounds = hit.kind switch
         {
-            foreach (var cad in CanvasCadPads)
-            {
-                if (cad.Id != hit.idOrIndex)
-                {
-                    continue;
-                }
-
-                return new Point(
-                    (cad.Bounds.MinX + cad.Bounds.MaxX) / 2,
-                    (cad.Bounds.MinY + cad.Bounds.MaxY) / 2);
-            }
-        }
-        else if (hit.kind == HitKind.Regular && RegularPads is { Count: > 0 })
-        {
-            foreach (var pad in RegularPads)
-            {
-                if (pad.Index != hit.idOrIndex)
-                {
-                    continue;
-                }
-
-                return new Point(
-                    (pad.Bounds.MinX + pad.Bounds.MaxX) / 2,
-                    (pad.Bounds.MinY + pad.Bounds.MaxY) / 2);
-            }
-        }
-
-        return new Point(0, 0);
+            HitKind.Cad => CanvasCadPads.FirstOrDefault(pad => pad.Id == hit.idOrIndex)?.Bounds,
+            HitKind.Regular => RegularPads?.FirstOrDefault(pad => pad.Index == hit.idOrIndex)?.Bounds,
+            HitKind.None or _ => null,
+        };
+        return bounds is { } value ? GetBoundsCenter(value) : default;
     }
 
     /// <summary>

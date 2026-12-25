@@ -72,11 +72,6 @@ public sealed partial class DxfWorkspaceViewModel
 
     private void RestoreLayerSelectionSnapshot(Dictionary<string, bool> snapshot)
     {
-        if (snapshot is null || snapshot.Count == 0)
-        {
-            return;
-        }
-
         ApplyToggleSelection(LayerToggles, row => snapshot.GetValueOrDefault(row.Name, row.IsSelected), undoLabel: null);
         NotifyCadLayerAggregateStateChanged();
     }
@@ -140,22 +135,21 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
-        var previous = PendingLayerSelection.UndoSnapshot;
+        Dictionary<string, bool>? previous = PendingLayerSelection.UndoSnapshot;
         PendingLayerSelection.UndoSnapshot = null;
-        ApplyVisibilityChange(sender is not LayerToggle { IsReference: true });
-        if (previous is { Count: > 0 })
-        {
-            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(previous), "DXF layer selection");
-        }
-
+        ApplyVisibilityChange(sender is not LayerToggle { IsReference: true }, previous, "DXF layer selection");
         NotifyCadLayerAggregateStateChanged();
     }
 
-    private void ApplyVisibilityChange(bool sensorsChanged)
+    private void ApplyVisibilityChange(bool sensorsChanged, Dictionary<string, bool>? undoSnapshot, string? undoLabel)
     {
         _layerOperations.MarkUnsaved();
         OnPropertyChanged(nameof(VisibleReferencePads));
         if (sensorsChanged) FilterCadPadsByLayer();
+        if (undoSnapshot is { Count: > 0 } && undoLabel is not null)
+        {
+            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), undoLabel);
+        }
     }
 
     internal void ApplyLayerSelection(LayerToggle toggle, bool soloSelect)
@@ -204,11 +198,7 @@ public sealed partial class DxfWorkspaceViewModel
 
         if (changed)
         {
-            ApplyVisibilityChange(sensorsChanged);
-            if (undoSnapshot is not null && undoLabel is not null)
-            {
-                _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), undoLabel);
-            }
+            ApplyVisibilityChange(sensorsChanged, undoSnapshot, undoLabel);
         }
 
         return changed;
@@ -234,15 +224,8 @@ public sealed partial class DxfWorkspaceViewModel
         {
             foreach (var toggle in LayerToggles)
             {
-                var isSelected = previousSelection.TryGetValue(toggle.Name, out var previous)
-                    ? previous
-                    : toggle.IsSelected;
-                if (string.Equals(toggle.Name, ensureVisibleLayerName, StringComparison.OrdinalIgnoreCase))
-                {
-                    isSelected = true;
-                }
-
-                toggle.IsSelected = isSelected;
+                toggle.IsSelected = string.Equals(toggle.Name, ensureVisibleLayerName, StringComparison.OrdinalIgnoreCase)
+                    || previousSelection.GetValueOrDefault(toggle.Name, toggle.IsSelected);
             }
         }
 

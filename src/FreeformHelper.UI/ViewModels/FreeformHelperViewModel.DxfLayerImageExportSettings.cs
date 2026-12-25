@@ -10,8 +10,6 @@ public sealed partial class FreeformHelperViewModel
 {
     private readonly DxfLayerImagePreferenceState _dxfLayerImagePreferenceState;
 
-    private DxfLayerImageExportRequest _dxfLayerImageExportPreferences => _dxfLayerImagePreferenceState.Value;
-
     internal void RememberDxfLayerImageExportRequest(DxfLayerImageExportRequest request) =>
         _dxfLayerImagePreferenceState.Remember(request with
         {
@@ -20,7 +18,7 @@ public sealed partial class FreeformHelperViewModel
 
     private DxfLayerImageExportRequest ProjectImagePreferences()
     {
-        var saved = _dxfLayerImageExportPreferences;
+        DxfLayerImageExportRequest saved = _dxfLayerImagePreferenceState.Value;
         return saved with { LayerName = DxfEditRules.ProjectLayerName(_projectFile.DxfLayerRenames, saved.LayerName) };
     }
 

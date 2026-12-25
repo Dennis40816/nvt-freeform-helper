@@ -79,24 +79,14 @@ public static class CoordinatePlannerActiveAreaResolver
         IReadOnlyDictionary<string, string>? renames = null)
     {
         ArgumentNullException.ThrowIfNull(layerNames);
-        if (layerNames.Count == 0)
-        {
-            return null;
-        }
+        return Find(DxfEditRules.NormalizeLayerName(preferredLayerName)) ?? Find(DefaultActiveAreaLayerName);
 
-        var normalizedPreferred = preferredLayerName?.Trim();
-        if (!string.IsNullOrWhiteSpace(normalizedPreferred))
+        string? Find(string name)
         {
-            var preferred = DxfEditRules.ProjectLayerName(renames, normalizedPreferred);
-            var preferredMatch = layerNames.FirstOrDefault(layerName =>
-                string.Equals(layerName, preferred, StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrWhiteSpace(preferredMatch))
-            {
-                return preferredMatch;
-            }
-        }
+            if (name.Length == 0) return null;
 
-        var fallback = DxfEditRules.ProjectLayerName(renames, DefaultActiveAreaLayerName);
-        return layerNames.FirstOrDefault(layerName => string.Equals(layerName, fallback, StringComparison.OrdinalIgnoreCase));
+            string projected = DxfEditRules.ProjectLayerName(renames, name);
+            return layerNames.FirstOrDefault(layer => string.Equals(layer, projected, StringComparison.OrdinalIgnoreCase));
+        }
     }
 }

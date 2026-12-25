@@ -59,20 +59,13 @@ public sealed partial class LayerToggle : ObservableObject
     /// </summary>
     [ObservableProperty] private bool _isSelected;
 
-    private bool _isReference;
-    private string? _referenceWarning;
+    /// <summary>Gets whether this layer supplies the regular grid.</summary>
+    [ObservableProperty]
+    public partial bool IsReference { get; internal set; }
 
-    public bool IsReference
-    {
-        get => _isReference;
-        internal set => SetProperty(ref _isReference, value);
-    }
-
-    public string? ReferenceWarning
-    {
-        get => _referenceWarning;
-        internal set => SetProperty(ref _referenceWarning, value);
-    }
+    /// <summary>Gets the pad count warning for the reference layer, if any.</summary>
+    [ObservableProperty]
+    public partial string? ReferenceWarning { get; internal set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LayerToggle"/> class.

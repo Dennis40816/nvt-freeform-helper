@@ -53,7 +53,7 @@ public sealed partial class FreeformHelperViewModel
             onlyClosedPolylines: () => ImportOnlyClosedPolylines, includeBlockPolylines: () => ImportBlockPolylines,
             logLevel: () => SelectedLogLevelOption.Value, maskSourcePath: () => RegularMask.Workflow.SourcePath,
             useMask: () => RegularMask.IsEnabled),
-        imagePreferences: () => _dxfLayerImageExportPreferences,
+        imagePreferences: () => _dxfLayerImagePreferenceState.Value,
         layers: () => LayerToggles.Select(t => (t.OriginalName, t.IsSelected)));
 
     /// <summary>
