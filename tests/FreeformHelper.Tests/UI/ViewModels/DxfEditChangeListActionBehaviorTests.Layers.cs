@@ -105,6 +105,40 @@ public sealed partial class DxfEditChangeListActionBehaviorTests
         Assert.Equal(otherId, Assert.Single(vm.CadPads).Id);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RepairingTheReferenceCount_RebuildsTheGridWithAutomaticBoundsOffAsync(bool restore)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("cells", 0, 0, 20, 20), ("cells", 20, 0, 40, 20), ("signal", 1, 1, 9, 9), ("signal", 21, 1, 29, 9));
+        var extra = vm.CadPads.First(pad => pad.Layer == "signal").Id;
+        vm.ApplyCanvasSelection([extra], []);
+        vm.DxfEditTargetLayerName = "cells";
+        vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+        vm.UseAsReferenceLayer(vm.LayerToggles.Single(row => row.Name == "cells"));
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Empty(vm.RegularPads);
+
+        if (restore)
+        {
+            var changes = await OpenChangesAsync(vm, DxfEditChangeKind.Moved);
+            changes.SelectedEntry = Assert.Single(changes.Rows);
+            changes.ApplySelectedEntryCommand.Execute(null);
+        }
+        else
+        {
+            vm.ApplyCanvasSelection([extra], []);
+            vm.DxfEditTargetLayerName = "signal";
+            vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+        }
+
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Null(vm.LayerToggles.Single(row => row.IsReference).ReferenceWarning);
+        Assert.Equal(2, vm.RegularPads.Count);
+    }
+
     private static async Task<DxfEditChangeListViewModel> OpenChangesAsync(
         FreeformHelperViewModel vm, DxfEditChangeKind kind)
     {
