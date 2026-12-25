@@ -10,6 +10,7 @@ using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.UseCases.ProjectLoad;
+using FreeformHelper.UI.ViewModels.Project;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -63,6 +64,7 @@ public sealed partial class DxfWorkspaceViewModel
         Func<Func<Task<string?>>?> getPickPathAsync,
         Func<bool> canProceedWithPendingEdits,
         Action<string> setStatus,
+        ProjectPersistenceCoordinator persistence,
         Func<string, Func<DxfImportOptions>, Task> importAsync)
     {
         if (getPickPathAsync() is null)
@@ -76,10 +78,7 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
-        var path = await getPickPathAsync()!();
-        if (string.IsNullOrWhiteSpace(path)) return;
-
-        await importAsync(path, BuildDxfOptions);
+        await persistence.OpenDxfAsync(getPickPathAsync()!, path => importAsync(path, BuildDxfOptions));
     }
 
     internal async Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)> LoadProjectCadAsync(
