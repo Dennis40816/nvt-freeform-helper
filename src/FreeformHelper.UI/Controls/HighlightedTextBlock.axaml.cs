@@ -63,7 +63,7 @@ public sealed class HighlightedTextBlock : Decorator
             }
 
             AddPlainText(inlines, text, offset, start);
-            var run = new Run(text[start..end]) { FontWeight = FontWeight.SemiBold };
+            var run = new Run(text[start..end]) { FontWeight = FontWeight.SemiBold, TextDecorations = TextDecorations.Underline };
             run.Bind(TextElement.ForegroundProperty, new DynamicResourceExtension("NfcAccentStrongBrush"));
             inlines.Add(run);
             offset = end;

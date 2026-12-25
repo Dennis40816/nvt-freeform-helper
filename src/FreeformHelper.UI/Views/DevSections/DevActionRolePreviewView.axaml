@@ -85,9 +85,9 @@
         </WrapPanel>
       </StackPanel>
       <WrapPanel x:Name="ProductButtonSamples" Orientation="Horizontal">
-        <ToggleButton Classes="actionGhost flat marked" Content="Canvas off" Margin="{DynamicResource InsetRight8Bottom6}"/>
-        <ToggleButton Classes="actionGhost flat marked" Content="Canvas on" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
-        <ToggleButton Classes="actionGhost flat marked" Content="Canvas disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
+        <ToggleButton Classes="actionGhost canvasCheckToggle" Content="Canvas off" Margin="{DynamicResource InsetRight8Bottom6}"/>
+        <ToggleButton Classes="actionGhost canvasCheckToggle" Content="Canvas on" IsChecked="True" Margin="{DynamicResource InsetRight8Bottom6}"/>
+        <ToggleButton Classes="actionGhost canvasCheckToggle" Content="Canvas disabled" IsEnabled="False" Margin="{DynamicResource InsetRight8Bottom6}"/>
         <ToggleButton Classes="canvasToolbarIcon" IsChecked="True" ToolTip.Tip="Canvas icon shape" Margin="{DynamicResource InsetRight8Bottom6}">
           <controls:FontIcon Classes="symbols" Glyph="{x:Static icons:NvtIcons.Layers}"/>
         </ToggleButton>

@@ -165,6 +165,36 @@ public sealed class P1SelectionAppearanceTests
     [AvaloniaTheory]
     [InlineData("Dark")]
     [InlineData("Light")]
+    public async Task ProductChipsShowSelectionAndKeyboardFocusAsync(string theme)
+    {
+        using var session = new ThemeSession(theme);
+        var selected = new ToggleButton { Classes = { "productFilterChip" }, Content = "Selected", IsChecked = true };
+        var hovered = new ToggleButton { Classes = { "productFilterChip" }, Content = "Hovered" };
+        var focused = new Button { Classes = { "productChipAction" }, Content = "Focused" };
+        var window = new Window { Content = new StackPanel { Children = { selected, hovered, focused } } };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            ((IPseudoClasses)hovered.Classes).Set(":pointerover", true);
+            ((IPseudoClasses)focused.Classes).Set(":focus-visible", true);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            static Color Solid(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+            Assert.True(window.TryFindResource("Nvt.Tab.SelectedFillBrush", window.ActualThemeVariant, out var fill));
+            Assert.Equal(Solid(fill as IBrush), Solid(selected.Background));
+            Assert.NotEqual(Solid(selected.Background), Solid(hovered.Background));
+            Assert.True(ColorContrast.Ratio(Solid(focused.BorderBrush), Solid(focused.Background)) >= 3d);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
     public async Task CheckingACanvasToggleDoesNotMoveTheToolbarAsync(string theme)
     {
         using var session = new ThemeSession(theme);

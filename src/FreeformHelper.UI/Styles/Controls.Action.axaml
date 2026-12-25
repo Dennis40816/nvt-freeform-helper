@@ -57,7 +57,7 @@
 
   <Style Selector="Button.productChipAction:focus-visible, ToggleButton.productChipAction:focus-visible">
     <Setter Property="Background" Value="{DynamicResource NfcSelectionSurfaceBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Nvt.Controls.FocusBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}"/>
   </Style>
 
@@ -211,22 +211,22 @@
   </Style>
 
   <Style Selector="Button.productFilterChip.active, ToggleButton.productFilterChip.active">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource Nvt.Tab.SelectedFillBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}"/>
   </Style>
 
   <Style Selector="Button.productFilterChip:checked, ToggleButton.productFilterChip:checked">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource Nvt.Tab.SelectedFillBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}"/>
   </Style>
 
   <Style Selector="Button.productFilterChip:checked:pointerover, ToggleButton.productFilterChip:checked:pointerover">
-    <Setter Property="Background" Value="{DynamicResource NfcSelectionSurfaceBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource Nvt.Tab.SelectedFillBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}"/>
   </Style>
 
   <Style Selector="Button.productFilterChip.active:pointerover, ToggleButton.productFilterChip.active:pointerover">
-    <Setter Property="Background" Value="{DynamicResource NfcSelectionSurfaceBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource Nvt.Tab.SelectedFillBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}"/>
   </Style>
 
