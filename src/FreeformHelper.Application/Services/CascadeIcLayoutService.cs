@@ -50,16 +50,6 @@ public static class CascadeIcLayoutService
         return new CascadeIcLayout(rows);
     }
 
-    public static bool HasSameChannels(
-        IEnumerable<int>? leftXChannels,
-        IEnumerable<int>? leftYChannels,
-        IEnumerable<int>? rightXChannels,
-        IEnumerable<int>? rightYChannels)
-    {
-        return NormalizeForCompare(leftXChannels).SequenceEqual(NormalizeForCompare(rightXChannels)) &&
-               NormalizeForCompare(leftYChannels).SequenceEqual(NormalizeForCompare(rightYChannels));
-    }
-
     private static List<int> NormalizeChannels(IEnumerable<int>? channels, int cascade, int fallback)
     {
         var normalized = channels?
@@ -85,12 +75,5 @@ public static class CascadeIcLayoutService
         }
 
         return normalized;
-    }
-
-    private static int[] NormalizeForCompare(IEnumerable<int>? channels)
-    {
-        return channels?
-            .Select(static value => Math.Max(1, value))
-            .ToArray() ?? Array.Empty<int>();
     }
 }
