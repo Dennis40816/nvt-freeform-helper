@@ -84,7 +84,7 @@ public sealed class NotchV22ContinuationGenerationTests
         Assert.Equal(62, firmwareRetained);
     }
 
-    private static (CadPadSet Cad, RegularGrid Grid, ProjectSettings Settings) CreateScenario(int columns)
+    internal static (CadPadSet Cad, RegularGrid Grid, ProjectSettings Settings) CreateScenario(int columns)
     {
         var grid = TestGeometryFactory.CreateRegularGrid(
             1, columns, cellWidth: 10, cellHeight: 10, diffIndexSelector: static (_, col) => col);
