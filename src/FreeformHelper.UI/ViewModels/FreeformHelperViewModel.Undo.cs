@@ -24,11 +24,7 @@ public sealed partial class FreeformHelperViewModel
         () => _isLoadingSettings,
         () => _undoSuppression.IsActive,
         () => _undoSuppression.Enter(),
-        (undo, description) => _undoService.Push(undo, description),
-        () => _undoService.TryPop(out var entry)
-            ? (true, entry.Undo, entry.Description)
-            : (false, null, null),
-        () => _undoService.CanUndo,
+        _undoService,
         () => UndoCommand?.NotifyCanExecuteChanged(),
         status => SetStatus(status),
         name => OnPropertyChanged(name));

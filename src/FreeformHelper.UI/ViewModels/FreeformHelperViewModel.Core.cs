@@ -14,6 +14,7 @@ using FreeformHelper.UI.Services;
 using FreeformHelper.UI.Services.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 using FreeformHelper.UI.ViewModels.Project;
+using FreeformHelper.UI.ViewModels.Undo;
 using NLog;
 using Nvt.Core.Lifecycle;
 using Nvt.Core.Threading;
@@ -129,7 +130,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             DxfWorkspace.DescribeBlockedPadMove, DxfWorkspace.IsReferenceLayer);
         var effects = new CadEditEffects(
             InteractionState.ClosePadInfo, () => _selectionCoordinator.ClearSelection(CanvasHost),
-            DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved, PushUndo);
+            DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved,
+            (undo, description) => PushUndo(UndoOwner.ForDrawing(undo), description));
         var interaction = CreateDxfEditInteraction();
         var workflow = new CadEditWorkflow(CadDocument, publication, layers, effects, interaction);
         var actions = new DxfEditWorkflow(CadDocument, workflow, publication, layers, effects, interaction);

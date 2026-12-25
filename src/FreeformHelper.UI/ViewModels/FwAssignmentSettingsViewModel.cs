@@ -2,6 +2,7 @@
 
 using System.Runtime.CompilerServices;
 using FreeformHelper.Application.Settings;
+using FreeformHelper.UI.ViewModels.Undo;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -115,7 +116,8 @@ internal sealed class FwAssignmentSettingsViewModel(
     {
         if (change(_values) == _values) return;
         var before = _values;
-        effects.PushUndo(() => SetTracked(restore(before), restore, undoDescription, apply, propertyName), undoDescription);
+        Action undo = () => SetTracked(restore(before), restore, undoDescription, apply, propertyName);
+        effects.PushUndo(propertyName == nameof(CadOutputFwDiffIndexAnchorCadId) ? UndoOwner.ForDrawing(undo) : undo, undoDescription);
         Publish(change, apply, propertyName);
     }
 

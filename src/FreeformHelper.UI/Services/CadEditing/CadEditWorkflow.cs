@@ -179,11 +179,7 @@ internal sealed partial class CadEditWorkflow(
         effects.ClearSelection();
         effects.RebuildUnlessLayerFilterDoes();
         effects.MarkUnsaved();
-        effects.PushUndo(() =>
-        {
-            // Opening a different DXF replaces the map, even when the layer names coincide.
-            if (ReferenceEquals(renames, layers.Renames())) RenameLayer(to, from);
-        }, "DXF rename layer");
+        effects.PushUndo(() => RenameLayer(to, from), "DXF rename layer");
     }
 
     internal void MoveToLayer(CadPadSet cad, HashSet<int> selectedIds, string targetLayer, string operationName)

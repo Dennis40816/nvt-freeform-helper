@@ -122,7 +122,11 @@ public sealed partial class FreeformHelperViewModel
     private ProjectApplyPorts CreateProjectApplyPorts() => new(
         getSuppressPersistence: () => _appGeneralPersistenceCoordinator.SuppressPersistence,
         setSuppressPersistence: value => _appGeneralPersistenceCoordinator.SuppressPersistence = value,
-        installDocument: file => _projectFile = file,
+        installDocument: file =>
+        {
+            _projectFile = file;
+            OnDrawingReplaced();
+        },
         invalidateWorkflowSnapshot: InvalidateWorkflowDataSnapshot,
         setPath: path => _projectSession.LastSavedPath = path,
         beginSourceChangeBatch: () => _simulationSessionBuilder.SourceChanges.Begin(),
