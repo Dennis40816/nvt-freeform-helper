@@ -139,32 +139,30 @@ internal sealed partial class DxfEditWorkflow(
         return engine.MoveToLayer(cad, selected, targetLayerName, operationName);
     }
 
-    public void RestoreHiddenEntry(int cadPadId)
+    /// <summary>Clears all selected merge dependencies together while preserving independent hide actions.</summary>
+    public void RestoreHiddenOrMergedPads(IReadOnlyCollection<int> cadPadIds, bool fromHiddenRows)
     {
-        if (document.Combined.GroupIdBySourceCadId.TryGetValue(cadPadId, out int groupId))
+        ArgumentNullException.ThrowIfNull(cadPadIds);
+        Dictionary<int, int> groups = fromHiddenRows
+            ? document.Combined.GroupIdBySourceCadId
+            : document.Combined.GroupIdByOutputCadId;
+        HashSet<int> groupIds = [];
+        foreach (int id in cadPadIds)
         {
-            ClearCombinedCadGroup(groupId);
+            if (groups.TryGetValue(id, out int groupId))
+            {
+                groupIds.Add(groupId);
+            }
+            else if (fromHiddenRows)
+            {
+                engine.RestoreHiddenCadPad(id);
+            }
         }
-        else
-        {
-            engine.RestoreHiddenCadPad(cadPadId);
-        }
-    }
 
-    public void ClearCombinedCadGroupForPad(int cadPadId)
-    {
-        if (document.Combined.GroupIdByOutputCadId.TryGetValue(cadPadId, out int groupId))
-        {
-            ClearCombinedCadGroup(groupId);
-        }
-    }
-
-    private void ClearCombinedCadGroup(int groupId)
-    {
         engine.ClearCombinedCadGroups(
-            [groupId],
+            [.. groupIds],
             undoLabel: "DXF clear merged group",
-            statusPrefix: $"DXF merge: cleared group {groupId}",
+            statusPrefix: groupIds.Count == 1 ? $"DXF merge: cleared group {groupIds.Single()}" : "DXF merge: cleared selected groups",
             logContext: "DXF merge cleared group");
     }
 

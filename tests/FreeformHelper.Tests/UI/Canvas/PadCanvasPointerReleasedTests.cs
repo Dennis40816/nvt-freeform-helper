@@ -327,6 +327,36 @@ public sealed class PadCanvasPointerReleasedTests
         Assert.Equal(new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 0), PadCanvasPrivateAccess.LastSingleSelectedPad(canvas));
     }
 
+    /// <summary>A reference that disappeared cannot anchor a Shift selection.</summary>
+    [AvaloniaFact]
+    public void ShiftClickAfterHidingTheReference_SelectsOnlyTheClickedSensor()
+    {
+        PadCanvas canvas = CreateCanvas();
+        CadPad reference = TestGeometryFactory.CreateCadPad(21, "cells", 20, 0, 30, 10);
+        CadPad target = Assert.Single(canvas.CadPads!);
+        CadPad other = TestGeometryFactory.CreateCadPad(22, "L1", 10, 0, 20, 10);
+        canvas.CadPads = [target, other];
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference };
+        PadCanvasSelectionChangedEventArgs? selection = null;
+        canvas.SelectionChanged += (_, e) => selection = e;
+        try
+        {
+            Click(canvas, _emptySpace);
+            Assert.NotNull(selection);
+            Assert.Equal(reference.Id, Assert.Single(selection.SelectedCadPadIds));
+
+            canvas.ReferencePads = null;
+            Click(canvas, _cadOnly, RawInputModifiers.Shift);
+
+            Assert.Equal(target.Id, Assert.Single(selection.SelectedCadPadIds));
+            Assert.Empty(selection.SelectedRegularPadIndices);
+        }
+        finally
+        {
+            WindowOf(canvas).Close();
+        }
+    }
+
     [AvaloniaFact]
     public void ClickRelease_WithShiftAndNoAnchor_SelectsOnlyThePadAndMakesItTheAnchor()
     {

@@ -110,6 +110,24 @@ public sealed class ViewModelOperationsBehaviorTests
         Assert.False(vm.HasUnsavedChanges);
     }
 
+    /// <summary>Hiding the final pad needs a recovery action that works with its layer already visible.</summary>
+    [AvaloniaFact]
+    public async Task HideLastPad_WithActiveLayer_OffersToRestoreHiddenPadsAsync()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+        await files.OpenAsync(vm, ("signal", 0, 0, 10, 10));
+        vm.ApplyCanvasSelection([Assert.Single(vm.CadPads).Id], []);
+
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.True(Assert.Single(vm.LayerToggles).IsSelected);
+        Assert.Empty(vm.RegularPads);
+        Assert.Equal("No visible DXF pads.\nRestore hidden pads or turn on a layer.", vm.CanvasHintText);
+    }
+
     [AvaloniaFact]
     public async Task RebuildGrid_DeletedBoundsLayerWithAutoHiddenDuplicates_FallsBackToActiveCadBoundsAsync()
     {

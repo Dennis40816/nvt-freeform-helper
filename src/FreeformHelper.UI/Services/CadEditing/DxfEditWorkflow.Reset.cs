@@ -72,10 +72,9 @@ internal sealed partial class DxfEditWorkflow
         publication.Duplicate(previous, true);
         if (document.Cad is not null)
         {
-            var layerSelectionSnapshot = layers.CaptureSelection();
-            layers.PreserveDependentSelections();
-            layers.Update(document.Cad);
-            layers.RestoreSelection(layerSelectionSnapshot, []);
+            CadLayerEditSelection selection = layers.CaptureSelection();
+            layers.Update(document.Cad, selection);
+            layers.RestoreSelection(selection.Visibility, []);
         }
 
         effects.Filter();

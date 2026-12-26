@@ -143,28 +143,28 @@ public sealed partial class DxfWorkspaceViewModel
         return RecalcBoundsOnLayerFilter ? BuildFilteredCadPadSet() : Document.BuildActiveCad();
     }
 
-    /// <summary>Explains why a pad move would break a correct reference layer, or returns null when it may go ahead.</summary>
-    internal string? DescribeBlockedPadMove(CadPadSet moved)
+    /// <summary>Explains why a pad edit would break a correct reference layer, or returns null when it may go ahead.</summary>
+    internal string? DescribeBlockedPadEdit(CadPadSet proposed, IEnumerable<int>? restoredIds)
     {
         if (ReferenceLayerName is null || ValidateRegularSource(Document.Cad).Source.State != DxfRegularSourceState.Ready)
         {
             return null;
         }
 
-        var (after, x, y) = ValidateRegularSource(moved);
+        var (after, x, y) = ValidateRegularSource(proposed, restoredIds);
         return after.State == DxfRegularSourceState.Ready
             ? null
             : $"DXF edit: nothing changed. Reference layer '{ReferenceLayerName}' needs {x * y} pads and would have {after.PadCount}.";
     }
 
-    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad)
+    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad, IEnumerable<int>? restoredIds = null)
     {
         var settings = _layerOperations.ReadRegularSource();
         var x = Math.Max(1, (int)Math.Round(settings.X));
         var y = Math.Max(1, (int)Math.Round(settings.Y));
         var cascade = Math.Max(1, (int)Math.Round(settings.Cascade));
         return (GridSourceRules.ValidateDxfLayer(
-            cad, SelectedRegularSourceLayerOption?.Name, Document.BuildEffectiveHiddenIds(), x, y, cascade), x, y);
+            cad, SelectedRegularSourceLayerOption?.Name, Document.BuildEffectiveHiddenIds(restoredIds), x, y, cascade), x, y);
     }
 
     internal void RefreshDxfRegularSourceHint()

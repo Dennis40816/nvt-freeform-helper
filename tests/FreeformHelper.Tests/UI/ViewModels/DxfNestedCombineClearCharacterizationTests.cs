@@ -57,7 +57,9 @@ public sealed class DxfNestedCombineClearCharacterizationTests
 
         Assert.Equal(2, vm.CombinedCadPadCount);
         Assert.Equal(outerId, Assert.Single(vm.CadPads).Id);
+        await ClearAllAndUndoAsync();
         changeList.SetHiddenKindCommand.Execute(null);
+        await ClearAllAndUndoAsync();
         changeList.SelectedEntry = Assert.Single(changeList.Rows, row => row.CadPadId == innerId);
         changeList.ApplySelectedEntryCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
@@ -71,5 +73,22 @@ public sealed class DxfNestedCombineClearCharacterizationTests
         await loaded.WaitForGridRebuildIdleAsync();
         Assert.Equal(1, loaded.CombinedCadPadCount);
         Assert.Equal(expected, loaded.CadPads.Select(static pad => pad.Id).Order());
+
+        async Task ClearAllAndUndoAsync()
+        {
+            changeList.AreAllVisibleRowsSelected = true;
+            changeList.ApplySelectedEntriesCommand.Execute(null);
+            await WaitForGridRebuildAsync(vm);
+
+            Assert.Equal(0, vm.CombinedCadPadCount);
+            Assert.Equal(0, vm.DeletedCadPadCount);
+            Assert.Equal(new[] { firstId, secondId, thirdId, fourthId }.Order(), vm.CadPads.Select(static pad => pad.Id).Order());
+
+            vm.UndoCommand.Execute(null);
+            await WaitForGridRebuildAsync(vm);
+            changeList.RefreshCommand.Execute(null);
+            Assert.Equal(2, changeList.CombinedCount);
+            Assert.Equal(outerId, Assert.Single(vm.CadPads).Id);
+        }
     }
 }

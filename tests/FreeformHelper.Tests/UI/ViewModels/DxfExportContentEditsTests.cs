@@ -156,6 +156,9 @@ public sealed class DxfExportContentEditsTests
         Assert.False(Assert.Single(loaded.LayerToggles, row => row.IsReference).IsSelected);
         Assert.Equal(2, loaded.RegularPads.Count);
         Assert.Single(loaded.CadPads);
+    }
+
+    [AvaloniaFact]
     public async Task ImportAfterLayerRenameDisablesUndoAndNotifiesTheCommandAsync()
     {
         using var files = new LoadingModeTestScope();

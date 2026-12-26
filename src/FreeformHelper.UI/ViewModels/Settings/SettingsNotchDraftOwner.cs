@@ -342,6 +342,12 @@ internal sealed class SettingsNotchDraftOwner
         // Release only after the nested setter succeeds, matching the original callback.
         var sync = _thresholdSync.Enter();
         NotchThresholdQ7 = NotchSettings.ThresholdQ7FromPercent(clamped);
+        // Only snapped editor values represent whole Q7 steps. Preserve independent, off-step draft precision.
+        if (clamped % NotchSettings.ThresholdPercentStep == 0m)
+        {
+            NotchThresholdPercent = NotchSettings.ThresholdDisplayPercent(NotchThresholdQ7);
+        }
+
         sync.Dispose();
     }
 

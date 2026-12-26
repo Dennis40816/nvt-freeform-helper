@@ -118,20 +118,25 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     {
     }
 
+    private void PushDrawingUndo(Action undo, string description)
+    {
+        PushUndo(UndoOwner.ForDrawing(undo), description);
+    }
+
     private (CadEditWorkflow Workflow, CadEditReplay Replay, IDxfEditActions Actions, DxfEditInteraction Interaction) CreateCadEditEngine()
     {
         var publication = new CadEditPublication(
             CaptureCadEditNotifications, SyncRelayeredCadState, SyncRotatedCadState,
             SyncHiddenCadIdsToProject, SyncCombinedCadState, SyncDuplicateCadState);
         var layers = new CadEditLayers(
-            DxfWorkspace.CaptureLayerSelectionSnapshot, DxfWorkspace.PreserveDxfDependentLayerSelections, UpdateLayerToggles,
+            () => new(DxfWorkspace.CaptureLayerSelectionSnapshot(), SelectedBoundLayerOption?.Name, SelectedRegularSourceLayerOption?.Name),
+            UpdateLayerToggles,
             () => _projectFile.DxfLayerRenames, PublishLayerRename, DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit,
             CadLayersMatchDocument, name => DxfEditTargetLayerName = name,
-            DxfWorkspace.DescribeBlockedPadMove, DxfWorkspace.IsReferenceLayer, () => DxfWorkspace.ReferencePads);
+            DxfWorkspace.DescribeBlockedPadEdit, DxfWorkspace.IsReferenceLayer, GridLayerPadIds);
         var effects = new CadEditEffects(
             InteractionState.ClosePadInfo, () => _selectionCoordinator.ClearSelection(CanvasHost),
-            DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved,
-            (undo, description) => PushUndo(UndoOwner.ForDrawing(undo), description));
+            DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved, PushDrawingUndo);
         var interaction = CreateDxfEditInteraction();
         var workflow = new CadEditWorkflow(CadDocument, publication, layers, effects, interaction);
         var actions = new DxfEditWorkflow(CadDocument, workflow, publication, layers, effects, interaction);

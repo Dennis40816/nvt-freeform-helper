@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
@@ -20,6 +21,14 @@ public sealed partial class FreeformHelperViewModel
         var expected = BuildCadLayerUiSnapshot(cad, layerSelections: null).ToggleStates
             .Select(static state => state.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return current.SetEquals(expected);
+    }
+
+    private IEnumerable<int> GridLayerPadIds()
+    {
+        return RegularSourceMode == RegularSourceMode.GeneratedGrid && GridAlignmentMode == GridAlignmentMode.FromCadBounds
+            && SelectedBoundLayerOption?.Name is not null
+            ? DxfWorkspace.BuildCadPadSetForBounds()?.Pads.Select(static pad => pad.Id) ?? []
+            : DxfWorkspace.ReferencePads.Keys;
     }
 
     private void RebuildAfterCadEdit()

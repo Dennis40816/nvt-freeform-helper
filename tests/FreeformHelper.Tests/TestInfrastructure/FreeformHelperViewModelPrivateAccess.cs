@@ -84,14 +84,19 @@ internal static class FreeformHelperViewModelPrivateAccess
     public static List<DxfEditChangeListEntry> BuildDxfEditChangeEntries(FreeformHelperViewModel viewModel) =>
         viewModel.DxfEdit.BuildDxfEditChangeEntries();
 
-    public static void ApplyDxfEditChangeEntry(FreeformHelperViewModel viewModel, DxfEditChangeListEntry entry) =>
-        viewModel.DxfEdit.ApplyDxfEditChangeEntry(entry);
+    public static void ApplyDxfEditChangeEntry(FreeformHelperViewModel viewModel, DxfEditChangeListEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+        viewModel.DxfEdit.ApplyDxfEditChangeEntries([entry]);
+    }
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_actions")]
-    private static extern ref IDxfEditActions DxfEditActions(DxfEditViewModel viewModel);
-
-    public static void RestoreHiddenCadPad(FreeformHelperViewModel viewModel, int cadPadId) =>
-        DxfEditActions(viewModel.DxfEdit).RestoreHiddenEntry(cadPadId);
+    public static void RestoreHiddenCadPad(FreeformHelperViewModel viewModel, int cadPadId)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+        DxfEditChangeListEntry hidden = BuildDxfEditChangeEntries(viewModel)
+            .Single(entry => entry.Kind == DxfEditChangeKind.Hidden && entry.CadPadId == cadPadId);
+        ApplyDxfEditChangeEntry(viewModel, hidden);
+    }
 
     public static CadPadSet? BuildActiveCadPadSet(FreeformHelperViewModel viewModel) => viewModel.CadDocument.BuildActiveCad();
 

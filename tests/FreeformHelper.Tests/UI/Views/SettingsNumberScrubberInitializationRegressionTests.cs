@@ -83,8 +83,14 @@ public sealed class SettingsNumberScrubberInitializationRegressionTests
             Assert.Equal(0m, draft.NotchThresholdPercent);
             Assert.Equal(0m, draft.NotchThresholdQ7);
 
+            await CommitAsync("3");
+            Assert.Equal("3.13", input.Text);
+            Assert.Equal(3.13m, draft.NotchThresholdPercent);
+            Assert.Equal(4m, draft.NotchThresholdQ7);
+
             await CommitAsync("10");
             Assert.Equal("10.16", input.Text);
+            Assert.Equal(10.16m, draft.NotchThresholdPercent);
             Assert.Equal(13m, draft.NotchThresholdQ7);
 
             draft.LinkNotchThresholds = false;
@@ -92,6 +98,87 @@ public sealed class SettingsNumberScrubberInitializationRegressionTests
             Assert.Equal("0.1", input.Text);
             Assert.Equal(0.1m, draft.NotchThresholdPercent);
             Assert.Equal(13m, draft.NotchThresholdQ7);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The editor, reload and undo agree on the same linked threshold.</summary>
+    [AvaloniaFact]
+    public async Task LinkedQ7MidpointKeepsItsDisplayedPercentageAfterReloadAndUndoAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        using var files = new LoadingModeTestScope();
+        using var scope = new SettingsDraftTestScope(files.CreateViewModel());
+        FreeformHelperViewModel owner = scope.Owner;
+        SettingsWindowViewModel draft = owner.CreateSettingsWindowViewModel();
+        var window = new SettingsWindow { DataContext = draft };
+        try
+        {
+            window.Show();
+            window.NavigateToSection(SettingsWindowSection.Step5NotchExport);
+            await HeadlessUiPump.FlushQueueAsync();
+            TextBox q7 = FindInput(window, "Min share v2.1 (Q7/128)");
+            Assert.True(q7.Focus());
+            q7.Text = "4";
+            Assert.True(FindInput(window, "Null value").Focus());
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.Equal("3.13", FindInput(window, "Min share v2.2 (%)").Text);
+            Assert.Equal(4m, draft.NotchThresholdQ7);
+            draft.SaveCommand.Execute(null);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        Assert.True(await owner.SaveProjectAsync());
+        FreeformHelperViewModel loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+        Assert.Equal(4m, loaded.NotchThresholdQ7);
+        Assert.Equal(3.13m, loaded.NotchThresholdPercent);
+
+        loaded.NotchThresholdQ7 = 13m;
+        loaded.UndoCommand.Execute(null);
+        Assert.Equal(4m, loaded.NotchThresholdQ7);
+        Assert.Equal(3.13m, loaded.NotchThresholdPercent);
+    }
+
+    /// <summary>Tabbing through a rounded percentage must leave the draft and Step 5 intact.</summary>
+    [AvaloniaFact]
+    public async Task LeavingLinkedPercentageUntouchedPreservesTheGeneratedTableAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        using var files = new NotchDataEditExportTestScope();
+        using var scope = new SettingsDraftTestScope(await files.CreateAsync());
+        FreeformHelperViewModel owner = scope.Owner;
+        owner.NotchThresholdQ7 = 13m;
+        await files.ExportAsync(owner);
+        owner.HasUnsavedChanges = false;
+        Assert.True(owner.GetWorkflowStateSnapshot().Step5.IsCurrent);
+        SettingsWindowViewModel draft = owner.CreateSettingsWindowViewModel();
+        var window = new SettingsWindow { DataContext = draft };
+        try
+        {
+            window.Show();
+            window.NavigateToSection(SettingsWindowSection.Step5NotchExport);
+            await HeadlessUiPump.FlushQueueAsync();
+            TextBox input = FindInput(window, "Min share v2.2 (%)");
+            Assert.Equal("10.16", input.Text);
+            Assert.True(input.Focus());
+            Assert.True(FindInput(window, "Null value").Focus());
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.Equal(10.16m, draft.NotchThresholdPercent);
+            Assert.Equal(13m, draft.NotchThresholdQ7);
+            Assert.False(draft.IsEdited(nameof(draft.NotchThresholdPercent)));
+            draft.SaveCommand.Execute(null);
+
+            Assert.False(owner.HasUnsavedChanges);
+            Assert.True(owner.GetWorkflowStateSnapshot().Step5.IsCurrent);
         }
         finally
         {

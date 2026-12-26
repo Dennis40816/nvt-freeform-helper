@@ -34,7 +34,7 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
     private decimal _padHeightInitial;
     private bool IsPadWidthDirty => PadWidth != _padWidthInitial;
     private bool IsPadHeightDirty => PadHeight != _padHeightInitial;
-    private readonly DisplayValues _display;
+    private DisplayValues _display;
 
     /// <summary>
     /// Gets a value indicating whether multiple regular pads are being displayed/edited.
@@ -63,7 +63,8 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
     public string IcText => _display.Identity.IcText;
     public string RegularPadIdText => _display.Identity.RegularPadIdText;
     public string RowColText => _display.Identity.RowColText;
-    public string MatchFreeformText => _display.Match.MatchFreeformText;
+    /// <summary>Gets the match and current Freeform tag for a single pad.</summary>
+    public string MatchFreeformText => IsMulti ? "-" : $"Match {MatchText}, Freeform {FreeformText}";
     public string BoundsText => _display.Geometry.BoundsText;
     public string CentroidText => _display.Geometry.CentroidText;
     public string AreaText => _display.Geometry.AreaText;
@@ -348,6 +349,11 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
         };
     }
 
+    private static string FormatFreeform(FreeformType type, string? source)
+    {
+        return type == FreeformType.None || source is null ? type.ToString() : $"{type} ({source})";
+    }
+
     private static DisplayValues BuildSnapshotDisplay(
         RegularPad pad,
         RegularPadInspectorSnapshot snapshotRegular,
@@ -356,9 +362,6 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
         Func<int, IReadOnlyList<PadMatchLink>>? getMatchedCadLinks,
         Action<IReadOnlyCollection<int>>? highlightCadOwnerPads)
     {
-        var freeformText = snapshotRegular.Freeform == FreeformType.None
-            ? snapshotRegular.Freeform.ToString()
-            : $"{snapshotRegular.Freeform} ({snapshotRegular.FreeformSource})";
         display = display with
         {
             Match = display.Match with
@@ -368,8 +371,7 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
                 MatchConfidenceText = snapshotRegular.MatchedCadPadIds.Count == 0
                     ? "-"
                     : snapshotRegular.MatchConfidence.ToString("P0", CultureInfo.InvariantCulture),
-                FreeformText = freeformText,
-                MatchFreeformText = $"Match {snapshotRegular.MatchText}, Freeform {freeformText}",
+                FreeformText = FormatFreeform(snapshotRegular.Freeform, snapshotRegular.FreeformSource),
                 RegularPadIdForMatchActions = snapshotRegular.MatchedCadPadIds.Count > 0 ? pad.RegularPadId : null,
             },
             Identity = display.Identity with
@@ -416,15 +418,13 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
             .ToList();
         var matchText = BuildMatchText(getDxfIndex, matchedCadIds);
         var matchDetailsText = BuildRegularMatchDetailsText(getDxfIndex, matchedCadIds, matchedLinks);
-        var freeformText = pad.Freeform.ToString();
         display = display with
         {
             Match = display.Match with
             {
                 MatchText = matchText,
                 MatchDetailsText = matchDetailsText,
-                FreeformText = freeformText,
-                MatchFreeformText = $"Match {matchText}, Freeform {freeformText}",
+                FreeformText = pad.Freeform.ToString(),
                 RegularPadIdForMatchActions = matchedCadIds.Count > 0 ? pad.RegularPadId : null,
             },
         };
@@ -591,7 +591,6 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
 
     private sealed record MatchDisplayValues(
         IReadOnlyList<PadInfoRelationCardViewModel> MatchAreaCards,
-        string MatchFreeformText = "-",
         string MatchText = "Unmatched",
         string MatchDetailsText = "Unmatched",
         string MatchConfidenceText = "-",

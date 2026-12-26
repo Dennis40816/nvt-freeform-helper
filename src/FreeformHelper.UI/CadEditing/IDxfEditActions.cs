@@ -13,8 +13,7 @@ internal interface IDxfEditActions
     void MoveSelectedCadPadsToLayer();
     void CreateLayerAndMoveSelectedCadPads();
     void RotateSelectedCadPads();
-    void RestoreHiddenEntry(int cadPadId);
-    void ClearCombinedCadGroupForPad(int cadPadId);
+    void RestoreHiddenOrMergedPads(IReadOnlyCollection<int> cadPadIds, bool fromHiddenRows);
     void ToggleDuplicateEntry(int cadPadId);
     void RestoreLayers(IReadOnlyCollection<int> cadPadIds);
     void RestoreGeometry(int cadPadId);

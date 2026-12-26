@@ -84,6 +84,13 @@ public sealed class PadInfoPopoverEntryTests
             Assert.Equal(1, dismissCount);
             Assert.False(popover.IsCloseConfirmVisible);
             AssertPendingEditPreserved(vm, view, context);
+            if (setFreeform)
+            {
+                RegularPadInfoViewModel info = Assert.IsType<RegularPadInfoViewModel>(context.ViewModel);
+                Assert.Equal("XWay (Override)", info.FreeformText);
+                Assert.Contains(scroll.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                    label => label.IsEffectivelyVisible && label.Text == info.FreeformText);
+            }
         }
         finally
         {

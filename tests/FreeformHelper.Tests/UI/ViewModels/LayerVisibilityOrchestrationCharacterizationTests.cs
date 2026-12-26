@@ -130,8 +130,8 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         AssertBefore(trace.Events, "downstream", "rebuild");
         AssertBefore(trace.Events, "undo", "rebuild");
         Assert.True(trace.RebuildPendingAtUndo[0]);
-        if (entry != "category") AssertBefore(trace.Events, "undo", "aggregate");
-        Assert.Equal(entry == "category" ? [] : AggregateNames(), trace.AggregateEvents);
+        AssertBefore(trace.Events, "undo", "aggregate");
+        Assert.Equal(AggregateNames(), trace.AggregateEvents);
         Assert.True(vm.HasUnsavedChanges);
         Assert.True(vm.CanUndo);
         Assert.Empty(vm.MatchLinksForCanvas);

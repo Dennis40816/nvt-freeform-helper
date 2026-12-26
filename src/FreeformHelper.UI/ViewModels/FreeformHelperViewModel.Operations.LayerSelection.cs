@@ -52,7 +52,7 @@ public sealed partial class FreeformHelperViewModel
         ResetWorkflowFromMatch: () => ResetWorkflowFromStep(WorkflowStepId.Step1Match, showStatus: false),
         RebuildGridWithoutFit: () => _ = TriggerGridRebuildAsync(requestFit: false),
         SetStatusError,
-        PushUndo,
+        PushDrawingUndo,
         _logger);
 
     /// <inheritdoc cref="DxfWorkspaceViewModel.RecalcBoundsOnLayerFilter"/>

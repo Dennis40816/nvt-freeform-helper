@@ -15,6 +15,34 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class LayerToggleApplyCharacterizationTests
 {
+    /// <summary>Layer visibility undo belongs to one drawing, while settings undo survives an import.</summary>
+    [AvaloniaFact]
+    public async Task ImportDropsLayerVisibilityUndoButKeepsSettingsUndoAsync()
+    {
+        using var fixture = new WorkspaceFixture();
+        FreeformHelperViewModel vm = await fixture.OpenAsync();
+        decimal original = vm.MatchThreshold;
+        vm.MatchThreshold = 0.61m;
+        LayerToggle alpha = Assert.Single(vm.LayerToggles, static layer => layer.Name == "alpha");
+        alpha.IsSelected = false;
+        alpha.IsSelected = true;
+        await WaitForGridRebuildAsync(vm);
+
+        string replacement = CreateTempDxfFile(("alpha", 0, 0, 5, 10), ("beta", 20, 0, 25, 10));
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(replacement);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.NotSame(alpha, Assert.Single(vm.LayerToggles, static layer => layer.Name == "alpha"));
+        Assert.Equal(0.61m, vm.MatchThreshold);
+        Assert.True(vm.CanUndo);
+
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(vm.AreAllCadLayersSelected);
+        Assert.Equal(original, vm.MatchThreshold);
+        Assert.False(vm.CanUndo);
+    }
+
     [AvaloniaTheory]
     [InlineData("select", "Select all DXF layers")]
     [InlineData("deselect", "Deselect all DXF layers")]
@@ -37,8 +65,7 @@ public sealed class LayerToggleApplyCharacterizationTests
 
         Run(vm, command);
 
-        // The category command only rebuilds its own rows; the other commands also raise the aggregate state.
-        Assert.Equal((command == "category" ? 0 : 1, 1), raised());
+        Assert.Equal((1, 1), raised());
         Assert.True(vm.HasUnsavedChanges);
         await WaitForGridRebuildAsync(vm);
         vm.Undo();
@@ -89,7 +116,7 @@ public sealed class LayerToggleApplyCharacterizationTests
         Assert.Equal((0, 1), raised());
 
         Assert.Single(vm.DxfEdit.LayerCategoryRows).DisableCommand.Execute(null);
-        Assert.Equal((0, 2), raised());
+        Assert.Equal((1, 2), raised());
         Assert.True(Assert.Single(vm.DxfEdit.LayerCategoryRows).IsAllOff);
         await WaitForGridRebuildAsync(vm);
     }

@@ -66,7 +66,7 @@ public sealed class NotchSettings
     /// <summary>Converts a Q7 threshold to the percentage shown by the editor.</summary>
     public static decimal ThresholdDisplayPercent(decimal q7)
     {
-        return Math.Round(q7 * ThresholdPercentStep, 2);
+        return Math.Round(q7 * ThresholdPercentStep, 2, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>Converts a percentage in the editor range to the nearest Q7 threshold.</summary>

@@ -47,9 +47,11 @@ public sealed partial class NotchExportSelectionViewModel
         : "No rows match the view filters.";
 
     /// <summary>Describes how to recover the missing rows.</summary>
-    public string EmptyRowsHintText => MissingVersionRows
-        ? "Change the export format or enable this version in Step 5."
-        : "Use Reset filters above to show every row.";
+    public string EmptyRowsHintText => !MissingVersionRows
+        ? "Use Reset filters above to show every row."
+        : CanSelectVersion
+            ? "Select All versions in CSV review."
+            : "Change the export format or enable this version in Step 5.";
 
     public bool? VisibleRowsSelection
     {

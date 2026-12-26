@@ -432,6 +432,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         OnPropertyChanged(nameof(IsVersionSelectionPinnedByExportType));
         OnPropertyChanged(nameof(VersionHintText));
         OnPropertyChanged(nameof(CanSelectVersion));
+        OnPropertyChanged(nameof(EmptyRowsHintText));
     }
 
     partial void OnSelectedVersionOptionChanged(NotchExportVersionOption value)

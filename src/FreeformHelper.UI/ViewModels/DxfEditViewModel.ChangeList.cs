@@ -55,38 +55,30 @@ public sealed partial class DxfEditViewModel
             static (left, right) => DxfEditRules.ArePolygonVerticesEquivalent(left, right));
     }
 
-    private void ApplyDxfEditChangeEntries(IReadOnlyList<DxfEditChangeListEntry> entries)
+    internal void ApplyDxfEditChangeEntries(IReadOnlyList<DxfEditChangeListEntry> entries)
     {
-        if (entries.All(static entry => entry.Kind == DxfEditChangeKind.Moved))
-        {
-            _actions.RestoreLayers(entries.Select(static entry => entry.CadPadId).ToArray());
-            return;
-        }
-
-        foreach (var entry in entries)
-        {
-            ApplyDxfEditChangeEntry(entry);
-        }
-    }
-
-    internal void ApplyDxfEditChangeEntry(DxfEditChangeListEntry entry)
-    {
-        switch (entry.Kind)
+        int[] ids = entries.Select(static entry => entry.CadPadId).ToArray();
+        DxfEditChangeKind kind = entries[0].Kind;
+        switch (kind)
         {
             case DxfEditChangeKind.Hidden:
-                _actions.RestoreHiddenEntry(entry.CadPadId);
+            case DxfEditChangeKind.Combined:
+                _actions.RestoreHiddenOrMergedPads(ids, fromHiddenRows: kind == DxfEditChangeKind.Hidden);
                 break;
             case DxfEditChangeKind.Duplicate:
-                _actions.ToggleDuplicateEntry(entry.CadPadId);
-                break;
-            case DxfEditChangeKind.Combined:
-                _actions.ClearCombinedCadGroupForPad(entry.CadPadId);
+                foreach (int id in ids)
+                {
+                    _actions.ToggleDuplicateEntry(id);
+                }
                 break;
             case DxfEditChangeKind.Moved:
-                _actions.RestoreLayers([entry.CadPadId]);
+                _actions.RestoreLayers(ids);
                 break;
             case DxfEditChangeKind.Rotated:
-                _actions.RestoreGeometry(entry.CadPadId);
+                foreach (int id in ids)
+                {
+                    _actions.RestoreGeometry(id);
+                }
                 break;
         }
     }

@@ -16,7 +16,7 @@ internal sealed partial class CadEditWorkflow(
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
     private static readonly Logger _editLogger = LogManager.GetLogger("FreeformHelper.UI.ViewModels.FreeformHelperViewModel");
 
-    internal void RestoreUndo(CadEditUndoSnapshot snapshot, Dictionary<string, bool>? layerSelection = null)
+    internal void RestoreUndo(CadEditUndoSnapshot snapshot, CadLayerEditSelection? layerSelection = null)
     {
         var previous = publication.Capture();
         document.RestoreUndo(snapshot);
@@ -32,17 +32,16 @@ internal sealed partial class CadEditWorkflow(
         effects.MarkUnsaved();
     }
 
-    private void RestoreUndoLayers(Dictionary<string, bool>? selection)
+    private void RestoreUndoLayers(CadLayerEditSelection? selection)
     {
         if (document.Cad is not null && !layers.MatchesCurrentLayers(document.Cad))
         {
             selection ??= layers.CaptureSelection();
-            layers.PreserveDependentSelections();
-            layers.Update(document.Cad);
+            layers.Update(document.Cad, selection);
         }
 
         if (selection is null) effects.Filter();
-        else layers.RestoreSelection(selection, []);
+        else layers.RestoreSelection(selection.Visibility, []);
     }
 
     internal void ClearRuntime(bool resetBaseline, CadEditNotificationSnapshot previous)
@@ -189,14 +188,12 @@ internal sealed partial class CadEditWorkflow(
             return true;
         }
 
-        if (RejectsMove(result.Cad))
+        if (RejectsPadEdit(result.Cad))
         {
             return false;
         }
 
-        var reference = layers.ReferencePads();
         Action undo = AcceptLayerChange(result.Cad, [targetLayer]);
-        RebuildIfReferenceChanged(reference);
         layers.SelectTargetLayer(targetLayer);
         publication.Relayered(null);
         effects.ClosePadInfo();
@@ -218,17 +215,16 @@ internal sealed partial class CadEditWorkflow(
         }
 
         HashSet<int> ids = cadPadIds.ToHashSet();
+        ids.IntersectWith(CadEditDeltaRules.EnumerateRelayeredPads(cad, baseline).Select(static pad => pad.Id));
         Dictionary<int, string> originals = baseline.Pads.Where(pad => ids.Contains(pad.Id))
             .ToDictionary(static pad => pad.Id, static pad => pad.Layer);
         CadPadSet restored = CadEditTransforms.ApplyLayerOverrides(cad, originals);
-        if (ReferenceEquals(cad, restored) || RejectsMove(restored))
+        if (ReferenceEquals(cad, restored) || RejectsPadEdit(restored))
         {
             return;
         }
 
-        IReadOnlyDictionary<int, CadPad> reference = layers.ReferencePads();
         Action undo = AcceptLayerChange(restored, originals.Values);
-        RebuildIfReferenceChanged(reference);
         publication.Relayered(null);
         effects.ClosePadInfo();
         effects.ClearSelection();
@@ -240,18 +236,9 @@ internal sealed partial class CadEditWorkflow(
         effects.PushUndo(undo, "DXF restore CAD layer");
     }
 
-    private void RebuildIfReferenceChanged(IReadOnlyDictionary<int, CadPad> before)
+    private bool RejectsPadEdit(CadPadSet proposed, IEnumerable<int>? restoredIds = null)
     {
-        var after = layers.ReferencePads();
-        if (before.Count != after.Count || before.Keys.Any(id => !after.ContainsKey(id)))
-        {
-            effects.RebuildUnlessLayerFilterDoes();
-        }
-    }
-
-    private bool RejectsMove(CadPadSet moved)
-    {
-        var reason = layers.DescribeBlockedMove(moved);
+        string? reason = layers.DescribeBlockedEdit(proposed, restoredIds);
         if (reason is not null)
         {
             effects.SetStatus(reason);
@@ -263,12 +250,17 @@ internal sealed partial class CadEditWorkflow(
     private Action AcceptLayerChange(CadPadSet cad, IEnumerable<string> visibleLayers)
     {
         var undo = document.CaptureUndo();
-        var selection = layers.CaptureSelection();
+        HashSet<int> gridPads = layers.GridLayerPadIds().ToHashSet();
+        CadLayerEditSelection selection = layers.CaptureSelection();
         document.Cad = cad;
         document.InvalidateFilteredCad();
-        layers.PreserveDependentSelections();
-        layers.Update(cad);
-        layers.RestoreSelection(selection, visibleLayers.ToHashSet(StringComparer.OrdinalIgnoreCase));
+        layers.Update(cad, selection);
+        layers.RestoreSelection(selection.Visibility, visibleLayers.ToHashSet(StringComparer.OrdinalIgnoreCase));
+        if (!gridPads.SetEquals(layers.GridLayerPadIds()))
+        {
+            effects.RebuildUnlessLayerFilterDoes();
+        }
+
         return () => RestoreUndo(undo, selection);
     }
 }

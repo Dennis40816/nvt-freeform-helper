@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
+using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -11,6 +12,40 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class ProjectLoadUnsavedPromptBehaviorTests
 {
+    /// <summary>Automatic backup after a DXF import cannot fall back to the prior project's drawing.</summary>
+    [AvaloniaFact]
+    public async Task BackupAfterImportDropsThePreviousEmbeddedDrawingAsync()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        FreeformHelperViewModel original = await files.CreateSavedCadAsync("other.json");
+        string embedded = files.PathFor("embedded.json");
+        original.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        original.PickSaveProjectPathAsync = () => Task.FromResult<string?>(embedded);
+        Assert.True(await original.SaveProjectAsync());
+        Assert.NotNull(JsonProjectStore.Load(embedded).EmbeddedDxf);
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(embedded)).IsLoaded);
+        string replacement = FreeformHelperViewModelTests.CreateTempDxfFile(("replacement", 0, 0, 10, 20));
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(replacement);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal("replacement", Assert.Single(vm.CadPads).Layer);
+        vm.PickLoadProjectPathAsync = () => Task.FromResult<string?>(files.PathFor("other.json"));
+        vm.ProjectDialogs.ConfirmSaveBeforeLoadAsync = _ => Task.FromResult<bool?>(false);
+        await vm.LoadProjectCommand.ExecuteAsync(null);
+
+        string backup = UnsavedProjectBackup.PathFor(files.AppStore.SettingsPath);
+        ProjectFile saved = JsonProjectStore.Load(backup);
+        Assert.Equal(replacement, saved.LastDxfPath);
+        Assert.Null(saved.EmbeddedDxf);
+        Assert.Null(saved.EmbeddedDxfName);
+        File.Delete(replacement);
+        FreeformHelperViewModel reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(backup)).IsLoaded);
+        await reopened.WaitForGridRebuildIdleAsync();
+        Assert.Empty(reopened.CadPads);
+    }
+
     [AvaloniaTheory]
     [InlineData(null, false)]
     [InlineData(false, false)]

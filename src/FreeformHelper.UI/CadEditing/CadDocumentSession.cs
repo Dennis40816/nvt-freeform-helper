@@ -37,6 +37,7 @@ internal sealed class CadDocumentSession
     {
         Edit.HiddenCadPadIds.Clear();
         Edit.HiddenUndoStack.Clear();
+        Edit.UnrestoredCombinedGroups.Clear();
         Combined.Clear();
     }
 
@@ -53,9 +54,14 @@ internal sealed class CadDocumentSession
         return Combined.GroupIdBySourceCadId.TryGetValue(cadPadId, out groupId);
     }
 
-    internal HashSet<int> BuildEffectiveHiddenIds()
+    internal HashSet<int> BuildEffectiveHiddenIds(IEnumerable<int>? restoredIds = null)
     {
         var hidden = Edit.HiddenCadPadIds.ToHashSet();
+        if (restoredIds is not null)
+        {
+            hidden.ExceptWith(restoredIds);
+        }
+
         hidden.UnionWith(Edit.AutoHiddenDuplicateCadPadIds);
         return hidden;
     }

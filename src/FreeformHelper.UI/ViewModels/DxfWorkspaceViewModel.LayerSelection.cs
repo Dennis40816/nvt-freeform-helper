@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.ComponentModel;
+using FreeformHelper.UI.CadEditing;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -206,10 +207,10 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal PendingLayerSelectionState PendingLayerSelection { get; } = new();
 
-    internal void PreserveDxfDependentLayerSelections()
+    internal void PreserveDxfDependentLayerSelections(CadLayerEditSelection? selection = null)
     {
-        PendingLayerSelection.BoundLayerName = SelectedBoundLayerOption?.Name;
-        PendingLayerSelection.RegularSourceLayerName = SelectedRegularSourceLayerOption?.Name;
+        PendingLayerSelection.BoundLayerName = selection?.Bounds ?? SelectedBoundLayerOption?.Name;
+        PendingLayerSelection.RegularSourceLayerName = selection?.RegularSource ?? SelectedRegularSourceLayerOption?.Name;
     }
 
     internal void RestoreLayerSelectionAfterCadLayerEdit(

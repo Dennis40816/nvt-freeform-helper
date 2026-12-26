@@ -51,12 +51,17 @@ internal sealed partial class CadEditWorkflow
 
         while (document.Edit.HiddenUndoStack.TryPeek(out var batch))
         {
-            var restored = RestoreHiddenCadPadsCore(
+            int? restored = RestoreHiddenCadPadsCore(
                 batch,
                 undoLabel: "DXF restore hidden CAD pads",
                 statusTextFactory: count => $"DXF edit: restored {count} CAD pad(s).",
                 logContext: "DXF edit restored last batch",
                 removeFromUndoBatches: false);
+            if (restored is null)
+            {
+                return;
+            }
+
             // The undo snapshot taken during restore must still include this batch.
             document.Edit.HiddenUndoStack.Pop();
             if (restored > 0)
@@ -129,7 +134,8 @@ internal sealed partial class CadEditWorkflow
         effects.PushUndo(() => RestoreUndo(undoSnapshot), undoLabel);
     }
 
-    private int RestoreHiddenCadPadsCore(
+    // A blocked batch stays on the stack. An obsolete batch restores zero pads and can be discarded.
+    private int? RestoreHiddenCadPadsCore(
         IEnumerable<int> cadPadIds,
         string undoLabel,
         Func<int, string> statusTextFactory,
@@ -146,6 +152,11 @@ internal sealed partial class CadEditWorkflow
         if (restorableIds.Count == 0)
         {
             return 0;
+        }
+
+        if (RejectsPadEdit(document.Cad, restorableIds))
+        {
+            return null;
         }
 
         var undoSnapshot = document.CaptureUndo();

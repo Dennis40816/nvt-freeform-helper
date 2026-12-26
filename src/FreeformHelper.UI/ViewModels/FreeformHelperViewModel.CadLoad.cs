@@ -66,9 +66,11 @@ public sealed partial class FreeformHelperViewModel
     /// Updates the list of layer toggles in the UI based on the layers found in the imported CAD data.
     /// </summary>
     /// <param name="cad">The <see cref="CadPadSet"/> containing the layers.</param>
-    internal void UpdateLayerToggles(CadPadSet cad)
+    /// <param name="selection">Layer choices captured before the edit.</param>
+    internal void UpdateLayerToggles(CadPadSet cad, CadLayerEditSelection? selection = null)
     {
         // Layer edits filter once, after restoring the final selection.
+        DxfWorkspace.PreserveDxfDependentLayerSelections(selection);
         DxfWorkspace.PublishCadLayerOptions(BuildCadLayerUiSnapshot(cad, layerSelections: null));
     }
 
@@ -160,6 +162,8 @@ public sealed partial class FreeformHelperViewModel
             ResetHiddenCadPads = () =>
             {
                 OnDrawingReplaced();
+                _projectFile.EmbeddedDxf = null;
+                _projectFile.EmbeddedDxfName = null;
                 _projectFile.DxfLayerRenames = [];
                 _projectFile.CadOutputFwDiffIndexOverrides.Clear();
                 FwAssignmentSettings.ClearStoredAnchors();

@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
 
@@ -56,6 +57,41 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.Empty(withCad.VisibleDuplicateCadPadIds);
         Assert.Empty(withCad.DxfCadLayerOverrides);
         Assert.Empty(withCad.DxfCadGeometryOverrides);
+        Assert.Empty(withCad.DxfCombinedCadGroups);
+    }
+
+    /// <summary>Replacement pads keep their own geometry even when the old merge used the same IDs.</summary>
+    [AvaloniaFact]
+    public async Task ReplacingMissingDxfDropsUnrestoredMergesBeforeSavingAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 20), ("signal", 8, 0, 18, 20));
+        int[] ids = original.CadPads.Select(static pad => pad.Id).ToArray();
+        await SelectCadPadsAsync(original, ids);
+        original.CombineSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(original);
+        Assert.Equal(1, original.CombinedCadPadCount);
+        Assert.True(await original.SaveProjectAsync());
+        File.Delete(files.PathFor("input.dxf"));
+
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        string path = files.PathFor("project.json");
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        Assert.Empty(vm.CadPads);
+        string replacement = CreateTempDxfFile(("signal", 0, 0, 5, 10), ("signal", 20, 0, 25, 10));
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(replacement);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(ids, vm.CadPads.Select(static pad => pad.Id));
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.Empty(JsonProjectStore.Load(path).DxfCombinedCadGroups);
+
+        FreeformHelperViewModel reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(reopened);
+        Assert.Equal(0, reopened.CombinedCadPadCount);
+        Assert.Equal(vm.CadPads.Select(static pad => pad.Bounds), reopened.CadPads.Select(static pad => pad.Bounds));
     }
 
     private static ProjectFile CreateProjectWithDxfEdits(string missingPath)

@@ -22,9 +22,8 @@ internal sealed class PadCanvasClickReleaseHandler
     /// </summary>
     internal sealed record Services(
         Func<Point, bool, PadCanvas.HitResult> HitTest,
-        Func<PadCanvas.HitResult?> GetAnchor,
         Action<PadCanvas.HitResult?> SetAnchor,
-        Action<PadCanvas.HitResult, PadCanvas.HitResult> ApplyExtendSelection,
+        Func<PadCanvas.HitResult, bool> TryExtendSelection,
         Action ClearSelection,
         Action RequestVisualRefresh,
         Func<int> GetSelectedCount,
@@ -49,11 +48,7 @@ internal sealed class PadCanvasClickReleaseHandler
 
     private void ExtendSelection(PadCanvas.HitResult hit)
     {
-        if (_services.GetAnchor() is { } anchor)
-        {
-            _services.ApplyExtendSelection(anchor, hit);
-            return;
-        }
+        if (_services.TryExtendSelection(hit)) return;
 
         // Without an anchor, select the pad and make it the anchor.
         _services.ClearSelection();
