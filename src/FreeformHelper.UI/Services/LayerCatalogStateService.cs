@@ -94,6 +94,12 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
         _logger.Info(CultureInfo.InvariantCulture, "DXF layer catalog loaded from path ({0} layers).", _catalog.Layers.Count);
     }
 
+    void IDxfLayerCatalog.SetFromEmbedded(byte[] data, DxfLayerCatalog catalog)
+    {
+        _catalog = catalog;
+        _cache = new CacheEntry(catalog, Embedded: new EmbeddedStamp(data.Length, ComputeFingerprint(data)));
+    }
+
     public void TryLoadFromEmbedded(byte[]? data)
     {
         if (data is null || data.Length == 0)

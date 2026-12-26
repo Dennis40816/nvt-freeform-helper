@@ -96,7 +96,8 @@ public sealed partial class FreeformHelperViewModel
         if (SelectedRegularSourceLayerOption?.Name == from) _pendingLayerSelection.RegularSourceLayerName = to;
         if (DxfEditTargetLayerName == from) DxfEditTargetLayerName = to;
         if (DxfEditRotationLayerName == from) DxfEditRotationLayerName = to;
-        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(_cad!, _projectUiSnapshotMapper.BuildLayerSelections()));
+        DxfWorkspace.ApplyCadLayerUiSnapshot(
+            BuildCadLayerUiSnapshot(_cad!, _projectUiSnapshotMapper.BuildLayerSelections()), RecalcBoundsOnLayerFilter);
     }
 
     // Compatibility adapter for the protected settings sync callback; the child owns the state.

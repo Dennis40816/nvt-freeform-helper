@@ -82,8 +82,11 @@ public sealed partial class NotchExportIcGroupViewModel : ObservableObject
     public string HeaderText => $"IC {IcIndex + 1}";
     public string SummaryText => $"{SelectedCount}/{TotalCount}";
 
+    internal int CountUpdates { get; private set; }
+
     internal void UpdateCounts()
     {
+        CountUpdates++;
         SelectedCount = Rows.Count(row => row.IsSelected);
         OnPropertyChanged(nameof(SummaryText));
     }

@@ -39,7 +39,7 @@ public sealed class DxfCadLoadValidationTests
     public void CadLoad_PathAndEmbedded_RejectBadInputAndAcceptCompleteEntitiesWithoutEof()
     {
         using var files = new IoFailureScope();
-        var loader = new CadLoadUseCase(new DxfImportService());
+        var loader = new CadLoadUseCase();
         var options = new DxfImportOptions();
         string[][] invalidDocuments =
         [

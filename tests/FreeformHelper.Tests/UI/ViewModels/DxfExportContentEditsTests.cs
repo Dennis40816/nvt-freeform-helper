@@ -3,11 +3,11 @@
 using System.Globalization;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadExport;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
@@ -319,7 +319,7 @@ public sealed class DxfExportContentEditsTests
         var path = files.PathFor("round-trip.dxf");
 
         var text = await ExportAsync(vm, path, visibleOnly: true);
-        var reloaded = new DxfImportService().ImportFromPath(path, new DxfImportOptions());
+        CadPadSet reloaded = DxfPadImporter.ImportForCadLoad(path, new DxfImportOptions()).Cad;
 
         Assert.Equal(expected.Length, ReadExportedPads(text).Count);
         Assert.Equal(expected.Length, reloaded.Pads.Count);

@@ -16,12 +16,11 @@ public static class CadLayerUiSnapshotBuilder
 {
     /// <summary>Resolves layer visibility by original name and presents the current project names.</summary>
     public static CadLayerUiSnapshot Build(
-        CadLayerUiSnapshotRequest request, IReadOnlyDictionary<string, string>? renames = null,
-        IReadOnlyCollection<string>? replayLayerNames = null)
+        CadLayerUiSnapshotRequest request, IReadOnlyDictionary<string, string>? renames = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        List<string> layerNames = BuildLayerToggleNames(request.Cad, request.Catalog, renames, replayLayerNames);
+        List<string> layerNames = BuildLayerToggleNames(request.Cad, request.Catalog, renames);
         Dictionary<string, bool> layerSelectionLookup = BuildLayerSelectionLookup(request.LayerSelections);
         var toggleStates = new List<CadLayerToggleState>(layerNames.Count);
         foreach (string name in layerNames)
@@ -85,19 +84,17 @@ public static class CadLayerUiSnapshotBuilder
     }
 
     private static List<string> BuildLayerToggleNames(
-        CadPadSet cad, DxfLayerCatalog catalog, IReadOnlyDictionary<string, string>? renames, IReadOnlyCollection<string>? replayLayerNames)
+        CadPadSet cad, DxfLayerCatalog catalog, IReadOnlyDictionary<string, string>? renames)
     {
         IReadOnlyList<string> importedNames = LayerFilterUseCase.GetLayerNames(cad);
-        if (catalog.Layers.Count == 0 && renames is not { Count: > 0 } && replayLayerNames is not { Count: > 0 })
+        if (catalog.Layers.Count == 0 && renames is not { Count: > 0 })
         {
             return importedNames.ToList();
         }
 
         return importedNames
             .Concat(catalog.Layers.Select(item => DxfEditRules.ProjectLayerName(renames, item.Name)))
-            // A project-created layer first acquires its pads during edit replay, after the initial selection.
             .Concat(renames?.Values ?? [])
-            .Concat(replayLayerNames ?? [])
             .Where(static name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)

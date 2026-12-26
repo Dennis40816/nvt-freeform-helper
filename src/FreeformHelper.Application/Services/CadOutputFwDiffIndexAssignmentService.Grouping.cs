@@ -10,7 +10,8 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid? grid,
         GridSettings gridSettings,
-        Dictionary<int, int> cadIcIndexByCadId)
+        Dictionary<int, int> cadIcIndexByCadId,
+        IReadOnlyDictionary<int, (int Row, int Col)>? cells = null)
     {
         ArgumentNullException.ThrowIfNull(orderedPads);
         ArgumentNullException.ThrowIfNull(gridSettings);
@@ -28,7 +29,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         }
 
         IReadOnlyList<int> perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
-        return (BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId), grid);
+        return (BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId, cells), grid);
     }
 
     public static (int? IcIndex, bool ClearLegacyAnchor) ResolveLegacyAnchor(
@@ -55,14 +56,17 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid grid,
         IReadOnlyList<int> perIcCols,
-        Dictionary<int, int> cadIcIndexByCadId)
+        Dictionary<int, int> cadIcIndexByCadId,
+        IReadOnlyDictionary<int, (int Row, int Col)>? cells = null)
     {
         var rowsByIc = new Dictionary<int, Dictionary<int, RowGroup>>();
 
         for (var orderIndex = 0; orderIndex < orderedPads.Count; orderIndex++)
         {
             var pad = orderedPads[orderIndex];
-            var (row, col) = DxfIndexAssigner.ResolveGridCell(grid, pad.Centroid);
+            (int row, int col) = cells is not null && cells.TryGetValue(pad.Id, out var cell)
+                ? cell
+                : DxfIndexAssigner.ResolveGridCell(grid, pad.Centroid);
             var icIndex = GridIcChannelAllocationService.ResolveIcIndexForColumn(col, perIcCols);
             cadIcIndexByCadId[pad.Id] = icIndex;
 

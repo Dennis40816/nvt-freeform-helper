@@ -16,19 +16,22 @@ public sealed partial class FreeformHelperViewModel
 
     private IEnumerable<NotchPreviewResolvedInput> ResolveSelectedCadNotchPreviewInputs(IReadOnlyList<int> selectedCadIds)
     {
-        var workflowSnapshot = BuildWorkflowDataSnapshot();
-        foreach (var cadId in selectedCadIds)
+        WorkflowDataSnapshot workflowSnapshot = BuildWorkflowDataSnapshot();
+        IReadOnlyList<CadPad> source = ResolveCadPadsForComputationSource();
+        NotchComputationInputs inputs = PrepareNotchInputs(source);
+        HashSet<int>? activeIds = GetActiveRegularPadIdsForNotchComputation();
+        int activeHash = NotchInputCounts.HashActive(activeIds);
+        foreach (int cadId in selectedCadIds)
         {
-            if (!TryResolveNotchComputationInputs(cadId, out var targetCad, out var sourceCad, out var activeRegularPadIds))
+            CadPad? targetCad = inputs.FindTarget(cadId, source);
+            if (targetCad is null)
             {
                 continue;
             }
 
-            var resolved = GetOrBuildCadV22ResolvedResultCached(
-                targetCad,
-                sourceCad,
-                activeRegularPadIds,
-                workflowSnapshot)!;
+            NotchComputationInputs.Pool pool = inputs.SelectPool(cadId);
+            NotchV22ResolvedResult resolved = GetOrBuildCadV22ResolvedResultCached(
+                targetCad, pool.Pads, activeIds, workflowSnapshot, fingerprints: (pool.Fingerprint, activeHash))!;
             yield return new NotchPreviewResolvedInput(targetCad.Id, resolved);
         }
     }
@@ -67,9 +70,9 @@ public sealed partial class FreeformHelperViewModel
         var grid = NotchDetailUseCase.SnapshotGrid(_grid!);
         // The same effective values export uses, applied to a copy so opening a detail never marks the project dirty.
         var settings = CreateExportSettingsSnapshot(_projectFile.Settings);
-        ApplyUiToSettings(settings, markUnsaved: false);
+        ApplyUiToNotchSettings(settings.Notch);
         var firmwareOutput = NotchExportFileTypeMetadata.IsCExportType(SelectedNotchExportFileTypeOption.Value);
-        var activeIds = GetActiveRegularPadIdsForNotchComputation()?.ToHashSet();
+        HashSet<int>? activeIds = GetActiveRegularPadIdsForNotchComputation();
         return () => NotchDetailUseCase.BuildExplanation(selectedCad, cad, grid, settings, activeIds, diffMap, firmwareOutput);
     }
 

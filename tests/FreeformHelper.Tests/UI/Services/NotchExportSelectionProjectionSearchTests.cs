@@ -11,6 +11,68 @@ namespace FreeformHelper.Tests;
 public sealed class NotchExportSelectionProjectionSearchTests
 {
     [Fact]
+    public void FieldSearchParsesOnceAndBuildsTextOnlyForSurvivingMixedTerms()
+    {
+        NotchExportRowItemViewModel[] rows = Enumerable.Range(0, 30_000)
+            .Select(static id => new NotchExportRowItemViewModel(id,
+                NotchExportSelectionTestData.CreateLinkedRow(cadPadId: id, comment: "edge transfer"))).ToArray();
+
+        NotchExportSelectionProjectionSnapshot field = Build(rows, "cad=123");
+        NotchExportSelectionProjectionSnapshot mixed = Build(rows, "C=123 \"edge transfer\"");
+
+        Assert.Same(rows[123], Assert.Single(field.VisibleRows));
+        Assert.Equal(field.VisibleRows, mixed.VisibleRows);
+        Assert.Equal(1, field.Counts.Parses);
+        Assert.Equal(rows.Length, field.Counts.Candidates);
+        Assert.Equal(0, field.Counts.SearchTexts);
+        Assert.Equal(1, mixed.Counts.Parses);
+        Assert.Equal(rows.Length, mixed.Counts.Candidates);
+        Assert.Equal(1, mixed.Counts.SearchTexts);
+    }
+
+    [Fact]
+    public void PreviewPublishesOnceAndReusesVersionCountsWhenOnlySearchChanges()
+    {
+        var table = new NotchTable(Enumerable.Range(0, 30_000).Select(static id =>
+            new NotchTableRow(id / 10_000, id, id, id, new NotchV22Node(id, 95, id + 1, 5, 65535, 0, 0),
+                id % 2 == 0 ? "edge transfer" : "center transfer")).ToArray());
+        int callbacks = 0;
+        var vm = new NotchExportSelectionViewModel(table, _ => callbacks++);
+        Assert.Equal(30_000, vm.Rows.Count);
+        Assert.Equal(0, vm.ProjectionCounts.Sorts);
+        Assert.Equal(1, vm.RowPublications);
+        Assert.Equal(1, vm.SummaryBuilds);
+        Assert.Equal(3, vm.IcGroups.Count);
+        Assert.All(vm.IcGroups, static group => Assert.Equal(1, group.CountUpdates));
+        string distribution = vm.DistributionText;
+        int publications = 0;
+        vm.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(vm.Rows))
+            {
+                publications++;
+            }
+        };
+        int assignments = vm.PreviewFlagWrites;
+
+        vm.SearchKeyword = "center";
+
+        Assert.Equal(1, publications);
+        Assert.Equal(2, vm.RowPublications);
+        Assert.Equal(0, vm.ProjectionCounts.Sorts);
+        Assert.Equal(1, vm.SummaryBuilds);
+        Assert.Equal(distribution, vm.DistributionText);
+        Assert.Equal(15_000, vm.Rows.Count);
+        Assert.Equal(15_000, vm.HiddenSelectedRowCount);
+        Assert.Equal(3, vm.IcGroups.Count);
+        Assert.All(vm.IcGroups, static group => Assert.Equal(1, group.CountUpdates));
+        Assert.Same(vm.Rows[0], vm.SelectedRow);
+        Assert.Equal(assignments + 2, vm.PreviewFlagWrites);
+        Assert.Equal(0, callbacks);
+        Assert.Equal(table.Rows, vm.BuildSelectedTable().Rows);
+    }
+
+    [Fact]
     public void Build_EmptyQuotedSearchKeepsVersionModeAndSelectionScope()
     {
         using var culture = TestCulture.UseEnUs();

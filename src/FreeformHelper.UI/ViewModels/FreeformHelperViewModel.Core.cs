@@ -70,7 +70,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     // --- Application Services ---
     // Instances of various services responsible for business logic and data manipulation.
     private readonly JsonProjectStore _projectStore = new();
-    private readonly DxfImportService _dxfImportService = new();
     private readonly NotchTableGenerator _notchTableGenerator = new();
 
     // --- Internal State Management ---
@@ -140,7 +139,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var interaction = CreateDxfEditInteraction();
         var workflow = new CadEditWorkflow(CadDocument, publication, layers, effects, interaction);
         var actions = new DxfEditWorkflow(CadDocument, workflow, publication, layers, effects, interaction);
-        return (workflow, new CadEditReplay(CadDocument, workflow, publication, PublishReplayedLayers), actions, interaction);
+        return (workflow, new CadEditReplay(CadDocument, workflow, publication), actions, interaction);
     }
 
     private DxfEditInteraction CreateDxfEditInteraction() => new(
@@ -183,7 +182,16 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     }
 
     internal DxfCombinedGroupReplayResult? ApplyCapturedDxfEditProjectState(
-        PersistedDxfEditProjectState state, string? cadFallbackWarning = null) => _cadEditReplay.Apply(state, cadFallbackWarning);
+        PersistedDxfEditProjectState state, string? cadFallbackWarning = null)
+    {
+        DxfCombinedGroupReplayResult replay = _cadEditReplay.Apply(state, cadFallbackWarning);
+        if (CadDocument.Cad is { } cad)
+        {
+            PublishReplayedLayers(cad);
+        }
+
+        return replay;
+    }
 
     private BackgroundOperationsViewModel CreateBackgroundOperations()
     {
@@ -259,7 +267,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         InteractionState.SelectionChanged += OnInteractionSelectionChanged;
         Matching.RebuildOperations = CreateGridRebuildOperations();
         _selectionCoordinator = new SelectionCoordinator(InteractionState);
-        _cadLoadUseCase = new CadLoadUseCase(_dxfImportService);
+        _cadLoadUseCase = new CadLoadUseCase();
         _cadLoadWorkflowService = new CadLoadWorkflowService(_cadLoadUseCase);
         DxfWorkspace.CatalogSource = new LayerCatalogStateService(new DxfLayerCatalogReader());
         _projectPersistenceCoordinator = CreateProjectPersistenceCoordinator();

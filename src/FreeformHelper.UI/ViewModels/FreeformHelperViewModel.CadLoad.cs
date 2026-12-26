@@ -10,13 +10,16 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private Task ApplyCadLoadOutcomeAsync(CadLoadOutcome outcome, UiViewSnapshot? snapshot) =>
-        ApplyCadLoadOutcomeCoreAsync(outcome, snapshot, CaptureCadEditNotifications());
+    private Task ApplyCadLoadOutcomeAsync(CadLoadOutcome outcome, CadEditNotificationSnapshot? previous)
+    {
+        InstallCadLoadOutcome(outcome, previous);
+        return PublishLoadedLayersAsync(null);
+    }
 
-    private async Task ApplyCadLoadOutcomeCoreAsync(CadLoadOutcome outcome, UiViewSnapshot? snapshot, CadEditNotificationSnapshot? previous)
+    private void InstallCadLoadOutcome(CadLoadOutcome outcome, CadEditNotificationSnapshot? previous)
     {
         previous ??= CaptureCadEditNotifications();
-        await DxfWorkspace.ApplyCadLoadAsync(outcome.Cad, outcome.DuplicateSanitization, CadDocument,
+        DxfWorkspace.InstallCad(outcome.Cad, outcome.DuplicateSanitization,
             new DxfCadLoadOperations(
                 ReplaceDocumentAndResetMask: cad =>
                 {
@@ -28,30 +31,24 @@ public sealed partial class FreeformHelperViewModel
                 ResetBaseline: cad => _cadEditWorkflow.ResetBaseline(cad, previous),
                 SyncHidden: () => SyncHiddenCadIdsToProject(previous),
                 SyncCombined: () => SyncCombinedCadState(previous),
-                SyncDuplicates: () => SyncDuplicateCadState(previous),
-                PublishLayersAsync: async getCatalog =>
-                {
-                    var layers = await Task.Run(() => BuildCadLayerUiSnapshot(
-                        outcome.Cad, snapshot?.LayerSelections, getCatalog(),
-                        snapshot is null ? null : _projectFile.DxfCadLayerOverrides.Values
-                            .Concat(_projectFile.DxfCombinedCadGroups
-                                .SelectMany(static group => group.OutputPads)
-                                .Select(static pad => pad.Layer))
-                            .ToArray()));
-                    DxfWorkspace.ApplyCadLayerUiSnapshot(layers);
-                }));
+                SyncDuplicates: () => SyncDuplicateCadState(previous)));
         CadDocument.ImportOptions = outcome.ImportOptions;
+    }
+
+    private async Task PublishLoadedLayersAsync(UiViewSnapshot? snapshot)
+    {
+        CadPadSet cad = CadDocument.Cad!;
+        CadLayerUiSnapshot layers = await Task.Run(() => BuildCadLayerUiSnapshot(cad, snapshot?.LayerSelections));
+        DxfWorkspace.ApplyCadLayerUiSnapshot(layers, rebuildBounds: false);
     }
 
     private const int MaxBoundLayerDropdownLayers = 256;
 
-    private CadLayerUiSnapshot BuildCadLayerUiSnapshot(
-        CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections, DxfLayerCatalog? catalog = null,
-        IReadOnlyCollection<string>? replayLayerNames = null)
+    private CadLayerUiSnapshot BuildCadLayerUiSnapshot(CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections)
     {
         return CadLayerUiSnapshotBuilder.Build(new CadLayerUiSnapshotRequest(
             Cad: cad,
-            Catalog: catalog ?? DxfWorkspace.CatalogSource.Catalog,
+            Catalog: DxfWorkspace.CatalogSource.Catalog,
             LayerSelections: layerSelections,
             PendingBoundLayerName: _pendingLayerSelection.BoundLayerName,
             SelectedBoundLayerName: SelectedBoundLayerOption?.Name,
@@ -59,7 +56,7 @@ public sealed partial class FreeformHelperViewModel
             SelectedRegularSourceLayerName: SelectedRegularSourceLayerOption?.Name,
             SelectedDxfEditTargetLayerName: DxfEditTargetLayerName,
             SelectedDxfEditRotationLayerName: DxfEditRotationLayerName,
-            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers), _projectFile.DxfLayerRenames, replayLayerNames);
+            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers), _projectFile.DxfLayerRenames);
     }
 
     /// <summary>
@@ -77,7 +74,7 @@ public sealed partial class FreeformHelperViewModel
     private void PublishReplayedLayers(CadPadSet cad)
     {
         DxfWorkspace.PreserveDxfDependentLayerSelections();
-        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, _projectFile.UiSnapshot.View.LayerSelections));
+        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, _projectFile.UiSnapshot.View.LayerSelections), rebuildBounds: false);
     }
 
     private static string BuildCadLoadStatus(CadLoadOutcome outcome, CadLoadContext context, string? projectPath)
@@ -154,11 +151,7 @@ public sealed partial class FreeformHelperViewModel
             Path = path,
             BuildDxfOptions = buildDxfOptions,
             SetStatus = SetStatus,
-            LoadLayerCatalogFromPathAsync = selectedPath =>
-            {
-                DxfWorkspace.CatalogSource.SetFromPath(selectedPath, _dxfImportService.ImportedCatalog);
-                return Task.CompletedTask;
-            },
+            SetLayerCatalog = DxfWorkspace.CatalogSource.SetFromPath,
             ResetHiddenCadPads = () =>
             {
                 OnDrawingReplaced();
@@ -171,7 +164,7 @@ public sealed partial class FreeformHelperViewModel
                 previous = CaptureCadEditNotifications();
                 _cadEditWorkflow.ResetHiddenPads(previous);
             },
-            ApplyCadLoadOutcomeAsync = outcome => ApplyCadLoadOutcomeCoreAsync(outcome, null, previous),
+            ApplyCadLoadOutcomeAsync = outcome => ApplyCadLoadOutcomeAsync(outcome, previous),
             SetProjectLastDxfPath = selectedPath => _projectFile.LastDxfPath = selectedPath,
             ClearLastSavedPath = () => _projectSession.LastSavedPath = null,
             MarkUnsaved = MarkUnsaved,

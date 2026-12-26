@@ -2,7 +2,6 @@
 
 using System.Globalization;
 using FreeformHelper.Application.CadEditing;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
@@ -12,7 +11,7 @@ namespace FreeformHelper.UI.Services.CadEditing;
 
 // UI-thread project replay. Baseline installation remains before this ordered edit replay.
 internal sealed class CadEditReplay(
-    CadDocumentSession document, CadEditWorkflow workflow, CadEditPublication publication, Action<CadPadSet> publishLayers)
+    CadDocumentSession document, CadEditWorkflow workflow, CadEditPublication publication)
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -38,7 +37,6 @@ internal sealed class CadEditReplay(
         publication.Relayered(previous);
         publication.Rotated(previous);
         publication.Combined(previous);
-        publishLayers(document.Cad);
         return replay;
     }
 

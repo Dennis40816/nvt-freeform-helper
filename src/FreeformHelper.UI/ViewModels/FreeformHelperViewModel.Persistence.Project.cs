@@ -197,11 +197,11 @@ public sealed partial class FreeformHelperViewModel
 
         outcome = outcome with { Cad = CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames) };
         return new DxfProjectCad(
-            CatalogPath: outcome.Source == CadLoadSource.Path && !string.IsNullOrWhiteSpace(outcome.SourcePath)
-                ? outcome.SourcePath
-                : null,
+            Catalog: outcome.Catalog,
+            CatalogPath: outcome.SourcePath,
             FallbackWarning: outcome.FallbackWarning,
-            ApplyAsync: () => ApplyCadLoadOutcomeAsync(outcome, file.UiSnapshot.View),
+            Install: () => InstallCadLoadOutcome(outcome, null),
+            PublishLayersAsync: () => PublishLoadedLayersAsync(file.UiSnapshot.View),
             BuildStatus: () => BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path),
             LogOutcome: () => LogCadLoadOutcome(outcome, CadLoadContext.LoadProject));
     }

@@ -60,9 +60,8 @@ public sealed class Cad3635LoadBenchmarkTests
     private static async Task<Cad3635LoadBenchmarkSample> RunSampleAsync(int run, bool warmup, string dxfPath)
     {
         var vm = new FreeformHelperViewModel();
-        var importService = FreeformHelperViewModelPrivateAccess.DxfImportService(vm);
         var catalogState = FreeformHelperViewModelPrivateAccess.LayerCatalogState(vm);
-        var useCase = new CadLoadUseCase(importService);
+        var useCase = new CadLoadUseCase();
         var options = FreeformHelperViewModelPrivateAccess.BuildDxfOptions(vm);
         Assert.NotNull(options);
 
@@ -75,7 +74,7 @@ public sealed class Cad3635LoadBenchmarkTests
 
         var layerCatalog = TimeProvider.System.GetTimestamp();
         // Open DXF now hands the catalog built during the import to the catalog state (single read).
-        catalogState.SetFromPath(dxfPath, importService.ImportedCatalog);
+        catalogState.SetFromPath(dxfPath, outcome.Catalog);
         var layerCatalogMs = (long)TimeProvider.System.GetElapsedTime(layerCatalog).TotalMilliseconds;
 
         var apply = TimeProvider.System.GetTimestamp();

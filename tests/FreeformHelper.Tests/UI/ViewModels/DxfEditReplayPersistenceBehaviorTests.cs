@@ -4,7 +4,6 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -137,7 +136,7 @@ public sealed class DxfEditReplayPersistenceBehaviorTests
     }
 
     private static CadPad ReadSource(ProjectFile project) =>
-        Assert.Single(new DxfImportService().ImportFromPath(project.LastDxfPath!, new DxfImportOptions()).Pads);
+        Assert.Single(DxfPadImporter.ImportForCadLoad(project.LastDxfPath!, new DxfImportOptions()).Cad.Pads);
 
     private static ProjectDxfCombinedCadGroup CreateGroup(CadPad source, int groupId, int outputId, string name) => new()
     {

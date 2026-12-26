@@ -133,7 +133,7 @@ internal sealed class CadExportWorkflow(
         object project = inputs.ProjectIdentity();
         try
         {
-            var context = BuildLayerImageExportContext(pads, pickSavePathAsync);
+            LayerImageExportContext context = await Task.Run(CaptureLayerImageExport(pads, pickSavePathAsync));
             if (context.Entries.Count == 0)
             {
                 effects.SetStatus("Export DXF image: no layer found.");
@@ -163,20 +163,25 @@ internal sealed class CadExportWorkflow(
         }
     }
 
-    public LayerImageExportContext BuildLayerImageExportContext(
+    public Func<LayerImageExportContext> CaptureLayerImageExport(
         IReadOnlyList<CadPad> pads, Func<string, string, Task<string?>> pickSavePathAsync)
     {
         ArgumentNullException.ThrowIfNull(pickSavePathAsync);
         var pixels = inputs.ActiveAreaPixels();
-        var source = new LayerImageExportSource(pads, pixels.X, pixels.Y);
+        DxfLayerImageExportRequest preferences = inputs.ImagePreferences();
+        return () => CreateContext(new LayerImageExportSource(pads, pixels.X, pixels.Y), preferences, pickSavePathAsync);
+    }
+
+    private static LayerImageExportContext CreateContext(
+        LayerImageExportSource source, DxfLayerImageExportRequest preferences, Func<string, string, Task<string?>> pickSavePathAsync)
+    {
         var allNames = Array.AsReadOnly(source.Entries.Select(entry => entry.Name).ToArray());
-        var preferences = inputs.ImagePreferences();
         IReadOnlyList<string> checkedNames = allNames.Contains(preferences.LayerName, StringComparer.Ordinal)
             ? new List<string> { preferences.LayerName }.AsReadOnly()
             : allNames;
         return new LayerImageExportContext(source.Entries, checkedNames, source.CreateDefaultSize(checkedNames),
             preferences.LineWidthPixels, preferences.UseDarkTheme, preferences.Format,
-            source.PadsOfLayer, source.CreateDefaultSize,
+            source.ReadLayer, source.CreateDefaultSize,
             (name, extension) => pickSavePathAsync(LayerImageFileName.SanitizeToken(name), extension),
             static (_, _, _) => Task.FromResult<byte[]?>(null));
     }
@@ -198,7 +203,7 @@ internal sealed class CadExportWorkflow(
         var mode = request.OneFilePerLayer ? LayerImageOutputMode.OnePerLayer : LayerImageOutputMode.OneImage;
         var jobs = LayerImageOutputPlanner.Plan(request.Layers, mode, Path.GetFileNameWithoutExtension(request.SavePath));
         var remembered = request.ToRememberedRequest();
-        var writeRequest = new LayerImageWriteRequest(jobs, context.PadsOfLayer, request.Size,
+        var writeRequest = new LayerImageWriteRequest(jobs, context.ReadLayer, request.Size,
             request.LineWidthPixels, request.UseDarkTheme, request.Format, request.SavePath);
         var paths = await writeAsync(writeRequest);
         logger.Info(CultureInfo.InvariantCulture,

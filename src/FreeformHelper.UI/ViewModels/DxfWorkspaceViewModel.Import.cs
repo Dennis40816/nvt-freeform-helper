@@ -54,12 +54,6 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void ClearLayerCatalog() => CatalogSource.Clear();
 
-    internal Task TryLoadLayerCatalogFromPathAsync(string path) =>
-        Task.Run(() => CatalogSource.TryLoadFromPath(path));
-
-    internal Task TryLoadLayerCatalogFromEmbeddedAsync(byte[]? data) =>
-        Task.Run(() => CatalogSource.TryLoadFromEmbedded(data));
-
     internal async Task OpenDxfAsync(
         Func<Func<Task<string?>>?> getPickPathAsync,
         Func<bool> canProceedWithPendingEdits,
@@ -101,37 +95,35 @@ public sealed partial class DxfWorkspaceViewModel
         var persistedDxfEditState = DxfEditStateCapture.CaptureProjectState(file);
         if (loaded.CatalogPath is { } catalogPath)
         {
-            await TryLoadLayerCatalogFromPathAsync(catalogPath);
+            CatalogSource.SetFromPath(catalogPath, loaded.Catalog);
         }
         else
         {
-            await TryLoadLayerCatalogFromEmbeddedAsync(file.EmbeddedDxf);
+            CatalogSource.SetFromEmbedded(file.EmbeddedDxf!, loaded.Catalog);
         }
 
-        await loaded.ApplyAsync();
+        loaded.Install();
         operations.ApplyImportSnapshot();
         var combinedGroupReplay = operations.ReplayEdits(persistedDxfEditState, loaded.FallbackWarning);
+        await loaded.PublishLayersAsync();
         reportProgress(loaded.BuildStatus());
         loaded.LogOutcome();
         return (dxfElapsedMs, combinedGroupReplay);
     }
 
-    internal async Task ApplyCadLoadAsync(
+    internal void InstallCad(
         CadPadSet cad,
         CadPadExactDuplicateSanitizationResult duplicates,
-        CadDocumentSession document,
         DxfCadLoadOperations operations)
     {
         operations.ReplaceDocumentAndResetMask(cad);
-        document.ClearAutoHiddenDuplicates();
+        Document.ClearAutoHiddenDuplicates();
         operations.ClearRuntimeEdits();
         operations.SetAutoHiddenDuplicates(duplicates);
         operations.ResetBaseline(cad);
         operations.SyncHidden();
         operations.SyncCombined();
         operations.SyncDuplicates();
-        document.InvalidateFilteredCad();
-
-        await operations.PublishLayersAsync(() => CatalogSource.Catalog);
+        Document.InvalidateFilteredCad();
     }
 }

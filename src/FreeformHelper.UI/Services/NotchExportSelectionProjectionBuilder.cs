@@ -16,12 +16,13 @@ internal static class NotchExportSelectionProjectionBuilder
     {
         ArgumentNullException.ThrowIfNull(allRows);
 
-        var visibleRows = BuildScopedRows(allRows, filterState);
+        var counts = new NotchExportProjectionCounts();
+        List<NotchExportRowItemViewModel> visibleRows = BuildScopedRows(allRows, filterState, counts);
         return new NotchExportSelectionProjectionSnapshot(
             visibleRows,
             BuildGroupSnapshots(visibleRows),
             BuildWorkspaceLinkedRows(visibleRows, workspaceCadIds, workspaceRegularIndices),
-            BuildFilterViewState(filterState, visibleRows.Count));
+            BuildFilterViewState(filterState, visibleRows.Count), counts);
     }
 
     public static IReadOnlyList<string> BuildColumnFilterValues(
@@ -31,7 +32,7 @@ internal static class NotchExportSelectionProjectionBuilder
     {
         ArgumentNullException.ThrowIfNull(allRows);
 
-        return BuildScopedRows(allRows, filterState, field)
+        return BuildScopedRows(allRows, filterState, new NotchExportProjectionCounts(), field)
             .Select(row => GetColumnFilterValue(row, field))
             .Distinct(StringComparer.Ordinal)
             .OrderBy(static value => value, StringComparer.OrdinalIgnoreCase)
@@ -68,17 +69,32 @@ internal static class NotchExportSelectionProjectionBuilder
     private static List<NotchExportRowItemViewModel> BuildScopedRows(
         IReadOnlyList<NotchExportRowItemViewModel> allRows,
         NotchExportSelectionFilterState filterState,
+        NotchExportProjectionCounts counts,
         NotchExportColumnFilterField? excludeColumnFilterField = null)
     {
-        return allRows
-            .Where(row => MatchesSelectedVersion(row, filterState.SelectedVersion))
-            .Where(row => MatchesDisplayModeFilter(row, filterState.RowDisplayMode))
-            .Where(row => MatchesSelectedOnlyFilter(row, filterState.ShowSelectedOnly))
-            .Where(row => MatchesSearchQuery(row, filterState.SearchKeyword))
-            .Where(row => MatchesColumnValueFilters(row, filterState.ColumnFilters, excludeColumnFilterField))
-            .OrderBy(row => BuildSortKey(row, filterState.SortMode))
-            .ThenBy(row => row.RowIndex)
-            .ToList();
+        List<(Func<NotchExportRowItemViewModel, bool>? Match, string Value)> terms = SplitSearchTerms(filterState.SearchKeyword, counts);
+        var rows = new List<NotchExportRowItemViewModel>();
+        bool sort = filterState.SortMode != NotchExportSortMode.RowId;
+        foreach (NotchExportRowItemViewModel row in allRows)
+        {
+            if (MatchesSelectedVersion(row, filterState.SelectedVersion) &&
+                MatchesDisplayModeFilter(row, filterState.RowDisplayMode) &&
+                MatchesSelectedOnlyFilter(row, filterState.ShowSelectedOnly) &&
+                (terms.Count == 0 || MatchesSearchQuery(row, terms, counts)) &&
+                MatchesColumnValueFilters(row, filterState.ColumnFilters, excludeColumnFilterField))
+            {
+                sort = sort || (rows.Count > 0 && rows[^1].RowIndex > row.RowIndex);
+                rows.Add(row);
+            }
+        }
+
+        if (sort)
+        {
+            counts.Sorts++;
+            return rows.OrderBy(row => BuildSortKey(row, filterState.SortMode)).ThenBy(static row => row.RowIndex).ToList();
+        }
+
+        return rows;
     }
 
     private static List<NotchExportSelectionIcGroupProjection> BuildGroupSnapshots(
@@ -187,33 +203,21 @@ internal static class NotchExportSelectionProjectionBuilder
         };
     }
 
-    private static bool MatchesSearchQuery(NotchExportRowItemViewModel row, string? searchKeyword)
+    private static bool MatchesSearchQuery(NotchExportRowItemViewModel row,
+        List<(Func<NotchExportRowItemViewModel, bool>? Match, string Value)> terms, NotchExportProjectionCounts counts)
     {
-        if (string.IsNullOrWhiteSpace(searchKeyword))
+        counts.Candidates++;
+        string? text = null;
+        foreach ((Func<NotchExportRowItemViewModel, bool>? match, string value) in terms)
         {
-            return true;
-        }
-
-        var terms = SplitSearchTerms(searchKeyword);
-        if (terms.Count == 0)
-        {
-            return true;
-        }
-
-        var tokenText = row.BuildSearchTokenText();
-        foreach (var term in terms)
-        {
-            if (!TryParseFieldTerm(term, out var field, out var value))
+            bool? matches = match?.Invoke(row);
+            if (matches is null && text is null)
             {
-                if (!tokenText.Contains(term, StringComparison.OrdinalIgnoreCase))
-                {
-                    return false;
-                }
-
-                continue;
+                counts.SearchTexts++;
+                text = row.BuildSearchTokenText();
             }
 
-            if (!MatchesField(row, field, value))
+            if (!(matches ?? text!.Contains(value, StringComparison.OrdinalIgnoreCase)))
             {
                 return false;
             }
@@ -222,14 +226,16 @@ internal static class NotchExportSelectionProjectionBuilder
         return true;
     }
 
-    private static List<string> SplitSearchTerms(string query)
+    private static List<(Func<NotchExportRowItemViewModel, bool>? Match, string Value)> SplitSearchTerms(
+        string query, NotchExportProjectionCounts counts)
     {
-        var terms = new List<string>();
+        var terms = new List<(Func<NotchExportRowItemViewModel, bool>? Match, string Value)>();
         if (string.IsNullOrWhiteSpace(query))
         {
             return terms;
         }
 
+        counts.Parses++;
         var sb = new StringBuilder();
         var inQuote = false;
         foreach (var ch in query.Trim())
@@ -259,7 +265,10 @@ internal static class NotchExportSelectionProjectionBuilder
                 return;
             }
 
-            terms.Add(sb.ToString());
+            string term = sb.ToString();
+            terms.Add(TryParseFieldTerm(term, out string field, out string value)
+                ? (ParseField(field, value), value)
+                : (null, term));
             sb.Clear();
         }
     }
@@ -279,53 +288,41 @@ internal static class NotchExportSelectionProjectionBuilder
         return !string.IsNullOrWhiteSpace(field) && !string.IsNullOrWhiteSpace(value);
     }
 
-    private static bool MatchesField(NotchExportRowItemViewModel row, string field, string value)
+    private static Func<NotchExportRowItemViewModel, bool>? ParseField(string field, string value)
     {
+        switch (field)
+        {
+            case "status" or "st":
+                string query = NormalizeToken(value);
+                return row => MatchesStatus(row, query);
+            case "cad" or "c" when value.Equals("none", StringComparison.OrdinalIgnoreCase) ||
+                value.Equals("null", StringComparison.OrdinalIgnoreCase) || value == "-":
+                return static row => !row.IsCadLinked;
+        }
+
+        bool numeric = int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number);
         return field switch
         {
-            "#" or "row" or "id" => MatchesNumber(row.RowIndex + 1, value),
-            "ic" => MatchesNumber(row.Row.IcIndex + 1, value),
-            "diff" or "d" => MatchesNumber(row.Row.DiffIndex, value),
-            "reg" or "regular" or "r" => MatchesNumber(row.Row.RegularPadIndex, value),
-            "cad" or "c" => MatchesCad(row, value),
-            "status" or "st" => MatchesStatus(row, value),
-            "v" or "ver" or "version" => Contains(row.VersionText, value),
-            "a" or "anchor" => Contains(row.PayloadAnchorText, value),
-            "match" or "m" or "combine" => Contains(row.MatchSummaryText, value) || Contains(row.PayloadCombineText, value),
-            "t1" or "target1" => Contains(row.PayloadTarget1Text, value),
-            "t2" or "target2" => Contains(row.PayloadTarget2Text, value),
-            "text" or "comment" or "note" => Contains(row.CommentText, value),
-            _ => Contains(row.BuildSearchTokenText(), value),
+            "#" or "row" or "id" => row => MatchesNumber(row.RowIndex + 1),
+            "ic" => row => MatchesNumber(row.Row.IcIndex + 1),
+            "diff" or "d" => row => MatchesNumber(row.Row.DiffIndex),
+            "reg" or "regular" or "r" => row => MatchesNumber(row.Row.RegularPadIndex),
+            "cad" or "c" => row => row.Row.CadPadId is int id && MatchesNumber(id),
+            "v" or "ver" or "version" => row => Contains(row.VersionText, value),
+            "a" or "anchor" => row => Contains(row.PayloadAnchorText, value),
+            "match" or "m" or "combine" => row => Contains(row.MatchSummaryText, value) || Contains(row.PayloadCombineText, value),
+            "t1" or "target1" => row => Contains(row.PayloadTarget1Text, value),
+            "t2" or "target2" => row => Contains(row.PayloadTarget2Text, value),
+            "text" or "comment" or "note" => row => Contains(row.CommentText, value),
+            _ => null,
         };
-    }
 
-    private static bool MatchesCad(NotchExportRowItemViewModel row, string value)
-    {
-        var normalized = value.Trim();
-        if (normalized.Equals("none", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Equals("null", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Equals("-", StringComparison.OrdinalIgnoreCase))
+        bool MatchesNumber(int actual)
         {
-            return !row.IsCadLinked;
+            return numeric
+                ? actual == number
+                : actual.ToString(CultureInfo.InvariantCulture).Contains(value, StringComparison.OrdinalIgnoreCase);
         }
-
-        if (!row.Row.CadPadId.HasValue)
-        {
-            return false;
-        }
-
-        return MatchesNumber(row.Row.CadPadId.Value, normalized);
-    }
-
-    private static bool MatchesNumber(int actual, string expected)
-    {
-        if (int.TryParse(expected, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
-        {
-            return actual == number;
-        }
-
-        return actual.ToString(CultureInfo.InvariantCulture)
-            .Contains(expected, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool Contains(string? text, string keyword)
@@ -338,9 +335,8 @@ internal static class NotchExportSelectionProjectionBuilder
         return text.Contains(keyword.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool MatchesStatus(NotchExportRowItemViewModel row, string expected)
+    private static bool MatchesStatus(NotchExportRowItemViewModel row, string query)
     {
-        var query = NormalizeToken(expected);
         if (string.IsNullOrWhiteSpace(query))
         {
             return true;
@@ -474,7 +470,16 @@ internal sealed record NotchExportSelectionProjectionSnapshot(
     IReadOnlyList<NotchExportRowItemViewModel> VisibleRows,
     IReadOnlyList<NotchExportSelectionIcGroupProjection> IcGroups,
     IReadOnlyList<NotchExportRowItemViewModel> WorkspaceLinkedRows,
-    NotchExportSelectionFilterViewState FilterViewState);
+    NotchExportSelectionFilterViewState FilterViewState,
+    NotchExportProjectionCounts Counts);
+
+internal sealed class NotchExportProjectionCounts
+{
+    internal int Sorts { get; set; }
+    internal int Parses { get; set; }
+    internal int Candidates { get; set; }
+    internal int SearchTexts { get; set; }
+}
 
 internal sealed record NotchExportSelectionIcGroupProjection(
     int IcIndex,

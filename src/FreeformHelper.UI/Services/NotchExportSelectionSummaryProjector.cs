@@ -14,13 +14,17 @@ public readonly record struct NotchExportSelectionSummarySnapshot(
     int LegacyRowCount,
     int CadLinkedRowCount,
     int CadMissingRowCount,
-    string SummaryText,
     string DistributionText,
     string ExportButtonText,
-    bool HasRows,
     bool HasSelection,
     int HiddenSelectedRowCount)
 {
+    /// <summary>Gets whether the current filters leave any rows visible.</summary>
+    public bool HasRows => VisibleCount > 0;
+
+    /// <summary>Gets the selected and visible counts in the current version scope.</summary>
+    public string SummaryText => $"Selected {SelectedCount}/{AllRowCount} rows · shown {VisibleCount}.";
+
     public bool HasHiddenSelectedRows => HiddenSelectedRowCount > 0;
 
     public string HiddenSelectedRowsHintText => HiddenSelectedRowCount switch
@@ -58,7 +62,6 @@ public static class NotchExportSelectionSummaryProjector
         var cadLinkedRowCount = scopedRows.Count(static row => row.Row.CadPadId.HasValue);
         var cadMissingRowCount = allRowCount - cadLinkedRowCount;
 
-        var summaryText = $"Selected {selectedCount}/{allRowCount} rows · shown {visibleCount}.";
         var distributionText =
             $"v2.2 {v22RowCount} · warning {warningRowCount} · legacy {legacyRowCount} · CAD linked {cadLinkedRowCount} · no CAD {cadMissingRowCount}";
         var hasSelection = selectedCount > 0;
@@ -74,10 +77,8 @@ public static class NotchExportSelectionSummaryProjector
             LegacyRowCount: legacyRowCount,
             CadLinkedRowCount: cadLinkedRowCount,
             CadMissingRowCount: cadMissingRowCount,
-            SummaryText: summaryText,
             DistributionText: distributionText,
             ExportButtonText: exportButtonText,
-            HasRows: visibleCount > 0,
             HasSelection: hasSelection,
             HiddenSelectedRowCount: hiddenSelectedRowCount);
     }

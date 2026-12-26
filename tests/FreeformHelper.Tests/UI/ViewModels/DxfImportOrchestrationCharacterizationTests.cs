@@ -11,6 +11,28 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class DxfImportOrchestrationCharacterizationTests
 {
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenDxfBuildsAndFitsOnceAsync(bool recalculate)
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel vm = await DxfCharacterizationWorkspace.OpenAsync(files, recalculate);
+        var canvas = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = canvas;
+        using var trace = new ImportTrace(vm, canvas);
+
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.NotEmpty(vm.RegularPads);
+        Assert.Single(trace.Frames, static frame => frame.Name == "Building regular grid...");
+        Assert.Single(trace.Frames, static frame => frame.Name == nameof(vm.RegularPads));
+        Assert.Equal(2, trace.Frames.Count(static frame => frame.Name == nameof(vm.CadPads)));
+        Assert.Equal(1, canvas.ClearSelectionCount);
+        Assert.Equal(1, canvas.FitToContentCount);
+    }
+
     [AvaloniaFact]
     public async Task Reload_ResetsEditsBeforeLayersThenFiltersDirtiesReportsRebuildsAndFits()
     {
@@ -135,6 +157,55 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         else if (entry == "missing") Assert.Equal("DXF import failed: file not found.", vm.StatusText);
         else if (entry == "invalid") Assert.StartsWith("DXF import failed:", vm.StatusText, StringComparison.Ordinal);
         else Assert.Equal(originalStatus, vm.StatusText);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProjectReloadPublishesOnlyTheEffectiveLayersBeforeMatchAsync(bool edited)
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 10), ("signal", 10, 0, 20, 10), ("guard", 30, 0, 40, 10), ("spare", 20, 10, 30, 20));
+        if (edited)
+        {
+            original.ApplyCanvasSelection([original.CadPads.Single(static pad => pad.Layer == "spare").Id], []);
+            original.DeleteSelectedCadPadsCommand.Execute(null);
+            await original.WaitForGridRebuildIdleAsync();
+            original.ApplyCanvasSelection(original.CadPads.Where(static pad => pad.Layer == "signal")
+                .Select(static pad => pad.Id).ToArray(), []);
+            original.CombineSelectedCadPadsCommand.Execute(null);
+            await original.WaitForGridRebuildIdleAsync();
+            original.ApplyCanvasSelection([Assert.Single(original.CadPads, static pad => pad.Layer == "signal").Id], []);
+            original.DxfEditNewLayerName = "outline";
+            original.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+            original.LayerToggles.Single(static row => row.Name == "outline").IsSelected = false;
+            await original.WaitForGridRebuildIdleAsync();
+            Assert.True(original.HasCombinedCadPads);
+            Assert.True(original.DeletedCadPadCount > 0);
+        }
+
+        Assert.True(await original.SaveProjectAsync());
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        await vm.WaitForGridRebuildIdleAsync();
+        var canvas = new SelectionLayerCanvasProbe();
+        using var trace = new ImportTrace(vm, canvas);
+
+        Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.Single(trace.Frames, static frame => frame.Name == nameof(vm.LayerToggles));
+        Assert.Single(trace.Frames, static frame => frame.Name == "Building regular grid...");
+        Assert.Single(trace.Frames, static frame => frame.Name == nameof(vm.RegularPads));
+        Assert.Single(trace.Frames, static frame => frame.Name == "Project loaded: replaying Step 1 match...");
+        Assert.Single(trace.Frames.SkipWhile(static frame => frame.Name != nameof(vm.LayerToggles))
+            .TakeWhile(static frame => frame.Name != nameof(vm.RegularPads)), static frame => frame.Name == nameof(vm.CadPads));
+        Assert.Equal(original.LayerToggles.Select(static row => (row.Name, row.IsSelected)),
+            vm.LayerToggles.Select(static row => (row.Name, row.IsSelected)));
+        Assert.Equal(original.CadPads.Select(static pad => pad.Id), vm.CadPads.Select(static pad => pad.Id));
+        Assert.Equal(original.DeletedCadPadCount, vm.DeletedCadPadCount);
+        Assert.Equal(original.CombinedCadPadCount, vm.CombinedCadPadCount);
+        Assert.False(vm.CanUndo);
     }
 
     [AvaloniaFact]

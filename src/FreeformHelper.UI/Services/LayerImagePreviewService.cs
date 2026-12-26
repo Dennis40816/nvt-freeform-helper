@@ -38,7 +38,7 @@ public static class LayerImagePreviewService
 
     private static byte[]? Render(LayerImageRenderRequest request, int maxSidePixels, CancellationToken token)
     {
-        if (token.IsCancellationRequested || !request.Layers.Any(layer => layer.Pads.Any(pad => !pad.Bounds.IsEmpty)))
+        if (token.IsCancellationRequested || !request.Layers.Any(layer => !layer.Bounds.IsEmpty))
         {
             return null;
         }

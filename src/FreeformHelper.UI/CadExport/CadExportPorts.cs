@@ -21,6 +21,6 @@ internal interface ICadExportWorkflow
 {
     Task ExportDxfAsync(bool visibleOnly);
     Task ExportLayerImageAsync();
-    LayerImageExportContext BuildLayerImageExportContext(
+    Func<LayerImageExportContext> CaptureLayerImageExport(
         IReadOnlyList<CadPad> pads, Func<string, string, Task<string?>> pickSavePathAsync);
 }

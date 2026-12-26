@@ -16,8 +16,7 @@ internal sealed record DxfCadLoadOperations(
     Action<CadPadSet> ResetBaseline,
     Action SyncHidden,
     Action SyncCombined,
-    Action SyncDuplicates,
-    Func<Func<DxfLayerCatalog>, Task> PublishLayersAsync);
+    Action SyncDuplicates);
 
 internal sealed record DxfProjectCadOperations(
     Func<DxfImportOptions, DxfProjectCad?> TryLoad,
@@ -28,9 +27,11 @@ internal sealed record DxfProjectCadOperations(
 
 /// <summary>CAD found for a project. <c>CatalogPath</c> is null when the layer catalog comes from the embedded DXF.</summary>
 internal sealed record DxfProjectCad(
+    DxfLayerCatalog Catalog,
     string? CatalogPath,
     string? FallbackWarning,
-    Func<Task> ApplyAsync,
+    Action Install,
+    Func<Task> PublishLayersAsync,
     Func<string> BuildStatus,
     Action LogOutcome);
 

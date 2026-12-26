@@ -49,7 +49,7 @@ public sealed class CadLoadWorkflowService
                     }
 
                     var layerCatalogSw = Stopwatch.StartNew();
-                    await request.LoadLayerCatalogFromPathAsync(request.Path);
+                    request.SetLayerCatalog(request.Path, outcome.Catalog);
                     layerCatalogSw.Stop();
                     layerCatalogElapsedMs = layerCatalogSw.ElapsedMilliseconds;
 
@@ -92,7 +92,10 @@ public sealed class OpenDxfWorkflowRequest
     public required string Path { get; init; }
     public required Func<DxfImportOptions> BuildDxfOptions { get; init; }
     public required Action<string> SetStatus { get; init; }
-    public required Func<string, Task> LoadLayerCatalogFromPathAsync { get; init; }
+
+    /// <summary>Installs the catalog produced during the path import.</summary>
+    public required Action<string, DxfLayerCatalog> SetLayerCatalog { get; init; }
+
     public required Action ResetHiddenCadPads { get; init; }
     public required Func<CadLoadOutcome, Task> ApplyCadLoadOutcomeAsync { get; init; }
     public required Action<string> SetProjectLastDxfPath { get; init; }

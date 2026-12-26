@@ -9,18 +9,6 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed class DxfIndexAssigner
 {
-    public static Dictionary<int, int> BuildDisplayIndexMap(IReadOnlyList<CadPad> pads, RegularGrid? grid)
-    {
-        var ordered = OrderPads(pads, grid, ScanOrder.LeftToRight_TopToBottom);
-        var displayByCadId = new Dictionary<int, int>(ordered.Count);
-        for (var i = 0; i < ordered.Count; i++)
-        {
-            displayByCadId[ordered[i].Id] = i + 1;
-        }
-
-        return displayByCadId;
-    }
-
     public static (int Row, int Col) ResolveGridCell(RegularGrid grid, Point2 centroid)
     {
         ArgumentNullException.ThrowIfNull(grid);
@@ -29,7 +17,9 @@ public sealed class DxfIndexAssigner
         return ResolveGridCell(grid, centroid, rows, cols);
     }
 
-    public static IReadOnlyList<CadPad> OrderPads(IReadOnlyList<CadPad> visibleCadPads, RegularGrid? grid, ScanOrder scanOrder)
+    /// <summary>Orders pads and shares their resolved cells with other projections of the same grid.</summary>
+    public static IReadOnlyList<CadPad> OrderPads(IReadOnlyList<CadPad> visibleCadPads, RegularGrid? grid,
+        ScanOrder scanOrder, Dictionary<int, (int Row, int Col)>? cells = null)
     {
         ArgumentNullException.ThrowIfNull(visibleCadPads);
         if (visibleCadPads.Count <= 1)
@@ -51,7 +41,13 @@ public sealed class DxfIndexAssigner
         foreach (var pad in visibleCadPads)
         {
             var c = pad.Centroid;
-            var (row, col) = ResolveGridCell(grid, c, rows, cols);
+            if (cells is null || !cells.TryGetValue(pad.Id, out var cell))
+            {
+                cell = ResolveGridCell(grid, c, rows, cols);
+                cells?.Add(pad.Id, cell);
+            }
+
+            (int row, int col) = cell;
             var scanRow = topToBottom ? (rows - 1) - row : row;
             var scanCol = rightToLeft ? (cols - 1) - col : col;
             var xKey = rightToLeft ? -c.X : c.X;

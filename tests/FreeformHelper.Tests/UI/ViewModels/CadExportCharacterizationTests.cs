@@ -9,7 +9,6 @@ using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadExport;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using SkiaSharp;
@@ -226,7 +225,7 @@ public sealed class CadExportCharacterizationTests
             Assert.Equal(_alphaBeta, context.Entries.Select(entry => entry.Name));
             Assert.All(original, pad =>
             {
-                var captured = Assert.Single(context.PadsOfLayer(pad.Layer));
+                CadPad captured = Assert.Single(context.ReadLayer(pad.Layer).Pads);
                 Assert.Equal((pad.Id, pad.Layer), (captured.Id, captured.Layer));
                 Assert.Equal(pad.Polygon.Vertices, captured.Polygon.Vertices);
             });
@@ -279,8 +278,8 @@ public sealed class CadExportCharacterizationTests
             await export.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             var write = Assert.Single(writes);
-            Assert.Equal(new Rect2(0, 0, 10, 10), Assert.Single(write.PadsOfLayer("alpha")).Bounds);
-            Assert.Equal(new Rect2(20, 0, 30, 10), Assert.Single(write.PadsOfLayer("beta")).Bounds);
+            Assert.Equal(new Rect2(0, 0, 10, 10), Assert.Single(write.ReadLayer("alpha").Pads).Bounds);
+            Assert.Equal(new Rect2(20, 0, 30, 10), Assert.Single(write.ReadLayer("beta").Pads).Bounds);
             Assert.Empty(vm.CadPads);
             Assert.False(vm.HasUnsavedChanges);
             Assert.Equal(status, vm.StatusText);
@@ -336,7 +335,7 @@ public sealed class CadExportCharacterizationTests
 
             await export.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            Assert.Equal("beta", Assert.Single(write.PadsOfLayer("beta")).Layer);
+            Assert.Equal("beta", Assert.Single(write.ReadLayer("beta").Pads).Layer);
             if (replace)
             {
                 Assert.Equal("replacement", before.LayerName);
@@ -510,7 +509,7 @@ public sealed class CadExportCharacterizationTests
             context.WriteLayerImagesAsync = write =>
             {
                 var job = Assert.Single(write.Jobs);
-                writtenPadCounts.Add(write.PadsOfLayer(Assert.Single(job.Layers)).Count);
+                writtenPadCounts.Add(write.ReadLayer(Assert.Single(job.Layers)).Pads.Count);
                 return LayerImageExportWindowHost.WriteAsync(write);
             };
             var size = context.CreateDefaultSize([layer.Name]).WithPixelsX(64).WithPixelsY(48);
@@ -563,7 +562,10 @@ public sealed class CadExportCharacterizationTests
         return ReadDxf(path);
     }
 
-    private static CadPadSet ReadDxf(string path) => new DxfImportService().ImportFromPath(path, new DxfImportOptions());
+    private static CadPadSet ReadDxf(string path)
+    {
+        return DxfPadImporter.ImportForCadLoad(path, new DxfImportOptions()).Cad;
+    }
 
     private static LayerImageExportRequest CreateImageRequest(string path, bool oneFilePerLayer = false) => new(
         ["beta", "alpha"], LayerImageSize.CreateDefault(30, 10, 32, 24).WithPaddingX(2).WithPaddingY(3),

@@ -116,10 +116,10 @@ public sealed partial class DxfWorkspaceViewModel
     /// <summary>Gets or sets the available DXF regular source layers.</summary>
     [ObservableProperty] private ObservableCollection<RegularSourceLayerOption> _regularSourceLayerOptions = new();
 
-    internal void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
+    internal void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot, bool rebuildBounds)
     {
         PublishCadLayerOptions(snapshot);
-        FilterCadPadsByLayer();
+        FilterCadPads(rebuildBounds);
     }
 
     internal void PublishCadLayerOptions(CadLayerUiSnapshot snapshot)

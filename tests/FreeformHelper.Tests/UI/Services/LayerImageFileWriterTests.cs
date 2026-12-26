@@ -10,8 +10,41 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
+[Collection("HeadlessUiSerial")]
 public sealed class LayerImageFileWriterTests
 {
+    [Theory]
+    [InlineData(LayerImageOutputMode.OneImage, 1)]
+    [InlineData(LayerImageOutputMode.OnePerLayer, 20)]
+    public async Task SizingPreviewAndOutputReadEachPadBoundsOnceAsync(LayerImageOutputMode mode, int expectedFiles)
+    {
+        CadPad[] pads = Enumerable.Range(0, 40).Select(static id => LayerImageTestSupport.CreateSquare(
+            id, FormattableString.Invariant($"Layer{id % 20}"), id * 12, 0, 10)).ToArray();
+        long before = LayerImageLayer.BoundsReadCount;
+        var source = new LayerImageExportSource(pads, 480, 10);
+        Assert.Equal(pads.Length, LayerImageLayer.BoundsReadCount - before);
+        string[] names = source.Entries.Select(static entry => entry.Name).ToArray();
+        LayerImageSize size = source.CreateDefaultSize(names);
+        LayerImageRenderRequest request = LayerImageRenderRequest.FromSize(names.Select(source.ReadLayer).ToArray(), size, 1m, false);
+        byte[]? preview = await LayerImagePreviewService.RenderPngAsync(request, 480, TestContext.Current.CancellationToken);
+        Assert.NotNull(preview);
+
+        DirectoryInfo directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            IReadOnlyList<LayerImageOutputJob> jobs = LayerImageOutputPlanner.Plan(names, mode, "panel");
+            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, source.ReadLayer, size, 1m, false,
+                LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), Path.Combine(directory.FullName, "panel.png"));
+            Assert.Equal(expectedFiles, paths.Count);
+            Assert.All(paths, static path => Assert.True(File.Exists(path)));
+            Assert.Equal(pads.Length, LayerImageLayer.BoundsReadCount - before);
+        }
+        finally
+        {
+            LayerImageTestSupport.DeleteTempDirectory(directory.FullName);
+        }
+    }
+
     [Theory]
     [InlineData(LayerImageOutputMode.OneImage)]
     [InlineData(LayerImageOutputMode.OnePerLayer)]
@@ -26,7 +59,7 @@ public sealed class LayerImageFileWriterTests
         {
             TestFiles.WriteBytes(chosenPath, original);
             TestFiles.WriteBytes(derivedPath, original);
-            var paths = LayerImageFileWriter.Write(jobs, CreatePads, size, 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
+            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreateLayer, size, 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
 
             Assert.Equal(chosenPath, Assert.Single(paths));
             Assert.Equal(original, TestFiles.ReadBytes(derivedPath));
@@ -56,7 +89,7 @@ public sealed class LayerImageFileWriterTests
         var expected = jobs.Select(job => Path.Combine(folder, job.FileStem + extension)).ToArray();
         try
         {
-            var paths = LayerImageFileWriter.Write(jobs, CreatePads, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
+            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
 
             Assert.Equal(expected, paths);
             Assert.All(paths, path => Assert.True(File.Exists(path)));
@@ -81,9 +114,9 @@ public sealed class LayerImageFileWriterTests
         {
             IReadOnlyList<LayerImageOutputJob> jobs = LayerImageOutputPlanner.Plan(["A", "B"], LayerImageOutputMode.OnePerLayer, "panel");
             var size = LayerImageSize.CreateDefault(30, 10, 120, 40);
-            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreatePads, size, 2m, false,
+            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreateLayer, size, 2m, false,
                 LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), Path.Combine(directory.FullName, "panel.png"));
-            LayerImageLayer[] layers = [new("A", CreatePads("A")), new("B", CreatePads("B"))];
+            LayerImageLayer[] layers = [CreateLayer("A"), CreateLayer("B")];
             using SKBitmap preview = LayerImageRenderer.Render(LayerImageRenderRequest.FromSize(layers, size, 2m, false));
             using var left = SKBitmap.Decode(paths[0]);
             using var right = SKBitmap.Decode(paths[1]);
@@ -121,7 +154,7 @@ public sealed class LayerImageFileWriterTests
         {
             TestFiles.WriteBytes(chosenPath, original);
             var paths = LayerImageFileWriter.Write(
-                jobs, CreatePads, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
+                jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
             written.AddRange(paths);
 
             Assert.Equal(original, TestFiles.ReadBytes(existing));
@@ -165,7 +198,7 @@ public sealed class LayerImageFileWriterTests
                         created = true;
                     }
 
-                    return CreatePads(name);
+                    return CreateLayer(name);
                 },
                 CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
             written.AddRange(paths);
@@ -195,7 +228,7 @@ public sealed class LayerImageFileWriterTests
             new List<string> { "A" }, LayerImageOutputMode.OneImage, Path.GetFileNameWithoutExtension(chosenPath));
         try
         {
-            LayerImageFileWriter.Write(jobs, CreatePads, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
+            LayerImageFileWriter.Write(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
 
             await using var stream = File.OpenRead(chosenPath);
             var actual = new byte[signature.Length];
@@ -221,11 +254,11 @@ public sealed class LayerImageFileWriterTests
             LayerImageFileWriter.Write(jobs, name =>
             {
                 visited.Add(name);
-                return CreatePads(name);
+                return CreateLayer(name);
             }, size, 3.5m, true, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
 
             Assert.Equal(names, visited);
-            var layers = names.Select(name => new LayerImageLayer(name, CreatePads(name))).ToArray();
+            LayerImageLayer[] layers = names.Select(CreateLayer).ToArray();
             using var expected = LayerImageRenderer.Render(LayerImageRenderRequest.FromSize(layers, size, 3.5m, true));
             using var actual = SKBitmap.Decode(chosenPath);
             Assert.NotNull(actual);
@@ -247,7 +280,7 @@ public sealed class LayerImageFileWriterTests
         var jobs = LayerImageOutputPlanner.Plan(new List<string> { "A" }, LayerImageOutputMode.OneImage, "chosen");
         try
         {
-            LayerImageFileWriter.Write(jobs, CreatePads, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
+            LayerImageFileWriter.Write(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
 
             Assert.True(File.Exists(chosenPath));
         }
@@ -279,7 +312,7 @@ public sealed class LayerImageFileWriterTests
         try
         {
             var actual = Assert.Throws<InvalidOperationException>(() => LayerImageFileWriter.Write(
-                jobs, CreatePads, CreateSize(), 2m, false, encoding, chosenPath));
+                jobs, CreateLayer, CreateSize(), 2m, false, encoding, chosenPath));
 
             Assert.Same(failure, actual);
             Assert.True(File.Exists(expected[0]));
@@ -300,8 +333,9 @@ public sealed class LayerImageFileWriterTests
     private static LayerImageSize CreateSize() =>
         LayerImageSize.CreateDefault(2, 1, 64, 48).WithPaddingX(5).WithPaddingY(3);
 
-    private static IReadOnlyList<CadPad> CreatePads(string layer) => new[]
+    private static LayerImageLayer CreateLayer(string layer)
     {
-        LayerImageTestSupport.CreateSquare(1, layer, layer switch { "B" => 20, "C" => 40, _ => 0 }, 0, 10),
-    };
+        int x = layer switch { "B" => 20, "C" => 40, _ => 0 };
+        return new LayerImageLayer(layer, [LayerImageTestSupport.CreateSquare(1, layer, x, 0, 10)]);
+    }
 }

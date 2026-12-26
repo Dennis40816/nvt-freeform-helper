@@ -47,9 +47,6 @@ internal static class FreeformHelperViewModelPrivateAccess
 
     public static CadEditState CadEdit(FreeformHelperViewModel viewModel) => viewModel.CadDocument.Edit;
 
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_dxfImportService")]
-    public static extern ref DxfImportService DxfImportService(FreeformHelperViewModel viewModel);
-
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_undoService")]
     public static extern ref UndoService UndoService(FreeformHelperViewModel viewModel);
 
@@ -73,7 +70,7 @@ internal static class FreeformHelperViewModelPrivateAccess
     public static extern void ResetDxfEditBaseline(FreeformHelperViewModel viewModel, CadPadSet? cad);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyCadLoadOutcomeAsync")]
-    public static extern Task ApplyCadLoadOutcomeAsync(FreeformHelperViewModel viewModel, CadLoadOutcome outcome, UiViewSnapshot? snapshot);
+    public static extern Task ApplyCadLoadOutcomeAsync(FreeformHelperViewModel viewModel, CadLoadOutcome outcome, CadEditNotificationSnapshot? previous);
 
     public static void RefreshDxfRegularSourceHint(FreeformHelperViewModel viewModel) =>
         viewModel.DxfWorkspace.RefreshDxfRegularSourceHint();

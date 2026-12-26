@@ -23,7 +23,6 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     private readonly UndoSuppression _batchSelection = new();
     private readonly NotchTable _sourceTable;
     private NotchToFullCoverageAudit _coverage = NotchToFullCoverageAudit.Empty;
-    private readonly ObservableCollection<NotchExportRowItemViewModel> _rows = new();
     private readonly ObservableCollection<NotchExportIcGroupViewModel> _icGroups = new();
     private readonly ObservableCollection<NotchExportRowItemViewModel> _workspaceLinkedRows = new();
     private NotchExportSelectionFilterViewState _filterViewState = new(
@@ -47,22 +46,12 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         HasResettableViewFilters: true,
         ActiveColumnFilterSummaryText: "None",
         CurrentSearchScopeText: "Active filter: text=* | mode=Transfer-only | selected=all | header=None | shown=0.");
-    private NotchExportSelectionSummarySnapshot _summarySnapshot = new(
-        AllRowCount: 0,
-        VisibleCount: 0,
-        SelectedCount: 0,
-        V22RowCount: 0,
-        TransferRowCount: 0,
-        WarningRowCount: 0,
-        LegacyRowCount: 0,
-        CadLinkedRowCount: 0,
-        CadMissingRowCount: 0,
-        SummaryText: "Selected 0/0 rows · shown 0.",
-        DistributionText: "v2.2 0 · warning 0 · legacy 0 · CAD linked 0 · no CAD 0",
-        ExportButtonText: "Export selected",
-        HasRows: false,
-        HasSelection: false,
-        HiddenSelectedRowCount: 0);
+    private NotchExportSelectionSummarySnapshot _summarySnapshot;
+    private readonly List<NotchExportRowItemViewModel> _groupHeaders = [];
+    internal NotchExportProjectionCounts ProjectionCounts { get; private set; } = null!;
+    internal int RowPublications { get; private set; }
+    internal int SummaryBuilds { get; private set; }
+    internal int PreviewFlagWrites { get; private set; }
     private readonly Action<NotchTableRow>? _previewRowChanged;
     private IReadOnlyList<int> _workspaceCadIds = Array.Empty<int>();
     private IReadOnlyList<int> _workspaceRegularIndices = Array.Empty<int>();
@@ -133,7 +122,6 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         _allRows.AddRange(table.Rows.Select((row, index) => new NotchExportRowItemViewModel(index, row, nullValue)));
         _selectionGroups = _allRows.ToLookup(static row => row.SelectionKey);
 
-        Rows = new ReadOnlyObservableCollection<NotchExportRowItemViewModel>(_rows);
         WorkspaceLinkedRows = new ReadOnlyObservableCollection<NotchExportRowItemViewModel>(_workspaceLinkedRows);
         foreach (var row in _allRows)
         {
@@ -155,7 +143,8 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         RebuildVisibleRows();
     }
 
-    public ReadOnlyObservableCollection<NotchExportRowItemViewModel> Rows { get; }
+    /// <summary>Gets the rows in the current display order.</summary>
+    public ReadOnlyObservableCollection<NotchExportRowItemViewModel> Rows { get; private set; } = null!;
     public ReadOnlyObservableCollection<NotchExportIcGroupViewModel> IcGroups { get; }
     public ReadOnlyObservableCollection<NotchExportRowItemViewModel> WorkspaceLinkedRows { get; }
     public IRelayCommand UseShownOnlyCommand { get; }
@@ -328,11 +317,18 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         return false;
     }
 
-    partial void OnSelectedRowChanged(NotchExportRowItemViewModel? value)
+    partial void OnSelectedRowChanged(NotchExportRowItemViewModel? oldValue, NotchExportRowItemViewModel? newValue)
     {
-        foreach (var row in _allRows)
+        if (oldValue is not null)
         {
-            row.IsPreviewSelected = ReferenceEquals(row, value);
+            oldValue.IsPreviewSelected = false;
+            PreviewFlagWrites++;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.IsPreviewSelected = true;
+            PreviewFlagWrites++;
         }
 
         OnPropertyChanged(nameof(HasSelectedRow));
@@ -356,9 +352,9 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedRowAnalysisRatioSumText));
         OnPropertyChanged(nameof(SelectedRowAnalysisDeltaText));
 
-        if (value is not null)
+        if (newValue is not null)
         {
-            NotifyPreviewRowChanged(value);
+            NotifyPreviewRowChanged(newValue);
         }
     }
 
@@ -449,7 +445,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
 
     partial void OnSearchKeywordChanged(string value)
     {
-        RebuildVisibleRows();
+        RebuildVisibleRows(searchOnly: true);
     }
 
     partial void OnSelectedSortModeOptionChanged(NotchExportSortModeOption value)

@@ -52,7 +52,7 @@ public sealed class CadLoadUseCaseFailureTests
     [Fact]
     public void TryLoadFromProject_WhenPathImportFailsWithOrdinaryException_FallsBackToEmbedded()
     {
-        var useCase = new CadLoadUseCase(ThrowInvalidOperation, DxfImportService.ImportFromStream);
+        var useCase = new CadLoadUseCase(ThrowInvalidOperation, DxfPadImporter.ImportForCadLoad);
 
         var outcome = useCase.TryLoadFromProject(ExistingPath, ValidEmbeddedDxfBytes, new DxfImportOptions());
 
@@ -65,7 +65,7 @@ public sealed class CadLoadUseCaseFailureTests
     public void TryLoadFromProject_WhenPathImportFailsAndNoEmbedded_ThrowsTheOriginalException()
     {
         var failure = new InvalidOperationException("path import failed");
-        var useCase = new CadLoadUseCase((_, _) => throw failure, DxfImportService.ImportFromStream);
+        var useCase = new CadLoadUseCase((_, _) => throw failure, DxfPadImporter.ImportForCadLoad);
 
         var thrown = Assert.Throws<InvalidOperationException>(
             () => useCase.TryLoadFromProject(ExistingPath, null, new DxfImportOptions()));
@@ -102,7 +102,7 @@ public sealed class CadLoadUseCaseFailureTests
         Assert.Same(memory, thrown);
     }
 
-    private static CadPadSet ThrowInvalidOperation(string path, DxfImportOptions options)
+    private static (CadPadSet Cad, DxfLayerCatalog Catalog) ThrowInvalidOperation(string path, DxfImportOptions options)
     {
         throw new InvalidOperationException("path import failed");
     }
@@ -117,7 +117,8 @@ public sealed class CadLoadUseCaseFailureTests
             (_, _) =>
             {
                 embeddedCalls++;
-                return DxfImportService.ImportFromStream(new MemoryStream(ValidEmbeddedDxfBytes), new DxfImportOptions());
+                using var stream = new MemoryStream(ValidEmbeddedDxfBytes);
+                return DxfPadImporter.ImportForCadLoad(stream, new DxfImportOptions());
             });
 
         var thrown = Assert.Throws<OutOfMemoryException>(

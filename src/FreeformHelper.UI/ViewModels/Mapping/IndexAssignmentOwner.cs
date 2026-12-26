@@ -189,16 +189,33 @@ internal sealed class IndexAssignmentOwner
         _ports.InvalidateSnapshot();
     }
 
+    internal int OrderCount { get; private set; }
+
+    private IReadOnlyList<CadPad> OrderPads(IReadOnlyList<CadPad> pads, ScanOrder order,
+        Dictionary<int, (int Row, int Col)> cells)
+    {
+        OrderCount++;
+        return DxfIndexAssigner.OrderPads(pads, _inputs.Grid(), order, cells);
+    }
+
     public void UpdateCadOutputFwDiffIndexing(IReadOnlyList<CadPad> visiblePads)
     {
-        var ordered = DxfIndexAssigner.OrderPads(visiblePads, _inputs.Grid(), _inputs.ScanOrder());
+        var cells = new Dictionary<int, (int Row, int Col)>(visiblePads.Count);
+        ScanOrder order = _inputs.ScanOrder();
+        IReadOnlyList<CadPad> ordered = OrderPads(visiblePads, order, cells);
         _ports.SetCadPads(new ObservableCollection<CadPad>(ordered));
         _ports.SetFilteredCad(new CadPadSet(ordered));
-        RebuildVisibleDxfIndexMap(ordered);
+        RebuildVisibleDxfIndexMap(ordered, cells, order);
         _ports.BumpCadFingerprint();
     }
 
     public void RebuildVisibleDxfIndexMap(IReadOnlyList<CadPad> ordered)
+    {
+        RebuildVisibleDxfIndexMap(ordered, [], null);
+    }
+
+    private void RebuildVisibleDxfIndexMap(IReadOnlyList<CadPad> ordered,
+        Dictionary<int, (int Row, int Col)> cells, ScanOrder? order)
     {
         _cadOutputFwDiffIndexByCadId.Clear();
         Maps.AssignmentConflicts = Array.Empty<CadOutputFwDiffConflict>();
@@ -210,14 +227,16 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        foreach (var pair in DxfIndexAssigner.BuildDisplayIndexMap(ordered, _inputs.Grid()))
+        const ScanOrder displayOrder = ScanOrder.LeftToRight_TopToBottom;
+        IReadOnlyList<CadPad> display = order == displayOrder ? ordered : OrderPads(ordered, displayOrder, cells);
+        for (int i = 0; i < display.Count; i++)
         {
-            _cadDisplayIndexByCadId[pair.Key] = pair.Value;
+            _cadDisplayIndexByCadId[display[i].Id] = i + 1;
         }
 
         Dictionary<int, List<CadOutputFwDiffIndexAssignmentService.RowGroup>> rowsByIc =
             CadOutputFwDiffIndexAssignmentService.PrepareRows(
-                ordered, _inputs.Grid(), _inputs.Project().Settings.Grid, _cadIcIndexByCadId).RowsByIc;
+                ordered, _inputs.Grid(), _inputs.Project().Settings.Grid, _cadIcIndexByCadId, cells).RowsByIc;
         MigrateLegacyAnchorToPerIc();
         var autoMode = Settings.CadOutputFwDiffAutoMode;
         var strictMatchDiffByCadId = BuildCadStrictMatchDiffById(ordered, out var seedRegularCoverageByCadId);
