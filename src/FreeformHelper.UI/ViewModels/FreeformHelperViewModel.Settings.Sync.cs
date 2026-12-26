@@ -241,8 +241,8 @@ public sealed partial class FreeformHelperViewModel
         grid.PanelBiasX = (double)PanelBiasX;
         grid.PanelBiasY = (double)PanelBiasY;
         grid.RecalcBoundsOnLayerFilter = RecalcBoundsOnLayerFilter;
-        grid.BoundLayerName = SelectedBoundLayerOption?.Name;
-        grid.RegularSourceLayerName = SelectedRegularSourceLayerOption?.Name;
+        grid.BoundLayerName = _pendingLayerSelection.BoundLayerName ?? SelectedBoundLayerOption?.Name;
+        grid.RegularSourceLayerName = _pendingLayerSelection.RegularSourceLayerName ?? SelectedRegularSourceLayerOption?.Name;
         // Map cascade IC settings to lists for ProjectSettings.
         grid.ReplacePerIcChannels(
             CascadeIcSettings.Select(s => Math.Max(1, (int)Math.Round(s.XChannels))).ToList(),

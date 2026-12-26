@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
@@ -23,20 +24,12 @@ public sealed partial class FreeformHelperViewModel
         return current.SetEquals(expected);
     }
 
-    private IEnumerable<int> GridLayerPadIds()
+    private IEnumerable<(int Id, Polygon2 Polygon)> GridLayerPads()
     {
-        return RegularSourceMode == RegularSourceMode.GeneratedGrid && GridAlignmentMode == GridAlignmentMode.FromCadBounds
-            && SelectedBoundLayerOption?.Name is not null
-            ? DxfWorkspace.BuildCadPadSetForBounds()?.Pads.Select(static pad => pad.Id) ?? []
-            : DxfWorkspace.ReferencePads.Keys;
-    }
-
-    private void RebuildAfterCadEdit()
-    {
-        if (!RecalcBoundsOnLayerFilter)
-        {
-            _ = TriggerGridRebuildAsync(requestFit: false);
-        }
+        IEnumerable<CadPad> pads = RegularSourceMode == RegularSourceMode.GeneratedGrid && GridAlignmentMode == GridAlignmentMode.FromCadBounds
+            ? DxfWorkspace.BuildCadPadSetForBounds()?.Pads ?? []
+            : DxfWorkspace.ReferencePads.Values;
+        return pads.Select(static pad => (pad.Id, pad.Polygon));
     }
 
     /// <summary>

@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Collections.ObjectModel;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -102,6 +104,41 @@ public sealed partial class DxfEditChangeListActionBehaviorTests
         Assert.Equal(10, Assert.Single(vm.RegularPads).Bounds.Width, 5);
     }
 
+    /// <summary>Moving a sensor leaves an unrelated explicit bounds source unchanged, including on undo.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnrelatedMoveAndUndo_PreserveGridAndLaterSourceAsync(bool recalc)
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        FreeformHelperViewModel vm = CreateBoundsGrid(files);
+        vm.RecalcBoundsOnLayerFilter = recalc;
+        await files.OpenAsync(vm, ("a", 0, 0, 10, 10), ("b", 10, 0, 20, 10), ("c", 20, 0, 40, 10));
+        vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(static option => option.Name == "a");
+        await WaitForGridRebuildAsync(vm);
+        ObservableCollection<RegularPad> original = vm.RegularPads;
+        vm.ApplyCanvasSelection([Assert.Single(vm.CadPads, static pad => pad.Layer == "b").Id], []);
+        vm.DxfEditNewLayerName = "d";
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Same(original, vm.RegularPads);
+
+        using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
+        {
+            vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(static option => option.Name == "c");
+        }
+
+        await WaitForGridRebuildAsync(vm);
+        ObservableCollection<RegularPad> later = vm.RegularPads;
+        Assert.Equal(20, Assert.Single(later).Bounds.Width, 5);
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.DoesNotContain(vm.LayerToggles, static row => row.Name == "d");
+        Assert.Equal("c", vm.SelectedBoundLayerOption.Name);
+        Assert.Same(later, vm.RegularPads);
+    }
+
     private static FreeformHelperViewModel CreateBoundsGrid(DxfEditingBehaviorTestScope files)
     {
         FreeformHelperViewModel vm = files.CreateViewModel();
@@ -113,8 +150,10 @@ public sealed partial class DxfEditChangeListActionBehaviorTests
     }
 
     /// <summary>Undo must restore the grid source when its last pad and layer reappear together.</summary>
-    [AvaloniaFact]
-    public async Task UndoRestoringLastBoundsPad_ReselectsCreatedLayerAndItsGridAsync()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UndoRestoringLastBoundsPad_ReselectsCreatedLayerAndItsGridAsync(bool reset)
     {
         using var files = new DxfEditingBehaviorTestScope();
         FreeformHelperViewModel vm = CreateBoundsGrid(files);
@@ -128,8 +167,17 @@ public sealed partial class DxfEditChangeListActionBehaviorTests
         Rect2 bounds = Assert.Single(vm.RegularPads).Bounds;
         Assert.Equal(10, bounds.Width, 5);
 
-        DxfEditChangeListViewModel changes = await OpenChangesAsync(vm, DxfEditChangeKind.Moved);
-        changes.ApplySelectedEntryCommand.Execute(null);
+        if (reset)
+        {
+            vm.LayerToggles.Single(static row => row.Name == "outline").IsSelected = false;
+            vm.ResetAllDxfEditsCommand.Execute(null);
+        }
+        else
+        {
+            DxfEditChangeListViewModel changes = await OpenChangesAsync(vm, DxfEditChangeKind.Moved);
+            changes.ApplySelectedEntryCommand.Execute(null);
+        }
+
         await WaitForGridRebuildAsync(vm);
         Assert.Null(vm.SelectedBoundLayerOption.Name);
         Assert.Equal(40, Assert.Single(vm.RegularPads).Bounds.Width, 5);
@@ -138,6 +186,7 @@ public sealed partial class DxfEditChangeListActionBehaviorTests
         await WaitForGridRebuildAsync(vm);
 
         Assert.Equal("outline", vm.SelectedBoundLayerOption.Name);
+        Assert.Equal(!reset, vm.LayerToggles.Single(static row => row.Name == "outline").IsSelected);
         Assert.Equal(bounds, Assert.Single(vm.RegularPads).Bounds);
     }
 

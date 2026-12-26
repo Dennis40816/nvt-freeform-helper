@@ -66,10 +66,7 @@ public sealed partial class DxfEditViewModel
                 _actions.RestoreHiddenOrMergedPads(ids, fromHiddenRows: kind == DxfEditChangeKind.Hidden);
                 break;
             case DxfEditChangeKind.Duplicate:
-                foreach (int id in ids)
-                {
-                    _actions.ToggleDuplicateEntry(id);
-                }
+                _actions.ToggleDuplicateEntries(ids);
                 break;
             case DxfEditChangeKind.Moved:
                 _actions.RestoreLayers(ids);

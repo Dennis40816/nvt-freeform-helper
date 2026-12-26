@@ -3,6 +3,7 @@
 using System.Globalization;
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.CadEditing;
 using NLog;
@@ -19,6 +20,7 @@ internal sealed partial class CadEditWorkflow(
     internal void RestoreUndo(CadEditUndoSnapshot snapshot, CadLayerEditSelection? layerSelection = null)
     {
         var previous = publication.Capture();
+        HashSet<(int, Polygon2)>? gridPads = layerSelection is null ? null : layers.GridLayerPads().ToHashSet();
         document.RestoreUndo(snapshot);
         publication.Relayered(previous);
         publication.Rotated(previous);
@@ -27,21 +29,16 @@ internal sealed partial class CadEditWorkflow(
         publication.Combined(previous);
         publication.Hidden(previous);
         publication.Duplicate(previous, true);
-        RestoreUndoLayers(layerSelection);
-        effects.RebuildUnlessLayerFilterDoes();
-        effects.MarkUnsaved();
-    }
-
-    private void RestoreUndoLayers(CadLayerEditSelection? selection)
-    {
-        if (document.Cad is not null && !layers.MatchesCurrentLayers(document.Cad))
+        if (layerSelection is not null || (document.Cad is not null && !layers.MatchesCurrentLayers(document.Cad)))
         {
-            selection ??= layers.CaptureSelection();
-            layers.Update(document.Cad, selection);
+            PublishLayerChange(layerSelection ?? layers.CaptureSelection(), [], gridPads);
+        }
+        else
+        {
+            effects.FilterAndRebuild();
         }
 
-        if (selection is null) effects.Filter();
-        else layers.RestoreSelection(selection.Visibility, []);
+        effects.MarkUnsaved();
     }
 
     internal void ClearRuntime(bool resetBaseline, CadEditNotificationSnapshot previous)
@@ -150,8 +147,7 @@ internal sealed partial class CadEditWorkflow(
         publication.Rotated(null);
         effects.ClosePadInfo();
         effects.ClearSelection();
-        effects.Filter();
-        effects.RebuildUnlessLayerFilterDoes();
+        effects.FilterAndRebuild();
     }
 
     internal void RenameLayer(string from, string to)
@@ -174,7 +170,7 @@ internal sealed partial class CadEditWorkflow(
         layers.PublishRename(from, to);
         effects.ClosePadInfo();
         effects.ClearSelection();
-        effects.RebuildUnlessLayerFilterDoes();
+        effects.Rebuild();
         effects.MarkUnsaved();
         effects.PushUndo(() => RenameLayer(to, from), "DXF rename layer");
     }
@@ -236,9 +232,9 @@ internal sealed partial class CadEditWorkflow(
         effects.PushUndo(undo, "DXF restore CAD layer");
     }
 
-    private bool RejectsPadEdit(CadPadSet proposed, IEnumerable<int>? restoredIds = null)
+    private bool RejectsPadEdit(CadPadSet proposed, IReadOnlySet<int>? proposedHidden = null)
     {
-        string? reason = layers.DescribeBlockedEdit(proposed, restoredIds);
+        string? reason = layers.DescribeBlockedEdit(proposed, proposedHidden);
         if (reason is not null)
         {
             effects.SetStatus(reason);
@@ -250,17 +246,21 @@ internal sealed partial class CadEditWorkflow(
     private Action AcceptLayerChange(CadPadSet cad, IEnumerable<string> visibleLayers)
     {
         var undo = document.CaptureUndo();
-        HashSet<int> gridPads = layers.GridLayerPadIds().ToHashSet();
+        HashSet<(int, Polygon2)> gridPads = layers.GridLayerPads().ToHashSet();
         CadLayerEditSelection selection = layers.CaptureSelection();
         document.Cad = cad;
         document.InvalidateFilteredCad();
-        layers.Update(cad, selection);
-        layers.RestoreSelection(selection.Visibility, visibleLayers.ToHashSet(StringComparer.OrdinalIgnoreCase));
-        if (!gridPads.SetEquals(layers.GridLayerPadIds()))
-        {
-            effects.RebuildUnlessLayerFilterDoes();
-        }
-
+        PublishLayerChange(selection, visibleLayers.ToHashSet(StringComparer.OrdinalIgnoreCase), gridPads);
         return () => RestoreUndo(undo, selection);
+    }
+
+    internal void PublishLayerChange(CadLayerEditSelection selection, HashSet<string> visibleLayers, HashSet<(int, Polygon2)>? gridPads)
+    {
+        layers.Update(document.Cad!, selection);
+        layers.RestoreSelection(selection.Visibility, visibleLayers);
+        if (gridPads is null || !gridPads.SetEquals(layers.GridLayerPads()))
+        {
+            effects.Rebuild();
+        }
     }
 }

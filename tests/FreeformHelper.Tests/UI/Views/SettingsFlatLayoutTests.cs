@@ -396,7 +396,10 @@ public sealed class SettingsFlatLayoutTests
         {
             var before = Assert.IsType<decimal>(Read(draft, property));
             Assert.Equal(before, scrubber.Value);
-            scrubber.SetCurrentValue(NumberScrubber.ValueProperty, OtherValue(scrubber));
+            decimal next = property == nameof(draft.NotchThresholdPercent) && draft.LinkNotchThresholds
+                ? 25m
+                : OtherValue(scrubber);
+            scrubber.SetCurrentValue(NumberScrubber.ValueProperty, next);
             await HeadlessUiPump.FlushQueueAsync();
             Assert.NotEqual(before, Read(draft, property));
             Assert.Equal(Read(draft, property), scrubber.Value);

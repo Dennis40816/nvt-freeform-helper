@@ -19,7 +19,14 @@ internal sealed partial class DxfEditWorkflow(
     public void RestoreAllHiddenCadPads() => engine.RestoreAllHiddenCadPads();
     public void CombineSelectedCadPads() => engine.CombineSelectedCadPads();
     public void ClearCombinedCadPads() => engine.ClearCombinedCadPads();
-    public void ToggleDuplicateEntry(int cadPadId) => engine.ToggleDuplicateEntry(cadPadId);
+
+    /// <summary>Applies one duplicate visibility change to the selected rows.</summary>
+    public void ToggleDuplicateEntries(IReadOnlyList<int> cadPadIds)
+    {
+        ArgumentNullException.ThrowIfNull(cadPadIds);
+        engine.ToggleDuplicateEntries(cadPadIds);
+    }
+
     public void RestoreLayers(IReadOnlyCollection<int> cadPadIds) => engine.RestoreLayers(cadPadIds);
     public void RestoreGeometry(int cadPadId) => engine.RestoreGeometry(cadPadId);
 
@@ -139,31 +146,24 @@ internal sealed partial class DxfEditWorkflow(
         return engine.MoveToLayer(cad, selected, targetLayerName, operationName);
     }
 
-    /// <summary>Clears all selected merge dependencies together while preserving independent hide actions.</summary>
+    /// <summary>Restores the selected hides and merges together.</summary>
     public void RestoreHiddenOrMergedPads(IReadOnlyCollection<int> cadPadIds, bool fromHiddenRows)
     {
         ArgumentNullException.ThrowIfNull(cadPadIds);
         Dictionary<int, int> groups = fromHiddenRows
             ? document.Combined.GroupIdBySourceCadId
             : document.Combined.GroupIdByOutputCadId;
-        HashSet<int> groupIds = [];
-        foreach (int id in cadPadIds)
+        List<int> groupIds = cadPadIds.Where(groups.ContainsKey).Select(id => groups[id]).Distinct().ToList();
+        List<int> manualIds = fromHiddenRows
+            ? DxfVisibilityRules.SelectRestorableHiddenCadPadIds(cadPadIds, document.Edit.HiddenCadPadIds, document.Combined)
+            : [];
+        string status = groupIds.Count switch
         {
-            if (groups.TryGetValue(id, out int groupId))
-            {
-                groupIds.Add(groupId);
-            }
-            else if (fromHiddenRows)
-            {
-                engine.RestoreHiddenCadPad(id);
-            }
-        }
-
-        engine.ClearCombinedCadGroups(
-            [.. groupIds],
-            undoLabel: "DXF clear merged group",
-            statusPrefix: groupIds.Count == 1 ? $"DXF merge: cleared group {groupIds.Single()}" : "DXF merge: cleared selected groups",
-            logContext: "DXF merge cleared group");
+            0 when manualIds.Count == 1 => $"DXF edit: restored CAD {manualIds[0]}.",
+            0 => $"DXF edit: restored {manualIds.Count} CAD pad(s).",
+            1 => $"DXF merge: cleared group {groupIds[0]}",
+            _ => "DXF merge: cleared selected groups",
+        };
+        engine.RestorePads(manualIds, groupIds, groupIds.Count > 0 ? "DXF clear merged group" : "DXF restore hidden CAD pads", status);
     }
-
 }

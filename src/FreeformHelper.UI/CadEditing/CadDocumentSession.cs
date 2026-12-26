@@ -54,7 +54,7 @@ internal sealed class CadDocumentSession
         return Combined.GroupIdBySourceCadId.TryGetValue(cadPadId, out groupId);
     }
 
-    internal HashSet<int> BuildEffectiveHiddenIds(IEnumerable<int>? restoredIds = null)
+    internal HashSet<int> BuildEffectiveHiddenIds(IEnumerable<int>? restoredIds = null, HashSet<int>? autoHidden = null)
     {
         var hidden = Edit.HiddenCadPadIds.ToHashSet();
         if (restoredIds is not null)
@@ -62,7 +62,7 @@ internal sealed class CadDocumentSession
             hidden.ExceptWith(restoredIds);
         }
 
-        hidden.UnionWith(Edit.AutoHiddenDuplicateCadPadIds);
+        hidden.UnionWith(autoHidden ?? Edit.AutoHiddenDuplicateCadPadIds);
         return hidden;
     }
 
@@ -163,19 +163,19 @@ internal sealed class CadDocumentSession
         InvalidateFilteredCad();
     }
 
-    internal void RemoveHiddenIdFromUndoBatches(int cadPadId)
+    internal void RemoveHiddenIdsFromUndoBatches(HashSet<int> ids)
     {
         if (Edit.HiddenUndoStack.Count == 0)
         {
             return;
         }
 
-        var batches = Edit.HiddenUndoStack.Select(static batch => batch.ToList()).ToList();
+        List<List<int>> batches = Edit.HiddenUndoStack.ToList();
         Edit.HiddenUndoStack.Clear();
         for (var index = batches.Count - 1; index >= 0; index--)
         {
             var batch = batches[index];
-            batch.RemoveAll(id => id == cadPadId);
+            batch.RemoveAll(ids.Contains);
             if (batch.Count > 0)
             {
                 Edit.HiddenUndoStack.Push(batch);

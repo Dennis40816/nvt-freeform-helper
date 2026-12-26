@@ -209,8 +209,14 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void PreserveDxfDependentLayerSelections(CadLayerEditSelection? selection = null)
     {
-        PendingLayerSelection.BoundLayerName = selection?.Bounds ?? SelectedBoundLayerOption?.Name;
-        PendingLayerSelection.RegularSourceLayerName = selection?.RegularSource ?? SelectedRegularSourceLayerOption?.Name;
+        // An absent layer forced the selector back to its default. A later choice on an existing layer wins.
+        string? Resolve(string? current, string? previous)
+        {
+            return current ?? (LayerToggles.Any(row => row.Name == previous) ? null : previous);
+        }
+
+        PendingLayerSelection.BoundLayerName = Resolve(SelectedBoundLayerOption?.Name, selection?.Bounds);
+        PendingLayerSelection.RegularSourceLayerName = Resolve(SelectedRegularSourceLayerOption?.Name, selection?.RegularSource);
     }
 
     internal void RestoreLayerSelectionAfterCadLayerEdit(
@@ -232,8 +238,7 @@ public sealed partial class DxfWorkspaceViewModel
 
         OnPropertyChanged(nameof(VisibleReferencePads));
         // The moved pads keep their old layer in the visible pad list until it is filtered again, so filter on every move.
-        FilterCadPadsByLayer();
-
+        FilterCadPads(rebuildBounds: false);
         NotifyCadLayerAggregateStateChanged();
     }
 }

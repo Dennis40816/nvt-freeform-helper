@@ -186,24 +186,30 @@ public sealed partial class FreeformHelperViewModel
             new DxfProjectCadOperations(
                 TryLoad: options => TryLoadProjectCad(file, path, options),
                 ClearVisibleIndexMap: () => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>()),
-                KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file),
-                ApplyImportSnapshot: () => ApplyImportSnapshot(file.UiSnapshot.Import, file),
-                ReplayEdits: _cadEditReplay.Apply));
+                KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file)));
 
     private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
     {
         var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options);
         if (outcome is null) return null;
 
-        outcome = outcome with { Cad = CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames) };
         return new DxfProjectCad(
             Catalog: outcome.Catalog,
             CatalogPath: outcome.SourcePath,
-            FallbackWarning: outcome.FallbackWarning,
-            Install: () => InstallCadLoadOutcome(outcome, null),
-            PublishLayersAsync: () => PublishLoadedLayersAsync(file.UiSnapshot.View),
+            InstallAndReplayAsync: () => InstallProjectCadAsync(file, outcome),
             BuildStatus: () => BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path),
             LogOutcome: () => LogCadLoadOutcome(outcome, CadLoadContext.LoadProject));
+    }
+
+    private async Task<DxfCombinedGroupReplayResult> InstallProjectCadAsync(ProjectFile file, CadLoadOutcome outcome)
+    {
+        PersistedDxfEditProjectState edits = DxfEditStateCapture.CaptureProjectState(file);
+        CadPadSet cad = await Task.Run(() => CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames));
+        InstallCadLoadOutcome(outcome with { Cad = cad }, null);
+        ApplyImportSnapshot(file.UiSnapshot.Import, file);
+        DxfCombinedGroupReplayResult replay = _cadEditReplay.Apply(edits, outcome.FallbackWarning);
+        await PublishLoadedLayersAsync(file.UiSnapshot.View);
+        return replay;
     }
 
     private void DetachAndClearLayerToggles()

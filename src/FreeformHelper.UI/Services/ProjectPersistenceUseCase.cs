@@ -24,7 +24,13 @@ public sealed class ProjectPersistenceUseCase
 
         request.ApplyUiToSettings(request.Project.Settings);
         PadOverrideService.Capture(request.Project, request.Grid, request.CadPadCustomValues);
-        request.Project.UiSnapshot = request.BuildUiSnapshot();
+        ProjectUiSnapshot snapshot = request.BuildUiSnapshot();
+        if (!request.HasCadLoaded && !string.IsNullOrWhiteSpace(request.Project.LastDxfPath))
+        {
+            snapshot.View.LayerSelections = request.Project.UiSnapshot.View.LayerSelections;
+        }
+
+        request.Project.UiSnapshot = snapshot;
 
         var path = await request.PickSaveProjectPathAsync();
         if (string.IsNullOrWhiteSpace(path))

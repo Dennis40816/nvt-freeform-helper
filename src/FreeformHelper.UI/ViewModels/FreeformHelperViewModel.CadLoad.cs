@@ -143,31 +143,49 @@ public sealed partial class FreeformHelperViewModel
     private Task OpenDxfAsync() => DxfWorkspace.OpenDxfAsync(
         () => PickOpenDxfPathAsync, CanProceedWithPendingEdits, SetStatus, _projectPersistenceCoordinator, ImportDxfFromPathAsync);
 
+    private async Task AcceptOpenedDxfAsync(string path, CadLoadOutcome outcome)
+    {
+        if (_cad is null && _projectFile.LastDxfPath is { Length: > 0 } missingPath)
+        {
+            if (string.Equals(path, missingPath, StringComparison.OrdinalIgnoreCase))
+            {
+                using (_settingsSuppression.EnterSettingsLoading())
+                {
+                    await InstallProjectCadAsync(_projectFile, outcome);
+                }
+
+                return;
+            }
+
+            _pendingLayerSelection.BoundLayerName = null;
+            _pendingLayerSelection.RegularSourceLayerName = null;
+        }
+
+        OnDrawingReplaced();
+        _projectFile.EmbeddedDxf = null;
+        _projectFile.EmbeddedDxfName = null;
+        _projectFile.DxfLayerRenames = [];
+        _projectFile.DxfRegularMappingOverrides.Clear();
+        _projectFile.CadOutputFwDiffIndexOverrides.Clear();
+        FwAssignmentSettings.ClearStoredAnchors();
+        FwAssignmentSettings.ResetAnchorSelection();
+        CadEditNotificationSnapshot previous = CaptureCadEditNotifications();
+        _cadEditWorkflow.ResetHiddenPads(previous);
+        await ApplyCadLoadOutcomeAsync(outcome, previous);
+        _projectFile.LastDxfPath = path;
+        _projectSession.LastSavedPath = null;
+        MarkUnsaved();
+    }
+
     private async Task ImportDxfFromPathAsync(string path, Func<DxfImportOptions> buildDxfOptions)
     {
-        CadEditNotificationSnapshot? previous = null;
         await _cadLoadWorkflowService.OpenDxfAsync(new OpenDxfWorkflowRequest
         {
             Path = path,
             BuildDxfOptions = buildDxfOptions,
             SetStatus = SetStatus,
             SetLayerCatalog = DxfWorkspace.CatalogSource.SetFromPath,
-            ResetHiddenCadPads = () =>
-            {
-                OnDrawingReplaced();
-                _projectFile.EmbeddedDxf = null;
-                _projectFile.EmbeddedDxfName = null;
-                _projectFile.DxfLayerRenames = [];
-                _projectFile.CadOutputFwDiffIndexOverrides.Clear();
-                FwAssignmentSettings.ClearStoredAnchors();
-                FwAssignmentSettings.ResetAnchorSelection();
-                previous = CaptureCadEditNotifications();
-                _cadEditWorkflow.ResetHiddenPads(previous);
-            },
-            ApplyCadLoadOutcomeAsync = outcome => ApplyCadLoadOutcomeAsync(outcome, previous),
-            SetProjectLastDxfPath = selectedPath => _projectFile.LastDxfPath = selectedPath,
-            ClearLastSavedPath = () => _projectSession.LastSavedPath = null,
-            MarkUnsaved = MarkUnsaved,
+            ApplyCadLoadOutcomeAsync = outcome => AcceptOpenedDxfAsync(path, outcome),
             BuildStatus = outcome => BuildCadLoadStatus(outcome, CadLoadContext.OpenDxf, null),
             LogCadLoadOutcome = outcome => LogCadLoadOutcome(outcome, CadLoadContext.OpenDxf),
             TriggerGridRebuildAsync = () => TriggerGridRebuildAsync(requestFit: true),

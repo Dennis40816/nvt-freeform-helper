@@ -2,8 +2,10 @@
 
 using Avalonia.Headless.XUnit;
 using CommunityToolkit.Mvvm.Input;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.DxfEditTraceNames;
@@ -216,6 +218,12 @@ public sealed class DxfEditTransactionCharacterizationTests
         Assert.Equal(RequiresRebuild(action), !ReferenceEquals(regular, vm.RegularPads));
         Assert.Equal(0, canvas.FitToContentCount);
         Assert.Equal(0, canvas.ResetViewCount);
+        if (!RequiresRebuild(action))
+        {
+            await SelectMovedPadBoundsForUndoAsync(vm);
+            regular = vm.RegularPads;
+        }
+
         trace.Events.Clear();
 
         vm.UndoCommand.Execute(null);
@@ -302,8 +310,13 @@ public sealed class DxfEditTransactionCharacterizationTests
         var selection = vm.SelectedCadPadIds.ToArray();
         using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
         {
+            vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
             vm.RecalcBoundsOnLayerFilter = recalc;
+            string target = action == EditAction.Move ? "beta" : "alpha";
+            vm.LayerToggles.Single(row => row.Name == target).IsSelected = false;
         }
+
+        await WaitForGridRebuildAsync(vm);
         await SelectCadPadsAsync(vm, selection);
         var regular = vm.RegularPads;
         var canvas = new SelectionLayerCanvasProbe();
@@ -315,11 +328,32 @@ public sealed class DxfEditTransactionCharacterizationTests
         Assert.Equal(recalc, !ReferenceEquals(regular, vm.RegularPads));
         Assert.Empty(vm.SelectedCadPadIds);
         Assert.Equal(0, canvas.FitToContentCount);
+        if (!recalc)
+        {
+            await SelectMovedPadBoundsForUndoAsync(vm);
+        }
+
+        regular = vm.RegularPads;
         vm.UndoCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.False(vm.CanUndo);
         Assert.NotSame(regular, vm.RegularPads);
         Assert.Equal(0, canvas.FitToContentCount);
+    }
+
+    private static async Task SelectMovedPadBoundsForUndoAsync(FreeformHelperViewModel vm)
+    {
+        // Measure the undo rebuild separately from the fit requested by changing the source.
+        ICanvasHost? canvas = vm.CanvasHost;
+        vm.CanvasHost = null;
+        using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
+        {
+            vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+            vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(static option => option.Name == "alpha");
+        }
+
+        await WaitForGridRebuildAsync(vm);
+        vm.CanvasHost = canvas;
     }
 
     [AvaloniaFact]
@@ -576,6 +610,12 @@ public sealed class DxfEditTransactionCharacterizationTests
         var otherId = Assert.Single(vm.CadPads, static pad => pad.Layer == "beta").Id;
         using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
         {
+            if (action == EditAction.Reset)
+            {
+                vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+                await WaitForGridRebuildAsync(vm);
+            }
+
             await PreparePriorEditAsync(vm, action, sourceIds, otherId);
         }
         await SelectCadPadsAsync(vm, action switch
@@ -729,7 +769,7 @@ public sealed class DxfEditTransactionCharacterizationTests
             EditAction.Combine => [Moved, Combined, Aggregate, Hidden, Selection, Pads, Status, Dirty, Undo],
             EditAction.ClearCombined or EditAction.ClearCombinedRow or EditAction.ClearCombinedSourceRow =>
                 [Moved, Rotated, Combined, Hidden, Aggregate, Selection, Pads, Status, Dirty, Undo],
-            // Reset delegates selection clearing to the rebuild, after the counter/layer phases.
+            // Reset clears selection after the counter and layer phases.
             EditAction.Reset => [Moved, Rotated, Hidden, Combined, Aggregate, Duplicate, Pads, Status, Dirty, Undo],
             EditAction.Move or EditAction.CreateLayer or EditAction.RestoreMovedRow =>
                 [Pads, Hidden, Moved, Aggregate, Selection, Status, Dirty, Undo],

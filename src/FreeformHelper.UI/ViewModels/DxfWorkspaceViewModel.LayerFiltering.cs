@@ -49,7 +49,7 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void FilterCadPadsByLayer() => FilterCadPads(RecalcBoundsOnLayerFilter);
 
-    private void FilterCadPads(bool rebuildBounds)
+    internal void FilterCadPads(bool rebuildBounds)
     {
         if (Document.Cad is null)
         {
@@ -144,27 +144,27 @@ public sealed partial class DxfWorkspaceViewModel
     }
 
     /// <summary>Explains why a pad edit would break a correct reference layer, or returns null when it may go ahead.</summary>
-    internal string? DescribeBlockedPadEdit(CadPadSet proposed, IEnumerable<int>? restoredIds)
+    internal string? DescribeBlockedPadEdit(CadPadSet proposed, IReadOnlySet<int>? proposedHidden)
     {
         if (ReferenceLayerName is null || ValidateRegularSource(Document.Cad).Source.State != DxfRegularSourceState.Ready)
         {
             return null;
         }
 
-        var (after, x, y) = ValidateRegularSource(proposed, restoredIds);
+        var (after, x, y) = ValidateRegularSource(proposed, proposedHidden);
         return after.State == DxfRegularSourceState.Ready
             ? null
             : $"DXF edit: nothing changed. Reference layer '{ReferenceLayerName}' needs {x * y} pads and would have {after.PadCount}.";
     }
 
-    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad, IEnumerable<int>? restoredIds = null)
+    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad, IReadOnlySet<int>? proposedHidden = null)
     {
         var settings = _layerOperations.ReadRegularSource();
         var x = Math.Max(1, (int)Math.Round(settings.X));
         var y = Math.Max(1, (int)Math.Round(settings.Y));
         var cascade = Math.Max(1, (int)Math.Round(settings.Cascade));
         return (GridSourceRules.ValidateDxfLayer(
-            cad, SelectedRegularSourceLayerOption?.Name, Document.BuildEffectiveHiddenIds(restoredIds), x, y, cascade), x, y);
+            cad, SelectedRegularSourceLayerOption?.Name, proposedHidden ?? Document.BuildEffectiveHiddenIds(), x, y, cascade), x, y);
     }
 
     internal void RefreshDxfRegularSourceHint()

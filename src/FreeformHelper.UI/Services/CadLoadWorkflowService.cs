@@ -54,11 +54,7 @@ public sealed class CadLoadWorkflowService
                     layerCatalogElapsedMs = layerCatalogSw.ElapsedMilliseconds;
 
                     var applySw = Stopwatch.StartNew();
-                    request.ResetHiddenCadPads();
                     await request.ApplyCadLoadOutcomeAsync(outcome);
-                    request.SetProjectLastDxfPath(request.Path);
-                    request.ClearLastSavedPath();
-                    request.MarkUnsaved();
                     applySw.Stop();
                     applyElapsedMs = applySw.ElapsedMilliseconds;
 
@@ -96,11 +92,7 @@ public sealed class OpenDxfWorkflowRequest
     /// <summary>Installs the catalog produced during the path import.</summary>
     public required Action<string, DxfLayerCatalog> SetLayerCatalog { get; init; }
 
-    public required Action ResetHiddenCadPads { get; init; }
     public required Func<CadLoadOutcome, Task> ApplyCadLoadOutcomeAsync { get; init; }
-    public required Action<string> SetProjectLastDxfPath { get; init; }
-    public required Action ClearLastSavedPath { get; init; }
-    public required Action MarkUnsaved { get; init; }
     public required Func<CadLoadOutcome, string> BuildStatus { get; init; }
     public required Action<CadLoadOutcome> LogCadLoadOutcome { get; init; }
     public required Func<Task> TriggerGridRebuildAsync { get; init; }

@@ -337,17 +337,18 @@ public sealed class PadCanvasPointerReleasedTests
         CadPad other = TestGeometryFactory.CreateCadPad(22, "L1", 10, 0, 20, 10);
         canvas.CadPads = [target, other];
         canvas.ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference };
-        PadCanvasSelectionChangedEventArgs? selection = null;
-        canvas.SelectionChanged += (_, e) => selection = e;
+        var notifications = new List<PadCanvasSelectionChangedEventArgs>();
+        canvas.SelectionChanged += (_, e) => notifications.Add(e);
         try
         {
             Click(canvas, _emptySpace);
-            Assert.NotNull(selection);
-            Assert.Equal(reference.Id, Assert.Single(selection.SelectedCadPadIds));
+            Assert.Equal(reference.Id, Assert.Single(Assert.Single(notifications).SelectedCadPadIds));
 
             canvas.ReferencePads = null;
+            notifications.Clear();
             Click(canvas, _cadOnly, RawInputModifiers.Shift);
 
+            PadCanvasSelectionChangedEventArgs selection = Assert.Single(notifications);
             Assert.Equal(target.Id, Assert.Single(selection.SelectedCadPadIds));
             Assert.Empty(selection.SelectedRegularPadIndices);
         }

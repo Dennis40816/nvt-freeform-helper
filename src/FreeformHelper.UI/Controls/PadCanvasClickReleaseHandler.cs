@@ -51,7 +51,6 @@ internal sealed class PadCanvasClickReleaseHandler
         if (_services.TryExtendSelection(hit)) return;
 
         // Without an anchor, select the pad and make it the anchor.
-        _services.ClearSelection();
         _services.ApplyHitSelection(hit, false, false);
         _services.SetAnchor(hit);
     }

@@ -63,10 +63,10 @@ public sealed class NotchSettings
     /// <summary>Percentage represented by one linked Min share step.</summary>
     public static decimal ThresholdPercentStep { get; } = 100m / NotchThresholdQ7Contract.Scale;
 
-    /// <summary>Converts a Q7 threshold to the percentage shown by the editor.</summary>
+    /// <summary>Converts a Q7 threshold to the percentage retained when a project unlinks its gates.</summary>
     public static decimal ThresholdDisplayPercent(decimal q7)
     {
-        return Math.Round(q7 * ThresholdPercentStep, 2, MidpointRounding.AwayFromZero);
+        return Math.Round(q7 * ThresholdPercentStep, 2);
     }
 
     /// <summary>Converts a percentage in the editor range to the nearest Q7 threshold.</summary>

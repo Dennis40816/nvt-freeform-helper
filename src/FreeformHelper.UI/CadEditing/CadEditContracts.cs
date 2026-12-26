@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.CadEditing;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 
@@ -53,15 +54,15 @@ internal sealed record CadEditLayers(
     Action<Dictionary<string, bool>, HashSet<string>> RestoreSelection,
     Func<CadPadSet, bool> MatchesCurrentLayers,
     Action<string> SelectTargetLayer,
-    Func<CadPadSet, IEnumerable<int>?, string?> DescribeBlockedEdit,
+    Func<CadPadSet, IReadOnlySet<int>?, string?> DescribeBlockedEdit,
     Func<string, bool> IsReferenceLayer,
-    Func<IEnumerable<int>> GridLayerPadIds);
+    Func<IEnumerable<(int Id, Polygon2 Polygon)>> GridLayerPads);
 
 internal sealed record CadEditEffects(
     Action ClosePadInfo,
     Action ClearSelection,
-    Action Filter,
-    Action RebuildUnlessLayerFilterDoes,
+    Action FilterAndRebuild,
+    Action Rebuild,
     Action<string> SetStatus,
     Action MarkUnsaved,
     Action<Action, string> PushUndo);

@@ -132,10 +132,11 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
             UpdateLayerToggles,
             () => _projectFile.DxfLayerRenames, PublishLayerRename, DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit,
             CadLayersMatchDocument, name => DxfEditTargetLayerName = name,
-            DxfWorkspace.DescribeBlockedPadEdit, DxfWorkspace.IsReferenceLayer, GridLayerPadIds);
+            DxfWorkspace.DescribeBlockedPadEdit, DxfWorkspace.IsReferenceLayer, GridLayerPads);
         var effects = new CadEditEffects(
             InteractionState.ClosePadInfo, () => _selectionCoordinator.ClearSelection(CanvasHost),
-            DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved, PushDrawingUndo);
+            () => DxfWorkspace.FilterCadPads(rebuildBounds: true), () => _ = TriggerGridRebuildAsync(requestFit: false),
+            SetStatus, MarkUnsaved, PushDrawingUndo);
         var interaction = CreateDxfEditInteraction();
         var workflow = new CadEditWorkflow(CadDocument, publication, layers, effects, interaction);
         var actions = new DxfEditWorkflow(CadDocument, workflow, publication, layers, effects, interaction);

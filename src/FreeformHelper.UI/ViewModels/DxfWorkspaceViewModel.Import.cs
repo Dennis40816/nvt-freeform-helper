@@ -6,7 +6,6 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
-using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.UseCases.ProjectLoad;
@@ -92,7 +91,6 @@ public sealed partial class DxfWorkspaceViewModel
             return (dxfElapsedMs, operations.KeepEditsWithoutCad());
         }
 
-        var persistedDxfEditState = DxfEditStateCapture.CaptureProjectState(file);
         if (loaded.CatalogPath is { } catalogPath)
         {
             CatalogSource.SetFromPath(catalogPath, loaded.Catalog);
@@ -102,10 +100,7 @@ public sealed partial class DxfWorkspaceViewModel
             CatalogSource.SetFromEmbedded(file.EmbeddedDxf!, loaded.Catalog);
         }
 
-        loaded.Install();
-        operations.ApplyImportSnapshot();
-        var combinedGroupReplay = operations.ReplayEdits(persistedDxfEditState, loaded.FallbackWarning);
-        await loaded.PublishLayersAsync();
+        DxfCombinedGroupReplayResult combinedGroupReplay = await loaded.InstallAndReplayAsync();
         reportProgress(loaded.BuildStatus());
         loaded.LogOutcome();
         return (dxfElapsedMs, combinedGroupReplay);

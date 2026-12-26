@@ -3,7 +3,6 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
-using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 using FreeformHelper.UI.ViewModels;
 
@@ -21,17 +20,13 @@ internal sealed record DxfCadLoadOperations(
 internal sealed record DxfProjectCadOperations(
     Func<DxfImportOptions, DxfProjectCad?> TryLoad,
     Action ClearVisibleIndexMap,
-    Func<DxfCombinedGroupReplayResult> KeepEditsWithoutCad,
-    Action ApplyImportSnapshot,
-    Func<PersistedDxfEditProjectState, string?, DxfCombinedGroupReplayResult> ReplayEdits);
+    Func<DxfCombinedGroupReplayResult> KeepEditsWithoutCad);
 
 /// <summary>CAD found for a project. <c>CatalogPath</c> is null when the layer catalog comes from the embedded DXF.</summary>
 internal sealed record DxfProjectCad(
     DxfLayerCatalog Catalog,
     string? CatalogPath,
-    string? FallbackWarning,
-    Action Install,
-    Func<Task> PublishLayersAsync,
+    Func<Task<DxfCombinedGroupReplayResult>> InstallAndReplayAsync,
     Func<string> BuildStatus,
     Action LogOutcome);
 
