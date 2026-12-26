@@ -8,27 +8,13 @@ internal static class PadCanvasSelectionEngine
 {
     public static HitResult HitTest(Point2 world, in PadCanvasQueryState state, bool regularOnly = false)
     {
-        var cadHit = TryHitCad(world, state);
-        var regularHit = TryHitRegular(world, state);
-
-        // ALT modifier contract: "regular-only".
-        // When enabled, CAD hit result must be ignored even if no regular pad is hit.
         if (regularOnly)
         {
-            return regularHit;
+            return TryHitRegular(world, state);
         }
 
-        if (cadHit.kind != HitKind.None)
-        {
-            return cadHit;
-        }
-
-        if (regularHit.kind != HitKind.None)
-        {
-            return regularHit;
-        }
-
-        return new HitResult(HitKind.None, 0);
+        HitResult cadHit = TryHitCad(world, state);
+        return cadHit.kind != HitKind.None ? cadHit : TryHitRegular(world, state);
     }
 
     private static HitResult TryHitCad(Point2 world, in PadCanvasQueryState state)

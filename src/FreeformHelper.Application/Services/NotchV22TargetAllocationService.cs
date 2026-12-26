@@ -108,6 +108,13 @@ public sealed class NotchV22TargetAllocationService
             .GroupBy(item => (item.IcIndex, item.DiffIndex))
             .Select(group =>
             {
+                NotchV22TargetRegularArea[] regularAreas = group
+                    .GroupBy(item => item.RegularPadId)
+                    .Select(regularGroup => new NotchV22TargetRegularArea(
+                        RegularPadId: regularGroup.Key,
+                        EffectiveArea: regularGroup.Sum(item => item.BaseWeightArea)))
+                    .OrderBy(area => area.RegularPadId)
+                    .ToArray();
                 return (
                     group.Key.IcIndex,
                     group.Key.DiffIndex,
@@ -115,18 +122,8 @@ public sealed class NotchV22TargetAllocationService
                     CoverageRatio: group.Sum(item => item.CoverageRatio),
                     ToFullAppliedRegularCount: group.Count(item => item.IsToFullApplied),
                     RegularCount: group.Count(),
-                    RegularAreas: group
-                        .GroupBy(item => item.RegularPadId)
-                        .Select(regularGroup => new NotchV22TargetRegularArea(
-                            RegularPadId: regularGroup.Key,
-                            EffectiveArea: regularGroup.Sum(item => item.BaseWeightArea)))
-                        .OrderBy(area => area.RegularPadId)
-                        .ToArray(),
-                    RegularPadIds: group
-                        .Select(item => item.RegularPadId)
-                        .Distinct()
-                        .OrderBy(id => id)
-                        .ToArray());
+                    RegularAreas: regularAreas,
+                    RegularPadIds: regularAreas.Select(static area => area.RegularPadId).ToArray());
             })
             .Where(target => !anchorIcIndex.HasValue || target.IcIndex == anchorIcIndex.Value)
             .ToList();

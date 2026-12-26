@@ -173,7 +173,7 @@ public sealed partial class PadCanvas
     private HitResult HitTest(Point point, bool regularOnly = false, Point? previousClick = null)
     {
         Point2 world = ScreenToWorld(point);
-        EnsureSelectionIndexes(regularOnly: false, showRegular: ShowRegular);
+        EnsureSelectionIndexes(regularOnly, ShowRegular);
         HitResult hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
         if (regularOnly || !ShowCad || ReferencePads is not { Count: > 0 } pads) return hit;
 
