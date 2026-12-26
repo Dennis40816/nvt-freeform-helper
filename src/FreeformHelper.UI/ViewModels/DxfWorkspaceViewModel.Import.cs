@@ -91,15 +91,7 @@ public sealed partial class DxfWorkspaceViewModel
             return (dxfElapsedMs, operations.KeepEditsWithoutCad());
         }
 
-        if (loaded.CatalogPath is { } catalogPath)
-        {
-            CatalogSource.SetFromPath(catalogPath, loaded.Catalog);
-        }
-        else
-        {
-            CatalogSource.SetFromEmbedded(file.EmbeddedDxf!, loaded.Catalog);
-        }
-
+        CatalogSource.SetFromProject(loaded.CatalogPath, file.EmbeddedDxf, loaded.Catalog);
         DxfCombinedGroupReplayResult combinedGroupReplay = await loaded.InstallAndReplayAsync();
         reportProgress(loaded.BuildStatus());
         loaded.LogOutcome();

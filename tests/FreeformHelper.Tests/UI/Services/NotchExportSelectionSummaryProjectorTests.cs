@@ -18,7 +18,7 @@ public sealed class NotchExportSelectionSummaryProjectorTests
 
         var snapshot = NotchExportSelectionSummaryProjector.Build(
             rows,
-            visibleRows,
+            (visibleRows.Length, visibleRows.Count(static row => row.IsSelected)),
             NotchAlgorithmVersion.V22,
             out NotchExportRowItemViewModel[] selectedRows);
 
@@ -49,7 +49,7 @@ public sealed class NotchExportSelectionSummaryProjectorTests
 
         var snapshot = NotchExportSelectionSummaryProjector.Build(
             rows,
-            Array.Empty<NotchExportRowItemViewModel>(),
+            (0, 0),
             selectedVersion: null,
             out NotchExportRowItemViewModel[] selectedRows);
 

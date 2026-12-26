@@ -66,14 +66,17 @@ internal sealed class CadDocumentSession
         return hidden;
     }
 
+    internal IReadOnlyList<CadPad>? SelectActivePads()
+    {
+        return Cad is null || (Edit.HiddenCadPadIds.Count == 0 && Edit.AutoHiddenDuplicateCadPadIds.Count == 0)
+            ? Cad?.Pads
+            : DxfVisibilityRules.SelectAllExportPads(Cad, IsEffectivelyHidden);
+    }
+
     internal CadPadSet? BuildActiveCad()
     {
-        if (Cad is null || (Edit.HiddenCadPadIds.Count == 0 && Edit.AutoHiddenDuplicateCadPadIds.Count == 0))
-        {
-            return Cad;
-        }
-
-        return new CadPadSet(Cad.Pads.Where(pad => !IsEffectivelyHidden(pad.Id)).ToList());
+        IReadOnlyList<CadPad>? pads = SelectActivePads();
+        return pads is null || ReferenceEquals(pads, Cad?.Pads) ? Cad : new CadPadSet(pads);
     }
 
     internal void ClearAutoHiddenDuplicates()

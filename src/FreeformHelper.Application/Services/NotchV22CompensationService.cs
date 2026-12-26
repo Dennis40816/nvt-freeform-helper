@@ -28,21 +28,22 @@ public sealed partial class NotchV22CompensationService
         bool enableToFullRuleEngine = true,
         bool enableToFullRuleTrace = false,
         bool enableBoundaryVirtualAreaCap = false,
-        double boundaryVirtualAreaCapRatio = 1.0)
+        double boundaryVirtualAreaCapRatio = 1.0,
+        IReadOnlyList<NotchAllocation>? precomputedAllocations = null,
+        IReadOnlySet<int>? precomputedBoundaryRegularIndices = null,
+        NotchV22BoundaryQueryContext? sharedBoundaryQueryContext = null)
     {
         ArgumentNullException.ThrowIfNull(cad);
         ArgumentNullException.ThrowIfNull(grid);
-        var allocations = NotchAllocationService.BuildAllocations(cad, grid);
-        var strictOverlapRatio = NormalizeStrictOverlapRatio(strictOverlapRatioOverride);
+        IReadOnlyList<NotchAllocation> allocations = precomputedAllocations ?? NotchAllocationService.BuildAllocations(cad, grid);
         return new NotchV22CompensationContext(
             cad,
             allocations,
-            BuildBoundaryRegularIndicesForOverlaps(
-                allocations.Select(static allocation => allocation.Pad),
-                grid,
-                activeRegularPadIds),
+            precomputedBoundaryRegularIndices ?? BuildBoundaryRegularIndices(
+                grid, activeRegularPadIds, allocations.Select(static allocation => allocation.Pad)),
             activeRegularPadIds,
-            CreateBoundaryQueryContext(BuildAllCadPads(cad, allCadPads), strictOverlapRatio),
+            sharedBoundaryQueryContext ?? CreateBoundaryQueryContext(
+                BuildAllCadPads(cad, allCadPads), NormalizeStrictOverlapRatio(strictOverlapRatioOverride)),
             enableToRegular,
             enableToFull,
             enableToFullRuleEngine,
@@ -87,34 +88,10 @@ public sealed partial class NotchV22CompensationService
         NotchV22BoundaryQueryContext? sharedBoundaryQueryContext = null,
         Action<NotchV22CompensationStageTimings>? timingReporter = null)
     {
-        ArgumentNullException.ThrowIfNull(cad);
-        ArgumentNullException.ThrowIfNull(grid);
-        var strictOverlapRatio = NormalizeStrictOverlapRatio(strictOverlapRatioOverride);
-        var allocations = precomputedAllocations ?? NotchAllocationService.BuildAllocations(cad, grid);
-        IReadOnlyList<CadPad> boundaryCadPool = sharedBoundaryQueryContext is null
-            ? BuildAllCadPads(cad, allCadPads)
-            : Array.Empty<CadPad>();
-        var boundaryQueryContext = sharedBoundaryQueryContext ??
-                                   CreateBoundaryQueryContext(boundaryCadPool, strictOverlapRatio);
-        var boundaryRegularIndices = precomputedBoundaryRegularIndices ??
-                                     BuildBoundaryRegularIndicesForOverlaps(
-                                         allocations.Select(static allocation => allocation.Pad),
-                                         grid,
-                                         activeRegularPadIds);
-        return Compute(
-            new NotchV22CompensationContext(
-                cad,
-                allocations,
-                boundaryRegularIndices,
-                activeRegularPadIds,
-                boundaryQueryContext,
-                enableToRegular,
-                enableToFull,
-                enableToFullRuleEngine,
-                enableToFullRuleTrace,
-                enableBoundaryVirtualAreaCap,
-                boundaryVirtualAreaCapRatio),
-            timingReporter);
+        return Compute(CreateContext(cad, grid, enableToRegular, enableToFull, allCadPads, activeRegularPadIds,
+            strictOverlapRatioOverride, enableToFullRuleEngine, enableToFullRuleTrace, enableBoundaryVirtualAreaCap,
+            boundaryVirtualAreaCapRatio, precomputedAllocations, precomputedBoundaryRegularIndices,
+            sharedBoundaryQueryContext), timingReporter);
     }
 
     /// <summary>
@@ -129,10 +106,7 @@ public sealed partial class NotchV22CompensationService
         var stageA = RunStageACollectOverlaps(context.Cad, context.Allocations);
         stageAStopwatch.Stop();
         var stageBStopwatch = Stopwatch.StartNew();
-        var stageB = RunStageBBuildBoundaryAndOwnership(
-            stageA.OverlappedRegulars,
-            context.BoundaryQueryContext,
-            context.BoundaryRegularIndices);
+        var stageB = new StageBBoundaryContext(context.BoundaryQueryContext, context.BoundaryRegularIndices);
         stageBStopwatch.Stop();
         var stageCStopwatch = Stopwatch.StartNew();
         var stageC = RunStageCEvaluateToFullAndDiagnostics(
@@ -187,6 +161,10 @@ public sealed partial class NotchV22CompensationService
         return Math.Clamp(value.Value, 0.0, 10.0);
     }
 
+    [field: ThreadStatic]
+    internal static int BoundaryQueryCount { get; private set; }
+
+    /// <summary>Prepares owner and blocker queries for a single CAD pool.</summary>
     public static NotchV22BoundaryQueryContext CreateBoundaryQueryContext(
         IReadOnlyList<CadPad> allCadPads,
         double strictOverlapRatio)

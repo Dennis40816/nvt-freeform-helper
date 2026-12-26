@@ -62,6 +62,26 @@ public sealed class CurrentNotchGenerationBehaviorTests
     }
 
     [AvaloniaFact]
+    public async Task SizedGridRebuildAllocatesLessThanTwoCopiesOfTheMatricesAsync()
+    {
+        using var files = new CurrentNotchGenerationTestScope();
+        FreeformHelperViewModel vm = await files.CreateAsync();
+        GridSettings grid = vm.ProjectSession.Document.Settings.Grid;
+        grid.XChannels = 192;
+        grid.YChannels = 128;
+        ManualSizingService.EnsureSizingLists(grid);
+        _ = FreeformHelperViewModelPrivateAccess.CreateGridRebuildBuildRequestSnapshot(vm);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        GridSettings worker = FreeformHelperViewModelPrivateAccess.CreateGridRebuildBuildRequestSnapshot(vm).Settings;
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        long matrixBytes = 2L * grid.XChannels * grid.YChannels * (sizeof(double) + sizeof(bool));
+        Assert.Equal(2 * (grid.XChannels + grid.YChannels), worker.SizingRowsCopied);
+        Assert.True(allocated < 2 * matrixBytes, $"Snapshot allocated {allocated} bytes for {matrixBytes} bytes of sizing data.");
+    }
+
+    [AvaloniaFact]
     public async Task Simulation_CurrentRepeatedRequest_ReusesGeneratedRowsAndKeepsPayload()
     {
         using var culture = TestCulture.UseEnUs();

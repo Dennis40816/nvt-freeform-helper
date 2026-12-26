@@ -37,7 +37,7 @@ internal readonly record struct InspectorDeferredContextPorts(
     Func<int> ReadCacheRevision);
 
 internal readonly record struct InspectorDeferredResultPorts(
-    Func<NotchResolvedResultRequest, CancellationToken, Task<NotchV22ResolvedResult>> BuildResolvedAsync,
+    Func<NotchComputationRequest, CancellationToken, Task<NotchV22ResolvedResult>> BuildResolvedAsync,
     Func<NotchV22CompensationResult, string?> BuildDiagnostics,
     Func<int, string?, PadInspectorSnapshot?> BuildCadSnapshot,
     Func<PadInspectorSnapshot?> ReadSnapshot,
@@ -46,10 +46,7 @@ internal readonly record struct InspectorDeferredResultPorts(
 internal sealed record DeferredCadInspectorContext(
     long RequestId,
     long SelectionRevision,
-    NotchResolvedResultRequest ResolutionRequest,
-    ulong CadPoolFingerprint,
-    int ActiveRegularHash,
-    ulong GridFingerprint,
+    NotchComputationRequest ResolutionRequest,
     NotchV22ResolvedResult? PrewarmedResolved,
     object? Workflow,
     int CacheRevision);

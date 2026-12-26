@@ -57,15 +57,18 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         return appliedCadIds;
     }
 
+    /// <summary>Resolves competing assignments and reports samples in the original scan rows.</summary>
     public static CadOutputFwDiffIndexAssignmentResult ResolveConflicts(
         CadOutputFwDiffIndexAssignmentResult result,
-        IReadOnlyList<CadPad> pads,
-        RegularGrid? grid,
+        Dictionary<int, List<RowGroup>> rowsByIc,
         IReadOnlyDictionary<int, int>? manualOverrides,
         IReadOnlyDictionary<int, int?> strictDiffByCadId,
         IReadOnlyDictionary<int, double>? seedRegularCoverageByCadId)
     {
-        var losers = result.AssignedIndexByCadId
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(rowsByIc);
+        ArgumentNullException.ThrowIfNull(strictDiffByCadId);
+        KeyValuePair<int, int>[] losers = result.AssignedIndexByCadId
             .GroupBy(pair => (IcIndex: result.CadIcIndexByCadId[pair.Key], DiffIndex: pair.Value))
             .Where(static group => group.Count() > 1)
             .SelectMany(group => group
@@ -81,8 +84,20 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         }
 
         var assigned = new Dictionary<int, int>(result.AssignedIndexByCadId);
-        var padsById = pads.DistinctBy(static pad => pad.Id).ToDictionary(static pad => pad.Id);
-        var samples = new List<string>(5);
+        const int sampleLimit = 5;
+        Dictionary<int, int?> sampleRows = losers.Take(sampleLimit).ToDictionary(static pair => pair.Key, static _ => (int?)null);
+        foreach (RowGroup group in rowsByIc.Values.SelectMany(static rows => rows))
+        {
+            foreach (CadPad pad in group.Pads)
+            {
+                if (sampleRows.ContainsKey(pad.Id))
+                {
+                    sampleRows[pad.Id] = group.RowIndex;
+                }
+            }
+        }
+
+        var samples = new List<string>(sampleLimit);
         var losingOverrideMismatchCount = 0;
         foreach (var (cadPadId, diffIndex) in losers)
         {
@@ -95,9 +110,9 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                 }
             }
 
-            if (samples.Count < 5)
+            if (samples.Count < sampleLimit)
             {
-                var row = grid is null ? "?" : DxfIndexAssigner.ResolveGridCell(grid, padsById[cadPadId].Centroid).Row.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string row = sampleRows[cadPadId]?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "?";
                 samples.Add($"IC{result.CadIcIndexByCadId[cadPadId] + 1}/R{row}: CAD {cadPadId} -> diff {diffIndex}");
             }
         }

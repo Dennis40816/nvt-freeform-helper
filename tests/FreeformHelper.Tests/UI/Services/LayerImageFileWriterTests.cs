@@ -1,10 +1,14 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Collections.Concurrent;
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Services;
+using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Views;
 using SkiaSharp;
 using Xunit;
 
@@ -13,36 +17,65 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class LayerImageFileWriterTests
 {
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(LayerImageOutputMode.OneImage, 1)]
     [InlineData(LayerImageOutputMode.OnePerLayer, 20)]
     public async Task SizingPreviewAndOutputReadEachPadBoundsOnceAsync(LayerImageOutputMode mode, int expectedFiles)
     {
         CadPad[] pads = Enumerable.Range(0, 40).Select(static id => LayerImageTestSupport.CreateSquare(
             id, FormattableString.Invariant($"Layer{id % 20}"), id * 12, 0, 10)).ToArray();
-        long before = LayerImageLayer.BoundsReadCount;
-        var source = new LayerImageExportSource(pads, 480, 10);
-        Assert.Equal(pads.Length, LayerImageLayer.BoundsReadCount - before);
-        string[] names = source.Entries.Select(static entry => entry.Name).ToArray();
-        LayerImageSize size = source.CreateDefaultSize(names);
-        LayerImageRenderRequest request = LayerImageRenderRequest.FromSize(names.Select(source.ReadLayer).ToArray(), size, 1m, false);
-        byte[]? preview = await LayerImagePreviewService.RenderPngAsync(request, 480, TestContext.Current.CancellationToken);
-        Assert.NotNull(preview);
-
-        DirectoryInfo directory = TestFiles.CreateTempDirectory();
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        vm.ActiveAreaPixelsX = 480;
+        vm.ActiveAreaPixelsY = 10;
+        await vm.WaitForGridRebuildIdleAsync();
+        CadPad hidden = LayerImageTestSupport.CreateSquare(40, "Deleted", 500, 0, 10);
+        var cad = new CadPadSet([.. pads, hidden]);
+        vm.CadDocument.Cad = cad;
+        vm.CadDocument.SetHiddenPads([hidden.Id]);
+        string output = files.PathFor("panel.png");
+        vm.PickSaveExportPathAsync = (_, _) => Task.FromResult<string?>(output);
+        HashSet<CadPad> observed = cad.Pads.ToHashSet();
+        var reads = new ConcurrentQueue<CadPad>();
+        int preparationReads = 0;
+        byte[]? preview = null;
+        IReadOnlyList<string> paths = [];
+        vm.OpenDxfLayerImageExportAsync = async context =>
+        {
+            preparationReads = reads.Count;
+            string[] names = context.Entries.Select(static entry => entry.Name).ToArray();
+            LayerImageSize size = context.CreateDefaultSize(names);
+            LayerImageRenderRequest request = LayerImageRenderRequest.FromSize(names.Select(context.ReadLayer).ToArray(), size, 1m, false);
+            preview = await LayerImagePreviewService.RenderPngAsync(request, 480, TestContext.Current.CancellationToken);
+            context.WriteLayerImagesAsync = async write =>
+            {
+                paths = await LayerImageExportWindowHost.WriteAsync(write);
+                return paths;
+            };
+            return new LayerImageExportRequest(names, size, 1m, false, DxfLayerImageFormat.Png,
+                mode == LayerImageOutputMode.OnePerLayer, output);
+        };
+        CadPad.BoundsRead = pad =>
+        {
+            if (observed.Contains(pad))
+            {
+                reads.Enqueue(pad);
+            }
+        };
         try
         {
-            IReadOnlyList<LayerImageOutputJob> jobs = LayerImageOutputPlanner.Plan(names, mode, "panel");
-            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, source.ReadLayer, size, 1m, false,
-                LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), Path.Combine(directory.FullName, "panel.png"));
-            Assert.Equal(expectedFiles, paths.Count);
-            Assert.All(paths, static path => Assert.True(File.Exists(path)));
-            Assert.Equal(pads.Length, LayerImageLayer.BoundsReadCount - before);
+            await vm.ExportDxfLayerImageCommand.ExecuteAsync(null);
         }
         finally
         {
-            LayerImageTestSupport.DeleteTempDirectory(directory.FullName);
+            CadPad.BoundsRead = null;
         }
+
+        Assert.Equal(pads.Length, preparationReads);
+        Assert.NotNull(preview);
+        Assert.Equal(expectedFiles, paths.Count);
+        Assert.All(paths, static path => Assert.True(File.Exists(path)));
+        Assert.Equal(pads, reads.OrderBy(static pad => pad.Id));
     }
 
     [Theory]

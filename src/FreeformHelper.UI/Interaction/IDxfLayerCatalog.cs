@@ -13,8 +13,8 @@ internal interface IDxfLayerCatalog
     /// <summary>Clears the accepted catalog while retaining the load cache.</summary>
     void Clear();
 
-    /// <summary>Accepts the catalog that was read with the embedded drawing.</summary>
-    void SetFromEmbedded(byte[] data, DxfLayerCatalog catalog);
+    /// <summary>Accepts the project importer's catalog using the drawing's cache stamp.</summary>
+    void SetFromProject(string? path, byte[]? embedded, DxfLayerCatalog catalog);
 
     /// <summary>Accepts the catalog produced by the single-pass DXF importer.</summary>
     void SetFromPath(string path, DxfLayerCatalog catalog);

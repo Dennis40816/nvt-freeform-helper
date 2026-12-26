@@ -28,19 +28,7 @@ public sealed partial class NotchExportSelectionViewModel
             selectedBefore, snapshot.VisibleRows, snapshot.WorkspaceLinkedRows);
         _filterViewState = snapshot.FilterViewState;
 
-        if (searchOnly)
-        {
-            _summarySnapshot = _summarySnapshot with
-            {
-                VisibleCount = Rows.Count,
-                HiddenSelectedRowCount = SelectedCount - IcGroups.Sum(static group => group.SelectedCount),
-            };
-        }
-        else
-        {
-            UpdateCounts();
-        }
-
+        UpdateCounts(searchOnly);
         NotifyCountsChanged();
         OnPropertyChanged(nameof(SelectedRowPositionText));
         NotifyProjectionViewStateChanged();
@@ -133,12 +121,12 @@ public sealed partial class NotchExportSelectionViewModel
         }
         else
         {
-            UpdateCounts();
             foreach (NotchExportIcGroupViewModel group in IcGroups)
             {
                 group.UpdateCounts();
             }
 
+            UpdateCounts();
             NotifyCountsChanged();
         }
     }
@@ -170,12 +158,19 @@ public sealed partial class NotchExportSelectionViewModel
         }
     }
 
-    private void UpdateCounts()
+    private void UpdateCounts(bool searchOnly = false)
     {
+        int visibleSelected = IcGroups.Sum(static group => group.SelectedCount);
+        if (searchOnly)
+        {
+            _summarySnapshot = _summarySnapshot with { VisibleCount = Rows.Count, VisibleSelectedCount = visibleSelected };
+            return;
+        }
+
         SummaryBuilds++;
         _summarySnapshot = NotchExportSelectionSummaryProjector.Build(
             _allRows,
-            Rows,
+            (Rows.Count, visibleSelected),
             SelectedVersionOption.Value,
             out NotchExportRowItemViewModel[] selectedRows);
         var source = _sourceTable.ToFullCoverageAudit;

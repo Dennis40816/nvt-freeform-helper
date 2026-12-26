@@ -38,6 +38,8 @@ public sealed class NotchExportSelectionProjectionSearchTests
                 id % 2 == 0 ? "edge transfer" : "center transfer")).ToArray());
         int callbacks = 0;
         var vm = new NotchExportSelectionViewModel(table, _ => callbacks++);
+        vm.ApplyWorkspaceSelection([10_001, 1, 0], [20_001]);
+        Assert.Equal([0, 1, 10_001, 20_001], vm.WorkspaceLinkedRows.Select(static row => row.RowIndex));
         Assert.Equal(30_000, vm.Rows.Count);
         Assert.Equal(0, vm.ProjectionCounts.Sorts);
         Assert.Equal(1, vm.RowPublications);
@@ -64,12 +66,31 @@ public sealed class NotchExportSelectionProjectionSearchTests
         Assert.Equal(distribution, vm.DistributionText);
         Assert.Equal(15_000, vm.Rows.Count);
         Assert.Equal(15_000, vm.HiddenSelectedRowCount);
+        Assert.Equal([1, 10_001, 20_001], vm.WorkspaceLinkedRows.Select(static row => row.RowIndex));
         Assert.Equal(3, vm.IcGroups.Count);
         Assert.All(vm.IcGroups, static group => Assert.Equal(1, group.CountUpdates));
         Assert.Same(vm.Rows[0], vm.SelectedRow);
         Assert.Equal(assignments + 2, vm.PreviewFlagWrites);
         Assert.Equal(0, callbacks);
         Assert.Equal(table.Rows, vm.BuildSelectedTable().Rows);
+
+        vm.Rows[0].IsSelected = false;
+        Assert.Equal(15_000, vm.HiddenSelectedRowCount);
+        vm.SearchKeyword = string.Empty;
+        Assert.Equal(0, vm.HiddenSelectedRowCount);
+    }
+
+    [Fact]
+    public void DiffSortKeepsLinkedRowsInRowIdOrder()
+    {
+        NotchExportSelectionFilterState filter = CreateFilter("transfer") with { SortMode = NotchExportSortMode.DiffAscending };
+        NotchExportSelectionProjectionSnapshot snapshot = NotchExportSelectionProjectionBuilder.Build(
+            CreateRows(), filter, [210, 211], []);
+
+        Assert.Equal([1, 0], snapshot.VisibleRows.Where(static row => row.Row.CadPadId is 210 or 211)
+            .Select(static row => row.RowIndex));
+        Assert.Equal([0, 1], snapshot.WorkspaceLinkedRows.Select(static row => row.RowIndex));
+        Assert.Equal(2, snapshot.Counts.Sorts);
     }
 
     [Fact]

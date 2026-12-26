@@ -88,6 +88,7 @@ public sealed class NotchDetailUseCase
             return clone;
         }).ToArray());
 
+    /// <summary>Computes one pad's compensation, sharing boundary inputs within a preview.</summary>
     public static NotchV22CompensationResult BuildCompensation(
         CadPad cadPad,
         RegularGrid grid,
@@ -98,9 +99,12 @@ public sealed class NotchDetailUseCase
         bool? enableToFullOverride = null,
         double? strictOverlapRatioOverride = null,
         bool? enableToFullRuleEngineOverride = null,
-        bool? enableToFullRuleTraceOverride = null)
+        bool? enableToFullRuleTraceOverride = null,
+        IReadOnlySet<int>? boundaryIndices = null,
+        NotchV22CompensationService.NotchV22BoundaryQueryContext? boundaryQuery = null)
     {
-        var strictOverlapRatio = strictOverlapRatioOverride
+        ArgumentNullException.ThrowIfNull(settings);
+        double strictOverlapRatio = strictOverlapRatioOverride
             ?? Math.Clamp(settings.Notch.MultiOwnerStrictOverlapPercent / 100.0, 0.0, 1.0);
         var (resolvedEnableToRegular, resolvedEnableToFull) = settings.Notch.ResolveStep3Switches();
         var context = NotchV22CompensationService.CreateContext(
@@ -114,7 +118,9 @@ public sealed class NotchDetailUseCase
             enableToFullRuleEngineOverride ?? settings.Notch.EnableToFullRuleEngine,
             enableToFullRuleTraceOverride ?? settings.Notch.EnableToFullRuleTrace,
             settings.Notch.EnableBoundaryVirtualAreaCap,
-            settings.Notch.BoundaryVirtualAreaCapRatio);
+            settings.Notch.BoundaryVirtualAreaCapRatio,
+            precomputedBoundaryRegularIndices: boundaryIndices,
+            sharedBoundaryQueryContext: boundaryQuery);
         var compensation = NotchV22CompensationService.Compute(context);
         var effectiveCombinedRatio = settings.Notch.ResolveCombinedRatio(
             compensation.ToRegularRatio,
@@ -141,49 +147,34 @@ public sealed class NotchDetailUseCase
             allocationAreaMode);
     }
 
-    internal static NotchV22ResolvedResult BuildResolvedResult(NotchResolvedResultRequest request)
+    internal static NotchV22ResolvedResult BuildResolvedResult(
+        NotchComputationRequest request,
+        NotchV22CompensationResult? precomputedCompensation = null,
+        NotchV22ResolvedResult? precomputedResolved = null)
     {
-        var compensation = request.PrecomputedCompensation ?? BuildCompensation(
+        NotchComputationInputs.Pool? pool = request.PreviewPool;
+        NotchV22ResolvedResultIdentity identity = NotchV22ResolvedResultService.CreateIdentity(
             request.CadPad,
-            request.Grid,
-            request.Settings,
-            request.AllCadPads,
-            request.ActiveRegularPadIds,
-            request.EnableToRegular,
-            request.EnableToFull,
-            request.StrictOverlapRatio,
-            request.EnableToFullRuleEngine,
-            request.EnableToFullRuleTrace);
-        return NotchV22ResolvedResultService.Build(
-            request.CadPad,
-            compensation,
-            request.StrictOverlapRatio,
-            request.AnchorIcIndex,
-            request.AnchorDiffIndex,
-            request.AllocationAreaMode,
-            CreateIdentity(request));
+            pool?.PanelSignatures(request.ActiveRegularPadIds) ??
+                NotchV22ResolvedResultService.BuildPanelSignatures(request.Grid, request.ActiveRegularPadIds),
+            pool?.Signature ?? NotchV22ResolvedResultService.BuildPoolSignature(request.AllCadPads),
+            request.CompensationModel, request.EnableToRegular, request.EnableToFull,
+            request.EnableToFullRuleEngine, request.EnableToFullRuleTrace,
+            request.Settings.Notch.EnableBoundaryVirtualAreaCap, request.Settings.Notch.BoundaryVirtualAreaCapRatio,
+            request.StrictOverlapRatio, request.AnchorIcIndex, request.AnchorDiffIndex, request.AllocationAreaMode);
+        if (precomputedResolved is not null && precomputedResolved.Identity == identity)
+        {
+            return precomputedResolved;
+        }
+
+        NotchV22CompensationResult compensation = precomputedCompensation ?? BuildCompensation(
+            request.CadPad, request.Grid, request.Settings, request.AllCadPads, request.ActiveRegularPadIds,
+            request.EnableToRegular, request.EnableToFull, request.StrictOverlapRatio,
+            request.EnableToFullRuleEngine, request.EnableToFullRuleTrace,
+            pool?.BoundaryIndices(request.ActiveRegularPadIds), pool?.BoundaryQuery(request.StrictOverlapRatio));
+        return NotchV22ResolvedResultService.Build(request.CadPad, compensation, request.StrictOverlapRatio,
+            request.AnchorIcIndex, request.AnchorDiffIndex, request.AllocationAreaMode, identity);
     }
-
-    internal static bool MatchesRequest(NotchV22ResolvedResult result, NotchResolvedResultRequest request) =>
-        result.Identity == CreateIdentity(request);
-
-    private static NotchV22ResolvedResultIdentity CreateIdentity(NotchResolvedResultRequest request) =>
-        NotchV22ResolvedResultService.CreateIdentity(
-            request.CadPad,
-            request.Grid,
-            request.AllCadPads,
-            request.ActiveRegularPadIds,
-            request.CompensationModel,
-            request.EnableToRegular,
-            request.EnableToFull,
-            request.EnableToFullRuleEngine,
-            request.EnableToFullRuleTrace,
-            request.Settings.Notch.EnableBoundaryVirtualAreaCap,
-            request.Settings.Notch.BoundaryVirtualAreaCapRatio,
-            request.StrictOverlapRatio,
-            request.AnchorIcIndex,
-            request.AnchorDiffIndex,
-            request.AllocationAreaMode);
 
     public static NotchDetailViewModel Build(
         CadPad cadPad,

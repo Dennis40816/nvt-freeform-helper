@@ -16,6 +16,7 @@ internal sealed class IndexAssignmentOwner
     private readonly IndexMappingEffects _effects;
     private readonly IndexMappingNotifications _notifications;
     private Step4IndexState? _step4Index;
+    private Dictionary<int, List<CadOutputFwDiffIndexAssignmentService.RowGroup>> _rowsByIc = [];
 
     public IndexAssignmentOwner(IndexAssignmentInputs inputs, IndexAssignmentPorts ports,
         IndexMappingEffects effects, IndexMappingNotifications notifications)
@@ -205,44 +206,41 @@ internal sealed class IndexAssignmentOwner
         IReadOnlyList<CadPad> ordered = OrderPads(visiblePads, order, cells);
         _ports.SetCadPads(new ObservableCollection<CadPad>(ordered));
         _ports.SetFilteredCad(new CadPadSet(ordered));
-        RebuildVisibleDxfIndexMap(ordered, cells, order);
+        if (ordered.Count > 0)
+        {
+            _cadDisplayIndexByCadId.Clear();
+            _cadIcIndexByCadId.Clear();
+            const ScanOrder displayOrder = DxfIndexAssigner.DisplayOrder;
+            IReadOnlyList<CadPad> display = order == displayOrder ? ordered : OrderPads(ordered, displayOrder, cells);
+            for (int i = 0; i < display.Count; i++)
+            {
+                _cadDisplayIndexByCadId[display[i].Id] = i + 1;
+            }
+
+            _rowsByIc = CadOutputFwDiffIndexAssignmentService.PrepareRows(
+                ordered, _inputs.Grid(), _inputs.Project().Settings.Grid, _cadIcIndexByCadId, cells);
+        }
+
+        RebuildVisibleDxfIndexMap(ordered);
         _ports.BumpCadFingerprint();
     }
 
     public void RebuildVisibleDxfIndexMap(IReadOnlyList<CadPad> ordered)
     {
-        RebuildVisibleDxfIndexMap(ordered, [], null);
-    }
-
-    private void RebuildVisibleDxfIndexMap(IReadOnlyList<CadPad> ordered,
-        Dictionary<int, (int Row, int Col)> cells, ScanOrder? order)
-    {
         _cadOutputFwDiffIndexByCadId.Clear();
         Maps.AssignmentConflicts = Array.Empty<CadOutputFwDiffConflict>();
-        _cadDisplayIndexByCadId.Clear();
-        _cadIcIndexByCadId.Clear();
         if (ordered.Count == 0)
         {
             ResetVisibleDxfIndexMapToEmpty();
             return;
         }
 
-        const ScanOrder displayOrder = ScanOrder.LeftToRight_TopToBottom;
-        IReadOnlyList<CadPad> display = order == displayOrder ? ordered : OrderPads(ordered, displayOrder, cells);
-        for (int i = 0; i < display.Count; i++)
-        {
-            _cadDisplayIndexByCadId[display[i].Id] = i + 1;
-        }
-
-        Dictionary<int, List<CadOutputFwDiffIndexAssignmentService.RowGroup>> rowsByIc =
-            CadOutputFwDiffIndexAssignmentService.PrepareRows(
-                ordered, _inputs.Grid(), _inputs.Project().Settings.Grid, _cadIcIndexByCadId, cells).RowsByIc;
         MigrateLegacyAnchorToPerIc();
         var autoMode = Settings.CadOutputFwDiffAutoMode;
         var strictMatchDiffByCadId = BuildCadStrictMatchDiffById(ordered, out var seedRegularCoverageByCadId);
 
         CadOutputFwDiffIndexAssignmentResult assignment = CadOutputFwDiffIndexAssignmentService.AssignGroups(
-            rowsByIc, _cadIcIndexByCadId, autoMode, strictMatchDiffByCadId, _inputs.Project().CadOutputFwDiffIndexOverrides);
+            _rowsByIc, _cadIcIndexByCadId, autoMode, strictMatchDiffByCadId, _inputs.Project().CadOutputFwDiffIndexOverrides);
 
         foreach (var pair in assignment.AssignedIndexByCadId)
         {
@@ -275,7 +273,7 @@ internal sealed class IndexAssignmentOwner
             }
         }
 
-        RefreshCadOutputFwDiffVisualHints(ordered, rowsByIc.Count, autoMode, assignment);
+        RefreshCadOutputFwDiffVisualHints(ordered, _rowsByIc.Count, autoMode, assignment);
         RefreshStep4DuplicateDiffGroups(ordered);
         _ports.BumpIndexFingerprint();
         _ports.InvalidateSnapshot();
@@ -288,8 +286,8 @@ internal sealed class IndexAssignmentOwner
         Dictionary<int, double> seedRegularCoverageByCadId)
     {
         var resolved = CadOutputFwDiffIndexAssignmentService.ResolveConflicts(
-            assignment with { AssignedIndexByCadId = _cadOutputFwDiffIndexByCadId }, ordered,
-            _inputs.Grid(), _inputs.Project().CadOutputFwDiffIndexOverrides, strictMatchDiffByCadId, seedRegularCoverageByCadId);
+            assignment with { AssignedIndexByCadId = _cadOutputFwDiffIndexByCadId }, _rowsByIc,
+            _inputs.Project().CadOutputFwDiffIndexOverrides, strictMatchDiffByCadId, seedRegularCoverageByCadId);
         Maps.AssignmentConflicts = resolved.Conflicts;
         foreach (var cadId in resolved.ConflictCadPadIds)
         {
@@ -309,6 +307,9 @@ internal sealed class IndexAssignmentOwner
 
     private void ResetVisibleDxfIndexMapToEmpty()
     {
+        _rowsByIc.Clear();
+        _cadDisplayIndexByCadId.Clear();
+        _cadIcIndexByCadId.Clear();
         PublishVisualHints([], [], "CAD Output FW Diff assignment: no CAD output pads.");
         Step4Index.AssignmentCountText = "CAD Output FW Diff: no CAD output pads.";
         SetLatestCadOutputFwDiffAssignmentDecisions(new Dictionary<int, CadOutputFwDiffAssignmentDecision>());

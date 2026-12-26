@@ -9,13 +9,15 @@ internal delegate bool TryGetCadIcIndexDelegate(int cadPadId, out int icIndex);
 
 internal sealed class NotchComputationInputs
 {
-    private static readonly IComparer<CadPad> ById = Comparer<CadPad>.Create(static (a, b) => a.Id.CompareTo(b.Id));
+    private static readonly IComparer<CadPad> _byId = Comparer<CadPad>.Create(static (a, b) => a.Id.CompareTo(b.Id));
     private readonly Dictionary<int, Pool> _byIc = [];
     private readonly Dictionary<int, CadPad> _visibleById;
     private readonly Pool _visible;
     private readonly RegularGrid? _grid;
     private readonly TryGetCadIcIndexDelegate _tryGetCadIcIndex;
     private readonly Counts _counts;
+    private (string Grid, string Active)? _panelSignatures;
+    private IReadOnlySet<int>? _boundaryIndices;
 
     internal NotchComputationInputs(IReadOnlyList<CadPad> source, Func<int, bool> hidden,
         RegularGrid? grid, TryGetCadIcIndexDelegate tryGetCadIcIndex, Counts counts)
@@ -24,7 +26,7 @@ internal sealed class NotchComputationInputs
         _tryGetCadIcIndex = tryGetCadIcIndex;
         _counts = counts;
         counts.Sorts++;
-        _visible = new Pool(source.Where(pad => !hidden(pad.Id)).OrderBy(static pad => pad.Id).ToList(), counts);
+        _visible = new Pool(source.Where(pad => !hidden(pad.Id)).OrderBy(static pad => pad.Id).ToList(), this);
         _visibleById = _visible.Pads.ToDictionary(static pad => pad.Id);
     }
 
@@ -52,7 +54,7 @@ internal sealed class NotchComputationInputs
                 }
             }
 
-            pool = pads.Count == 0 ? _visible : new Pool(pads, _counts);
+            pool = pads.Count == 0 ? _visible : new Pool(pads, this);
             _byIc.Add(ic, pool);
         }
 
@@ -61,7 +63,7 @@ internal sealed class NotchComputationInputs
             return pool;
         }
 
-        int index = pool.Pads.BinarySearch(target, ById);
+        int index = pool.Pads.BinarySearch(target, _byId);
         if (index >= 0)
         {
             return pool;
@@ -69,15 +71,33 @@ internal sealed class NotchComputationInputs
 
         var expanded = new List<CadPad>(pool.Pads);
         expanded.Insert(~index, target);
-        return new Pool(expanded, _counts);
+        return new Pool(expanded, this);
     }
 
-    internal sealed class Pool(List<CadPad> pads, Counts counts)
+    internal sealed class Pool(List<CadPad> pads, NotchComputationInputs inputs)
     {
         private ulong? _fingerprint;
-        internal List<CadPad> Pads { get; } = pads;
+        private string? _signature;
+        private NotchV22CompensationService.NotchV22BoundaryQueryContext? _boundaryQuery;
 
-        internal ulong Fingerprint => _fingerprint ??= counts.HashPool(Pads);
+        internal List<CadPad> Pads { get; } = pads;
+        internal ulong Fingerprint => _fingerprint ??= inputs._counts.HashPool(Pads);
+        internal string Signature => _signature ??= NotchV22ResolvedResultService.BuildPoolSignature(Pads);
+
+        internal (string Grid, string Active) PanelSignatures(IReadOnlySet<int>? activeIds)
+        {
+            return inputs._panelSignatures ??= NotchV22ResolvedResultService.BuildPanelSignatures(inputs._grid!, activeIds);
+        }
+
+        internal IReadOnlySet<int> BoundaryIndices(IReadOnlySet<int>? activeIds)
+        {
+            return inputs._boundaryIndices ??= NotchV22CompensationService.BuildBoundaryRegularIndices(inputs._grid!, activeIds);
+        }
+
+        internal NotchV22CompensationService.NotchV22BoundaryQueryContext BoundaryQuery(double strictOverlapRatio)
+        {
+            return _boundaryQuery ??= NotchV22CompensationService.CreateBoundaryQueryContext(Pads, strictOverlapRatio);
+        }
     }
 
     internal sealed class Counts

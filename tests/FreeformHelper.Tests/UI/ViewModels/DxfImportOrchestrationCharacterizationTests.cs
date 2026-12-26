@@ -197,7 +197,19 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         Assert.Single(trace.Frames, static frame => frame.Name == nameof(vm.LayerToggles));
         Assert.Single(trace.Frames, static frame => frame.Name == "Building regular grid...");
         Assert.Single(trace.Frames, static frame => frame.Name == nameof(vm.RegularPads));
-        Assert.Single(trace.Frames, static frame => frame.Name == "Project loaded: replaying Step 1 match...");
+        const string replay = "Project loaded: replaying Step 1 match...";
+        ImportFrame start = Assert.Single(trace.Frames, static frame => frame.Name == replay);
+        AssertBefore(trace.Frames, nameof(vm.RegularPads), replay);
+        Assert.Equal(start.OrderCount, vm.DxfWorkspace.IndexMapping.Assignment.OrderCount);
+        Assert.True(vm.GetWorkflowStateSnapshot().HasStep1Result);
+        Assert.Equal(vm.CadPads.Select(static pad => pad.Id).Order(),
+            vm.MatchLinksForCanvas.Select(static link => link.CadPadId).Order());
+        if (edited)
+        {
+            int guard = Assert.Single(vm.CadPads, static pad => pad.Layer == "guard").Id;
+            Assert.Equal(guard, Assert.Single(vm.RegularPads, static pad => pad.Col == 1).MatchedCadPadId);
+        }
+
         Assert.Single(trace.Frames.SkipWhile(static frame => frame.Name != nameof(vm.LayerToggles))
             .TakeWhile(static frame => frame.Name != nameof(vm.RegularPads)), static frame => frame.Name == nameof(vm.CadPads));
         Assert.Equal(original.LayerToggles.Select(static row => (row.Name, row.IsSelected)),
@@ -374,7 +386,7 @@ public sealed class DxfImportOrchestrationCharacterizationTests
         Assert.True(left >= 0 && right > left, string.Join(", ", frames.Select(static frame => frame.Name)));
     }
 
-    private sealed record ImportFrame(string Name, int Deleted, int Duplicates, bool Mask, int FitCount);
+    private sealed record ImportFrame(string Name, int Deleted, int Duplicates, bool Mask, int FitCount, int OrderCount);
 
     private sealed class ImportTrace : IDisposable
     {
@@ -395,7 +407,8 @@ public sealed class DxfImportOrchestrationCharacterizationTests
             if (args.PropertyName is nameof(_vm.DeletedCadPadCount) or nameof(_vm.LayerToggles)
                 or nameof(_vm.CadPads) or nameof(_vm.HasUnsavedChanges) or nameof(_vm.RegularPads) or nameof(_vm.StatusText))
                 Frames.Add(new(args.PropertyName == nameof(_vm.StatusText) ? _vm.StatusText : args.PropertyName,
-                    _vm.DeletedCadPadCount, _vm.DuplicateCadPadCount, _vm.RegularMask.IsEnabled, _canvas.FitToContentCount));
+                    _vm.DeletedCadPadCount, _vm.DuplicateCadPadCount, _vm.RegularMask.IsEnabled, _canvas.FitToContentCount,
+                    _vm.DxfWorkspace.IndexMapping.Assignment.OrderCount));
         }
 
         public void Dispose() => _vm.PropertyChanged -= OnChanged;

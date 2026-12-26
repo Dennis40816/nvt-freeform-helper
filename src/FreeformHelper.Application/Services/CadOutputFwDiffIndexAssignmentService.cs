@@ -9,6 +9,7 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
     public static int CountUnassigned(IReadOnlyList<CadPad> pads, IReadOnlyDictionary<int, int> assignedByCadId) =>
         pads.Count(pad => !assignedByCadId.ContainsKey(pad.Id));
 
+    /// <summary>Assigns firmware indices from ordered pads and their grid positions.</summary>
     public static CadOutputFwDiffIndexAssignmentResult Assign(
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid? grid,
@@ -20,13 +21,12 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         bool deferConflictResolution = false)
     {
         var cadIcIndexByCadId = new Dictionary<int, int>();
-        (Dictionary<int, List<RowGroup>> rowsByIc, RegularGrid? effectiveGrid) =
-            PrepareRows(orderedPads, grid, gridSettings, cadIcIndexByCadId);
+        Dictionary<int, List<RowGroup>> rowsByIc = PrepareRows(orderedPads, grid, gridSettings, cadIcIndexByCadId);
         CadOutputFwDiffIndexAssignmentResult result = AssignGroups(
             rowsByIc, cadIcIndexByCadId, autoMode, strictDiffByCadId, manualOverrides);
         return deferConflictResolution
             ? result
-            : ResolveConflicts(result, orderedPads, effectiveGrid, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
+            : ResolveConflicts(result, rowsByIc, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
     }
 
     /// <summary>Assigns prepared rows before any CSV repairs and conflict resolution.</summary>

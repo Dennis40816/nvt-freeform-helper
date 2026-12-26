@@ -200,9 +200,8 @@ public sealed partial class NotchTableGeneratorTests
             allocationAreaMode: NotchV22TargetAllocationAreaMode.TargetRegularStage3Coverage,
             identity: NotchV22ResolvedResultService.CreateIdentity(
                 target,
-                grid,
-                cad.Pads,
-                activeRegularPadIds,
+                NotchV22ResolvedResultService.BuildPanelSignatures(grid, activeRegularPadIds),
+                NotchV22ResolvedResultService.BuildPoolSignature(cad.Pads),
                 settings.Notch.CompensationModel,
                 enableToRegular: true,
                 enableToFull: true,

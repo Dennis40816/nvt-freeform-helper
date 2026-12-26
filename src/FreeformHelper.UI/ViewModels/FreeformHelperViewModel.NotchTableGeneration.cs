@@ -1,4 +1,5 @@
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
@@ -47,11 +48,18 @@ public sealed partial class FreeformHelperViewModel
 
     private void EndNotchOperationBusyScope() => NotchWorkspace.EndNotchOperationBusyScope();
 
+    private ProjectSettings CaptureNotchGenerationSettings(ProjectSettings source)
+    {
+        ApplyUiToNotchSettings(source.Notch);
+        ProjectSettings snapshot = CreateExportSettingsSnapshot(source);
+        ApplyUiToGridSettings(snapshot.Grid);
+        return snapshot;
+    }
+
     private NotchGenerationInputs PrepareNotchGenerationInputs(CadPadSet cad, RegularGrid grid, WorkflowDataSnapshot? workflowSnapshot)
     {
-        ApplyUiToNotchSettings(_projectFile.Settings.Notch);
+        ProjectSettings exportSettings = CaptureNotchGenerationSettings(_projectFile.Settings);
         workflowSnapshot ??= BuildWorkflowDataSnapshot();
-        var exportSettings = CreateExportSettingsSnapshot(_projectFile.Settings);
         var activeRegularPadIds = GetActiveRegularPadIdsForNotchComputation();
         var activeRegularHash = NotchExportFingerprints.ComputeActiveRegularHash(activeRegularPadIds);
         var cadOutputFwDiffHash = NotchExportFingerprints.ComputeCadOutputFwDiffHash(workflowSnapshot.CadOutputFwDiffIndexByCadId);

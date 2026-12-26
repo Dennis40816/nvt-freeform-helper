@@ -3,13 +3,53 @@
 using System.Text;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
+using NLog;
+using NLog.Config;
+using NLog.Targets;
 using Xunit;
 
 namespace FreeformHelper.Tests.UI.Services;
 
+[Collection("HeadlessUiSerial")]
 public sealed class LayerCatalogStateRefreshBehaviorTests
 {
+    [Fact]
+    public void ProjectCatalogLogsLayerCountsOnLoadAndDebugHitsOnReopen()
+    {
+        string path = WriteFile(CreateDxf("SIGNAL_A"), DateTime.UnixEpoch);
+        byte[] data = TestFiles.ReadBytes(path);
+        DxfLayerCatalog catalog = DxfLayerCatalogReader.ReadFromPath(path);
+        IDxfLayerCatalog service = new LayerCatalogStateService(new DxfLayerCatalogReader());
+        LoggingConfiguration? previous = LogManager.Configuration;
+        using var target = new MemoryTarget { Layout = "${level}|${message}" };
+        var configuration = new LoggingConfiguration();
+        configuration.AddRule(LogLevel.Debug, LogLevel.Info, target, typeof(LayerCatalogStateService).FullName!);
+        try
+        {
+            LogManager.Configuration = configuration;
+            service.SetFromProject(path, null, catalog);
+            service.Clear();
+            service.SetFromProject(path, null, catalog);
+            service.SetFromPath(path, catalog);
+            service.SetFromProject(null, data, catalog);
+            service.Clear();
+            service.SetFromProject(null, data.ToArray(), catalog);
+
+            Assert.Collection(target.Logs,
+                message => Assert.Equal("Info|DXF layer catalog loaded from path (1 layers).", message),
+                message => Assert.Equal($"Debug|DXF layer catalog cache hit for path: {path}", message),
+                message => Assert.Equal("Info|DXF layer catalog loaded from path (1 layers).", message),
+                message => Assert.Equal("Info|DXF layer catalog loaded from embedded bytes (1 layers).", message),
+                message => Assert.Equal($"Debug|DXF layer catalog cache hit for embedded bytes (len={data.Length}).", message));
+        }
+        finally
+        {
+            LogManager.Configuration = previous;
+        }
+    }
+
     [Fact]
     public void TryLoadFromPath_SameLengthEditWithNewWriteTime_RefreshesLayerNames()
     {

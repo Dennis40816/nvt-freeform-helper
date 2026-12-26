@@ -13,11 +13,8 @@ public sealed partial class NotchExportSelectionViewModel
 
     private void RefreshWorkspaceLinkedRows()
     {
-        var snapshot = NotchExportSelectionWorkspaceLinkService.Build(
-            Rows,
-            _workspaceCadIds,
-            _workspaceRegularIndices,
-            SelectedRow);
+        NotchExportSelectionWorkspaceLinkSnapshot snapshot = NotchExportSelectionWorkspaceLinkService.Build(
+            Rows, _workspaceCadIds, _workspaceRegularIndices, SelectedRow, ProjectionCounts);
 
         ApplyWorkspaceLinkedRows(snapshot.LinkedRows);
         ApplyWorkspaceLinkedSelectedRow(snapshot.PreferredSelectedRow);

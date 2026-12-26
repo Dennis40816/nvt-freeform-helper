@@ -52,34 +52,50 @@ public sealed class NotchV22ResolvedResultService
         };
     }
 
+    [field: ThreadStatic]
+    internal static int PanelSignatureCount { get; private set; }
+
+    [field: ThreadStatic]
+    internal static int PoolSignatureCount { get; private set; }
+
+    /// <summary>Identifies the exact grid and active regular pads for one operation.</summary>
+    public static (string Grid, string Active) BuildPanelSignatures(RegularGrid grid, IReadOnlySet<int>? activeRegularPadIds)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        PanelSignatureCount++;
+        return (BuildGridSignature(grid), activeRegularPadIds is null ? "*" : string.Join(",", activeRegularPadIds.Order()));
+    }
+
+    /// <summary>Identifies the exact geometry of a CAD pool in ascending pad ID order.</summary>
+    public static string BuildPoolSignature(IReadOnlyList<CadPad> orderedPads)
+    {
+        ArgumentNullException.ThrowIfNull(orderedPads);
+        PoolSignatureCount++;
+        return HashSignature(string.Join("|", orderedPads.Select(PadSignature)));
+    }
+
+    private static string PadSignature(CadPad pad)
+    {
+        return $"{pad.Id}:{CadPadGeometrySignature.BuildExact(pad.Polygon)}";
+    }
+
+    /// <summary>Combines shared input signatures with the pad and its allocation settings.</summary>
     public static NotchV22ResolvedResultIdentity CreateIdentity(
-        CadPad cadPad, RegularGrid grid, IReadOnlyList<CadPad> cadPool,
-        IReadOnlySet<int>? activeRegularPadIds,
+        CadPad cadPad, (string Grid, string Active) panel, string poolSignature,
         NotchCompensationModel compensationModel, bool enableToRegular, bool enableToFull,
         bool enableToFullRuleEngine, bool enableToFullRuleTrace,
         bool enableBoundaryVirtualAreaCap,
         double boundaryVirtualAreaCapRatio, double strictOverlapRatio,
         int? anchorIcIndex, int? anchorDiffIndex,
-        NotchV22TargetAllocationAreaMode allocationAreaMode) =>
-        new(
-            $"{cadPad.Id}:{CadPadGeometrySignature.BuildExact(cadPad.Polygon)}",
-            BuildGridSignature(grid),
-            HashSignature(string.Join("|", cadPool.OrderBy(static pad => pad.Id).Select(static pad =>
-                $"{pad.Id}:{CadPadGeometrySignature.BuildExact(pad.Polygon)}"))),
-            activeRegularPadIds is null
-                ? "*"
-                : string.Join(",", activeRegularPadIds.OrderBy(static id => id)),
-            compensationModel,
-            enableToRegular,
-            enableToFull,
-            enableToFullRuleEngine,
-            enableToFullRuleTrace,
-            enableBoundaryVirtualAreaCap,
-            boundaryVirtualAreaCapRatio,
+        NotchV22TargetAllocationAreaMode allocationAreaMode)
+    {
+        ArgumentNullException.ThrowIfNull(cadPad);
+        return new NotchV22ResolvedResultIdentity(PadSignature(cadPad), panel.Grid, poolSignature, panel.Active,
+            compensationModel, enableToRegular, enableToFull, enableToFullRuleEngine, enableToFullRuleTrace,
+            enableBoundaryVirtualAreaCap, boundaryVirtualAreaCapRatio,
             NotchV22CompensationService.NormalizeStrictOverlapRatio(strictOverlapRatio),
-            anchorIcIndex,
-            anchorDiffIndex,
-            allocationAreaMode);
+            anchorIcIndex, anchorDiffIndex, allocationAreaMode);
+    }
 
     private static string BuildGridSignature(RegularGrid grid)
     {

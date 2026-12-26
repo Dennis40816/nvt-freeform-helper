@@ -77,7 +77,7 @@ public sealed partial class FreeformHelperViewModel
     }
 
     private static Task<NotchV22ResolvedResult> BuildDeferredInspectorResolvedAsync(
-        NotchResolvedResultRequest request, CancellationToken cancellationToken)
+        NotchComputationRequest request, CancellationToken cancellationToken)
     {
         return Task.Run(() => NotchDetailUseCase.BuildResolvedResult(request), cancellationToken);
     }

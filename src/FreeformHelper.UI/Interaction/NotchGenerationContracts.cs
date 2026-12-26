@@ -4,6 +4,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Interaction;
 
@@ -23,13 +24,16 @@ internal readonly record struct CrossIcMismatchSnapshot(
     int RegularCount,
     string SampleCadText);
 
-internal sealed record NotchResolvedResultRequest(
-    CadPad CadPad, RegularGrid Grid, ProjectSettings Settings,
+/// <summary>Captures the inputs for one resolved Notch computation without copying its source collections.</summary>
+internal sealed record NotchComputationRequest(
+    RegularGrid Grid, CadPad CadPad,
     IReadOnlyList<CadPad> AllCadPads,
     IReadOnlySet<int>? ActiveRegularPadIds,
+    ProjectSettings Settings,
     NotchCompensationModel CompensationModel,
     bool EnableToRegular, bool EnableToFull,
     bool EnableToFullRuleEngine, bool EnableToFullRuleTrace,
     double StrictOverlapRatio, int? AnchorIcIndex, int? AnchorDiffIndex,
     NotchV22TargetAllocationAreaMode AllocationAreaMode,
-    NotchV22CompensationResult? PrecomputedCompensation = null);
+    ulong CadPoolFingerprint, int ActiveRegularHash, ulong GridFingerprint,
+    NotchComputationInputs.Pool? PreviewPool = null);

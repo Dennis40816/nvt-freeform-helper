@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
@@ -27,12 +28,15 @@ public sealed class LayerSelectionBatchEffectsBehaviorTests
         Assert.Equal(20, flags.Length);
         KeyValuePair<int, int>[] assignments = owner.Maps.OutputFwDiffIndexByCadId.OrderBy(static pair => pair.Key).ToArray();
         int before = owner.OrderCount;
+        int cells = DxfIndexAssigner.CellResolutionCount;
 
         vm.ApplyLayerSelection(vm.LayerToggles[5], soloSelect: false);
         await vm.WaitForGridRebuildIdleAsync();
 
         Assert.Equal(before + 2 * sortsPerUpdate, owner.OrderCount);
         Assert.Equal(19, vm.CadPads.Count);
+        Assert.Equal(cells + 2 * vm.CadPads.Count, DxfIndexAssigner.CellResolutionCount);
+        cells = DxfIndexAssigner.CellResolutionCount;
         Assert.Equal(Enumerable.Range(1, 19),
             vm.CadPads.OrderBy(static pad => pad.Centroid.X).Select(pad => owner.Maps.DisplayIndexByCadId[pad.Id]));
 
@@ -40,6 +44,7 @@ public sealed class LayerSelectionBatchEffectsBehaviorTests
         await vm.WaitForGridRebuildIdleAsync();
 
         Assert.Equal(before + 4 * sortsPerUpdate, owner.OrderCount);
+        Assert.Equal(cells + 2 * vm.CadPads.Count, DxfIndexAssigner.CellResolutionCount);
         Assert.Equal(flags, vm.LayerToggles.Select(static layer => (layer.Name, layer.IsSelected)));
         Assert.Equal(assignments, owner.Maps.OutputFwDiffIndexByCadId.OrderBy(static pair => pair.Key));
         Assert.Equal(Enumerable.Range(1, 20),

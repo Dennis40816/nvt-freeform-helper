@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
@@ -31,7 +32,7 @@ public sealed partial class FreeformHelperViewModel
 
             NotchComputationInputs.Pool pool = inputs.SelectPool(cadId);
             NotchV22ResolvedResult resolved = GetOrBuildCadV22ResolvedResultCached(
-                targetCad, pool.Pads, activeIds, workflowSnapshot, fingerprints: (pool.Fingerprint, activeHash))!;
+                targetCad, pool.Pads, activeIds, workflowSnapshot, preview: (pool, activeHash))!;
             yield return new NotchPreviewResolvedInput(targetCad.Id, resolved);
         }
     }
@@ -68,9 +69,8 @@ public sealed partial class FreeformHelperViewModel
     {
         var cad = new CadPadSet(DxfWorkspace.BuildFilteredCadPadSet()!.Pads.ToArray());
         var grid = NotchDetailUseCase.SnapshotGrid(_grid!);
-        // The same effective values export uses, applied to a copy so opening a detail never marks the project dirty.
-        var settings = CreateExportSettingsSnapshot(_projectFile.Settings);
-        ApplyUiToNotchSettings(settings.Notch);
+        // Opening a detail must not write pending UI edits to the project.
+        ProjectSettings settings = CaptureNotchGenerationSettings(CreateExportSettingsSnapshot(_projectFile.Settings));
         var firmwareOutput = NotchExportFileTypeMetadata.IsCExportType(SelectedNotchExportFileTypeOption.Value);
         HashSet<int>? activeIds = GetActiveRegularPadIdsForNotchComputation();
         return () => NotchDetailUseCase.BuildExplanation(selectedCad, cad, grid, settings, activeIds, diffMap, firmwareOutput);

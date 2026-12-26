@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
@@ -69,9 +70,20 @@ public sealed class NotchPreviewTimingCharacterizationTests
             return (counts.Sorts, counts.MembershipQueries, counts.ActiveSets, counts.ActiveHashes, counts.PoolHashes);
         }
 
+        static (int Panel, int Pool, int Boundaries, int Queries) ReadBuilds()
+        {
+            return (NotchV22ResolvedResultService.PanelSignatureCount, NotchV22ResolvedResultService.PoolSignatureCount,
+                NotchV22CompensationService.BoundarySetCount, NotchV22CompensationService.BoundaryQueryCount);
+        }
+
+        vm.NotchWorkspace.ClearStep3Result();
+        long misses = vm.GetNotchCompensationCacheMetrics().MissCount;
+        (int Panel, int Pool, int Boundaries, int Queries) cold = ReadBuilds();
         (int Sorts, int Queries, int Sets, int Hashes, int Pools) before = ReadCounts();
         vm.NotchWorkspace.RefreshNotchCanvasPreview(showStatus: false);
         Assert.Equal((before.Sorts + 1, before.Queries + ids.Length, before.Sets + 1, before.Hashes + 1, before.Pools + 1), ReadCounts());
+        Assert.Equal(misses + ids.Length, vm.GetNotchCompensationCacheMetrics().MissCount);
+        Assert.Equal((cold.Panel + 1, cold.Pool + 1, cold.Boundaries + 1, cold.Queries + 1), ReadBuilds());
         Assert.Equal(ids, vm.NotchCanvasPreviewItems.Select(static item => item.CadPadId));
         NotchCanvasPreviewItem[] first = vm.NotchCanvasPreviewItems.ToArray();
         long hits = vm.GetNotchCompensationCacheMetrics().HitCount;
@@ -80,6 +92,7 @@ public sealed class NotchPreviewTimingCharacterizationTests
         vm.NotchWorkspace.RefreshNotchCanvasPreview(showStatus: false);
         Assert.Equal((before.Sorts + 1, before.Queries + ids.Length, before.Sets + 1, before.Hashes + 1, before.Pools + 1), ReadCounts());
         Assert.Equal(hits + ids.Length, vm.GetNotchCompensationCacheMetrics().HitCount);
+        Assert.Equal((cold.Panel + 1, cold.Pool + 1, cold.Boundaries + 1, cold.Queries + 1), ReadBuilds());
         Assert.Equal(first.Select(static item => (item.CadPadId, item.ToFullRatio, item.ToFullPolygons)),
             vm.NotchCanvasPreviewItems.Select(static item => (item.CadPadId, item.ToFullRatio, item.ToFullPolygons)));
         vm.ApplyCanvasSelection([], []);

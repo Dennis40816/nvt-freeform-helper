@@ -91,7 +91,8 @@ internal sealed class CadExportWorkflow(
 
     public async Task ExportLayerImageAsync()
     {
-        if (document.Cad is null)
+        IReadOnlyList<CadPad>? pads = document.SelectActivePads();
+        if (pads is null)
         {
             await ReportMissingImageCadAsync();
             return;
@@ -105,8 +106,7 @@ internal sealed class CadExportWorkflow(
             return;
         }
 
-        var pads = document.BuildActiveCad()?.Pads;
-        if (pads is null || pads.Count == 0)
+        if (pads.Count == 0)
         {
             effects.SetStatus("Export DXF image: no CAD pads available.");
             return;

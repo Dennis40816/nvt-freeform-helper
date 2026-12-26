@@ -5,8 +5,8 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
-    /// <summary>Groups pads for assignment, fills their IC map and returns the grid used for conflict samples.</summary>
-    public static (Dictionary<int, List<RowGroup>> RowsByIc, RegularGrid? Grid) PrepareRows(
+    /// <summary>Groups pads for assignment and conflict samples and fills their IC map.</summary>
+    public static Dictionary<int, List<RowGroup>> PrepareRows(
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid? grid,
         GridSettings gridSettings,
@@ -25,11 +25,11 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                 cadIcIndexByCadId[pad.Id] = 0;
             }
 
-            return (new() { [0] = [new RowGroup(null, 0, orderedPads.ToList())] }, null);
+            return new() { [0] = [new RowGroup(null, 0, orderedPads.ToList())] };
         }
 
         IReadOnlyList<int> perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
-        return (BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId, cells), grid);
+        return BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId, cells);
     }
 
     public static (int? IcIndex, bool ClearLegacyAnchor) ResolveLegacyAnchor(

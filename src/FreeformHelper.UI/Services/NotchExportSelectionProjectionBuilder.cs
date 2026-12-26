@@ -21,7 +21,7 @@ internal static class NotchExportSelectionProjectionBuilder
         return new NotchExportSelectionProjectionSnapshot(
             visibleRows,
             BuildGroupSnapshots(visibleRows),
-            BuildWorkspaceLinkedRows(visibleRows, workspaceCadIds, workspaceRegularIndices),
+            BuildWorkspaceLinkedRows(visibleRows, workspaceCadIds, workspaceRegularIndices, counts),
             BuildFilterViewState(filterState, visibleRows.Count), counts);
     }
 
@@ -42,28 +42,15 @@ internal static class NotchExportSelectionProjectionBuilder
     public static IReadOnlyList<NotchExportRowItemViewModel> BuildWorkspaceLinkedRows(
         IEnumerable<NotchExportRowItemViewModel> visibleRows,
         IReadOnlyList<int> workspaceCadIds,
-        IReadOnlyList<int> workspaceRegularIndices)
+        IReadOnlyList<int> workspaceRegularIndices,
+        NotchExportProjectionCounts counts)
     {
         ArgumentNullException.ThrowIfNull(visibleRows);
-
-        var cadIds = workspaceCadIds ?? Array.Empty<int>();
-        var regularIndices = workspaceRegularIndices ?? Array.Empty<int>();
-        if (cadIds.Count == 0 && regularIndices.Count == 0)
-        {
-            return Array.Empty<NotchExportRowItemViewModel>();
-        }
-
-        var cadIdSet = cadIds.Count > 0
-            ? cadIds.ToHashSet()
-            : null;
-        var regularIndexSet = regularIndices.Count > 0
-            ? regularIndices.ToHashSet()
-            : null;
-
-        return visibleRows
-            .Where(row => IsWorkspaceLinked(row, cadIdSet, regularIndexSet))
-            .OrderBy(row => row.RowIndex)
-            .ToList();
+        HashSet<int>? cadIds = workspaceCadIds is { Count: > 0 } ? workspaceCadIds.ToHashSet() : null;
+        HashSet<int>? regularIndices = workspaceRegularIndices is { Count: > 0 } ? workspaceRegularIndices.ToHashSet() : null;
+        return cadIds is null && regularIndices is null
+            ? []
+            : OrderRows(visibleRows.Where(row => IsWorkspaceLinked(row, cadIds, regularIndices)), NotchExportSortMode.RowId, counts);
     }
 
     private static List<NotchExportRowItemViewModel> BuildScopedRows(
@@ -73,25 +60,29 @@ internal static class NotchExportSelectionProjectionBuilder
         NotchExportColumnFilterField? excludeColumnFilterField = null)
     {
         List<(Func<NotchExportRowItemViewModel, bool>? Match, string Value)> terms = SplitSearchTerms(filterState.SearchKeyword, counts);
+        return OrderRows(allRows.Where(row =>
+            MatchesSelectedVersion(row, filterState.SelectedVersion) &&
+            MatchesDisplayModeFilter(row, filterState.RowDisplayMode) &&
+            MatchesSelectedOnlyFilter(row, filterState.ShowSelectedOnly) &&
+            (terms.Count == 0 || MatchesSearchQuery(row, terms, counts)) &&
+            MatchesColumnValueFilters(row, filterState.ColumnFilters, excludeColumnFilterField)), filterState.SortMode, counts);
+    }
+
+    private static List<NotchExportRowItemViewModel> OrderRows(
+        IEnumerable<NotchExportRowItemViewModel> matches, NotchExportSortMode mode, NotchExportProjectionCounts counts)
+    {
         var rows = new List<NotchExportRowItemViewModel>();
-        bool sort = filterState.SortMode != NotchExportSortMode.RowId;
-        foreach (NotchExportRowItemViewModel row in allRows)
+        bool sort = mode != NotchExportSortMode.RowId;
+        foreach (NotchExportRowItemViewModel row in matches)
         {
-            if (MatchesSelectedVersion(row, filterState.SelectedVersion) &&
-                MatchesDisplayModeFilter(row, filterState.RowDisplayMode) &&
-                MatchesSelectedOnlyFilter(row, filterState.ShowSelectedOnly) &&
-                (terms.Count == 0 || MatchesSearchQuery(row, terms, counts)) &&
-                MatchesColumnValueFilters(row, filterState.ColumnFilters, excludeColumnFilterField))
-            {
-                sort = sort || (rows.Count > 0 && rows[^1].RowIndex > row.RowIndex);
-                rows.Add(row);
-            }
+            sort = sort || (rows.Count > 0 && rows[^1].RowIndex > row.RowIndex);
+            rows.Add(row);
         }
 
         if (sort)
         {
             counts.Sorts++;
-            return rows.OrderBy(row => BuildSortKey(row, filterState.SortMode)).ThenBy(static row => row.RowIndex).ToList();
+            return rows.OrderBy(row => BuildSortKey(row, mode)).ThenBy(static row => row.RowIndex).ToList();
         }
 
         return rows;

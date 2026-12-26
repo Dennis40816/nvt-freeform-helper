@@ -28,7 +28,17 @@ public sealed class CadPad
     /// <summary>
     /// Gets the axis-aligned bounding box of the CAD pad's polygon.
     /// </summary>
-    public Rect2 Bounds => Polygon.Bounds;
+    public Rect2 Bounds
+    {
+        get
+        {
+            BoundsRead?.Invoke(this);
+            return Polygon.Bounds;
+        }
+    }
+
+    internal static Action<CadPad>? BoundsRead { get; set; }
+
     /// <summary>
     /// Gets the area of the CAD pad's polygon.
     /// </summary>

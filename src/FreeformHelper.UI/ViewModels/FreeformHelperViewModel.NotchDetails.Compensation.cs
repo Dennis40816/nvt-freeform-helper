@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -176,7 +177,7 @@ public sealed partial class FreeformHelperViewModel
         NotchV22CompensationResult? precomputedCompensation = null,
         NotchV22ResolvedResult? precomputedResolved = null,
         bool buildIfMissing = true,
-        (ulong Pool, int Active)? fingerprints = null)
+        (NotchComputationInputs.Pool Pool, int Active)? preview = null)
     {
         var cadPadId = cadPad.Id;
         if (_grid is null)
@@ -184,8 +185,8 @@ public sealed partial class FreeformHelperViewModel
             throw new InvalidOperationException("Resolved notch result requires an active regular grid.");
         }
 
-        int activeRegularHash = fingerprints?.Active ?? NotchInputCounts.HashActive(activeRegularPadIds);
-        ulong cadPoolFingerprint = fingerprints?.Pool ?? NotchInputCounts.HashPool(allCadPads);
+        int activeRegularHash = preview?.Active ?? NotchInputCounts.HashActive(activeRegularPadIds);
+        ulong cadPoolFingerprint = preview?.Pool.Fingerprint ?? NotchInputCounts.HashPool(allCadPads);
         var gridFingerprint = BuildNotchComputationGridFingerprint(_grid);
         var strictOverlapRatio = NotchV22CompensationService.NormalizeStrictOverlapRatio(
             strictOverlapRatioOverride ?? GetStrictOverlapRatioForNotchCompensation());
@@ -213,7 +214,8 @@ public sealed partial class FreeformHelperViewModel
             allocationAreaMode,
             cadPoolFingerprint,
             activeRegularHash,
-            gridFingerprint);
+            gridFingerprint,
+            preview?.Pool);
         return _notchComputationSession.GetOrBuild(request, precomputedCompensation, precomputedResolved, buildIfMissing);
     }
 }
