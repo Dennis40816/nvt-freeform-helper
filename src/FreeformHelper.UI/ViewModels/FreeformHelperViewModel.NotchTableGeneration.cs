@@ -51,7 +51,9 @@ public sealed partial class FreeformHelperViewModel
     private ProjectSettings CaptureNotchGenerationSettings(ProjectSettings source)
     {
         ApplyUiToNotchSettings(source.Notch);
-        return CreateExportSettingsSnapshot(source);
+        ProjectSettings snapshot = CreateExportSettingsSnapshot(source);
+        ApplyUiToGridSettings(snapshot.Grid);
+        return snapshot;
     }
 
     private NotchGenerationInputs PrepareNotchGenerationInputs(CadPadSet cad, RegularGrid grid, WorkflowDataSnapshot? workflowSnapshot)
