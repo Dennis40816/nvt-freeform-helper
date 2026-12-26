@@ -1,4 +1,5 @@
 using FreeformHelper.Application.Export;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.Application.Settings;
@@ -56,6 +57,21 @@ public sealed class NotchSettings
         {
             throw new InvalidOperationException("NullValue must be in [0,65535].");
         }
+    }
+
+    /// <summary>Percentage represented by one linked Min share step.</summary>
+    public static decimal ThresholdPercentStep { get; } = 100m / NotchThresholdQ7Contract.Scale;
+
+    /// <summary>Converts a Q7 threshold to the percentage shown by the editor.</summary>
+    public static decimal ThresholdDisplayPercent(decimal q7)
+    {
+        return Math.Round(q7 * ThresholdPercentStep, 2);
+    }
+
+    /// <summary>Converts a percentage in the editor range to the nearest Q7 threshold.</summary>
+    public static int ThresholdQ7FromPercent(decimal percent)
+    {
+        return (int)Math.Round(percent / ThresholdPercentStep, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>

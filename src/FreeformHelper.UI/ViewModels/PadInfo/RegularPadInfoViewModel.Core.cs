@@ -190,6 +190,7 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
         ResetPadSizeCommand = new RelayCommand(() =>
         {
             _resetPadSize?.Invoke(_rows, _cols);
+            DiscardChanges();
             _closePadInfo?.Invoke();
         });
         LocateMatchCommand = new RelayCommand(LocateMatch);

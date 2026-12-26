@@ -12,6 +12,34 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed partial class DxfEditChangeListActionBehaviorTests
 {
+    /// <summary>One undo reverses the entire restore, including rows with different original layers.</summary>
+    [AvaloniaFact]
+    public async Task RestoreSelectedLayers_OneUndoReturnsBothPadsToTheMovedLayerAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        int[] ids = vm.CadPads.Select(static pad => pad.Id).ToArray();
+        await SelectCadPadsAsync(vm, ids);
+        vm.DxfEditNewLayerName = "moved";
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        DxfEditChangeListViewModel changes = await OpenChangesAsync(vm, DxfEditChangeKind.Moved);
+        Assert.Equal(2, changes.MovedCount);
+        changes.AreAllVisibleRowsSelected = true;
+
+        changes.ApplySelectedEntriesCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Empty(changes.Rows);
+        Assert.Equal(["alpha", "beta"], vm.CadPads.Select(static pad => pad.Layer).Order(StringComparer.Ordinal));
+        changes.CloseCommand.Execute(null);
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(2, vm.RelayeredCadPadCount);
+        Assert.Equal(ids.Order(), vm.CadPads.Select(static pad => pad.Id).Order());
+        Assert.All(vm.CadPads, static pad => Assert.Equal("moved", pad.Layer));
+    }
+
     [AvaloniaFact]
     public async Task RestoreLayer_FromMovedRow_PreservesGeometryAndOtherMovesAndCanUndoAsync()
     {

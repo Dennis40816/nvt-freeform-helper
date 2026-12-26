@@ -66,8 +66,11 @@ public sealed partial class FreeformHelperViewModel
     /// Updates the list of layer toggles in the UI based on the layers found in the imported CAD data.
     /// </summary>
     /// <param name="cad">The <see cref="CadPadSet"/> containing the layers.</param>
-    private void UpdateLayerToggles(CadPadSet cad) =>
-        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, layerSelections: null));
+    internal void UpdateLayerToggles(CadPadSet cad)
+    {
+        // Layer edits filter once, after restoring the final selection.
+        DxfWorkspace.PublishCadLayerOptions(BuildCadLayerUiSnapshot(cad, layerSelections: null));
+    }
 
     private void PublishReplayedLayers(CadPadSet cad)
     {

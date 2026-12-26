@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Collections.ObjectModel;
+using System.Text.Json.Nodes;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
@@ -42,6 +43,31 @@ public sealed class ViewModelOperationsBehaviorTests
     }
 
     [AvaloniaFact]
+    public async Task LoadProject_ExplicitZeroOpacities_StayTransparentAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        await files.SaveAsync(vm =>
+        {
+            vm.CadLineOpacity = 0m;
+            vm.RegularLineOpacity = 0m;
+            vm.RegularSelectedFillOpacity = 0m;
+        });
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        vm.CadLineOpacity = 1m;
+        vm.RegularLineOpacity = 1m;
+        vm.RegularSelectedFillOpacity = 0.42m;
+        Assert.False(vm.ApplyAppVisualPreferencesOnProjectLoad);
+
+        await vm.LoadProjectCommand.ExecuteAsync(null);
+        await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
+
+        Assert.Equal(0m, vm.CadLineOpacity);
+        Assert.Equal(0m, vm.RegularLineOpacity);
+        Assert.Equal(0m, vm.RegularSelectedFillOpacity);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
     public async Task LoadProject_UnsetViewFields_RestoresVisibleLinesAndChannelPixelDimensionsAsync()
     {
         using var culture = TestCulture.UseEnUs();
@@ -52,14 +78,18 @@ public sealed class ViewModelOperationsBehaviorTests
         project.Settings.View.AutoReplayStep2AfterProjectLoad = false;
         project.UiSnapshot.View = new UiViewSnapshot
         {
-            CadLineOpacity = 0,
             RegularLineOpacity = -0.5,
-            RegularSelectedFillOpacity = 0,
             NotchExportFileType = string.Empty,
             CoordinatePixelWidth = 0,
             CoordinatePixelHeight = -1,
         };
-        await new JsonProjectStore().SaveAsync(files.PathFor("project.json"), project, TestContext.Current.CancellationToken);
+        string path = files.PathFor("project.json");
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+        JsonObject json = JsonNode.Parse(await TestFiles.ReadContentAsync(path, TestContext.Current.CancellationToken))!.AsObject();
+        JsonObject view = json["uiSnapshot"]!["view"]!.AsObject();
+        view.Remove("cadLineOpacity");
+        view.Remove("regularSelectedFillOpacity");
+        await TestFiles.WriteTextAsync(path, json.ToJsonString(), TestContext.Current.CancellationToken);
         var vm = files.CreateViewModel();
         vm.CadLineOpacity = 0.25m;
         vm.RegularLineOpacity = 0.5m;

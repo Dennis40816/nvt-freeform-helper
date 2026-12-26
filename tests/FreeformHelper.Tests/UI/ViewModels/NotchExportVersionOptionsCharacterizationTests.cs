@@ -185,6 +185,26 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
     }
 
     [Fact]
+    public void MissingVersionExplainsHowToGetRowsBeforeAndAfterReset()
+    {
+        var table = new NotchTable([CreateRow(NotchAlgorithmVersion.V22, 20)]);
+        NotchExportFileTypeOption[] options = CreateExportTypeOptions();
+        var viewModel = new NotchExportSelectionViewModel(table, exportTypeOptions: options);
+
+        viewModel.SelectedExportTypeOption = options[1];
+
+        const string recovery = "Change the export format or enable this version in Step 5.";
+        Assert.Empty(viewModel.Rows);
+        Assert.Equal(recovery, viewModel.EmptyRowsHintText);
+
+        viewModel.ClearSearchKeywordCommand.Execute(null);
+
+        Assert.Equal(NotchAlgorithmVersion.V21, viewModel.SelectedVersionOption.Value);
+        Assert.Empty(viewModel.Rows);
+        Assert.Equal(recovery, viewModel.EmptyRowsHintText);
+    }
+
+    [Fact]
     public void PinSwitchesPreserveCheckedAndUncheckedRowsAcrossVersionScopes()
     {
         using var culture = TestCulture.UseEnUs();

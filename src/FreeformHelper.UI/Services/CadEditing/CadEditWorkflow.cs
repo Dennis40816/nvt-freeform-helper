@@ -42,7 +42,7 @@ internal sealed partial class CadEditWorkflow(
         }
 
         if (selection is null) effects.Filter();
-        else layers.RestoreSelection(selection, string.Empty);
+        else layers.RestoreSelection(selection, []);
     }
 
     internal void ClearRuntime(bool resetBaseline, CadEditNotificationSnapshot previous)
@@ -195,7 +195,7 @@ internal sealed partial class CadEditWorkflow(
         }
 
         var reference = layers.ReferencePads();
-        var undo = AcceptLayerChange(result.Cad, targetLayer);
+        Action undo = AcceptLayerChange(result.Cad, [targetLayer]);
         RebuildIfReferenceChanged(reference);
         layers.SelectTargetLayer(targetLayer);
         publication.Relayered(null);
@@ -212,17 +212,32 @@ internal sealed partial class CadEditWorkflow(
     // The rows of one action are accepted or rejected together, so only their combined result has to fit the reference layer.
     internal void RestoreLayers(IReadOnlyCollection<int> cadPadIds)
     {
-        var baselines = cadPadIds.Select(id => document.Edit.BaselineCad?.Pads.FirstOrDefault(pad => pad.Id == id))
-            .OfType<CadPad>().ToList();
-        if (document.Cad is not { } cad || RejectsMove(baselines.Aggregate(cad,
-            static (current, pad) => CadEditTransforms.MoveToLayer(current, [pad.Id], pad.Layer).Cad)))
+        if (document.Cad is not { } cad || document.Edit.BaselineCad is not { } baseline)
         {
             return;
         }
 
-        var reference = layers.ReferencePads();
-        baselines.ForEach(RestoreLayer);
+        HashSet<int> ids = cadPadIds.ToHashSet();
+        Dictionary<int, string> originals = baseline.Pads.Where(pad => ids.Contains(pad.Id))
+            .ToDictionary(static pad => pad.Id, static pad => pad.Layer);
+        CadPadSet restored = CadEditTransforms.ApplyLayerOverrides(cad, originals);
+        if (ReferenceEquals(cad, restored) || RejectsMove(restored))
+        {
+            return;
+        }
+
+        IReadOnlyDictionary<int, CadPad> reference = layers.ReferencePads();
+        Action undo = AcceptLayerChange(restored, originals.Values);
         RebuildIfReferenceChanged(reference);
+        publication.Relayered(null);
+        effects.ClosePadInfo();
+        effects.ClearSelection();
+        effects.SetStatus(originals.Count == 1
+            ? $"DXF edit: restored CAD {originals.Keys.First()} to layer '{originals.Values.First()}'."
+            : $"DXF edit: restored original layers for {originals.Count} CAD pads.");
+        _logger.Info(CultureInfo.InvariantCulture, "DXF layer restore applied. pads={0}.", originals.Count);
+        effects.MarkUnsaved();
+        effects.PushUndo(undo, "DXF restore CAD layer");
     }
 
     private void RebuildIfReferenceChanged(IReadOnlyDictionary<int, CadPad> before)
@@ -232,24 +247,6 @@ internal sealed partial class CadEditWorkflow(
         {
             effects.RebuildUnlessLayerFilterDoes();
         }
-    }
-
-    private void RestoreLayer(CadPad baseline)
-    {
-        var result = CadEditTransforms.MoveToLayer(document.Cad!, [baseline.Id], baseline.Layer);
-        if (result.ChangedCount == 0)
-        {
-            return;
-        }
-
-        var undo = AcceptLayerChange(result.Cad, baseline.Layer);
-        publication.Relayered(null);
-        effects.ClosePadInfo();
-        effects.ClearSelection();
-        effects.SetStatus($"DXF edit: restored CAD {baseline.Id} to layer '{baseline.Layer}'.");
-        _logger.Info(CultureInfo.InvariantCulture, "DXF layer restore applied. cadId={0}, layer={1}.", baseline.Id, baseline.Layer);
-        effects.MarkUnsaved();
-        effects.PushUndo(undo, "DXF restore CAD layer");
     }
 
     private bool RejectsMove(CadPadSet moved)
@@ -263,7 +260,7 @@ internal sealed partial class CadEditWorkflow(
         return reason is not null;
     }
 
-    private Action AcceptLayerChange(CadPadSet cad, string visibleLayer)
+    private Action AcceptLayerChange(CadPadSet cad, IEnumerable<string> visibleLayers)
     {
         var undo = document.CaptureUndo();
         var selection = layers.CaptureSelection();
@@ -271,7 +268,7 @@ internal sealed partial class CadEditWorkflow(
         document.InvalidateFilteredCad();
         layers.PreserveDependentSelections();
         layers.Update(cad);
-        layers.RestoreSelection(selection, visibleLayer);
+        layers.RestoreSelection(selection, visibleLayers.ToHashSet(StringComparer.OrdinalIgnoreCase));
         return () => RestoreUndo(undo, selection);
     }
 }

@@ -171,7 +171,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var inputs = new CadExportInputs(
             () => CadPads, () => DxfWorkspace.ReferenceLayerName,
             () => (_projectFile.Settings.ActiveAreaPixels.X, _projectFile.Settings.ActiveAreaPixels.Y),
-            ProjectImagePreferences);
+            ProjectImagePreferences, () => _projectFile);
         var effects = new CadExportEffects(SetStatus, SetStatusError, RememberDxfLayerImageExportRequest);
         return new CadExportViewModel(
             dialogs => new CadExportWorkflow(CadDocument, dialogs, inputs, effects, _logger), CreateEditingAsyncCommand);

@@ -25,7 +25,7 @@ public sealed class SettingsNumberScrubberInitializationRegressionTests
         {
             first.Show();
             await HeadlessUiPump.FlushQueueAsync();
-            var input = FindPixelsInput(first);
+            TextBox input = FindInput(first, "AA pixels X");
             Assert.True(input.IsEffectivelyVisible);
             Assert.Equal("1700", input.Text);
             Assert.True(input.Focus());
@@ -44,7 +44,7 @@ public sealed class SettingsNumberScrubberInitializationRegressionTests
         {
             reopened.Show();
             await HeadlessUiPump.FlushQueueAsync();
-            var input = FindPixelsInput(reopened);
+            TextBox input = FindInput(reopened, "AA pixels X");
             Assert.True(input.IsEffectivelyVisible);
             Assert.Equal("2300", input.Text);
         }
@@ -54,10 +54,55 @@ public sealed class SettingsNumberScrubberInitializationRegressionTests
         }
     }
 
-    private static TextBox FindPixelsInput(SettingsWindow window)
+    [AvaloniaFact]
+    public async Task LinkedMinShareCommitsTheQ7PercentageEvenWhenQ7StaysZeroAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        SettingsWindowViewModel draft = new FreeformHelperViewModel().CreateSettingsWindowViewModel();
+        draft.EnableV21 = false;
+        draft.NotchThresholdQ7 = 0m;
+        var window = new SettingsWindow { DataContext = draft };
+        try
+        {
+            window.Show();
+            window.NavigateToSection(SettingsWindowSection.Step5NotchExport);
+            await HeadlessUiPump.FlushQueueAsync();
+            TextBox input = FindInput(window, "Min share v2.2 (%)");
+            TextBox next = FindInput(window, "Null value");
+
+            async Task CommitAsync(string text)
+            {
+                Assert.True(input.Focus());
+                input.Text = text;
+                Assert.True(next.Focus());
+                await HeadlessUiPump.FlushQueueAsync();
+            }
+
+            await CommitAsync("0.1");
+            Assert.Equal("0", input.Text);
+            Assert.Equal(0m, draft.NotchThresholdPercent);
+            Assert.Equal(0m, draft.NotchThresholdQ7);
+
+            await CommitAsync("10");
+            Assert.Equal("10.16", input.Text);
+            Assert.Equal(13m, draft.NotchThresholdQ7);
+
+            draft.LinkNotchThresholds = false;
+            await CommitAsync("0.1");
+            Assert.Equal("0.1", input.Text);
+            Assert.Equal(0.1m, draft.NotchThresholdPercent);
+            Assert.Equal(13m, draft.NotchThresholdQ7);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static TextBox FindInput(SettingsWindow window, string labelText)
     {
         var label = Assert.Single(window.GetVisualDescendants().OfType<Nvt.Core.Avalonia.Primitives.InfoLabel>(),
-            static label => label.Text == "AA pixels X");
+            label => label.Text == labelText);
         var field = Assert.IsAssignableFrom<Panel>(label.Parent);
         var scrubber = Assert.Single(field.GetVisualDescendants().OfType<NumberScrubber>());
         return Assert.IsType<TextBox>(scrubber.FindControl<TextBox>("InputBox"));

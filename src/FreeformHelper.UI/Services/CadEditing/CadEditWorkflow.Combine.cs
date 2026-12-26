@@ -127,6 +127,13 @@ internal sealed partial class CadEditWorkflow
             return;
         }
 
+        if (validGroupIds.SelectMany(id => document.Combined.Groups[id].OutputCadIds)
+            .Any(id => document.Combined.GroupIdBySourceCadId.TryGetValue(id, out int consumer) && !validGroupIds.Contains(consumer)))
+        {
+            effects.SetStatus("DXF merge: clear the merge that uses this group's output first.");
+            return;
+        }
+
         var undoSnapshot = document.CaptureUndo();
         var previous = publication.Capture();
         var (removed, restoredSources) = RemoveCombinedGroups(validGroupIds);

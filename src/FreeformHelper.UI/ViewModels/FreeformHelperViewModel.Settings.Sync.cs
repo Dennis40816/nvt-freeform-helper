@@ -108,7 +108,7 @@ public sealed partial class FreeformHelperViewModel
             LinkNotchThresholds = notch.LinkVersionThresholds;
             if (LinkNotchThresholds)
             {
-                NotchThresholdPercent = Math.Round(NotchThresholdQ7 * 100m / 128m, 2);
+                NotchThresholdPercent = NotchSettings.ThresholdDisplayPercent(NotchThresholdQ7);
             }
         }
         var compensationModelOption = NotchCompensationModelOptions.FirstOrDefault(

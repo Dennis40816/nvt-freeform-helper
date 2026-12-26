@@ -118,6 +118,12 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
     {
+        PublishCadLayerOptions(snapshot);
+        FilterCadPadsByLayer();
+    }
+
+    internal void PublishCadLayerOptions(CadLayerUiSnapshot snapshot)
+    {
         PublishLayerToggles(snapshot.ToggleStates);
         HasCadLayers = snapshot.HasCadLayers;
 
@@ -146,7 +152,6 @@ public sealed partial class DxfWorkspaceViewModel
         DxfEdit.NotifyDxfEditPanelActionStateChanged();
         RefreshDxfRegularSourceHint();
         NotifyCadLayerAggregateStateChanged();
-        FilterCadPadsByLayer();
     }
 
     private void PublishLayerToggles(IEnumerable<CadLayerToggleState> states)

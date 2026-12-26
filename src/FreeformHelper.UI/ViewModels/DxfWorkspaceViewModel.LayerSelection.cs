@@ -213,7 +213,7 @@ public sealed partial class DxfWorkspaceViewModel
     }
 
     internal void RestoreLayerSelectionAfterCadLayerEdit(
-        Dictionary<string, bool> previousSelection, string ensureVisibleLayerName)
+        Dictionary<string, bool> previousSelection, HashSet<string> visibleLayers)
     {
         if (LayerToggles.Count == 0)
         {
@@ -224,7 +224,7 @@ public sealed partial class DxfWorkspaceViewModel
         {
             foreach (var toggle in LayerToggles)
             {
-                toggle.IsSelected = string.Equals(toggle.Name, ensureVisibleLayerName, StringComparison.OrdinalIgnoreCase)
+                toggle.IsSelected = visibleLayers.Contains(toggle.Name)
                     || previousSelection.GetValueOrDefault(toggle.Name, toggle.IsSelected);
             }
         }

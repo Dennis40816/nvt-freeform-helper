@@ -49,7 +49,7 @@ internal sealed record CadEditLayers(
     Action<CadPadSet> Update,
     Func<Dictionary<string, string>> Renames,
     Action<string, string> PublishRename,
-    Action<Dictionary<string, bool>, string> RestoreSelection,
+    Action<Dictionary<string, bool>, HashSet<string>> RestoreSelection,
     Func<CadPadSet, bool> MatchesCurrentLayers,
     Action<string> SelectTargetLayer,
     Func<CadPadSet, string?> DescribeBlockedMove,

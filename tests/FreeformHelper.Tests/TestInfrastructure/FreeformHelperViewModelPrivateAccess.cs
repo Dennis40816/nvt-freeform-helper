@@ -62,8 +62,12 @@ internal static class FreeformHelperViewModelPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "BuildDxfOptions")]
     public static extern DxfImportOptions BuildDxfOptions(FreeformHelperViewModel viewModel);
 
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "UpdateLayerToggles")]
-    public static extern void UpdateLayerToggles(FreeformHelperViewModel viewModel, CadPadSet cad);
+    public static void UpdateLayerToggles(FreeformHelperViewModel viewModel, CadPadSet cad)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+        viewModel.UpdateLayerToggles(cad);
+        viewModel.DxfWorkspace.FilterCadPadsByLayer();
+    }
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ResetDxfEditBaseline")]
     public static extern void ResetDxfEditBaseline(FreeformHelperViewModel viewModel, CadPadSet? cad);

@@ -1,68 +1,75 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using Avalonia.Headless.XUnit;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
 
 namespace FreeformHelper.Tests;
 
-/// <summary>
-/// Pins what clearing the first group does after a combined pad was combined again (issue #64,
-/// inventory finding EDIT-D02). Pads a and b become X, then X and c become Y. The change list
-/// resolves X to its own group, so clearing that group removes X while group two still lists X as
-/// a source, and a and b show again under Y, which still covers them. This test pins only what is
-/// visible: the combined count and the visible pads. It describes the current result, not the
-/// wanted one. A fix that blocks the clear or clears the dependent group changes the expected
-/// values here and must say so in its pull request. A fix that only removes X from the source
-/// list of group two keeps the visible result and needs its own test.
-/// </summary>
+/// <summary>Checks clearing merge groups with and without a dependent merge (issue #64).</summary>
 [Collection("HeadlessUiSerial")]
 public sealed class DxfNestedCombineClearCharacterizationTests
 {
-    [Fact]
-    public async Task ClearInnerCombinedGroup_WhileOuterGroupUsesIt_ShowsTheSourcePadsUnderTheOuterPad()
+    /// <summary>Only independent groups can be cleared while preserving the other merge.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClearMergedRow_RespectsDependenciesAndHiddenRowClearsItsOwnGroupAsync(bool nested)
     {
-        var path = CreateTempDxfFile(("signal", 0, 0, 10, 20), ("signal", 8, 0, 18, 20), ("signal", 16, 0, 26, 20));
-        try
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 20), ("signal", 8, 0, 18, 20), ("signal", 16, 0, 26, 20),
+            ("signal", 24, 0, 34, 20));
+        int firstId = vm.CadPads[0].Id;
+        int secondId = vm.CadPads[1].Id;
+        int thirdId = vm.CadPads[2].Id;
+        int fourthId = vm.CadPads[3].Id;
+        await SelectCadPadsAsync(vm, [firstId, secondId]);
+        vm.CombineSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        int innerId = Assert.Single(vm.CadPads, pad => pad.Id != thirdId && pad.Id != fourthId).Id;
+        await SelectCadPadsAsync(vm, nested ? [innerId, thirdId, fourthId] : [thirdId, fourthId]);
+        vm.CombineSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        int outerId = Assert.Single(vm.CadPads, pad => pad.Id != innerId).Id;
+        Assert.Equal(2, vm.CombinedCadPadCount);
+        DxfEditChangeListViewModel? list = null;
+        vm.OpenDxfEditChangeListAsync = viewModel =>
         {
-            var vm = new FreeformHelperViewModel { PickOpenDxfPathAsync = () => Task.FromResult<string?>(path) };
-            await vm.OpenDxfCommand.ExecuteAsync(null);
-            var firstId = vm.CadPads[0].Id;
-            var secondId = vm.CadPads[1].Id;
-            var thirdId = vm.CadPads[2].Id;
-            await SelectCadPadsAsync(vm, [firstId, secondId]);
-            vm.CombineSelectedCadPadsCommand.Execute(null);
-            await WaitForGridRebuildAsync(vm);
-            var innerId = Assert.Single(vm.CadPads, pad => pad.Id != thirdId).Id;
-            await SelectCadPadsAsync(vm, [innerId, thirdId]);
-            vm.CombineSelectedCadPadsCommand.Execute(null);
-            await WaitForGridRebuildAsync(vm);
-            var outerId = Assert.Single(vm.CadPads).Id;
-            Assert.Equal(2, vm.CombinedCadPadCount);
-            DxfEditChangeListViewModel? list = null;
-            vm.OpenDxfEditChangeListAsync = viewModel =>
-            {
-                list = viewModel;
-                return Task.CompletedTask;
-            };
-            await vm.OpenCombinedDxfEditChangeListCommand.ExecuteAsync(null);
-            var changeList = Assert.IsType<DxfEditChangeListViewModel>(list);
-            var innerRow = Assert.Single(changeList.Rows, row => row.CadPadId == innerId);
+            list = viewModel;
+            return Task.CompletedTask;
+        };
+        await vm.OpenCombinedDxfEditChangeListCommand.ExecuteAsync(null);
+        var changeList = Assert.IsType<DxfEditChangeListViewModel>(list);
+        changeList.SelectedEntry = Assert.Single(changeList.Rows, row => row.CadPadId == innerId);
+        changeList.ApplySelectedEntryCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
 
-            changeList.SelectedEntry = innerRow;
-            changeList.ApplySelectedEntryCommand.Execute(null);
-            await WaitForGridRebuildAsync(vm);
-
-            // The inner group is gone, but the outer pad still covers its sources, so the
-            // sources are visible next to the outer pad. The outer group still lists the removed
-            // inner pad as a source.
+        if (!nested)
+        {
             Assert.Equal(1, vm.CombinedCadPadCount);
-            var visibleIds = vm.CadPads.Select(static pad => pad.Id).Order().ToArray();
+            int[] visibleIds = vm.CadPads.Select(static pad => pad.Id).Order().ToArray();
             Assert.Equal(new[] { firstId, secondId, outerId }.Order().ToArray(), visibleIds);
             Assert.DoesNotContain(innerId, visibleIds);
+            return;
         }
-        finally
-        {
-            File.Delete(path);
-        }
+
+        Assert.Equal(2, vm.CombinedCadPadCount);
+        Assert.Equal(outerId, Assert.Single(vm.CadPads).Id);
+        changeList.SetHiddenKindCommand.Execute(null);
+        changeList.SelectedEntry = Assert.Single(changeList.Rows, row => row.CadPadId == innerId);
+        changeList.ApplySelectedEntryCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        int[] expected = new[] { innerId, thirdId, fourthId }.Order().ToArray();
+        Assert.Equal(1, vm.CombinedCadPadCount);
+        Assert.Equal(expected, vm.CadPads.Select(static pad => pad.Id).Order());
+        Assert.True(await vm.SaveProjectAsync());
+        FreeformHelperViewModel loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+        Assert.Equal(1, loaded.CombinedCadPadCount);
+        Assert.Equal(expected, loaded.CadPads.Select(static pad => pad.Id).Order());
     }
 }

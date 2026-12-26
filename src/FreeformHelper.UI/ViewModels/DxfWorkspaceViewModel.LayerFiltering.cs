@@ -140,17 +140,7 @@ public sealed partial class DxfWorkspaceViewModel
             }
         }
 
-        if (RecalcBoundsOnLayerFilter)
-        {
-            return BuildFilteredCadPadSet();
-        }
-
-        if (Document.Edit.AutoHiddenDuplicateCadPadIds.Count == 0)
-        {
-            return Document.Cad;
-        }
-
-        return Document.BuildActiveCad();
+        return RecalcBoundsOnLayerFilter ? BuildFilteredCadPadSet() : Document.BuildActiveCad();
     }
 
     /// <summary>Explains why a pad move would break a correct reference layer, or returns null when it may go ahead.</summary>

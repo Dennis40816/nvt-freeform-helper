@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.Services;
@@ -29,14 +30,16 @@ public static class LayerImageFileWriter
         string folder = string.IsNullOrEmpty(directory) ? "." : directory;
         var destinations = LayerImageOutputPaths.Resolve(jobs, folder, extension, chosenPath, File.Exists);
         var reserved = new HashSet<string>(destinations, StringComparer.OrdinalIgnoreCase);
+        LayerImageLayer[][] layersByJob = jobs.Select(job => job.Layers
+            .Select(name => new LayerImageLayer(name, padsOfLayer(name))).ToArray()).ToArray();
+        Rect2 bounds = LayerImageRenderer.ComputeBounds(layersByJob.SelectMany(layers => layers).ToArray());
         var writtenPaths = new List<string>(jobs.Count);
         for (int index = 0; index < jobs.Count; index++)
         {
             var job = jobs[index];
             string path = destinations[index];
-            var layers = job.Layers.Select(name => new LayerImageLayer(name, padsOfLayer(name))).ToArray();
-            var request = LayerImageRenderRequest.FromSize(layers, size, lineWidthPixels, useDarkTheme);
-            using var bitmap = LayerImageRenderer.Render(request);
+            var request = LayerImageRenderRequest.FromSize(layersByJob[index], size, lineWidthPixels, useDarkTheme);
+            using var bitmap = LayerImageRenderer.RenderCore(request, bounds, CancellationToken.None);
             Directory.CreateDirectory(folder);
             using var encoded = new MemoryStream();
             encoding.Encode(bitmap, encoded);

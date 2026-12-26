@@ -74,6 +74,39 @@ public sealed class LayerImageFileWriterTests
     }
 
     [Fact]
+    public void SeparateImagesKeepEachSquareAtItsCombinedPreviewPosition()
+    {
+        DirectoryInfo directory = TestFiles.CreateTempDirectory();
+        try
+        {
+            IReadOnlyList<LayerImageOutputJob> jobs = LayerImageOutputPlanner.Plan(["A", "B"], LayerImageOutputMode.OnePerLayer, "panel");
+            var size = LayerImageSize.CreateDefault(30, 10, 120, 40);
+            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreatePads, size, 2m, false,
+                LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), Path.Combine(directory.FullName, "panel.png"));
+            LayerImageLayer[] layers = [new("A", CreatePads("A")), new("B", CreatePads("B"))];
+            using SKBitmap preview = LayerImageRenderer.Render(LayerImageRenderRequest.FromSize(layers, size, 2m, false));
+            using var left = SKBitmap.Decode(paths[0]);
+            using var right = SKBitmap.Decode(paths[1]);
+
+            Assert.NotNull(left);
+            Assert.NotNull(right);
+            for (int y = 0; y < preview.Height; y++)
+            {
+                for (int x = 0; x < preview.Width; x++)
+                {
+                    bool drawn = preview.GetPixel(x, y) != SKColors.White;
+                    Assert.Equal(drawn && x < preview.Width / 2, left.GetPixel(x, y) != SKColors.White);
+                    Assert.Equal(drawn && x >= preview.Width / 2, right.GetPixel(x, y) != SKColors.White);
+                }
+            }
+        }
+        finally
+        {
+            LayerImageTestSupport.DeleteTempDirectory(directory.FullName);
+        }
+    }
+
+    [Fact]
     public void WriteKeepsAnExistingSiblingFileAndUsesAnUnusedName()
     {
         string chosenPath = TestFiles.NewTempFilePath("layer-image-keep-", ".png");
@@ -225,18 +258,28 @@ public sealed class LayerImageFileWriterTests
     }
 
     [Fact]
-    public async Task WriteLeavesEarlierFilesAndPropagatesTheOriginalFailure()
+    public void WriteLeavesEarlierFilesAndPropagatesTheOriginalFailure()
     {
         string chosenPath = TestFiles.NewTempFilePath("layer-image-failure-", ".png");
         var jobs = LayerImageOutputPlanner.Plan(
             new List<string> { "A", "B", "C" }, LayerImageOutputMode.OnePerLayer, Path.GetFileNameWithoutExtension(chosenPath));
         var expected = jobs.Select(job => Path.Combine(Path.GetDirectoryName(chosenPath)!, job.FileStem + ".png")).ToArray();
-        var failure = new InvalidOperationException("Layer lookup failed.");
+        var failure = new InvalidOperationException("Layer encoding failed.");
+        LayerImageFileEncoding png = LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png);
+        int encoded = 0;
+        var encoding = new LayerImageFileEncoding(png.Extension, (bitmap, stream) =>
+        {
+            if (++encoded == 2)
+            {
+                throw failure;
+            }
+
+            png.Encode(bitmap, stream);
+        });
         try
         {
             var actual = Assert.Throws<InvalidOperationException>(() => LayerImageFileWriter.Write(
-                jobs, name => name switch { "B" => throw failure, _ => CreatePads(name) },
-                CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath));
+                jobs, CreatePads, CreateSize(), 2m, false, encoding, chosenPath));
 
             Assert.Same(failure, actual);
             Assert.True(File.Exists(expected[0]));

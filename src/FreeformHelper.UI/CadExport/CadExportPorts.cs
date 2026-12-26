@@ -9,9 +9,9 @@ internal sealed record CadExportInputs(
     Func<IReadOnlyList<CadPad>> VisiblePads,
     Func<string?> ReferenceLayerName,
     Func<(int? X, int? Y)> ActiveAreaPixels,
-    Func<DxfLayerImageExportRequest> ImagePreferences);
+    Func<DxfLayerImageExportRequest> ImagePreferences,
+    Func<object> ProjectIdentity);
 
-// The existing status and preference owners remain the only writers, including after project replacement.
 internal sealed record CadExportEffects(
     Action<string> SetStatus,
     Action<string, Exception> SetStatusError,

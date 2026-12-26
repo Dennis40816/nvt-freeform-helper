@@ -160,8 +160,8 @@ public sealed partial class FreeformHelperView
             ids => vm.HighlightCadPadGroup(ids),
             vm.FocusRegularMatches,
             vm.HighlightRegularMatches,
-            () => ClosePadInfoViaState(),
-            snapshot); // Action to close popover.
+            () => RequestClosePadInfo(),
+            snapshot);
         TryOpenPadInfo(vm, info, selectedPads.Select(p => p.Bounds)); // Open the popover.
         return Task.CompletedTask;
     }

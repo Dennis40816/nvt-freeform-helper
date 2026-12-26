@@ -75,7 +75,7 @@ internal sealed partial class DxfEditWorkflow
             var layerSelectionSnapshot = layers.CaptureSelection();
             layers.PreserveDependentSelections();
             layers.Update(document.Cad);
-            layers.RestoreSelection(layerSelectionSnapshot, string.Empty);
+            layers.RestoreSelection(layerSelectionSnapshot, []);
         }
 
         effects.Filter();

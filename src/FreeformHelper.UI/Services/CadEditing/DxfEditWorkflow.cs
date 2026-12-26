@@ -141,9 +141,9 @@ internal sealed partial class DxfEditWorkflow(
 
     public void RestoreHiddenEntry(int cadPadId)
     {
-        if (document.Combined.GroupIdBySourceCadId.ContainsKey(cadPadId))
+        if (document.Combined.GroupIdBySourceCadId.TryGetValue(cadPadId, out int groupId))
         {
-            ClearCombinedCadGroupForPad(cadPadId);
+            ClearCombinedCadGroup(groupId);
         }
         else
         {
@@ -153,11 +153,14 @@ internal sealed partial class DxfEditWorkflow(
 
     public void ClearCombinedCadGroupForPad(int cadPadId)
     {
-        if (!document.TryResolveCombinedGroupId(cadPadId, out var groupId) || document.Cad is null)
+        if (document.Combined.GroupIdByOutputCadId.TryGetValue(cadPadId, out int groupId))
         {
-            return;
+            ClearCombinedCadGroup(groupId);
         }
+    }
 
+    private void ClearCombinedCadGroup(int groupId)
+    {
         engine.ClearCombinedCadGroups(
             [groupId],
             undoLabel: "DXF clear merged group",
