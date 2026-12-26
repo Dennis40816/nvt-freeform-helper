@@ -47,7 +47,7 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
         }
         else
         {
-            LoadPath(path, catalog, _cache);
+            SetFromPath(path, catalog);
         }
     }
 
@@ -58,7 +58,7 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
 
     internal void SetFromPath(string path, DxfLayerCatalog catalog)
     {
-        // Open DXF always announces the new drawing, even when it replaces the same file.
+        // A supplied catalog comes from a fresh import, even for an unchanged file.
         LoadPath(path, catalog, null);
     }
 
@@ -122,6 +122,11 @@ public sealed class LayerCatalogStateService : IDxfLayerCatalog
         {
             Catalog = imported ?? cached ?? ReadEmbedded(data);
             _cache = new CacheEntry(Catalog, Embedded: stamp);
+            if (imported is not null)
+            {
+                return;
+            }
+
             if (cached is null)
             {
                 _logger.Info(CultureInfo.InvariantCulture, "DXF layer catalog loaded from embedded bytes ({0} layers).", Catalog.Layers.Count);

@@ -28,7 +28,7 @@ public sealed partial class NotchExportSelectionViewModel
             selectedBefore, snapshot.VisibleRows, snapshot.WorkspaceLinkedRows);
         _filterViewState = snapshot.FilterViewState;
 
-        UpdateCounts(searchOnly);
+        UpdateCounts(IcGroups.Sum(static group => group.SelectedCount), searchOnly);
         NotifyCountsChanged();
         OnPropertyChanged(nameof(SelectedRowPositionText));
         NotifyProjectionViewStateChanged();
@@ -121,12 +121,12 @@ public sealed partial class NotchExportSelectionViewModel
         }
         else
         {
+            UpdateCounts(Rows.Count(static row => row.IsSelected));
             foreach (NotchExportIcGroupViewModel group in IcGroups)
             {
                 group.UpdateCounts();
             }
 
-            UpdateCounts();
             NotifyCountsChanged();
         }
     }
@@ -158,9 +158,8 @@ public sealed partial class NotchExportSelectionViewModel
         }
     }
 
-    private void UpdateCounts(bool searchOnly = false)
+    private void UpdateCounts(int visibleSelected, bool searchOnly = false)
     {
-        int visibleSelected = IcGroups.Sum(static group => group.SelectedCount);
         if (searchOnly)
         {
             _summarySnapshot = _summarySnapshot with { VisibleCount = Rows.Count, VisibleSelectedCount = visibleSelected };

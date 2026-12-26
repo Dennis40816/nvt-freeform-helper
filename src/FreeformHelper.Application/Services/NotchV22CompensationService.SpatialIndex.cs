@@ -18,7 +18,6 @@ public sealed partial class NotchV22CompensationService
             IReadOnlyList<CadPad> allCadPads,
             double strictOverlapRatio)
         {
-            BoundaryQueryCount++;
             _allCadPads = allCadPads;
             _cadBoundsIndex = allCadPads.Count >= MinCadCountForSpatialIndex
                 ? new CadBoundsSpatialIndex(allCadPads)

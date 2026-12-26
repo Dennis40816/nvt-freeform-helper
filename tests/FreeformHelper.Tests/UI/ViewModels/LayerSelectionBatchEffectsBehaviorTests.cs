@@ -49,6 +49,13 @@ public sealed class LayerSelectionBatchEffectsBehaviorTests
         Assert.Equal(assignments, owner.Maps.OutputFwDiffIndexByCadId.OrderBy(static pair => pair.Key));
         Assert.Equal(Enumerable.Range(1, 20),
             vm.CadPads.OrderBy(static pad => pad.Centroid.X).Select(pad => owner.Maps.DisplayIndexByCadId[pad.Id]));
+
+        cells = DxfIndexAssigner.CellResolutionCount;
+        await vm.MatchCommand.ExecuteAsync(null);
+
+        Assert.Equal(cells, DxfIndexAssigner.CellResolutionCount);
+        Assert.True(vm.GetWorkflowStateSnapshot().HasStep1Result, vm.StatusText);
+        Assert.NotEmpty(vm.MatchLinksForCanvas);
     }
 
     [AvaloniaFact]

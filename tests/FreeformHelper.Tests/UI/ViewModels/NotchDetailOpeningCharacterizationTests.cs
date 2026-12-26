@@ -55,8 +55,9 @@ public sealed class NotchDetailOpeningCharacterizationTests
         }
     }
 
+    /// <summary>Checks the guard when a row-less electrode on another IC has the same local diff.</summary>
     [AvaloniaFact]
-    public async Task DetailAndGenerationRespectTheIcOfAnAssignedElectrodeAsync()
+    public async Task DetailAndGenerationAgreeOnCoverageForTheSameLocalDiffAcrossIcsAsync()
     {
         using var files = new OperationProgressLifecycleTestScope();
         using var dxf = new DxfEditingBehaviorTestScope();
@@ -108,9 +109,10 @@ public sealed class NotchDetailOpeningCharacterizationTests
         NotchTableRow row = Assert.Single(Assert.IsType<NotchTable>(vm.NotchCacheForTests.LastGeneratedTable).Rows);
         Assert.Equal(0, row.IcIndex);
         Assert.Equal(diff, row.Values[2]);
-        Assert.Equal(50, row.Values[3]);
+        Assert.Equal(30, row.Values[3]);
+        Assert.Equal(130, row.Values[1]);
         Assert.NotNull(opened);
-        Assert.Equal(row.Values[3], Assert.Single(Assert.Single(opened.Sources).Rows).Values[3].Value);
+        Assert.Equal(row.Values, Assert.Single(Assert.Single(opened.Sources).Rows).Values.Select(static value => value.Value));
     }
 
     [AvaloniaFact]

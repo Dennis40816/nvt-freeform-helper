@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
-using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
@@ -70,10 +69,9 @@ public sealed class NotchPreviewTimingCharacterizationTests
             return (counts.Sorts, counts.MembershipQueries, counts.ActiveSets, counts.ActiveHashes, counts.PoolHashes);
         }
 
-        static (int Panel, int Pool, int Boundaries, int Queries) ReadBuilds()
+        (int Panel, int Pool, int Boundaries, int Queries) ReadBuilds()
         {
-            return (NotchV22ResolvedResultService.PanelSignatureCount, NotchV22ResolvedResultService.PoolSignatureCount,
-                NotchV22CompensationService.BoundarySetCount, NotchV22CompensationService.BoundaryQueryCount);
+            return (counts.PanelSignatures, counts.PoolSignatures, counts.BoundarySets, counts.BoundaryQueries);
         }
 
         vm.NotchWorkspace.ClearStep3Result();

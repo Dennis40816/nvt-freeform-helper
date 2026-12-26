@@ -52,17 +52,10 @@ public sealed class NotchV22ResolvedResultService
         };
     }
 
-    [field: ThreadStatic]
-    internal static int PanelSignatureCount { get; private set; }
-
-    [field: ThreadStatic]
-    internal static int PoolSignatureCount { get; private set; }
-
     /// <summary>Identifies the exact grid and active regular pads for one operation.</summary>
     public static (string Grid, string Active) BuildPanelSignatures(RegularGrid grid, IReadOnlySet<int>? activeRegularPadIds)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        PanelSignatureCount++;
         return (BuildGridSignature(grid), activeRegularPadIds is null ? "*" : string.Join(",", activeRegularPadIds.Order()));
     }
 
@@ -70,7 +63,6 @@ public sealed class NotchV22ResolvedResultService
     public static string BuildPoolSignature(IReadOnlyList<CadPad> orderedPads)
     {
         ArgumentNullException.ThrowIfNull(orderedPads);
-        PoolSignatureCount++;
         return HashSignature(string.Join("|", orderedPads.Select(PadSignature)));
     }
 

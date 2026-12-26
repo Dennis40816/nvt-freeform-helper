@@ -15,13 +15,16 @@ namespace FreeformHelper.Tests.UI.Services;
 [Collection("HeadlessUiSerial")]
 public sealed class LayerCatalogStateRefreshBehaviorTests
 {
+    /// <summary>Project imports announce path catalogs only and seed the cache for standalone loads.</summary>
     [Fact]
-    public void ProjectCatalogLogsLayerCountsOnLoadAndDebugHitsOnReopen()
+    public void ProjectImportsLogOnlyPathCountsAndSeedStandaloneCatalogLoads()
     {
         string path = WriteFile(CreateDxf("SIGNAL_A"), DateTime.UnixEpoch);
         byte[] data = TestFiles.ReadBytes(path);
         DxfLayerCatalog catalog = DxfLayerCatalogReader.ReadFromPath(path);
-        IDxfLayerCatalog service = new LayerCatalogStateService(new DxfLayerCatalogReader());
+        DxfLayerCatalog reopened = DxfLayerCatalogReader.ReadFromPath(path);
+        var state = new LayerCatalogStateService(new DxfLayerCatalogReader());
+        IDxfLayerCatalog service = state;
         LoggingConfiguration? previous = LogManager.Configuration;
         using var target = new MemoryTarget { Layout = "${level}|${message}" };
         var configuration = new LoggingConfiguration();
@@ -31,18 +34,30 @@ public sealed class LayerCatalogStateRefreshBehaviorTests
             LogManager.Configuration = configuration;
             service.SetFromProject(path, null, catalog);
             service.Clear();
-            service.SetFromProject(path, null, catalog);
-            service.SetFromPath(path, catalog);
-            service.SetFromProject(null, data, catalog);
+            service.SetFromProject(path, null, reopened);
+            Assert.Same(reopened, service.Catalog);
             service.Clear();
-            service.SetFromProject(null, data.ToArray(), catalog);
+            state.TryLoadFromPath(path);
+            Assert.Same(reopened, service.Catalog);
+            service.SetFromPath(path, catalog);
+
+            service.SetFromProject(null, data, catalog);
+            Assert.Same(catalog, service.Catalog);
+            service.Clear();
+            service.SetFromProject(null, data.ToArray(), reopened);
+            Assert.Same(reopened, service.Catalog);
+            service.Clear();
+            state.TryLoadFromEmbedded(data);
+            Assert.Same(reopened, service.Catalog);
+            state.TryLoadFromEmbedded(Encoding.UTF8.GetBytes(CreateDxf("GROUND_B")));
 
             Assert.Collection(target.Logs,
                 message => Assert.Equal("Info|DXF layer catalog loaded from path (1 layers).", message),
+                message => Assert.Equal("Info|DXF layer catalog loaded from path (1 layers).", message),
                 message => Assert.Equal($"Debug|DXF layer catalog cache hit for path: {path}", message),
                 message => Assert.Equal("Info|DXF layer catalog loaded from path (1 layers).", message),
-                message => Assert.Equal("Info|DXF layer catalog loaded from embedded bytes (1 layers).", message),
-                message => Assert.Equal($"Debug|DXF layer catalog cache hit for embedded bytes (len={data.Length}).", message));
+                message => Assert.Equal($"Debug|DXF layer catalog cache hit for embedded bytes (len={data.Length}).", message),
+                message => Assert.Equal("Info|DXF layer catalog loaded from embedded bytes (1 layers).", message));
         }
         finally
         {

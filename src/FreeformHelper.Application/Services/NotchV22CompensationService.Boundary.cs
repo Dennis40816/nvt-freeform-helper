@@ -7,9 +7,6 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class NotchV22CompensationService
 {
-    [field: ThreadStatic]
-    internal static int BoundarySetCount { get; private set; }
-
     /// <summary>Collects boundary regulars once for a grid and its active selection.</summary>
     public static FrozenSet<int> BuildBoundaryRegularIndices(
         RegularGrid grid,
@@ -18,7 +15,6 @@ public sealed partial class NotchV22CompensationService
     {
         ArgumentNullException.ThrowIfNull(grid);
 
-        BoundarySetCount++;
         Dictionary<(int Row, int Col), RegularPad> padsByRowCol = grid.Pads.ToDictionary(pad => (pad.Row, pad.Col));
         HashSet<int>? activeRegularPadIdSet = NormalizeActiveRegularPadIdSet(grid, activeRegularPadIds);
         return (candidates ?? grid.Pads)

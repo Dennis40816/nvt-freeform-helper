@@ -161,9 +161,6 @@ public sealed partial class NotchV22CompensationService
         return Math.Clamp(value.Value, 0.0, 10.0);
     }
 
-    [field: ThreadStatic]
-    internal static int BoundaryQueryCount { get; private set; }
-
     /// <summary>Prepares owner and blocker queries for a single CAD pool.</summary>
     public static NotchV22BoundaryQueryContext CreateBoundaryQueryContext(
         IReadOnlyList<CadPad> allCadPads,

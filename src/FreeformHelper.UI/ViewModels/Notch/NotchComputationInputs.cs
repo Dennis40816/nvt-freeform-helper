@@ -82,21 +82,21 @@ internal sealed class NotchComputationInputs
 
         internal List<CadPad> Pads { get; } = pads;
         internal ulong Fingerprint => _fingerprint ??= inputs._counts.HashPool(Pads);
-        internal string Signature => _signature ??= NotchV22ResolvedResultService.BuildPoolSignature(Pads);
+        internal string Signature => _signature ??= inputs._counts.BuildPoolSignature(Pads);
 
         internal (string Grid, string Active) PanelSignatures(IReadOnlySet<int>? activeIds)
         {
-            return inputs._panelSignatures ??= NotchV22ResolvedResultService.BuildPanelSignatures(inputs._grid!, activeIds);
+            return inputs._panelSignatures ??= inputs._counts.BuildPanelSignatures(inputs._grid!, activeIds);
         }
 
         internal IReadOnlySet<int> BoundaryIndices(IReadOnlySet<int>? activeIds)
         {
-            return inputs._boundaryIndices ??= NotchV22CompensationService.BuildBoundaryRegularIndices(inputs._grid!, activeIds);
+            return inputs._boundaryIndices ??= inputs._counts.BuildBoundaryIndices(inputs._grid!, activeIds);
         }
 
         internal NotchV22CompensationService.NotchV22BoundaryQueryContext BoundaryQuery(double strictOverlapRatio)
         {
-            return _boundaryQuery ??= NotchV22CompensationService.CreateBoundaryQueryContext(Pads, strictOverlapRatio);
+            return _boundaryQuery ??= inputs._counts.BuildBoundaryQuery(Pads, strictOverlapRatio);
         }
     }
 
@@ -107,6 +107,10 @@ internal sealed class NotchComputationInputs
         internal int ActiveSets { get; set; }
         internal int ActiveHashes { get; private set; }
         internal int PoolHashes { get; private set; }
+        internal int PanelSignatures { get; private set; }
+        internal int PoolSignatures { get; private set; }
+        internal int BoundarySets { get; private set; }
+        internal int BoundaryQueries { get; private set; }
 
         internal ulong HashPool(IReadOnlyList<CadPad> pads)
         {
@@ -118,6 +122,31 @@ internal sealed class NotchComputationInputs
         {
             ActiveHashes++;
             return NotchExportFingerprints.ComputeActiveRegularHash(ids);
+        }
+
+        internal (string Grid, string Active) BuildPanelSignatures(RegularGrid grid, IReadOnlySet<int>? activeIds)
+        {
+            PanelSignatures++;
+            return NotchV22ResolvedResultService.BuildPanelSignatures(grid, activeIds);
+        }
+
+        internal string BuildPoolSignature(IReadOnlyList<CadPad> pads)
+        {
+            PoolSignatures++;
+            return NotchV22ResolvedResultService.BuildPoolSignature(pads);
+        }
+
+        internal IReadOnlySet<int> BuildBoundaryIndices(RegularGrid grid, IReadOnlySet<int>? activeIds)
+        {
+            BoundarySets++;
+            return NotchV22CompensationService.BuildBoundaryRegularIndices(grid, activeIds);
+        }
+
+        internal NotchV22CompensationService.NotchV22BoundaryQueryContext BuildBoundaryQuery(
+            IReadOnlyList<CadPad> pads, double strictOverlapRatio)
+        {
+            BoundaryQueries++;
+            return NotchV22CompensationService.CreateBoundaryQueryContext(pads, strictOverlapRatio);
         }
     }
 }

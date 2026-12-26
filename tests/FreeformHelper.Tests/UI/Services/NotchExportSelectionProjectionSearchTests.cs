@@ -48,11 +48,16 @@ public sealed class NotchExportSelectionProjectionSearchTests
         Assert.All(vm.IcGroups, static group => Assert.Equal(1, group.CountUpdates));
         string distribution = vm.DistributionText;
         int publications = 0;
+        var selectionChanges = new List<string>();
         vm.PropertyChanged += (_, change) =>
         {
             if (change.PropertyName == nameof(vm.Rows))
             {
                 publications++;
+            }
+            else if (change.PropertyName == nameof(vm.SelectedCount))
+            {
+                selectionChanges.Add("parent");
             }
         };
         int assignments = vm.PreviewFlagWrites;
@@ -74,7 +79,19 @@ public sealed class NotchExportSelectionProjectionSearchTests
         Assert.Equal(0, callbacks);
         Assert.Equal(table.Rows, vm.BuildSelectedTable().Rows);
 
+        NotchExportIcGroupViewModel group = vm.IcGroups[0];
+        group.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(group.SelectedCount))
+            {
+                selectionChanges.Add("group");
+                Assert.Equal(29_999, vm.SelectedCount);
+                Assert.Equal("Selected 29999/30000 rows · shown 15000.", vm.SummaryText);
+            }
+        };
+
         vm.Rows[0].IsSelected = false;
+        Assert.Equal(["parent", "group"], selectionChanges);
         Assert.Equal(15_000, vm.HiddenSelectedRowCount);
         vm.SearchKeyword = string.Empty;
         Assert.Equal(0, vm.HiddenSelectedRowCount);
