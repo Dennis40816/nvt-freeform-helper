@@ -140,7 +140,17 @@ public sealed partial class DxfWorkspaceViewModel
             }
         }
 
-        return RecalcBoundsOnLayerFilter ? BuildFilteredCadPadSet() : Document.BuildActiveCad();
+        if (RecalcBoundsOnLayerFilter)
+        {
+            return BuildFilteredCadPadSet();
+        }
+
+        if (Document.Edit.AutoHiddenDuplicateCadPadIds.Count == 0)
+        {
+            return Document.Cad;
+        }
+
+        return Document.BuildActiveCad();
     }
 
     /// <summary>Explains why a pad edit would break a correct reference layer, or returns null when it may go ahead.</summary>

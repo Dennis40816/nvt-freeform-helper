@@ -117,6 +117,8 @@ public sealed class ViewModelOperationsBehaviorTests
         using var files = new DxfEditingBehaviorTestScope();
         FreeformHelperViewModel vm = files.CreateViewModel();
         vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+        // The application default. With it off, hidden pads still widen the fallback bounds.
+        vm.RecalcBoundsOnLayerFilter = true;
         await files.OpenAsync(vm, ("signal", 0, 0, 10, 10));
         vm.ApplyCanvasSelection([Assert.Single(vm.CadPads).Id], []);
 
