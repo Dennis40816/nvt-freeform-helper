@@ -9,11 +9,14 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
+using Nvt.Core.Avalonia.Icons;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -254,6 +257,121 @@ public sealed class LeftDxfLayerSearchTests
             var renaming = Assert.Single(view.GetVisualDescendants().OfType<FontIcon>(),
                 icon => icon.DataContext == eye.DataContext && icon.IsEffectivelyVisible && icon.Glyph == glyph.Glyph);
             Assert.Equal(eyeLeft, renaming.TranslatePoint(default, view)!.Value.X, 1.0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public async Task OpenLayerMenuKeepsTheWholeFirstLineFilledAndItsGestureReadableAsync(string theme)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var layer = vm.LayerToggles.Last();
+        vm.UseAsReferenceLayer(layer);
+        await vm.WaitForGridRebuildIdleAsync();
+        var view = new LeftDxfPanel { DataContext = vm };
+        var window = new Window
+        {
+            Width = 600, Height = 1000, Content = view,
+            RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var eye = Row(view, layer.Name);
+            var row = eye.FindAncestorOfType<Border>()!;
+            var actions = Assert.Single(row.GetVisualDescendants().OfType<Button>(), button => button.Flyout is MenuFlyout);
+            var menu = Assert.IsType<MenuFlyout>(actions.Flyout);
+            window.MouseMove(eye.TranslatePoint(new Point(8, 8), window)!.Value);
+            await HeadlessUiPump.FlushQueueAsync();
+            var hover = Assert.IsAssignableFrom<ISolidColorBrush>(row.Background);
+            Assert.True(window.TryFindResource(
+                layer.IsSelected ? "NfcSelectionSurfaceBrush" : "Nvt.Interaction.HoverBrush", window.ActualThemeVariant, out var rowFill));
+            Assert.Equal(rowFill, hover);
+            Assert.True(row.CornerRadius.TopLeft > 0);
+            var eyeSurface = Assert.Single(eye.GetVisualDescendants().OfType<Border>(), border => border.Name == "RoleBorder");
+            Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(eyeSurface.Background).Color.A);
+            window.MouseMove(actions.TranslatePoint(new Point(actions.Bounds.Width / 2, actions.Bounds.Height / 2), window)!.Value);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(Assert.IsAssignableFrom<ISolidColorBrush>(actions.Background).Color.A > 0);
+
+            menu.ShowAt(actions);
+            window.MouseMove(new Point(window.Width - 1, window.Height - 1));
+            ((IPseudoClasses)row.Classes).Set(":focus-within", false);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.Contains(":flyout-open", actions.Classes);
+            Assert.True(actions.IsEffectivelyVisible);
+            Assert.Equal(hover, row.Background);
+            // A translucent Core fill, so the square stays visible on top of the row fill.
+            Assert.InRange(Assert.IsAssignableFrom<ISolidColorBrush>(actions.Background).Color.A, 1, byte.MaxValue - 1);
+            Assert.Equal(new Thickness(), actions.BorderThickness);
+            Assert.True(actions.CornerRadius.TopLeft > 0);
+            Assert.Equal(actions.Bounds.Height, actions.Bounds.Width);
+            Assert.NotEqual(hover, actions.Background);
+            var badge = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Reference");
+            foreach (var control in new Control[] { badge, actions })
+            {
+                var origin = control.TranslatePoint(default, row)!.Value;
+                Assert.True(new Rect(row.Bounds.Size).Contains(new Rect(origin, control.Bounds.Size)));
+            }
+
+            var glyph = Assert.IsType<FontIcon>(actions.Content);
+            Assert.Equal(NvtIcons.MoreHoriz, glyph.Glyph);
+            using var pixels = FramePixels.Render(glyph);
+            var inkRows = Enumerable.Range(0, pixels.Height).Where(y =>
+                Enumerable.Range(0, pixels.Width).Any(x => pixels.GetPixel(x, y).Alpha > 127)).ToArray();
+            Assert.NotEmpty(inkRows);
+            var center = glyph.TranslatePoint(new Point(0, (inkRows[0] + inkRows[^1] + 1) / 2d), row)!.Value.Y;
+            Assert.InRange(Math.Abs(center - (row.Bounds.Height / 2)), 0, 0.5);
+            var rename = Assert.Single(menu.Items.OfType<MenuItem>(), item => item.InputGesture?.Key == Key.F2);
+            var gesture = Assert.Single(rename.GetVisualDescendants().OfType<TextBlock>(), text => text.Name == "PART_InputGestureText");
+            Assert.True(gesture.IsEffectivelyVisible);
+            gesture.Transitions = null;
+            var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(gesture.Foreground);
+            Assert.True(window.TryFindResource("NfcTextSecondaryBrush", window.ActualThemeVariant, out var secondary));
+            Assert.Equal(secondary, foreground);
+            var presenter = rename.FindAncestorOfType<MenuFlyoutPresenter>()!;
+            var surface = Assert.IsAssignableFrom<ISolidColorBrush>(presenter.Background).Color;
+            var fill = Assert.IsAssignableFrom<ISolidColorBrush>(rename.Background);
+            var background = ColorContrast.CompositeOver(fill.Color, fill.Opacity, surface);
+            Assert.True(ColorContrast.Ratio(ColorContrast.CompositeOver(foreground.Color, foreground.Opacity, background), background) >= 4.5);
+            menu.Hide();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ReferenceWarningStartsAtTheLayerNameBelowTheFilledFirstLineAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var layer = vm.LayerToggles.Last();
+        vm.UseAsReferenceLayer(layer);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.False(string.IsNullOrEmpty(layer.ReferenceWarning));
+        var view = new LeftDxfPanel { DataContext = vm };
+        var window = new Window { Width = 600, Height = 1000, Content = view };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var eye = Row(view, layer.Name);
+            var name = Assert.Single(Assert.Single(eye.GetVisualDescendants().OfType<HighlightedTextBlock>())
+                .GetVisualDescendants().OfType<TextBlock>());
+            var warning = Assert.Single(view.GetVisualDescendants().OfType<FontIcon>(),
+                icon => icon.DataContext == layer && icon.Glyph == NvtIcons.Warning && icon.IsEffectivelyVisible);
+            Assert.InRange(Math.Abs(name.TranslatePoint(default, view)!.Value.X - warning.TranslatePoint(default, view)!.Value.X), 0, 1);
+            var row = eye.FindAncestorOfType<Border>()!;
+            Assert.True(warning.TranslatePoint(default, row)!.Value.Y >= row.Bounds.Height);
         }
         finally
         {

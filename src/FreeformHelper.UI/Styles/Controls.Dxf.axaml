@@ -50,8 +50,24 @@
     <Setter Property="RowSpacing" Value="{StaticResource Space6}"/>
   </Style>
 
-  <Style Selector="Grid.layerRow:not(:pointerover):not(:focus-within) > Button.layerMenu">
+  <Style Selector="Border.layerRow">
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}"/>
+  </Style>
+
+  <Style Selector="Border.layerRow:pointerover, Border.layerRow.menuOpen">
+    <Setter Property="Background" Value="{DynamicResource Nvt.Interaction.HoverBrush}"/>
+  </Style>
+
+  <Style Selector="Border.layerRow.layerVisible:pointerover, Border.layerRow.layerVisible.menuOpen">
+    <Setter Property="Background" Value="{DynamicResource NfcSelectionSurfaceBrush}"/>
+  </Style>
+
+  <Style Selector="Border.layerRow:not(:pointerover):not(:focus-within) > Grid > Button.layerMenu:not(:flyout-open)">
     <Setter Property="IsVisible" Value="False"/>
+  </Style>
+
+  <Style Selector="Button.layerMenu MenuItem:not(:disabled) /template/ TextBlock#PART_InputGestureText">
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}"/>
   </Style>
 
   <!-- The inline rename field keeps its filled surface while it has focus. -->
@@ -61,6 +77,11 @@
 
   <!-- Layer visibility is conveyed by the eye glyph and text, without a selected row surface. -->
   <Style Selector="ToggleButton.layerToggle:checked:not(:pointerover):not(:pressed)">
+    <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
+  </Style>
+
+  <!-- The row draws the hover surface, so the visibility toggle paints none of its own. -->
+  <Style Selector="ToggleButton.layerToggle:not(:disabled) /template/ Border#RoleBorder">
     <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
   </Style>
 

@@ -1,10 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -98,12 +96,7 @@ public sealed class SimulationLegendRenderingTests
     {
         band.Transitions = null;
         band.InvalidateVisual();
-        using var bitmap = new RenderTargetBitmap(new PixelSize(180, 12));
-        bitmap.Render(band);
-        using var stream = new MemoryStream();
-        bitmap.Save(stream, new PngBitmapEncoderOptions());
-        stream.Position = 0;
-        using var pixels = SKBitmap.Decode(stream);
+        using var pixels = FramePixels.Render(band);
         return pixels.GetPixel(x, 6);
     }
 }

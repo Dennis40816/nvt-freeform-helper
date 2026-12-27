@@ -507,6 +507,7 @@ anchor commit and the settings load/write. Appearance setters remain on
   - Reference pads remain available to DXF edits. Selection excludes them from sensor counts, index
     assignment and Notch. A mixed merge is refused. Moving or restoring pads cannot break a correct
     source count. Visible DXF export still appends active reference pads when sensor output exists.
+  - Unselected reference outlines appear only outside visible sensor pad geometry, below the regular grid; selected reference outlines are drawn whole on top.
   - A click picks the sensor or regular grid pad first. Click the same position again to select the
     visible reference pad under it. A reference pad outside the grid is picked on the first click.
     Alt+click still picks only regular grid pads.
