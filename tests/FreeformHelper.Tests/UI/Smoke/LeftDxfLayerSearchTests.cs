@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -217,6 +219,41 @@ public sealed class LeftDxfLayerSearchTests
             await vm.WaitForGridRebuildIdleAsync();
             Assert.Contains(vm.CadPads, pad => pad.Layer == "beta");
             Assert.False(vm.CanUndo);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // Role button styles win over a padding that a row template sets through DynamicResource.
+    [AvaloniaFact]
+    public async Task RowPaddingLeavesRoomForTheMenuGlyphAndKeepsTheEyeInPlaceWhenRenamingAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var view = new LeftDxfPanel { DataContext = vm };
+        var window = new Window { Width = 600, Height = 1000, Content = view };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var eye = Row(view, "beta");
+            eye.Focus(NavigationMethod.Tab);
+            await HeadlessUiPump.FlushQueueAsync();
+            var menu = Assert.Single(view.GetVisualDescendants().OfType<Button>(),
+                item => item.DataContext == eye.DataContext && item.Flyout is MenuFlyout);
+            var content = menu.GetVisualDescendants().OfType<ContentPresenter>().First();
+            Assert.True(content.Bounds.Width > 0);
+
+            var glyph = Assert.Single(eye.GetVisualDescendants().OfType<FontIcon>());
+            var eyeLeft = glyph.TranslatePoint(default, view)!.Value.X;
+            window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
+            window.KeyRelease(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
+            await HeadlessUiPump.FlushQueueAsync();
+            var renaming = Assert.Single(view.GetVisualDescendants().OfType<FontIcon>(),
+                icon => icon.DataContext == eye.DataContext && icon.IsEffectivelyVisible && icon.Glyph == glyph.Glyph);
+            Assert.Equal(eyeLeft, renaming.TranslatePoint(default, view)!.Value.X, 1.0);
         }
         finally
         {
