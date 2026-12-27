@@ -50,10 +50,9 @@ internal sealed partial class CadEditWorkflow
             return null;
         }
 
-        var selected = interaction.SelectedCadIds()
+        HashSet<int> selected = interaction.SelectedCadIds()
             .Where(id => !document.IsEffectivelyHidden(id))
-            .Distinct()
-            .ToList();
+            .ToHashSet();
         if (selected.Count < 2)
         {
             effects.SetStatus("DXF merge: select at least 2 CAD pads.");
@@ -61,10 +60,7 @@ internal sealed partial class CadEditWorkflow
             return null;
         }
 
-        var selectedSet = selected.ToHashSet();
-        var sourcePads = cad.Pads
-            .Where(p => selectedSet.Contains(p.Id) && !document.IsEffectivelyHidden(p.Id))
-            .ToList();
+        List<CadPad> sourcePads = cad.Pads.Where(pad => selected.Contains(pad.Id)).ToList();
         if (sourcePads.Count < 2)
         {
             effects.SetStatus("DXF merge: select at least 2 CAD output pads.");

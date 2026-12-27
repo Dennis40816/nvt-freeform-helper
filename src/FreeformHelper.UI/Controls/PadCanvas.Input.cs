@@ -97,7 +97,7 @@ public sealed partial class PadCanvas
     }
 
     private PadCanvasContextPressHandler CreateContextPressHandler() => new(new PadCanvasContextPressHandler.Services(
-        HitTest,
+        (point, regularOnly) => HitTest(point, regularOnly),
         () => ClearSelectionInternal(),
         () => RequestVisualRefresh(),
         IsHitSelected,
@@ -159,13 +159,13 @@ public sealed partial class PadCanvas
     }
 
     private PadCanvasClickReleaseHandler CreateClickReleaseHandler() => new(new PadCanvasClickReleaseHandler.Services(
-        HitTestClick,
+        (point, regularOnly) => HitTest(point, regularOnly, _selectionState.LastClickPosition),
         () => _selectionState.LastSingleSelectedPad,
         hit => _selectionState.LastSingleSelectedPad = hit,
         ApplyExtendSelection,
         () => ClearSelectionInternal(),
         () => RequestVisualRefresh(),
-        () => _selectionState.SelectedCadIds.Count + _selectionState.SelectedRegularIndices.Count,
+        () => _selectionState.SelectedCount,
         IsHitSelected,
         SchedulePendingSingleSelection,
         ApplyHitSelection));

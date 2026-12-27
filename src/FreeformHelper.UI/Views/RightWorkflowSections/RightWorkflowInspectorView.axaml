@@ -101,13 +101,13 @@
                    FontSize="{DynamicResource FontSizePanelBlockTitle}"/>
         <TextBlock Grid.Row="1" Text="Layer"/>
         <SelectableTextBlock Grid.Row="1" Grid.Column="1" TextAlignment="Right" TextWrapping="Wrap"
-                             Text="{Binding SelectionSummaryResult.ReferencePad.Layer}"/>
+                             Text="{Binding SelectionSummaryResult.ReferencePad?.Layer}"/>
         <TextBlock Grid.Row="2" Text="Size"/>
         <SelectableTextBlock Grid.Row="2" Grid.Column="1" TextAlignment="Right">
           <SelectableTextBlock.Text>
             <MultiBinding StringFormat="{}{0:F2} x {1:F2} mm">
-              <Binding Path="SelectionSummaryResult.ReferencePad.Bounds.Width"/>
-              <Binding Path="SelectionSummaryResult.ReferencePad.Bounds.Height"/>
+              <Binding Path="SelectionSummaryResult.ReferencePad?.Bounds.Width"/>
+              <Binding Path="SelectionSummaryResult.ReferencePad?.Bounds.Height"/>
             </MultiBinding>
           </SelectableTextBlock.Text>
         </SelectableTextBlock>

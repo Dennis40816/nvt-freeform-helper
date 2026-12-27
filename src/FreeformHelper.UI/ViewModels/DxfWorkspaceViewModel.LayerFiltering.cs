@@ -204,7 +204,6 @@ public sealed partial class DxfWorkspaceViewModel
 
     private void PublishReferencePads(IReadOnlyList<CadPad>? pads, string? warning)
     {
-        var previous = VisibleReferencePads;
         ReferencePads = (pads ?? []).ToDictionary(static pad => pad.Id);
         foreach (var row in LayerToggles)
         {
@@ -212,7 +211,7 @@ public sealed partial class DxfWorkspaceViewModel
             row.ReferenceWarning = row.IsReference ? warning : null;
         }
 
-        if (!ReferenceEquals(previous, VisibleReferencePads)) OnPropertyChanged(nameof(VisibleReferencePads));
+        OnPropertyChanged(nameof(VisibleReferencePads));
     }
 
     internal void InitializeLayerSelectionOptions()

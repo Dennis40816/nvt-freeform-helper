@@ -2,6 +2,7 @@
 
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -86,6 +87,86 @@ public sealed class ReferenceLayerTests
         await vm.WaitForGridRebuildIdleAsync();
         Assert.Null(row.ReferenceWarning);
         Assert.Single(vm.RegularPads);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReplacingLayers_ClearsThePublishedReferenceWhenAbsentOrHidden(bool replaceDxf)
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        var workspace = vm.DxfWorkspace;
+        var visible = workspace.VisibleReferencePads;
+        Assert.NotNull(visible);
+        workspace.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(workspace.VisibleReferencePads))
+            {
+                visible = workspace.VisibleReferencePads;
+            }
+        };
+
+        if (replaceDxf)
+        {
+            await files.OpenAsync(vm, ("other", 0, 0, 12, 12));
+            Assert.Equal("other", Assert.Single(vm.CadPads).Layer);
+        }
+        else
+        {
+            vm.LayerToggles.Single(row => row.IsReference).IsSelected = false;
+            vm.ApplyCanvasSelection([Assert.Single(vm.CadPads).Id], []);
+            vm.DxfEditNewLayerName = "moved";
+            vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+            await vm.WaitForGridRebuildIdleAsync();
+            Assert.Equal("moved", Assert.Single(vm.CadPads).Layer);
+            Assert.False(vm.LayerToggles.Single(row => row.IsReference).IsSelected);
+        }
+
+        Assert.Null(visible);
+    }
+
+    [AvaloniaFact]
+    public async Task RejectedReferenceMove_KeepsTheProposedLayerName()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        var id = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        vm.ApplyCanvasSelection([id], []);
+        vm.DxfEditNewLayerName = "spare";
+
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+
+        Assert.Contains("would have 0", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal("spare", vm.DxfEditNewLayerName);
+        Assert.Equal(id, Assert.Single(vm.DxfWorkspace.ReferencePads.Keys));
+    }
+
+    [AvaloniaFact]
+    public async Task NotchExport_CountsOnlySensorsOnOpenAndDuringInspection()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = await OpenAsync(files);
+        await using var fixture = new NotchExportSelectionInteractionFixture(vm);
+        await HeadlessUiPump.FlushQueueAsync();
+        await vm.WaitForGridRebuildIdleAsync();
+        var reference = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        var sensor = Assert.Single(vm.CadPads).Id;
+        vm.ApplyCanvasSelection([sensor, reference], []);
+
+        var result = fixture.OpenAsync();
+        await HeadlessUiPump.WaitUntilAsync(() => fixture.Owner.OwnedWindows.Count > 0, "Selection window did not open.");
+        var window = fixture.Window;
+        var selection = fixture.Selection;
+        var initial = selection.WorkspaceSelectionSummaryText;
+        selection.HidePanelForInspectCommand.Execute(null);
+        vm.ApplyCanvasSelection([reference], []);
+        var inspected = selection.WorkspaceSelectionSummaryText;
+        window.Close();
+        await result.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal("0 linked row(s) · CAD 1 · REG 0", initial);
+        Assert.Equal("0 linked row(s) · CAD 0 · REG 0", inspected);
     }
 
     private static async Task<FreeformHelperViewModel> OpenAsync(DxfEditingBehaviorTestScope files)

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using FreeformHelper.Application.CadEditing;
 using DxfLayerCategory = FreeformHelper.UI.ViewModels.FreeformHelperViewModel.DxfLayerCategory;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -29,25 +30,42 @@ public sealed partial class LayerToggle : ObservableObject
     /// Gets or sets the name of the layer.
     /// </summary>
     [ObservableProperty] private string _name;
+
+    internal string OriginalName { get; init; }
+    public string NameToolTip => Name == OriginalName ? "Ctrl+click: show only this layer." : $"DXF name: {OriginalName}";
+
+    [ObservableProperty] private bool _isRenaming;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NameAlreadyUsed), nameof(CanConfirmRename))]
+    private string? _renameText;
+
+    private IEnumerable<LayerToggle> _rows = [];
+    internal string ProposedName => DxfEditRules.NormalizeLayerName(RenameText);
+    public bool NameAlreadyUsed => _rows.Any(row =>
+        row != this && string.Equals(row.Name, ProposedName, StringComparison.OrdinalIgnoreCase));
+    public bool CanConfirmRename => ProposedName.Length > 0 && !NameAlreadyUsed;
+
+    internal void BeginRename(IEnumerable<LayerToggle> rows)
+    {
+        _rows = rows;
+        foreach (var row in rows) row.IsRenaming = false;
+        RenameText = Name;
+        IsRenaming = true;
+    }
+
     /// <summary>
     /// Gets or sets a value indicating whether the layer is selected (e.g., visible).
     /// </summary>
     [ObservableProperty] private bool _isSelected;
 
-    private bool _isReference;
-    private string? _referenceWarning;
+    /// <summary>Gets whether this layer supplies the regular grid.</summary>
+    [ObservableProperty]
+    public partial bool IsReference { get; internal set; }
 
-    public bool IsReference
-    {
-        get => _isReference;
-        internal set => SetProperty(ref _isReference, value);
-    }
-
-    public string? ReferenceWarning
-    {
-        get => _referenceWarning;
-        internal set => SetProperty(ref _referenceWarning, value);
-    }
+    /// <summary>Gets the pad count warning for the reference layer, if any.</summary>
+    [ObservableProperty]
+    public partial string? ReferenceWarning { get; internal set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LayerToggle"/> class.
@@ -56,6 +74,7 @@ public sealed partial class LayerToggle : ObservableObject
     /// <param name="isSelected">The initial selection state of the layer.</param>
     public LayerToggle(string name, bool isSelected = true)
     {
+        OriginalName = name;
         _name = name;
         _isSelected = isSelected;
     }

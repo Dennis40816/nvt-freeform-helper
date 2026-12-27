@@ -79,6 +79,26 @@ public sealed partial class FreeformHelperViewModel
         RegularSourceMode = RegularSourceMode.FromDxfLayer;
     }
 
+    internal void ConfirmLayerRename(LayerToggle row)
+    {
+        if (!row.CanConfirmRename || !CanProceedWithPendingEdits()) return;
+
+        row.IsRenaming = false;
+        if (row.Name != row.ProposedName)
+        {
+            _cadEditWorkflow.RenameLayer(row.Name, row.ProposedName);
+        }
+    }
+
+    private void PublishLayerRename(string from, string to)
+    {
+        if (SelectedBoundLayerOption?.Name == from) _pendingLayerSelection.BoundLayerName = to;
+        if (SelectedRegularSourceLayerOption?.Name == from) _pendingLayerSelection.RegularSourceLayerName = to;
+        if (DxfEditTargetLayerName == from) DxfEditTargetLayerName = to;
+        if (DxfEditRotationLayerName == from) DxfEditRotationLayerName = to;
+        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(_cad!, _projectUiSnapshotMapper.BuildLayerSelections()));
+    }
+
     // Compatibility adapter for the protected settings sync callback; the child owns the state.
     private PendingLayerSelectionState _pendingLayerSelection => DxfWorkspace.PendingLayerSelection;
 }
