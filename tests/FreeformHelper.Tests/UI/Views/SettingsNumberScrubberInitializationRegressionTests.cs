@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
@@ -73,6 +74,8 @@ public sealed class SettingsNumberScrubberInitializationRegressionTests
             await HeadlessUiPump.FlushQueueAsync();
             TextBox input = FindInput(window, "Min share v2.2 (%)");
             TextBox next = FindInput(window, "Null value");
+            NumberScrubber scrubber = input.FindAncestorOfType<NumberScrubber>()!;
+            Assert.Equal(NotchSettings.ThresholdPercentStep, scrubber.SmallChange);
 
             async Task CommitAsync(string text)
             {
@@ -99,6 +102,7 @@ public sealed class SettingsNumberScrubberInitializationRegressionTests
             Assert.Equal(13m, draft.NotchThresholdQ7);
 
             draft.LinkNotchThresholds = false;
+            Assert.Equal(0.1m, scrubber.SmallChange);
             await CommitAsync("0.1");
             Assert.Equal("0.1", input.Text);
             Assert.Equal(0.1m, draft.NotchThresholdPercent);
