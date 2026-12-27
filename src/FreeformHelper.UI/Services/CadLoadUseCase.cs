@@ -51,7 +51,8 @@ public sealed class CadLoadUseCase
         CadLoadSource source, string? sourcePath, DxfImportOptions options)
     {
         return new CadLoadOutcome(imported.Cad, imported.Catalog, source, sourcePath,
-            CadPadExactDuplicateSanitizer.Sanitize(imported.Cad)) { ImportOptions = options };
+            CadPadExactDuplicateSanitizer.Sanitize(imported.Cad))
+        { ImportOptions = options };
     }
 
     public CadLoadOutcome? TryLoadFromProject(string? lastPath, byte[]? embedded, DxfImportOptions options)
