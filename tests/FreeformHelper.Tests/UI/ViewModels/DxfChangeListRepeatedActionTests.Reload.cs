@@ -37,10 +37,11 @@ public sealed partial class DxfChangeListRepeatedActionTests
             var status = vm.StatusText;
             var revision = vm.SimulationWorkspaceSourceRevision;
 
+            // Replacing the drawing disables the old list, so applying its row changes nothing.
+            Assert.False(changes.ApplySelectedEntryCommand.CanExecute(null));
             changes.ApplySelectedEntryCommand.Execute(null);
             await WaitForGridRebuildAsync(vm);
 
-            Assert.Empty(changes.Rows);
             Assert.Equal(replacement.Id, Assert.Single(vm.CadPads).Id);
             Assert.Equal("replacement", vm.CadPads[0].Layer);
             Assert.Equal(replacement.Polygon.Vertices.ToArray(), vm.CadPads[0].Polygon.Vertices.ToArray());

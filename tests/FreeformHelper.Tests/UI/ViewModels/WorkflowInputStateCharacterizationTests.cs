@@ -77,6 +77,7 @@ public sealed class WorkflowInputStateCharacterizationTests
         Assert.Equal([
             ("changing:SelectedRegularSourceLayerOption", (string?)null, true, InitialAssignmentSummary),
             ("changed:SelectedRegularSourceLayerOption", "REG", true, InitialAssignmentSummary),
+            ("changed:VisibleReferencePads", "REG", true, InitialAssignmentSummary),
             ("changed:CanUndo", "REG", true, InitialAssignmentSummary),
             ("changing:ShowDiffIndexOverlay", "REG", true, InitialAssignmentSummary),
             ("changed:ShowDiffIndexOverlay", "REG", false, InitialAssignmentSummary),

@@ -43,10 +43,19 @@ public sealed class LayerFilteringBehaviorTests
         {
             Assert.Empty(vm.CadOutputFwDiffIndexAnchorCadIdsForCanvas);
             Assert.True(await vm.SaveProjectAsync());
-            // Characterization: saving while the legacy anchor layer is hidden already converts the legacy anchor to a per-IC anchor.
+            // A hidden anchor has no IC yet, so the save keeps the legacy field. Nothing is lost.
             var afterHiddenSave = JsonProjectStore.Load(projectPath);
-            Assert.Null(afterHiddenSave.CadOutputFwDiffIndexAnchorCadPadId);
-            var converted = Assert.Single(afterHiddenSave.CadOutputFwDiffIndexAnchorCadPadByIc);
+            Assert.Equal(repairId, afterHiddenSave.CadOutputFwDiffIndexAnchorCadPadId);
+            Assert.Empty(afterHiddenSave.CadOutputFwDiffIndexAnchorCadPadByIc);
+
+            // Showing the layer applies the anchor and converts it to a per-IC anchor.
+            var repair = vm.LayerToggles.Single(toggle => toggle.Name == "repair");
+            vm.ApplyLayerSelection(repair, soloSelect: false);
+            Assert.Equal(repairId, Assert.Single(vm.CadOutputFwDiffIndexAnchorCadIdsForCanvas));
+            Assert.True(await vm.SaveProjectAsync());
+            var afterShownSave = JsonProjectStore.Load(projectPath);
+            Assert.Null(afterShownSave.CadOutputFwDiffIndexAnchorCadPadId);
+            var converted = Assert.Single(afterShownSave.CadOutputFwDiffIndexAnchorCadPadByIc);
             Assert.Equal(0, converted.Key);
             Assert.Equal(repairId, converted.Value);
             return;
@@ -67,6 +76,72 @@ public sealed class LayerFilteringBehaviorTests
         var anchor = Assert.Single(saved.CadOutputFwDiffIndexAnchorCadPadByIc);
         Assert.Equal(0, anchor.Key);
         Assert.Equal(expectedId, anchor.Value);
+    }
+
+    // The earlier build converted a hidden legacy anchor while saving. This build keeps the legacy field until the
+    // layer is shown. Both saved forms must export the same file.
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HiddenLegacyAnchor_BothSavedFormsExportTheSameNotchFileAsync(bool hasPerIcAnchor)
+    {
+        using var culture = TestCulture.UseEnUs();
+        var vm = await OpenWorkspaceAsync(includeOccupiedPad: false);
+        var fixedId = vm.CadPads.Single(pad => pad.Layer == "fixed").Id;
+        var repairId = vm.CadPads.Single(pad => pad.Layer == "repair").Id;
+        var keptPath = TestFiles.NewTempFilePath("anchor-kept-", ".json");
+        var convertedPath = TestFiles.NewTempFilePath("anchor-converted-", ".json");
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(keptPath);
+        vm.ConfirmEmbedDxfAsync = () => Task.FromResult(false);
+        Assert.True(await vm.SaveProjectAsync());
+        var project = JsonProjectStore.Load(keptPath);
+        project.CadOutputFwDiffIndexAnchorCadPadId = repairId;
+        project.CadOutputFwDiffIndexAnchorCadPadByIc = hasPerIcAnchor
+            ? new Dictionary<int, int> { [0] = fixedId }
+            : new Dictionary<int, int>();
+        project.UiSnapshot.View.LayerSelections.Single(selection => selection.Name == "repair").IsSelected = false;
+        await new JsonProjectStore().SaveAsync(keptPath, project, TestContext.Current.CancellationToken);
+        vm.PickLoadProjectPathAsync = () => Task.FromResult<string?>(keptPath);
+        await vm.LoadProjectCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.True(await vm.SaveProjectAsync());
+
+        // The form that the earlier build wrote: the legacy field moved into the per-IC map.
+        var earlier = JsonProjectStore.Load(keptPath);
+        earlier.CadOutputFwDiffIndexAnchorCadPadId = null;
+        earlier.CadOutputFwDiffIndexAnchorCadPadByIc = new Dictionary<int, int> { [0] = hasPerIcAnchor ? fixedId : repairId };
+        await new JsonProjectStore().SaveAsync(convertedPath, earlier, TestContext.Current.CancellationToken);
+
+        var kept = await ShowLayerAndExportAsync(keptPath);
+        var converted = await ShowLayerAndExportAsync(convertedPath);
+
+        Assert.Equal(converted.Indices, kept.Indices);
+        Assert.Equal(converted.File, kept.File);
+    }
+
+    private static async Task<(int[] Indices, string File)> ShowLayerAndExportAsync(string projectPath)
+    {
+        var vm = new FreeformHelperViewModel(new AppGeneralSettingsStore(TestFiles.NewTempFilePath("layer-app-", ".json")))
+        {
+            ApplyAppVisualPreferencesOnProjectLoad = false,
+        };
+        Assert.True((await vm.LoadProjectFromPathAsync(projectPath)).IsLoaded);
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.ApplyLayerSelection(vm.LayerToggles.Single(toggle => toggle.Name == "repair"), soloSelect: false);
+        await vm.WaitForGridRebuildIdleAsync();
+        await vm.MatchCommand.ExecuteAsync(null);
+        await vm.AutoDetectFreeformsCommand.ExecuteAsync(null);
+        var indices = vm.CadPads.OrderBy(static pad => pad.Id)
+            .Select(pad => vm.TryGetCadOutputFwDiffIndex(pad.Id, out var index) ? index : -1)
+            .ToArray();
+
+        var exportPath = TestFiles.NewTempFilePath("anchor-notch-", ".csv");
+        vm.SelectedNotchExportFileTypeOption = vm.NotchExportFileTypeOptions
+            .Single(option => option.Value == FreeformHelperViewModel.NotchExportFileType.Csv);
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(exportPath);
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+        Assert.True(File.Exists(exportPath), vm.StatusText);
+        return (indices, await File.ReadAllTextAsync(exportPath, TestContext.Current.CancellationToken));
     }
 
     [AvaloniaFact]

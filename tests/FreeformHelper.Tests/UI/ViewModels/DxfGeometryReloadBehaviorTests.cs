@@ -20,7 +20,7 @@ public sealed class DxfGeometryReloadBehaviorTests
         await files.OpenAsync(vm, ("signal", 0, 0, 10, 20));
         var previousId = Assert.Single(vm.CadPads).Id;
         await SelectCadPadsAsync(vm, [previousId]);
-        vm.HasUnsavedChanges = false;
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
 
         await files.OpenAsync(vm);
 
@@ -76,9 +76,10 @@ public sealed class DxfGeometryReloadBehaviorTests
         var revision = vm.SimulationWorkspaceSourceRevision;
         var couldUndo = vm.CanUndo;
 
+        // Replacing the drawing disables the old list, so applying its row changes nothing.
+        Assert.False(changes.ApplySelectedEntryCommand.CanExecute(null));
         changes.ApplySelectedEntryCommand.Execute(null);
 
-        Assert.Empty(changes.Rows);
         Assert.Equal(replacements, vm.CadPads.ToArray());
         Assert.Equal(regularId, Assert.Single(vm.SelectedRegularPadIndices));
         Assert.Empty(vm.SelectedCadPadIds);

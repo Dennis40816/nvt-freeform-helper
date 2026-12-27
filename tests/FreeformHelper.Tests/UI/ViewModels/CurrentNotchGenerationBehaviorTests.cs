@@ -22,6 +22,7 @@ public sealed class CurrentNotchGenerationBehaviorTests
         FreeformHelperViewModel vm = await files.CreateAsync();
         using var destination = new LoadingModeTestScope();
         vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(destination.PathFor("project.json"));
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(destination.PathFor("notch.csv"));
         vm.ConfirmEmbedDxfAsync = () => Task.FromResult(false);
         GridSettings grid = vm.ProjectSession.Document.Settings.Grid;
         int resizes = grid.SizingMatrixResizes;
