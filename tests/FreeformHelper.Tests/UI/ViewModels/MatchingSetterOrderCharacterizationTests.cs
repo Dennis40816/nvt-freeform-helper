@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -18,7 +19,8 @@ public sealed class MatchingSetterOrderCharacterizationTests
 
     // The channel counts show a second pass: with nothing loaded, the old value comes back within the same set,
     // so their undo step has nothing to write and only CanUndo is raised.
-    [Theory]
+    // On the UI thread a grid rebuild cannot resume between Undo and the status check.
+    [AvaloniaTheory]
     [InlineData("XChannels", "!CanUndo ?value=32 !PitchSizeX@33 !PitchSizeXSummary@33 !value=33 ?value=33 !PitchSizeX@32 !PitchSizeXSummary@32 !value=32",
         "Undo: X channels", "!CanUndo")]
     [InlineData("YChannels", "!CanUndo ?value=20 !PitchSizeY@21 !PitchSizeYSummary@21 !value=21 ?value=21 !PitchSizeY@20 !PitchSizeYSummary@20 !value=20",
