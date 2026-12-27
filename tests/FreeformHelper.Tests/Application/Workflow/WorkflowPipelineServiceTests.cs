@@ -58,22 +58,6 @@ public sealed class WorkflowPipelineServiceTests
     }
 
     [Theory]
-    [InlineData(1, WorkflowStepId.Step1Match)]
-    [InlineData(2, WorkflowStepId.Step2Freeform)]
-    [InlineData(3, WorkflowStepId.Step3NotchPreview)]
-    [InlineData(4, WorkflowStepId.Step4IndexDiagnostics)]
-    [InlineData(5, WorkflowStepId.Step5Export)]
-    [InlineData(999, WorkflowStepId.Step1Match)]
-    public void NormalizeStepOrDefault_ReturnsExpectedStep(int input, WorkflowStepId expected)
-    {
-        _ = new WorkflowPipelineService();
-
-        var normalized = WorkflowPipelineService.NormalizeStepOrDefault(input);
-
-        Assert.Equal(expected, normalized);
-    }
-
-    [Theory]
     [InlineData(WorkflowStepId.Step1Match, WorkflowStepId.Step2Freeform)]
     [InlineData(WorkflowStepId.Step2Freeform, WorkflowStepId.Step3NotchPreview)]
     [InlineData(WorkflowStepId.Step3NotchPreview, WorkflowStepId.Step5Export)]

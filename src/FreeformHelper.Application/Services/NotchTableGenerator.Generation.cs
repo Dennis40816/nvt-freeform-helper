@@ -249,6 +249,7 @@ public sealed partial class NotchTableGenerator
             mergePhaseStep: 3,
             phaseStepCount: CadAllocationGenerationPhaseCount);
         var batch = new ResolvedCadAllocationBatch(
+            NotchDiffIdentityPipeline.GridDiffs(grid).ToArray(),
             canonicalCandidateBuild,
             buildProfilesStopwatch.ElapsedMilliseconds,
             resolutionSettings);
@@ -262,6 +263,8 @@ public sealed partial class NotchTableGenerator
         bool includeResolutionTimings,
         NotchV22ExplanationCollector? explanationCollector = null)
     {
+        // Targets come from regular pads. Check the frozen grid before generating either version's rows.
+        NotchDiffIdentityPipeline.ValidateNullDiff(projectionRequest.NullValue, batch.GridDiffs);
         var canonicalCandidateBuild = batch.CanonicalCandidateBuild;
         var rows = new List<NotchTableRow>();
         ReportGenerationProgress(

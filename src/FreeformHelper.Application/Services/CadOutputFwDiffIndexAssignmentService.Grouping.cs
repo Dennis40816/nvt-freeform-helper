@@ -5,28 +5,30 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class CadOutputFwDiffIndexAssignmentService
 {
-    public static Dictionary<int, List<CadPad>> BuildPadsByIc(
+    /// <summary>Groups pads for assignment, fills their IC map and returns the grid used for conflict samples.</summary>
+    public static (Dictionary<int, List<RowGroup>> RowsByIc, RegularGrid? Grid) PrepareRows(
         IReadOnlyList<CadPad> orderedPads,
         RegularGrid? grid,
         GridSettings gridSettings,
-        out Dictionary<int, int> cadIcIndexByCadId)
+        Dictionary<int, int> cadIcIndexByCadId)
     {
-        cadIcIndexByCadId = new Dictionary<int, int>(orderedPads.Count);
-        if (grid is null || grid.Cols <= 0 || grid.XEdges.Count < 2)
+        ArgumentNullException.ThrowIfNull(orderedPads);
+        ArgumentNullException.ThrowIfNull(gridSettings);
+        ArgumentNullException.ThrowIfNull(cadIcIndexByCadId);
+
+        cadIcIndexByCadId.EnsureCapacity(orderedPads.Count);
+        if (grid is null || grid.Rows <= 0 || grid.Cols <= 0 || grid.XEdges.Count < 2)
         {
             foreach (var pad in orderedPads)
             {
                 cadIcIndexByCadId[pad.Id] = 0;
             }
 
-            return orderedPads.GroupBy(static _ => 0)
-                .ToDictionary(static group => group.Key, static group => group.ToList());
+            return (new() { [0] = [new RowGroup(null, 0, orderedPads.ToList())] }, null);
         }
 
-        var perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
-        var rows = BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId);
-        return rows.ToDictionary(static pair => pair.Key,
-            static pair => pair.Value.SelectMany(static row => row.Pads).ToList());
+        IReadOnlyList<int> perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
+        return (BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId), grid);
     }
 
     public static (int? IcIndex, bool ClearLegacyAnchor) ResolveLegacyAnchor(
@@ -86,7 +88,8 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
                 .ToList());
     }
 
-    private sealed record RowGroup(int? RowIndex, int FirstOrder, List<CadPad> Pads);
+    /// <summary>One scan row in first-seen order within its IC.</summary>
+    public sealed record RowGroup(int? RowIndex, int FirstOrder, List<CadPad> Pads);
 
     internal static IReadOnlySet<(int IcIndex, int DiffIndex)> BuildAssignedElectrodeTargets(
         IReadOnlyList<CadPad> cadPads,

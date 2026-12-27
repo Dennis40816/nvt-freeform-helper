@@ -44,7 +44,9 @@ public sealed class P1FluentAccentAppearanceTests(ITestOutputHelper output)
             {
                 host.Show();
                 await HeadlessUiPump.FlushQueueAsync();
-                var accent = ColorOf(header.FindResource(header.ActualThemeVariant, "NfcAccentBrush"));
+                var accent = theme == "Dark"
+                    ? Assert.IsType<Color>(header.FindResource(header.ActualThemeVariant, "ColorControlAccentDark"))
+                    : ColorOf(header.FindResource(header.ActualThemeVariant, "NfcAccentBrush"));
                 var sliders = popup.Child!.GetVisualDescendants().OfType<Slider>().ToArray();
                 Assert.NotEmpty(sliders);
                 var colors = new List<(string Part, Color Color)>();

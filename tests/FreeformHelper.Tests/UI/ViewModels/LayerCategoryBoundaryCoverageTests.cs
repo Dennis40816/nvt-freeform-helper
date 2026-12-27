@@ -25,6 +25,8 @@ public sealed class LayerCategoryBoundaryCoverageTests
         var category = Assert.Single(settings.LayerCategoryRows);
         Assert.Equal(2, category.TotalCount);
         Assert.Equal(1, category.SelectedCount);
+        Assert.False(category.IsAllOn);
+        Assert.False(category.IsAllOff);
         vm.HasUnsavedChanges = false;
         vm.EnsureNoPendingEdits = () => false;
 
@@ -42,8 +44,13 @@ public sealed class LayerCategoryBoundaryCoverageTests
         Assert.Equal(2, Assert.Single(settings.LayerCategoryRows).SelectedCount);
         Assert.True(vm.HasUnsavedChanges);
         vm.HasUnsavedChanges = false;
+        var allOn = Assert.Single(settings.LayerCategoryRows);
+        Assert.True(allOn.IsAllOn);
+        Assert.False(allOn.IsAllOff);
         category.EnableCommand.Execute(null);
         Assert.False(vm.HasUnsavedChanges);
+        // A clicked segment toggles itself, so even a request with nothing to change rebuilds the rows.
+        Assert.NotSame(allOn, Assert.Single(settings.LayerCategoryRows));
 
         vm.Undo();
         await WaitForGridRebuildAsync(vm);
@@ -87,6 +94,10 @@ public sealed class LayerCategoryBoundaryCoverageTests
 
         Assert.Empty(vm.CadPads);
         Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "edited").IsSelected);
+        var allOff = Assert.Single(settings.LayerCategoryRows,
+            static row => row.Category == FreeformHelperViewModel.DxfLayerCategory.Polyline);
+        Assert.True(allOff.IsAllOff);
+        Assert.False(allOff.IsAllOn);
         vm.Undo();
         await WaitForGridRebuildAsync(vm);
         Assert.Equal(2, vm.CadPads.Count);

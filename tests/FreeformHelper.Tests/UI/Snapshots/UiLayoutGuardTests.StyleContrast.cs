@@ -92,9 +92,9 @@ public sealed partial class UiLayoutGuardTests
                     attribute.Name.LocalName is "Classes.actionTextButton" or "Classes.actionChip" or "Classes.actionButton");
                 var adoptedRoles = new Dictionary<string, string[]>(StringComparer.Ordinal)
                 {
-                    ["shellTab"] = ["actionGhost", "flat", "marked"],
+                    ["shellTab"] = ["actionGhost"],
                     ["layerToggle"] = ["actionGhost", "flat"],
-                    ["inspectorTraceToggle"] = ["actionGhost", "flat", "marked"],
+                    ["inspectorTraceToggle"] = ["actionGhost"],
                     ["workspaceFoldHeader"] = ["actionGhost", "flat"],
                     ["panelBlockHeader"] = [],
                     ["dxfLayerBulkToggleButton"] = ["chipAction"],

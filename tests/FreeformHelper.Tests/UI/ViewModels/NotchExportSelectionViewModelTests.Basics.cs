@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
+using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -275,6 +276,41 @@ public sealed partial class NotchExportSelectionViewModelTests
         Assert.Equal(NotchAlgorithmVersion.V21, vm.SelectedVersionOption.Value);
         Assert.Empty(vm.Rows);
         Assert.Empty(vm.BuildSelectedTable().Rows);
+    }
+
+    [Theory]
+    [InlineData(NotchAlgorithmVersion.V21)]
+    [InlineData(NotchAlgorithmVersion.V22)]
+    public void CoverageTracksTheCheckedTransferEvenWhenAnotherRowRemains(NotchAlgorithmVersion version)
+    {
+        var (cad, grid, settings) = NotchV22ContinuationGenerationTests.CreateScenario(columns: 2);
+        settings.Notch.EnableToFull = true;
+        settings.Notch.EnabledVersions = [version];
+        var generated = new NotchTableGenerator().Generate(cad, grid, settings);
+        var transfer = Assert.Single(generated.Rows);
+        var table = new NotchTable([transfer, NotchExportSelectionTestData.CreateLinkedRow()], generated.ToFullCoverageAudit);
+        var vm = new NotchExportSelectionViewModel(table);
+        Assert.True(vm.HasToFullCoveragePass);
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        vm.Rows[1].IsSelected = false;
+        Assert.True(vm.HasToFullCoveragePass);
+        vm.Rows[1].IsSelected = true;
+        changes.Clear();
+        vm.Rows[0].IsSelected = false;
+
+        Assert.Single(vm.BuildSelectedTable().Rows);
+        Assert.False(vm.HasToFullCoveragePass);
+        Assert.True(vm.HasToFullCoverageWarning);
+        Assert.Contains(nameof(vm.ToFullCoverageBadgeText), changes);
+        Assert.Contains(nameof(vm.HasPassedExportChecks), changes);
+        Assert.Equal("Expected target diffs=1 | covered=0 | missing=1.", vm.ToFullCoverageDetailText);
+        Assert.Equal("IC 1 / FW Diff 0 -> FW Diff 1 | CAD 100", vm.ToFullCoverageMissingListText);
+
+        vm.Rows[0].IsSelected = true;
+        Assert.True(vm.HasToFullCoveragePass);
+        Assert.False(vm.HasToFullCoverageWarning);
     }
 
     [Fact]

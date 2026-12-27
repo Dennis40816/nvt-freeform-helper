@@ -49,12 +49,7 @@ public static class DxfEditRules
     /// <summary>Trims an edit layer name, treating whitespace as empty.</summary>
     public static string NormalizeLayerName(string? layerName)
     {
-        if (string.IsNullOrWhiteSpace(layerName))
-        {
-            return string.Empty;
-        }
-
-        return layerName.Trim();
+        return layerName?.Trim() ?? string.Empty;
     }
 
     /// <summary>Applies the project's name to an original DXF layer or shared preference.</summary>

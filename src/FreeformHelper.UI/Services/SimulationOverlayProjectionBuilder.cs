@@ -3,23 +3,6 @@ using FreeformHelper.UI.ViewModels;
 
 namespace FreeformHelper.UI.Services;
 
-internal sealed class SimulationOverlayProjection
-{
-    public SimulationOverlayProjection(
-        IReadOnlyList<NotchApplySimulationAaDisplayCell> overlayItems,
-        IReadOnlyDictionary<int, NotchApplySimulationDiffCell> cellsByRegularPadId,
-        SimulationScaleRange legendRange)
-    {
-        OverlayItems = overlayItems;
-        CellsByRegularPadId = cellsByRegularPadId;
-        LegendRange = legendRange;
-    }
-
-    public IReadOnlyList<NotchApplySimulationAaDisplayCell> OverlayItems { get; }
-    public IReadOnlyDictionary<int, NotchApplySimulationDiffCell> CellsByRegularPadId { get; }
-    public SimulationScaleRange LegendRange { get; }
-}
-
 internal static class SimulationOverlayProjectionBuilder
 {
     private const double SignificantDeltaEpsilon = 1e-9;

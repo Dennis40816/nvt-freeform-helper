@@ -27,7 +27,7 @@ public sealed class DxfManualOverrideIdentityContractTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
-    public void Analyze_TypedAndLegacyOverrides_PreserveIdentityAndDiagnostics(int scenario)
+    public void Analyze_Overrides_PreserveIdentityAndDiagnostics(int scenario)
     {
         var (cad, grid, settings) = CreateFixture();
         var progress = new List<double>();
@@ -35,18 +35,6 @@ public sealed class DxfManualOverrideIdentityContractTests
             cad, grid, settings, CreateOverrides(scenario), reportProgress: progress.Add);
 
         AssertContract(result, progress, scenario);
-
-        var typedOverrides = CreateOverrides(scenario)?.ToDictionary(
-            static entry => new CadPadId(entry.Key), static entry => new RegularPadId(entry.Value));
-        var typedProgress = new List<double>();
-        var typed = DxfRegularMappingAnalyzer.AnalyzeWithTypedOverrides(
-            cad, grid, settings, typedOverrides, reportProgress: typedProgress.Add);
-
-        AssertContract(typed, typedProgress, scenario);
-        Assert.Equal(result.Pairs, typed.Pairs);
-        AssertEquivalent(result.Report, typed.Report);
-        Assert.Equal(progress, typedProgress);
-        Assert.Equal(JsonSerializer.Serialize(result), JsonSerializer.Serialize(typed));
     }
 
     [Fact]
@@ -96,7 +84,7 @@ public sealed class DxfManualOverrideIdentityContractTests
     [InlineData(-1, -2)]
     [InlineData(0, 0)]
     [InlineData(int.MaxValue, int.MinValue)]
-    public void Analyze_TypedAndLegacyOverrides_DoNotRejectIntegerIds(int cadId, int regularId)
+    public void Analyze_Overrides_DoNotRejectIntegerIds(int cadId, int regularId)
     {
         var left = TestGeometryFactory.CreateRect(0, 0, 1, 1);
         var right = TestGeometryFactory.CreateRect(1, 0, 2, 1);
@@ -125,14 +113,6 @@ public sealed class DxfManualOverrideIdentityContractTests
         Assert.Equal(1, result.Report.UnmappedRegularCount);
         Assert.Equal(1, result.Report.LowConfidenceCount);
         Assert.Equal(_expectedProgress.SkipLast(1).Append(0.99).Append(1d), progress);
-
-        var typedProgress = new List<double>();
-        var typed = DxfRegularMappingAnalyzer.AnalyzeWithTypedOverrides(cad, grid, CreateSettings(),
-            new Dictionary<CadPadId, RegularPadId> { [new CadPadId(cadId)] = new RegularPadId(regularId) },
-            reportProgress: typedProgress.Add);
-        Assert.Equal(result.Pairs, typed.Pairs);
-        AssertEquivalent(result.Report, typed.Report);
-        Assert.Equal(progress, typedProgress);
     }
 
     [Fact]
@@ -149,25 +129,6 @@ public sealed class DxfManualOverrideIdentityContractTests
                 overrides[2] = -7;
             }
         });
-
-        AssertContract(result, progress, scenario: 5);
-    }
-
-    [Fact]
-    public void Analyze_TypedOverrides_ReadDictionaryAfterCandidateProgress()
-    {
-        var (cad, grid, settings) = CreateFixture();
-        var overrides = new Dictionary<CadPadId, RegularPadId>();
-        var progress = new List<double>();
-        var result = DxfRegularMappingAnalyzer.AnalyzeWithTypedOverrides(cad, grid, settings, overrides,
-            reportProgress: value =>
-            {
-                progress.Add(value);
-                if (value == 0.6)
-                {
-                    overrides[new CadPadId(2)] = new RegularPadId(-7);
-                }
-            });
 
         AssertContract(result, progress, scenario: 5);
     }
@@ -222,23 +183,17 @@ public sealed class DxfManualOverrideIdentityContractTests
     }
 
     [Fact]
-    public void Analyze_TypedAndLegacyOverrides_KeepExternalIntegerIdsAndExpectedDiffMap()
+    public void Analyze_Overrides_KeepExternalIntegerIdsAndExpectedDiffMap()
     {
         var (cad, grid, settings) = CreateFixture();
         var expectedDiff = new Dictionary<int, int> { [10] = 501, [2] = 502 };
-        var legacyProgress = new List<double>();
-        var legacy = DxfRegularMappingAnalyzer.Analyze(cad, grid, settings, CreateOverrides(5), expectedDiff, legacyProgress.Add);
-        var typedProgress = new List<double>();
-        var typed = DxfRegularMappingAnalyzer.AnalyzeWithTypedOverrides(cad, grid, settings,
-            new Dictionary<CadPadId, RegularPadId> { [new CadPadId(2)] = new RegularPadId(-7) }, expectedDiff, typedProgress.Add);
+        var progress = new List<double>();
+        var result = DxfRegularMappingAnalyzer.Analyze(cad, grid, settings, CreateOverrides(5), expectedDiff, progress.Add);
 
-        Assert.Equal(new DxfRegularMappingPair(502, 2, -7, 1, 101, 0), Assert.Single(typed.Pairs));
-        Assert.Equal(legacy.Pairs, typed.Pairs);
-        AssertEquivalent(legacy.Report, typed.Report);
-        Assert.Equal(legacyProgress, typedProgress);
-        Assert.Equal(JsonSerializer.Serialize(legacy), JsonSerializer.Serialize(typed));
+        Assert.Equal(new DxfRegularMappingPair(502, 2, -7, 1, 101, 0), Assert.Single(result.Pairs));
+        Assert.Equal(_expectedProgress, progress);
 
-        using var json = JsonDocument.Parse(JsonSerializer.Serialize(typed));
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(result));
         var pair = json.RootElement.GetProperty("Pairs")[0];
         Assert.Equal(502, pair.GetProperty("DxfIndex").GetInt32());
         Assert.Equal(2, pair.GetProperty("CadPadId").GetInt32());

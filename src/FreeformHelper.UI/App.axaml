@@ -16,7 +16,7 @@
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="{StaticResource ColorAccentDark}"/>
+        <ColorPaletteResources x:Key="Dark" Accent="{StaticResource ColorControlAccentDark}"/>
         <ColorPaletteResources x:Key="Light" Accent="{StaticResource ColorAccentLight}"/>
       </FluentTheme.Palettes>
     </FluentTheme>

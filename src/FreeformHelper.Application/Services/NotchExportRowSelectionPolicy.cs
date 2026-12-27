@@ -18,6 +18,20 @@ public static class NotchExportRowSelectionPolicy
         return isChecked && MatchesVersion(rowVersion, scope);
     }
 
+    public static NotchToFullCoverageAudit EvaluateCoverage(
+        int bucketCount, IReadOnlyList<NotchToFullCoverageGap> expected,
+        IEnumerable<NotchTableRow> rows, int? nullValue = null)
+    {
+        var emitted = rows.SelectMany(NotchDiffIdentityPipeline.EnumerateTransferTargets,
+            static (row, target) => (row.IcIndex, row.DiffIndex, target)).ToHashSet();
+        var missing = expected.Where(gap => gap.TargetDiffIndex == nullValue ||
+            !emitted.Contains((gap.IcIndex, gap.SourceDiffIndex, gap.TargetDiffIndex))).ToArray();
+        return new NotchToFullCoverageAudit(bucketCount, expected.Count, expected.Count - missing.Length, missing)
+        {
+            ExpectedTargets = expected,
+        };
+    }
+
     public static NotchTable Build(IReadOnlyList<RowChoice> rows, NotchAlgorithmVersion? scope,
         IReadOnlyList<string>? diagnostics = null)
     {

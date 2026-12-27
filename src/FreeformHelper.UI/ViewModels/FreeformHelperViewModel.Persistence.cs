@@ -21,7 +21,9 @@ public sealed partial class FreeformHelperViewModel
         CreatePorts: CreateNotchExportPorts,
         WorkflowOperations: CreateNotchExportOperationPorts(),
         GenerateAsync: (cad, grid, label, progress) => GenerateCurrentNotchTableAsync(cad, grid, label, progress),
-        ReadSafetyAudit: () => GetCurrentSimulationSafetyAudit?.Invoke(),
+        ReadSafetyAudit: () => SimulationSafetyOverview.Current is { IsStale: true } stale
+            ? (null, stale.SummaryText)
+            : (GetCurrentSimulationSafetyAudit?.Invoke(), null),
         GetSelectionDialog: () => OpenNotchExportSelectionAsync,
         AttachEditing: selection => selection.Editing.AttachProject(this),
         PreviewRow: PreviewNotchExportRowSelection,

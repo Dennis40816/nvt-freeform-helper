@@ -86,7 +86,8 @@ public sealed class NotchExportRowSelectionCharacterizationTests
         viewModel.SelectedSortModeOption = Assert.Single(viewModel.SortModeOptions,
             option => option.Value == NotchExportSortMode.DiffAscending);
         var exported = viewModel.BuildSelectedTable();
-        var summary = NotchExportSelectionSummaryProjector.Build(allRows, viewModel.Rows, viewModel.SelectedVersionOption.Value);
+        NotchExportSelectionSummarySnapshot summary = NotchExportSelectionSummaryProjector.Build(
+            allRows, viewModel.Rows, viewModel.SelectedVersionOption.Value, out _);
 
         Assert.Equal(new[] { allRows[4], allRows[1], allRows[0], allRows[3], allRows[5] }, viewModel.Rows);
         AssertRows(exported, allRows[0].Row, allRows[1].Row, allRows[2].Row, allRows[3].Row);
@@ -107,8 +108,10 @@ public sealed class NotchExportRowSelectionCharacterizationTests
         viewModel.SelectedVersionOption = Assert.Single(viewModel.VersionOptions, option => option.Value == scope);
 
         var exported = viewModel.BuildSelectedTable();
-        var summary = NotchExportSelectionSummaryProjector.Build(allRows, viewModel.Rows, scope);
+        NotchExportSelectionSummarySnapshot summary = NotchExportSelectionSummaryProjector.Build(
+            allRows, viewModel.Rows, scope, out NotchExportRowItemViewModel[] selectedRows);
 
+        Assert.Equal(exported.Rows, selectedRows.Select(static row => row.Row));
         Assert.Equal(expectedSelectedCount, exported.Rows.Count);
         Assert.Equal(exported.Rows.Count, summary.SelectedCount);
         Assert.Equal(summary.SelectedCount, viewModel.SelectedCount);

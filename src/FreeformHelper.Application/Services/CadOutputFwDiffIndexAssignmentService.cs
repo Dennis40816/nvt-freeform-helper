@@ -19,54 +19,31 @@ public sealed partial class CadOutputFwDiffIndexAssignmentService
         IReadOnlyDictionary<int, double>? seedRegularCoverageByCadId = null,
         bool deferConflictResolution = false)
     {
-        ArgumentNullException.ThrowIfNull(orderedPads);
-        ArgumentNullException.ThrowIfNull(gridSettings);
-        ArgumentNullException.ThrowIfNull(strictDiffByCadId);
-
-        var assignedByCadId = new Dictionary<int, int>(orderedPads.Count);
-        var cadIcIndexByCadId = new Dictionary<int, int>(orderedPads.Count);
-        var conflictSamples = new List<string>(5);
-        var unmatchedSamples = new List<string>(5);
-
-        Dictionary<int, List<RowGroup>> rowGroupsByIc;
-        if (grid is null || grid.Rows <= 0 || grid.Cols <= 0)
-        {
-            grid = null;
-            foreach (var pad in orderedPads)
-            {
-                cadIcIndexByCadId[pad.Id] = 0;
-            }
-
-            rowGroupsByIc = new() { [0] = [new RowGroup(null, 0, orderedPads.ToList())] };
-        }
-        else
-        {
-            var perIcCols = GridIcChannelAllocationService.ResolvePerIcColumns(gridSettings, grid.Cols);
-            rowGroupsByIc = BuildRowGroups(orderedPads, grid, perIcCols, cadIcIndexByCadId);
-        }
-
-        var result = AssignGroups(
-            rowGroupsByIc,
-            autoMode,
-            strictDiffByCadId,
-            manualOverrides,
-            assignedByCadId,
-            cadIcIndexByCadId,
-            conflictSamples,
-            unmatchedSamples);
-        return deferConflictResolution ? result : ResolveConflicts(result, orderedPads, grid, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
+        var cadIcIndexByCadId = new Dictionary<int, int>();
+        (Dictionary<int, List<RowGroup>> rowsByIc, RegularGrid? effectiveGrid) =
+            PrepareRows(orderedPads, grid, gridSettings, cadIcIndexByCadId);
+        CadOutputFwDiffIndexAssignmentResult result = AssignGroups(
+            rowsByIc, cadIcIndexByCadId, autoMode, strictDiffByCadId, manualOverrides);
+        return deferConflictResolution
+            ? result
+            : ResolveConflicts(result, orderedPads, effectiveGrid, manualOverrides, strictDiffByCadId, seedRegularCoverageByCadId);
     }
 
-    private static CadOutputFwDiffIndexAssignmentResult AssignGroups(
+    /// <summary>Assigns prepared rows before any CSV repairs and conflict resolution.</summary>
+    public static CadOutputFwDiffIndexAssignmentResult AssignGroups(
         Dictionary<int, List<RowGroup>> rowGroupsByIc,
+        IReadOnlyDictionary<int, int> cadIcIndexByCadId,
         CadOutputFwDiffAutoMode autoMode,
         IReadOnlyDictionary<int, int?> strictDiffByCadId,
-        IReadOnlyDictionary<int, int>? manualOverrides,
-        Dictionary<int, int> assignedByCadId,
-        Dictionary<int, int> cadIcIndexByCadId,
-        List<string> conflictSamples,
-        List<string> unmatchedSamples)
+        IReadOnlyDictionary<int, int>? manualOverrides)
     {
+        ArgumentNullException.ThrowIfNull(rowGroupsByIc);
+        ArgumentNullException.ThrowIfNull(cadIcIndexByCadId);
+        ArgumentNullException.ThrowIfNull(strictDiffByCadId);
+
+        var assignedByCadId = new Dictionary<int, int>(cadIcIndexByCadId.Count);
+        var conflictSamples = new List<string>(5);
+        var unmatchedSamples = new List<string>(5);
         var overrideAssignedCount = 0;
         var autoAssignedCount = 0;
         var autoConflictCount = 0;

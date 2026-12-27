@@ -215,24 +215,15 @@ internal sealed class IndexAssignmentOwner
             _cadDisplayIndexByCadId[pair.Key] = pair.Value;
         }
 
-        var padsByIc = BuildPadsByIc(ordered);
+        Dictionary<int, List<CadOutputFwDiffIndexAssignmentService.RowGroup>> rowsByIc =
+            CadOutputFwDiffIndexAssignmentService.PrepareRows(
+                ordered, _inputs.Grid(), _inputs.Project().Settings.Grid, _cadIcIndexByCadId).RowsByIc;
         MigrateLegacyAnchorToPerIc();
         var autoMode = Settings.CadOutputFwDiffAutoMode;
         var strictMatchDiffByCadId = BuildCadStrictMatchDiffById(ordered, out var seedRegularCoverageByCadId);
 
-        var assignment = CadOutputFwDiffIndexAssignmentService.Assign(
-            ordered,
-            _inputs.Grid(),
-            _inputs.Project().Settings.Grid,
-            autoMode,
-            strictMatchDiffByCadId,
-            _inputs.Project().CadOutputFwDiffIndexOverrides,
-            seedRegularCoverageByCadId, deferConflictResolution: true);
-
-        foreach (var pair in assignment.CadIcIndexByCadId)
-        {
-            _cadIcIndexByCadId[pair.Key] = pair.Value;
-        }
+        CadOutputFwDiffIndexAssignmentResult assignment = CadOutputFwDiffIndexAssignmentService.AssignGroups(
+            rowsByIc, _cadIcIndexByCadId, autoMode, strictMatchDiffByCadId, _inputs.Project().CadOutputFwDiffIndexOverrides);
 
         foreach (var pair in assignment.AssignedIndexByCadId)
         {
@@ -265,11 +256,7 @@ internal sealed class IndexAssignmentOwner
             }
         }
 
-        RefreshCadOutputFwDiffVisualHints(
-            ordered,
-            padsByIc,
-            autoMode,
-            assignment);
+        RefreshCadOutputFwDiffVisualHints(ordered, rowsByIc.Count, autoMode, assignment);
         RefreshStep4DuplicateDiffGroups(ordered);
         _ports.BumpIndexFingerprint();
         _ports.InvalidateSnapshot();
@@ -316,18 +303,6 @@ internal sealed class IndexAssignmentOwner
         CadBestMatchSeedService.BuildCadStrictMatchDiffById(ordered, _inputs.Grid(), _inputs.MatchLinks(),
             _cadIcIndexByCadId, _inputs.ActiveMask(), out seedRegularCoverageByCadId);
 
-    private Dictionary<int, List<CadPad>> BuildPadsByIc(IReadOnlyList<CadPad> ordered)
-    {
-        var groups = CadOutputFwDiffIndexAssignmentService.BuildPadsByIc(
-            ordered, _inputs.Grid(), _inputs.Project().Settings.Grid, out var icByCadId);
-        foreach (var pair in icByCadId)
-        {
-            _cadIcIndexByCadId[pair.Key] = pair.Value;
-        }
-
-        return groups;
-    }
-
     private void MigrateLegacyAnchorToPerIc()
     {
         var project = _inputs.Project();
@@ -348,7 +323,7 @@ internal sealed class IndexAssignmentOwner
 
     private void RefreshCadOutputFwDiffVisualHints(
         IReadOnlyList<CadPad> ordered,
-        Dictionary<int, List<CadPad>> padsByIc,
+        int icCount,
         CadOutputFwDiffAutoMode autoMode,
         CadOutputFwDiffIndexAssignmentResult assignment)
     {
@@ -357,7 +332,7 @@ internal sealed class IndexAssignmentOwner
             _inputs.Project().CadOutputFwDiffIndexOverrides,
             _inputs.Project().CadOutputFwDiffIndexAnchorCadPadByIc,
             _inputs.ScanOrder(),
-            padsByIc.Count,
+            icCount,
             autoMode,
             assignment);
         PublishVisualHints(hints.OverrideCadIds, hints.AnchorCadIdsForCanvas, hints.Summary);

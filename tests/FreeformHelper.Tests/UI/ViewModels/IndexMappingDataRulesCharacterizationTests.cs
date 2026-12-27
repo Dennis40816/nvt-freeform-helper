@@ -57,15 +57,16 @@ public sealed class IndexMappingDataRulesCharacterizationTests
         host.Project.Settings.Grid.PerIcXChannels = [1, 1];
         host.Grid = withoutGrid ? null : host.Grid;
 
-        var groups = CadOutputFwDiffIndexAssignmentService.BuildPadsByIc(host.Pads, host.Grid,
-            host.Project.Settings.Grid, out var icByCadId);
+        var icByCadId = new Dictionary<int, int>();
+        Dictionary<int, List<CadOutputFwDiffIndexAssignmentService.RowGroup>> groups =
+            CadOutputFwDiffIndexAssignmentService.PrepareRows(host.Pads, host.Grid, host.Project.Settings.Grid, icByCadId).RowsByIc;
         var assignment = CadOutputFwDiffIndexAssignmentService.Assign(host.Pads, host.Grid,
             host.Project.Settings.Grid, CadOutputFwDiffAutoMode.BestMatchDirect, new Dictionary<int, int?>());
 
         Assert.Equal(new Dictionary<int, int> { [101] = withoutGrid ? 0 : 1, [102] = withoutGrid ? 0 : 1 },
             icByCadId);
         Assert.Equal(icByCadId, assignment.CadIcIndexByCadId);
-        Assert.Equal(host.Pads, Assert.Single(groups).Value);
+        Assert.Equal(host.Pads, Assert.Single(groups).Value.SelectMany(static row => row.Pads));
     }
 
     [Fact]

@@ -7,6 +7,35 @@ public static class NotchDiffIdentityPipeline
 {
     private const double NearZeroEpsilon = 1e-9;
 
+    internal static IEnumerable<NotchDiffKey> GridDiffs(RegularGrid grid) =>
+        grid.Pads.Select(static pad => new NotchDiffKey(pad.IcIndex, pad.DiffIndex));
+
+    internal static void ValidateNullDiff(int nullValue, IEnumerable<NotchDiffKey> occupiedDiffs)
+    {
+        foreach (var key in occupiedDiffs)
+        {
+            if (key.DiffIndex == nullValue)
+            {
+                throw new InvalidOperationException(
+                    $"Null value {nullValue} conflicts with a diff index on IC {key.IcIndex + 1}.");
+            }
+        }
+    }
+
+    internal static IEnumerable<int> EnumerateTransferTargets(NotchTableRow row)
+    {
+        if (row.V22Node is { } node)
+        {
+            if (node.TargetRatioPercent1 != 0) yield return node.TargetDiffIndex1;
+            if (node.TargetRatioPercent2 != 0) yield return node.TargetDiffIndex2;
+        }
+        else if (row.Version == NotchAlgorithmVersion.V21 && row.Values is { Length: 9 } values)
+        {
+            if (values[4] != NotchV21Q7Codec.TypeNone && values[5] != 0) yield return values[3];
+            if (values[7] != NotchV21Q7Codec.TypeNone && values[8] != 0) yield return values[6];
+        }
+    }
+
     public static NotchDiffProjectionContract BuildProjectionContract(
         IReadOnlyList<NotchTableRow> rows,
         IReadOnlyDictionary<int, int> cadOutputFwDiffByCadId)

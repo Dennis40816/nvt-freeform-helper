@@ -78,6 +78,19 @@ public sealed class NotchNullValueCollisionCharacterizationTests
         Assert.Equal([80d, 0d], after);
     }
 
+    [Fact]
+    public void ReviewRejectsACollidingTargetBeforeApplyingTheTransfer()
+    {
+        var grid = TestGeometryFactory.CreateLinearRegularGrid([1, CollidingValue]);
+        var dataset = SimulationDatasetBuilder.BuildManualDataset(grid, 0, new Dictionary<int, double> { [0] = 100 });
+
+        var error = Assert.Throws<InvalidOperationException>(() => NotchApplySimulationReviewService.BuildSnapshot(
+            dataset, grid, grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet(), CreateCollidingTable(),
+            NotchAlgorithmVersion.V22, CollidingValue, NotchApplySimulationAggregationMode.SingleFrame, 0));
+
+        Assert.Equal("Null value 0 conflicts with a diff index on IC 1.", error.Message);
+    }
+
     private static NotchTable CreateCollidingTable()
     {
         return new NotchTable([

@@ -105,19 +105,6 @@ public sealed class WorkflowPipelineService
             IsStep5Expanded: activeStep == WorkflowStepId.Step5Export,
             IsStep6Expanded: false);
     }
-
-    public static WorkflowStepId NormalizeStepOrDefault(int step)
-    {
-        return step switch
-        {
-            1 => WorkflowStepId.Step1Match,
-            2 => WorkflowStepId.Step2Freeform,
-            3 => WorkflowStepId.Step3NotchPreview,
-            4 => WorkflowStepId.Step4IndexDiagnostics,
-            5 => WorkflowStepId.Step5Export,
-            _ => WorkflowStepId.Step1Match,
-        };
-    }
 }
 
 public readonly record struct WorkflowStepExpansionState(

@@ -3,14 +3,14 @@
   "repository": "Dennis40816/nvt_fw_core",
   "packages": [
     {
-      "release": "core-v0.9.11",
-      "asset": "Nvt.Core.0.9.11.nupkg",
-      "sha256": "b9e295140863ba61ae793b502e4ba45795a8245875365fe786ef32f4272db849"
+      "release": "core-v0.9.19",
+      "asset": "Nvt.Core.0.9.19.nupkg",
+      "sha256": "d928d9ef071bb97eb171f4f1d1e207b6d11bc9676013ddfd0748cc00512eaabe"
     },
     {
-      "release": "core-v0.9.11",
-      "asset": "Nvt.Core.Avalonia.0.9.11.nupkg",
-      "sha256": "33b1807bd623dec159670c30c2df0e0d389804c0621f1f5879eb45efa1420561"
+      "release": "core-v0.9.19",
+      "asset": "Nvt.Core.Avalonia.0.9.19.nupkg",
+      "sha256": "8955635df653ddccad0a57d736316b8ffb88c9ae319e5a284d280600b4da5ab0"
     },
     {
       "release": "core-fonts-v0.1.0",

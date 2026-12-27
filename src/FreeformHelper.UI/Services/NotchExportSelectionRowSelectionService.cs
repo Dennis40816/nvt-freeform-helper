@@ -8,10 +8,10 @@ internal static class NotchExportSelectionRowSelectionService
         IReadOnlyList<NotchExportRowItemViewModel> allRows,
         IReadOnlyList<NotchExportRowItemViewModel> visibleRows)
     {
-        var visibleSet = new HashSet<NotchExportRowItemViewModel>(visibleRows);
+        var visibleSet = visibleRows.Select(static row => row.SelectionKey).ToHashSet();
         foreach (var row in allRows)
         {
-            row.IsSelected = visibleSet.Contains(row);
+            row.IsSelected = visibleSet.Contains(row.SelectionKey);
         }
     }
 

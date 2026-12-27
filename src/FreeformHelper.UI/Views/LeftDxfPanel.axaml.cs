@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Nvt.Core.Threading;
 
@@ -12,8 +13,6 @@ namespace FreeformHelper.UI.Views;
 public partial class LeftDxfPanel : UserControl
 {
     private UiEventRunner? _uiEvents => (DataContext as FreeformHelperViewModel)?.UiEvents;
-
-    public event EventHandler<PointerPressedEventArgs>? LayerTogglePointerPressed;
 
     public LeftDxfPanel()
     {
@@ -30,13 +29,15 @@ public partial class LeftDxfPanel : UserControl
             return;
         }
 
-        var button = source as ToggleButton ?? source.FindAncestorOfType<ToggleButton>();
-        if (button is null || !button.Classes.Contains("layerToggle"))
+        ToggleButton? button = source as ToggleButton ?? source.FindAncestorOfType<ToggleButton>();
+        if (button?.DataContext is LayerToggle toggle &&
+            button.Classes.Contains("layerToggle") &&
+            DataContext is FreeformHelperViewModel viewModel &&
+            LayerTogglePointerPolicy.IsSoloRequest(e.GetCurrentPoint(this).Properties.IsLeftButtonPressed, e.KeyModifiers))
         {
-            return;
+            viewModel.ApplyLayerSelection(toggle, soloSelect: true);
+            e.Handled = true;
         }
-
-        LayerTogglePointerPressed?.Invoke(button, e);
     }
 
     private void UseAsReferenceLayer_Click(object? sender, RoutedEventArgs e)

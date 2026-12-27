@@ -77,6 +77,7 @@ public sealed class HighlightedTextBlockTests
     {
         Assert.Equal(text, run.Text);
         Assert.Equal(FontWeight.SemiBold, run.FontWeight);
+        Assert.Same(TextDecorations.Underline, run.TextDecorations);
     }
 
     private static void AssertPlain(Run run, string text)

@@ -296,9 +296,7 @@ internal sealed class SettingsNotchDraftOwner
 
         using (_compensationModelSync.Enter())
         {
-            var (enableToRegular, enableToFull) = value.Value == NotchCompensationModel.Disabled
-                ? (false, false)
-                : (true, true);
+            (bool enableToRegular, bool enableToFull) = NotchSettings.ResolveStep3Switches(value.Value, true, true);
             EnableToRegular = enableToRegular;
             EnableToFull = enableToFull;
         }

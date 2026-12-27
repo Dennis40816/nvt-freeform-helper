@@ -49,6 +49,7 @@ public sealed class ReferenceLayerTests
         vm.SetCadOutputFwDiffIndexOverride(pad.Id, 1);
         await vm.ShowNotchDetailCommand.ExecuteAsync(null);
 
+        Assert.Empty(vm.SelectedCadPadIds);
         Assert.Same(pad, vm.SelectionSummaryResult.ReferencePad);
         Assert.Equal("Selected: CAD 0 · Reference 1", vm.SelectionSummaryResult.HeaderText);
         Assert.False(vm.TryGetCadOutputFwDiffIndex(pad.Id, out _));
@@ -57,7 +58,10 @@ public sealed class ReferenceLayerTests
         Assert.Null(vm.NotchCacheForTests.LastGeneratedTable);
 
         vm.ApplyCanvasSelection([sensor.Id, pad.Id], []);
+        Assert.Equal(sensor.Id, Assert.Single(vm.SelectedCadPadIds));
         Assert.Equal("Selected: CAD 1 · Reference 1", vm.SelectionSummaryResult.HeaderText);
+        Assert.Null(vm.SelectionSummaryResult.ReferencePad);
+        Assert.Equal("2 pads selected", vm.PadInspectorSelectionSummaryText);
         vm.CombineSelectedCadPadsCommand.Execute(null);
         Assert.False(vm.HasCombinedCadPads);
         Assert.Equal(0, vm.DeletedCadPadCount);

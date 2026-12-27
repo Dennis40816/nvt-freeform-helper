@@ -60,7 +60,7 @@ public sealed partial class DxfWorkspaceViewModel
             maps.AssignmentConflicts = Array.Empty<CadOutputFwDiffConflict>();
             maps.DisplayIndexByCadId.Clear();
             IndexMapping.Assignment.SetLatestCadOutputFwDiffAssignmentDecisions(new Dictionary<int, CadOutputFwDiffAssignmentDecision>());
-            DxfEdit.RefreshDxfEditLayerOptions(Array.Empty<string>());
+            DxfEdit.ClearDxfEditLayerOptions();
             InvalidateMatchAfterFilter();
             return;
         }

@@ -21,13 +21,9 @@ public sealed partial class ShellViewModel
         try
         {
             await _timingProbe.WorkspaceBuildPauseAsync();
-            var hasWorkspace = Simulation.CurrentWorkspace is not null;
-            var overwriteExistingWorkspace = hasWorkspace &&
-                                             Simulation.IsWorkspaceStale &&
-                                             Simulation.CanAutoRefreshCurrentWorkspace;
-            if (hasWorkspace)
+            if (Simulation.HasWorkspace)
             {
-                await BuildOrBindSimulationWorkspaceCoreAsync(silent: true, overwriteExistingWorkspace);
+                await BuildOrBindSimulationWorkspaceCoreAsync(silent: true, overwriteExistingWorkspace: Simulation.NeedsAutomaticBuild);
                 return;
             }
 

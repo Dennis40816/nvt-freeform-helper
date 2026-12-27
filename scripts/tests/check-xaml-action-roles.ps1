@@ -224,9 +224,9 @@ try {
         }
       }
       $adoptedRoles = @{
-        shellTab = @("actionGhost", "flat", "marked")
+        shellTab = @("actionGhost")
         layerToggle = @("actionGhost", "flat")
-        inspectorTraceToggle = @("actionGhost", "flat", "marked")
+        inspectorTraceToggle = @("actionGhost")
         workspaceFoldHeader = @("actionGhost", "flat")
         panelBlockHeader = @()
         dxfLayerBulkToggleButton = @("chipAction")

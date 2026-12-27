@@ -56,35 +56,16 @@ public sealed partial class SimulationHostViewModel : ObservableObject
 
     public bool CanOpenSimulation => RequestBuildWorkspaceAsync is not null && !IsBuildingWorkspace;
 
-    public async Task EnsureWorkspaceAsync()
-    {
-        if (RequestBuildWorkspaceAsync is null)
-        {
-            return;
-        }
+    internal bool NeedsAutomaticBuild => !HasWorkspace || (IsWorkspaceStale && CanAutoRefreshCurrentWorkspace);
 
-        if (CurrentWorkspace is not null && !IsWorkspaceStale)
-        {
-            return;
-        }
-
-        await RunWorkspaceBuildAsync(RequestBuildWorkspaceAsync);
-    }
+    public Task EnsureWorkspaceAsync() => NeedsAutomaticBuild ? OpenSimulationAsync() : Task.CompletedTask;
 
     public async Task PrewarmWorkspaceAsync()
     {
-        if (RequestPrewarmWorkspaceAsync is null)
+        if (NeedsAutomaticBuild && RequestPrewarmWorkspaceAsync is not null)
         {
-            return;
+            await RequestPrewarmWorkspaceAsync();
         }
-
-        if (CurrentWorkspace is not null &&
-            (!IsWorkspaceStale || !CanAutoRefreshCurrentWorkspace))
-        {
-            return;
-        }
-
-        await RequestPrewarmWorkspaceAsync();
     }
 
     public void UpdateSourceRevision(int revision)

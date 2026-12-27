@@ -62,6 +62,34 @@ public sealed partial class NotchExportSelectionViewModelTests
 
 
     [Fact]
+    public void CheckingEitherV22RowSelectsTheWholeSourceEvenWhenItsPartnerIsHidden()
+    {
+        NotchTableRow[] rows =
+        [
+            new(0, 0, 0, 100, new NotchV22Node(0, 186, 1, 62, 2, 62, 0), "MAIN"),
+            new(0, 0, 0, 100, new NotchV22Node(0, 100, 3, 62, 65535, 0, 1), "CONT"),
+            new(1, 0, 4, 101, new NotchV22Node(0, 100, 1, 20, 65535, 0, 0), "other IC"),
+            new(NotchAlgorithmVersion.V21, 0, 0, 0, 100, [0, 100, 100, 1, 1, 26, 65535, 0, 0], "legacy"),
+        ];
+        var vm = new NotchExportSelectionViewModel(new NotchTable(rows));
+        var main = vm.Rows[0];
+        var continuation = vm.Rows[1];
+
+        continuation.IsSelected = false;
+
+        Assert.False(main.IsSelected);
+        Assert.Equal(rows.Skip(2), vm.BuildSelectedTable().Rows);
+
+        vm.SearchKeyword = "MAIN";
+        Assert.Single(vm.Rows).IsSelected = true;
+        Assert.True(continuation.IsSelected);
+        Assert.Equal(rows, vm.BuildSelectedTable().Rows);
+
+        vm.UseShownOnlyCommand.Execute(null);
+        Assert.Equal(rows.Take(2), vm.BuildSelectedTable().Rows);
+    }
+
+    [Fact]
     public void UseShownOnlyCommand_ReplacesSelectionWithVisibleRows()
     {
         var table = BuildTransferOnlyFilterTable();

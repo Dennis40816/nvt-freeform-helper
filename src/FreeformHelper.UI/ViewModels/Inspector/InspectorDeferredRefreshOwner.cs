@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels.Inspector;
 
@@ -44,7 +45,7 @@ internal sealed class InspectorDeferredRefreshOwner
         var workflowSnapshot = _context.CaptureWorkflow();
         var anchorIcIndex = workflowSnapshot.GetIcIndex(cadPadId);
         var anchorDiffIndex = workflowSnapshot.GetOutputIndex(cadPadId);
-        var resolutionRequest = new InspectorDeferredCadRequest(
+        var resolutionRequest = new NotchResolvedResultRequest(
             cad,
             _context.ReadGrid()!,
             _context.CaptureSettings(),

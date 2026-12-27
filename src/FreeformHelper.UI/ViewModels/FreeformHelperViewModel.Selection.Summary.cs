@@ -1,22 +1,18 @@
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.ViewModels.Selection;
-using SelectionSummaryModel = FreeformHelper.Application.Services.SelectionSummary;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private readonly Lazy<SelectionOwner<SelectionSummaryModel>> _selectionOwner;
-    private SelectionOwner<SelectionSummaryModel> Selection => _selectionOwner.Value;
+    private readonly Lazy<SelectionOwner> _selectionOwner;
+    private SelectionOwner Selection => _selectionOwner.Value;
 
-    private SelectionOwner<SelectionSummaryModel> CreateSelectionOwner()
+    private SelectionOwner CreateSelectionOwner()
     {
-        return new SelectionOwner<SelectionSummaryModel>(
-            new SelectionSummaryPorts<SelectionSummaryModel>(
-                SelectionSummaryModel.Initial, ComputeSelectionSummary, ProjectSelectionSummary,
-                OnPropertyChanging, OnPropertyChanged),
+        return new SelectionOwner(
             new SelectionInteractionPorts(
+                OnPropertyChanging, OnPropertyChanged,
                 () => _grid, () => RegularPads,
                 (cad, regular) => _selectionCoordinator.ApplyCanvasSelection(cad, regular),
                 CanProceedWithPendingEdits, () => _selectionCoordinator.ClearSelection(CanvasHost),
@@ -24,7 +20,7 @@ public sealed partial class FreeformHelperViewModel
                 value => _inspectorPanel = _inspectorPanel with { QuickFocusQueryText = value },
                 NotifyDxfEditPanelActionStateChanged, () => RefreshNotchCanvasPreview(showStatus: false),
                 ClearNotchCanvasPreview, LogSelectionTimings,
-                InteractionState.SelectedCadIdSet, id => DxfWorkspace.ReferencePads.ContainsKey(id), InteractionState.SelectedRegularIndexSet),
+                InteractionState.SelectedCadIdSet, () => DxfWorkspace.ReferencePads, InteractionState.SelectedRegularIndexSet),
             new SelectionManualPorts(
                 () => (ManualRowsRange, ManualColsRange),
                 value => ManualRowsRange = value, value => ManualColsRange = value,
@@ -45,36 +41,24 @@ public sealed partial class FreeformHelperViewModel
             CreateSelectionLocator(), CreateSelectionPreviewRefreshOwner());
     }
 
-    private SelectionSummaryModel ComputeSelectionSummary(
-        RegularGrid? grid, IReadOnlyCollection<int> sensors, IReadOnlyCollection<int> regular)
-    {
-        var summary = SelectionSummaryUseCase.Compute(grid, sensors, regular);
-        var selected = InteractionState.SelectedCadIdSet;
-        var referenceCount = selected.Count - sensors.Count;
-        if (referenceCount == 0) return summary;
-
-        return summary with
-        {
-            ReferenceCount = referenceCount,
-            ReferencePad = SelectedPadCount == 1 ? DxfWorkspace.ReferencePads[selected.First()] : null,
-        };
-    }
-
-    private static SelectionSummaryFields ProjectSelectionSummary(SelectionSummaryModel summary) => new(
-        summary.CadSelectionText, summary.RegularSelectionText, summary.SelectionDetailText,
-        summary.ManualRowsRange, summary.ManualColsRange, summary.ManualRangeError,
-        summary.PendingWidth, summary.PendingHeight, summary.WidthMixed, summary.HeightMixed);
-
     /// <summary>Gets or sets the single accepted selection summary.</summary>
-    public SelectionSummaryModel SelectionSummaryResult
+    public SelectionSummary SelectionSummaryResult
     {
         get => Selection.SummaryResult;
         set => Selection.SummaryResult = value;
     }
 
-    public string CadSelectionText => Selection.CadSelectionText;
-    public string RegularSelectionText => Selection.RegularSelectionText;
-    public string SelectionDetailText => Selection.SelectionDetailText;
+    /// <summary>Gets the CAD sensor count for the current selection.</summary>
+    public string CadSelectionText => SelectionSummaryResult.CadSelectionText;
 
-    private void UpdateSelectedRangeSummary() => Selection.UpdateSelectedRangeSummary();
+    /// <summary>Gets the selected Regular range or count.</summary>
+    public string RegularSelectionText => SelectionSummaryResult.RegularSelectionText;
+
+    /// <summary>Gets the combined sensor and Regular selection details.</summary>
+    public string SelectionDetailText => SelectionSummaryResult.SelectionDetailText;
+
+    private void UpdateSelectedRangeSummary()
+    {
+        Selection.UpdateSelectedRangeSummary();
+    }
 }

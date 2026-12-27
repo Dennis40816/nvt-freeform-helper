@@ -26,7 +26,6 @@ public sealed partial class FreeformHelperViewModel
             Matching.TryParseColRange,
             IndexRangeText.Format,
             Matching.ToDisplayRow,
-            MatchingWorkspaceViewModel.EvaluateManualRange,
             () => _selectionCoordinator.ClearSelection(CanvasHost),
             SyncSelectionFromManualRange),
         new SizingEditPorts(

@@ -23,15 +23,8 @@ public sealed partial class FreeformHelperViewModel
         bool? currentGainEnableToRegular = null,
         bool? currentGainEnableToFull = null)
     {
-        var (enableToRegular, enableToFull) = mode switch
-        {
-            NotchCompensationModel.CurrentGain => (
-                currentGainEnableToRegular ?? true,
-                currentGainEnableToFull ?? true),
-            NotchCompensationModel.ConservativeNoGain => (true, true),
-            NotchCompensationModel.Disabled => (false, false),
-            _ => (currentGainEnableToRegular ?? true, currentGainEnableToFull ?? true),
-        };
+        (bool enableToRegular, bool enableToFull) = NotchSettings.ResolveStep3Switches(
+            mode, currentGainEnableToRegular ?? true, currentGainEnableToFull ?? true);
         using (_settingsSuppression.EnterSettingsLoading())
         using (_undoSuppression.Enter())
         {

@@ -4,6 +4,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Presentation;
 using FreeformHelper.UI.ViewModels;
 
@@ -257,14 +258,3 @@ public sealed class NotchDetailUseCase
             compensation.ToFullPolygons);
     }
 }
-
-internal sealed record NotchResolvedResultRequest(
-    CadPad CadPad, RegularGrid Grid, ProjectSettings Settings,
-    IReadOnlyList<CadPad> AllCadPads,
-    IReadOnlySet<int>? ActiveRegularPadIds,
-    NotchCompensationModel CompensationModel,
-    bool EnableToRegular, bool EnableToFull,
-    bool EnableToFullRuleEngine, bool EnableToFullRuleTrace,
-    double StrictOverlapRatio, int? AnchorIcIndex, int? AnchorDiffIndex,
-    NotchV22TargetAllocationAreaMode AllocationAreaMode,
-    NotchV22CompensationResult? PrecomputedCompensation = null);

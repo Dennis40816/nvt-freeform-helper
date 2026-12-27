@@ -16,6 +16,25 @@ public sealed partial class NotchExportSelectionViewModelTests
     private static readonly string[] _expectedRangeSelectedKeys = ["21", "24"];
 
     [Fact]
+    public void SelectedOnlyExcludesUncheckedRowsFromSelectOnlyShown()
+    {
+        var vm = new NotchExportSelectionViewModel(BuildCadStatusFilterTable()) { ShowSelectedOnly = true };
+        var removed = vm.Rows[0];
+        var kept = vm.Rows[1];
+
+        removed.IsSelected = false;
+        vm.UseShownOnlyCommand.Execute(null);
+
+        Assert.False(removed.IsSelected);
+        Assert.Same(kept, Assert.Single(vm.Rows));
+        Assert.Same(kept.Row, Assert.Single(vm.BuildSelectedTable().Rows));
+
+        vm.AreAllVisibleRowsSelected = false;
+        Assert.Empty(vm.Rows);
+        Assert.False(vm.HasSelection);
+    }
+
+    [Fact]
     public void ToggleSelectedOnlyCommand_FiltersAndRestoresRowsWithoutChangingSelection()
     {
         var vm = new NotchExportSelectionViewModel(BuildSampleTable());

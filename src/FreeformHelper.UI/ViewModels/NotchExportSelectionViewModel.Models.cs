@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -90,18 +91,24 @@ public sealed partial class NotchExportIcGroupViewModel : ObservableObject
 
 public sealed partial class NotchExportRowItemViewModel : ObservableObject
 {
-    private const int NullDiffIndex = 65535;
     private const int NoOpCombinePercent = 100;
     private const int NoOpTargetRatioPercent = 0;
 
-    public NotchExportRowItemViewModel(int rowIndex, NotchTableRow row)
+    private readonly int _nullValue;
+
+    /// <summary>Creates a preview row using the table's placeholder for unused targets.</summary>
+    public NotchExportRowItemViewModel(int rowIndex, NotchTableRow row, int nullValue = NotchSettings.DefaultNullValue)
     {
+        _nullValue = nullValue;
         RowIndex = rowIndex;
         Row = row ?? throw new ArgumentNullException(nameof(row));
     }
 
     public int RowIndex { get; }
     public NotchTableRow Row { get; }
+
+    internal (NotchAlgorithmVersion Version, int Ic, int Index) SelectionKey =>
+        (Row.Version, Row.IcIndex, Row.Version == NotchAlgorithmVersion.V22 ? Row.DiffIndex : RowIndex);
 
     [ObservableProperty] private bool _isSelected = true;
     [ObservableProperty] private bool _isPreviewSelected;
@@ -167,7 +174,7 @@ public sealed partial class NotchExportRowItemViewModel : ObservableObject
                $"target2 diff {node.TargetDiffIndex2} ({node.TargetRatioPercent2}%).";
     }
 
-    private static string BuildPrimaryOutcomeText(NotchTableRow row, bool isNoOp)
+    private string BuildPrimaryOutcomeText(NotchTableRow row, bool isNoOp)
     {
         if (isNoOp)
         {
@@ -192,7 +199,7 @@ public sealed partial class NotchExportRowItemViewModel : ObservableObject
         return (node.Flags & 1) != 0 ? "CONTINUATION" : "NONE";
     }
 
-    private static string BuildPayloadColumnsText(NotchTableRow row)
+    private string BuildPayloadColumnsText(NotchTableRow row)
     {
         if (row.V22Node is not NotchV22Node node)
         {
@@ -247,7 +254,7 @@ public sealed partial class NotchExportRowItemViewModel : ObservableObject
         return $"{node.CombinePercent.ToString(CultureInfo.InvariantCulture)}%";
     }
 
-    private static string BuildPayloadTargetText(NotchTableRow row, int target)
+    private string BuildPayloadTargetText(NotchTableRow row, int target)
     {
         if (row.V22Node is not NotchV22Node node)
         {
@@ -352,16 +359,16 @@ public sealed partial class NotchExportRowItemViewModel : ObservableObject
             : null;
     }
 
-    private static string BuildPayloadSummaryText(NotchV22Node node)
+    private string BuildPayloadSummaryText(NotchV22Node node)
     {
         return $"Anchor {node.AnchorDiffIndex}, total {node.CombinePercent}%, " +
                $"target1 {FormatDiff(node.TargetDiffIndex1)} ({node.TargetRatioPercent1}%), " +
                $"target2 {FormatDiff(node.TargetDiffIndex2)} ({node.TargetRatioPercent2}%).";
     }
 
-    private static string FormatDiff(int diffIndex)
+    private string FormatDiff(int diffIndex)
     {
-        return diffIndex == NullDiffIndex
+        return diffIndex == _nullValue
             ? "none"
             : diffIndex.ToString(CultureInfo.InvariantCulture);
     }

@@ -11,19 +11,19 @@
         <Border Classes="canvasQuickToolbar" Margin="{StaticResource InsetLeft6}">
           <primitives:BalancedWrapPanel ItemSpacing="{DynamicResource Space4}" LineSpacing="{DynamicResource Space4}"
                                       BalanceLastRow="False">
-          <ToggleButton Classes="actionGhost flat marked" Content="CAD layer"
+          <ToggleButton Classes="actionGhost canvasCheckToggle" Content="CAD layer"
                         IsChecked="{Binding ShowCad, Mode=TwoWay}"
                         ToolTip.Tip="Show or hide CAD pads on canvas."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Regular grid"
+          <ToggleButton Classes="actionGhost canvasCheckToggle" Content="Regular grid"
                         IsChecked="{Binding ShowRegular, Mode=TwoWay}"
                         ToolTip.Tip="Show or hide the regular grid on canvas."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Color by area"
+          <ToggleButton Classes="actionGhost canvasCheckToggle" Content="Color by area"
                         IsChecked="{Binding ColorCadByArea, Mode=TwoWay}"
                         ToolTip.Tip="Color CAD pads by area buckets."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Area restore Preview"
+          <ToggleButton Classes="actionGhost canvasCheckToggle" Content="Area restore Preview"
                         IsChecked="{Binding ShowNotchToRegularLabels, Mode=TwoWay}"
                         ToolTip.Tip="Display only; show or hide Area restore ratio labels."/>
-          <ToggleButton Classes="actionGhost flat marked" Content="Expand Preview"
+          <ToggleButton Classes="actionGhost canvasCheckToggle" Content="Expand Preview"
                         IsChecked="{Binding ShowNotchCanvasPreview, Mode=TwoWay}" IsEnabled="{Binding CanShowToFullPreviewToggle}"
                         ToolTip.Tip="{Binding ToFullPreviewToggleHint}"/>
           </primitives:BalancedWrapPanel>

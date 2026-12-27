@@ -77,6 +77,23 @@ public sealed class LayerToggleApplyCharacterizationTests
         }
     }
 
+    /// <summary>A category segment publishes one row update even when the requested state is already active.</summary>
+    [AvaloniaFact]
+    public async Task CategorySegment_RefreshesRowsOncePerClickAsync()
+    {
+        using var fixture = new WorkspaceFixture();
+        FreeformHelperViewModel vm = await fixture.OpenAsync();
+        Func<(int Aggregate, int CategoryRows)> raised = Count(vm);
+
+        Assert.Single(vm.DxfEdit.LayerCategoryRows).EnableCommand.Execute(null);
+        Assert.Equal((0, 1), raised());
+
+        Assert.Single(vm.DxfEdit.LayerCategoryRows).DisableCommand.Execute(null);
+        Assert.Equal((0, 2), raised());
+        Assert.True(Assert.Single(vm.DxfEdit.LayerCategoryRows).IsAllOff);
+        await WaitForGridRebuildAsync(vm);
+    }
+
     [AvaloniaFact]
     public async Task QuickSelectOfAToggleOutsideTheList_StillFlipsItAndRecordsUndoAsync()
     {

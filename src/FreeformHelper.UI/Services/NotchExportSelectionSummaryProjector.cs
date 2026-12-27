@@ -33,15 +33,17 @@ public readonly record struct NotchExportSelectionSummarySnapshot(
 
 public static class NotchExportSelectionSummaryProjector
 {
+    /// <summary>Summarizes the current scope and returns all selected export rows, including hidden rows.</summary>
     public static NotchExportSelectionSummarySnapshot Build(
         IReadOnlyList<NotchExportRowItemViewModel> allRows,
         IReadOnlyList<NotchExportRowItemViewModel> visibleRows,
-        NotchAlgorithmVersion? selectedVersion)
+        NotchAlgorithmVersion? selectedVersion,
+        out NotchExportRowItemViewModel[] selectedRows)
     {
         var scopedRows = allRows
             .Where(row => NotchExportSelectionProjectionBuilder.MatchesSelectedVersion(row, selectedVersion))
             .ToArray();
-        var selectedRows = scopedRows
+        selectedRows = scopedRows
             .Where(row => NotchExportSelectionProjectionBuilder.IsSelectedForExport(row, selectedVersion))
             .ToArray();
         var visibleRowSet = visibleRows.ToHashSet();

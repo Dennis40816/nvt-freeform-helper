@@ -26,6 +26,7 @@ public sealed class App : global::Avalonia.Application
         // Loads the XAML UI definitions from App.axaml and associated files.
         AvaloniaXamlLoader.Load(this);
         ThemeRestFills.SetRestFill(Resources, ThemeRestFill.None);
+        ThemeDarkPalettes.SetDarkPalette(Resources, ThemeDarkPalette.Neutral);
         SharedToolTipStyleService.Register();
         StartupPerfTracker.Mark("app.initialize-complete");
     }

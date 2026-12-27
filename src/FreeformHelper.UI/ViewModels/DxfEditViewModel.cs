@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Domain.Pads;
@@ -28,7 +29,16 @@ public sealed partial class DxfEditViewModel : ObservableObject, IProjectEditing
         _persistence = persistence;
         _isEditingEnabled = isEditingEnabled;
         _readCategoryStates = readCategoryStates;
-        _applyCategory = applyCategory;
+        _applyCategory = (category, isSelected) =>
+        {
+            ObservableCollection<LayerCategoryRow> previousRows = LayerCategoryRows;
+            applyCategory(category, isSelected);
+            // A cancelled or repeated click still toggles the segment, but the workspace leaves its rows unchanged.
+            if (ReferenceEquals(previousRows, LayerCategoryRows))
+            {
+                RefreshLayerCategoryRows();
+            }
+        };
         DxfEditRotationScopeOptions = BuildDxfEditRotationScopeOptions();
         InitializeDxfEditOptionSelection();
     }
@@ -40,7 +50,10 @@ public sealed partial class DxfEditViewModel : ObservableObject, IProjectEditing
 
     public bool IsProjectEditingEnabled => _isEditingEnabled();
 
-    internal void NotifyEditingAvailabilityChanged() => OnPropertyChanged(nameof(IsProjectEditingEnabled));
+    internal void NotifyEditingAvailabilityChanged()
+    {
+        OnPropertyChanged(nameof(IsProjectEditingEnabled));
+    }
 
     // Attached by the view, cleared on detach. The child and its commands survive project replacement.
     public Func<DxfEditChangeListViewModel, Task>? OpenDxfEditChangeListAsync { get; set; }
@@ -50,8 +63,10 @@ public sealed partial class DxfEditViewModel : ObservableObject, IProjectEditing
 
     // Register once at the existing position in the project editing command registry.
     internal void InitializeCommands(
-        Func<Action, IRelayCommand> createCommand, Func<Func<Task>, IAsyncRelayCommand> createAsyncCommand) =>
+        Func<Action, IRelayCommand> createCommand, Func<Func<Task>, IAsyncRelayCommand> createAsyncCommand)
+    {
         _dxfEditCommands = CreateCommands(createCommand, createAsyncCommand);
+    }
 
     private DxfEditCommands CreateCommands(
         Func<Action, IRelayCommand> createCommand, Func<Func<Task>, IAsyncRelayCommand> createAsyncCommand)

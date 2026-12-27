@@ -35,12 +35,12 @@ public sealed class CadBestMatchSeedServiceTests
             new[] { cad }, links, regulars, ic, new HashSet<int> { 42 }));
         Assert.Equal(raw, audit.Decision.RawSeed);
         Assert.Equal(CadBestMatchSeed.Empty, audit.Decision.MaskedSeed);
-        Assert.Null(CadBestMatchSeedService.BuildSeedByCadId(
-            new[] { cad }, links, regulars, ic, new HashSet<int>())[900]);
+        Assert.Null(CadBestMatchSeedService.BuildSeedDetailsByCadId(
+            new[] { cad }, links, regulars, ic, new HashSet<int>())[900].BestMatchFwDiffIndex);
     }
 
     [Fact]
-    public void BuildSeedByCadId_SkipsInactiveRegularAndFallsBackToNextBestActiveRegular()
+    public void BuildSeedDetailsByCadId_SkipsInactiveRegularAndFallsBackToNextBestActiveRegular()
     {
         var cad = new CadPad(101, "CAD101", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
@@ -62,18 +62,18 @@ public sealed class CadBestMatchSeedServiceTests
             [101] = 0,
         };
 
-        var result = CadBestMatchSeedService.BuildSeedByCadId(
+        var result = CadBestMatchSeedService.BuildSeedDetailsByCadId(
             ordered,
             cadToRegular,
             regularById,
             cadIcById,
             activeRegularPadIds: new HashSet<int> { 22 });
 
-        Assert.Equal(22, result[101]);
+        Assert.Equal(22, result[101].BestMatchFwDiffIndex);
     }
 
     [Fact]
-    public void BuildSeedByCadId_ReturnsNullWhenAllMatchedRegularsAreMaskedOut()
+    public void BuildSeedDetailsByCadId_ReturnsNullDiffWhenAllMatchedRegularsAreMaskedOut()
     {
         var cad = new CadPad(101, "CAD101", "L1", TestGeometryFactory.CreateRect(0, 0, 1, 1));
         var ordered = new[] { cad };
@@ -93,14 +93,14 @@ public sealed class CadBestMatchSeedServiceTests
             [101] = 0,
         };
 
-        var result = CadBestMatchSeedService.BuildSeedByCadId(
+        var result = CadBestMatchSeedService.BuildSeedDetailsByCadId(
             ordered,
             cadToRegular,
             regularById,
             cadIcById,
             activeRegularPadIds: new HashSet<int>());
 
-        Assert.Null(result[101]);
+        Assert.Null(result[101].BestMatchFwDiffIndex);
     }
 
     private static RegularPad BuildRegular(int regularPadId, int diffIndex, int icIndex)
