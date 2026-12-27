@@ -3,6 +3,9 @@
 using System.ComponentModel;
 using System.Globalization;
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Notch;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
@@ -50,6 +53,72 @@ public sealed class NotchDetailOpeningCharacterizationTests
             close.TrySetResult();
             await command;
         }
+    }
+
+    /// <summary>Checks the guard when the two ICs use the same local diff. An electrode of a later IC must not count
+    /// as original coverage on the first IC. The second case is the control: a later IC keeps its own cap.</summary>
+    [AvaloniaTheory]
+    [InlineData(2, 0d, 15d, 30d, 0, 150, 50)]
+    [InlineData(3, 30d, 45d, 50d, 1, 130, 30)]
+    public async Task DetailAndGenerationAgreeOnCoverageForTheSameLocalDiffAcrossIcsAsync(
+        int channels, double sourceMinX, double sourceMaxX, double electrodeMinX,
+        int expectedIc, int expectedSource, int expectedShare)
+    {
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        FreeformHelperViewModel vm = await files.CreateWithoutDxfAsync();
+        vm.RecalcBoundsOnLayerFilter = false;
+        vm.GridAlignmentMode = GridAlignmentMode.FromPanelAa;
+        vm.ActiveAreaWidth = channels * 20;
+        vm.ActiveAreaHeight = 10;
+        vm.GridPaddingPercent = 0;
+        vm.CascadeNum = 2;
+        vm.SelectedScanOrder = ScanOrder.LeftToRight_TopToBottom;
+        foreach (CascadeIcSetting ic in vm.CascadeIcSettings)
+        {
+            ic.XChannels = channels;
+            ic.YChannels = 1;
+        }
+
+        await vm.WaitForGridRebuildIdleAsync();
+        // Cells are 10 wide. The source spills half a cell to the right; the electrode fills one cell of the second IC.
+        await dxf.OpenAsync(vm, ("signal", sourceMinX, 0, sourceMaxX, 10), ("signal", electrodeMinX, 0, electrodeMinX + 10, 10));
+        vm.EnableV22 = true;
+        vm.EnableV21 = false;
+        vm.SelectedNotchCompensationModelOption = Assert.Single(vm.NotchCompensationModelOptions,
+            static option => option.Value == NotchCompensationModel.CurrentGain);
+        vm.EnableToRegular = true;
+        vm.EnableToFull = false;
+        vm.EnableTargetCoverageGuard = true;
+        vm.TargetCoverageCapPercent = 130;
+        await vm.MatchCommand.ExecuteAsync(null);
+        int source = NotchDataEditExportTestScope.FirstCadId(vm);
+        int electrode = Assert.Single(vm.CadPads, pad => pad.Id != source).Id;
+        vm.SetCadOutputFwDiffIndexOverride(source, 0);
+        vm.SetCadOutputFwDiffIndexOverride(electrode, 1);
+        Assert.True(vm.TryGetCadIcIndex(electrode, out int icIndex));
+        Assert.Equal(1, icIndex);
+        Assert.True(vm.TryGetCadOutputFwDiffIndex(electrode, out int diff));
+        Assert.Equal(1, diff);
+        NotchDataEditExportTestScope.Tag(vm, source, FreeformType.XWay);
+        vm.ApplyCanvasSelection([source], []);
+        NotchDetailViewModel? opened = null;
+        vm.OpenNotchDetailAsync = detail =>
+        {
+            opened = detail;
+            return Task.CompletedTask;
+        };
+
+        await vm.ShowNotchDetailCommand.ExecuteAsync(null);
+        await GenerateAsync(vm);
+
+        NotchTableRow row = Assert.Single(Assert.IsType<NotchTable>(vm.NotchCacheForTests.LastGeneratedTable).Rows);
+        Assert.Equal(expectedIc, row.IcIndex);
+        Assert.Equal(diff, row.Values[2]);
+        Assert.Equal(expectedShare, row.Values[3]);
+        Assert.Equal(expectedSource, row.Values[1]);
+        Assert.NotNull(opened);
+        Assert.Equal(row.Values, Assert.Single(Assert.Single(opened.Sources).Rows).Values.Select(static value => value.Value));
     }
 
     [AvaloniaFact]
