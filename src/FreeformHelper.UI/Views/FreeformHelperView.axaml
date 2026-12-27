@@ -81,6 +81,7 @@
         <Grid Grid.Row="0">
           <controls:PadCanvas x:Name="PadCanvas"
                               CadPads="{Binding CadPads}"
+                              ReferencePads="{Binding DxfWorkspace.VisibleReferencePads}"
                               RegularPads="{Binding RegularPads}"
                               ShowCad="{Binding ShowCad}"
                               ShowRegular="{Binding ShowRegular}"

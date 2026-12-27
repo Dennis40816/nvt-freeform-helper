@@ -125,7 +125,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var layers = new CadEditLayers(
             DxfWorkspace.CaptureLayerSelectionSnapshot, DxfWorkspace.PreserveDxfDependentLayerSelections, UpdateLayerToggles,
             DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit, CadLayersMatchDocument, name => DxfEditTargetLayerName = name,
-            DxfWorkspace.DescribeBlockedPadMove);
+            DxfWorkspace.DescribeBlockedPadMove, DxfWorkspace.IsReferenceLayer);
         var effects = new CadEditEffects(
             InteractionState.ClosePadInfo, () => _selectionCoordinator.ClearSelection(CanvasHost),
             DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved, PushUndo);
@@ -136,7 +136,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     }
 
     private DxfEditInteraction CreateDxfEditInteraction() => new(
-        () => _selectedCadIds, () => DxfEdit.PanelInput, name => DxfEdit.DxfEditNewLayerName = name,
+        () => InteractionState.SelectedCadIdSet, () => DxfEdit.PanelInput, name => DxfEdit.DxfEditNewLayerName = name,
         FocusDxfEditCadPad, SetStatus,
         () => OnPropertyChanged(nameof(CanOffsetSelectedCadOutputFwDiffIndices)),
         () => OnPropertyChanged(nameof(Step4DiffShiftSelectionSummary)));

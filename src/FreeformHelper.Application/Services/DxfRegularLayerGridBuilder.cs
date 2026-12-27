@@ -25,7 +25,7 @@ public sealed class DxfRegularLayerGridBuilder
         if (layerPads.Pads.Count != expected)
         {
             throw new InvalidOperationException(
-                $"DXF regular layer pads count mismatch. Expected {expected} ({rows}x{cols}), got {layerPads.Pads.Count}.");
+                $"DXF reference layer pads count mismatch. Expected {expected} ({rows}x{cols}), got {layerPads.Pads.Count}.");
         }
 
         var pads = new List<RegularPad>(expected);
@@ -69,7 +69,7 @@ public sealed class DxfRegularLayerGridBuilder
             if (rowSlice.Count != cols)
             {
                 throw new InvalidOperationException(
-                    $"DXF regular layer row grouping mismatch at row {row}. Expected {cols}, got {rowSlice.Count}.");
+                    $"DXF reference layer row grouping mismatch at row {row}. Expected {cols}, got {rowSlice.Count}.");
             }
 
             rowMajor.AddRange(rowSlice);

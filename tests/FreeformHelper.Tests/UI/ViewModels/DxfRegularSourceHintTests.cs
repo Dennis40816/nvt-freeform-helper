@@ -15,12 +15,12 @@ public sealed class DxfRegularSourceHintTests
 {
     [AvaloniaTheory]
     [InlineData(false, null, 0, "DXF regular source: load DXF first.")]
-    [InlineData(true, null, 0, "DXF regular source: select a regular layer.")]
-    [InlineData(true, " ", 0, "DXF regular source: select a regular layer.")]
-    [InlineData(true, "missing", 0, "Regular layer 'missing' has no visible pads.")]
-    [InlineData(true, "regular", 1, "Regular layer 'regular' has no visible pads.")]
-    [InlineData(true, "regular", 2, "Regular layer 'regular' has no visible pads.")]
-    [InlineData(true, "REGULAR", 0, "Regular layer 'REGULAR': pads=1, matches X*Y=1*1.")]
+    [InlineData(true, null, 0, "DXF regular source: select a reference layer.")]
+    [InlineData(true, " ", 0, "DXF regular source: select a reference layer.")]
+    [InlineData(true, "missing", 0, "Reference layer 'missing' has no visible pads.")]
+    [InlineData(true, "regular", 1, "Reference layer 'regular' has no visible pads.")]
+    [InlineData(true, "regular", 2, "Reference layer 'regular' has no visible pads.")]
+    [InlineData(true, "REGULAR", 0, "Reference layer 'REGULAR': pads=1, matches X*Y=1*1.")]
     public void Refresh_KeepsSourceOutcomeText(bool hasCad, string? layer, int hiddenKind, string expected)
     {
         using var lifetime = new SettingsDraftTestScope();
@@ -39,11 +39,11 @@ public sealed class DxfRegularSourceHintTests
     }
 
     [AvaloniaTheory]
-    [InlineData(4.5, 2.5, 3.5, "Regular layer pads=10, current X*Y=4*2=8. " +
+    [InlineData(4.5, 2.5, 3.5, "Reference layer pads=10, current X*Y=4*2=8. " +
         "Keep Y=2 -> set X=5. Closest exact pair: X=5, Y=2. With Cascade=4, suggested per-IC X: 2/1/1/1.")]
-    [InlineData(0, -1, 0, "Regular layer pads=10, current X*Y=1*1=1. " +
+    [InlineData(0, -1, 0, "Reference layer pads=10, current X*Y=1*1=1. " +
         "Keep Y=1 -> set X=10. Keep X=1 -> set Y=10. Closest exact pair: X=2, Y=5.")]
-    [InlineData(4.5, 2.5, 9.5, "Regular layer pads=10, current X*Y=4*2=8. " +
+    [InlineData(4.5, 2.5, 9.5, "Reference layer pads=10, current X*Y=4*2=8. " +
         "Keep Y=2 -> set X=5. Closest exact pair: X=5, Y=2. Cascade=10 exceeds suggested X=5; set Cascade <= 5.")]
     public void Refresh_MismatchUsesRoundedPendingValuesWhileRebuildUsesSettings(double x, double y, double cascade, string expected)
     {
@@ -67,7 +67,7 @@ public sealed class DxfRegularSourceHintTests
         var rebuilt = GridRebuildOrchestrator.Build(FreeformHelperViewModelPrivateAccess.CreateGridRebuildBuildRequestSnapshot(vm));
 
         Assert.Equal(expected, vm.DxfRegularSourceHint);
-        const string rebuildHint = "Regular layer pads=10, current X*Y=3*2=6. " +
+        const string rebuildHint = "Reference layer pads=10, current X*Y=3*2=6. " +
             "Keep Y=2 -> set X=5. Closest exact pair: X=5, Y=2. With Cascade=2, suggested per-IC X: 3/2.";
         Assert.False(rebuilt.Success);
         Assert.Null(rebuilt.Grid);
@@ -98,7 +98,7 @@ public sealed class DxfRegularSourceHintTests
         var selected = GridSourceRules.SelectDxfLayer(
             request.Cad, request.RegularSourceLayerName, request.HiddenCadPadIds, request.Settings);
 
-        Assert.Equal("Regular layer 'REGULAR': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
+        Assert.Equal("Reference layer 'REGULAR': pads=1, matches X*Y=1*1.", vm.DxfRegularSourceHint);
         Assert.Equal("Ready.", selected.StatusText);
         Assert.Null(selected.CanvasHint);
         Assert.Null(selected.DxfRegularSourceHint);

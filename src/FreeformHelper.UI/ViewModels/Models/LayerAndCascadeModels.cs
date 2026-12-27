@@ -34,6 +34,21 @@ public sealed partial class LayerToggle : ObservableObject
     /// </summary>
     [ObservableProperty] private bool _isSelected;
 
+    private bool _isReference;
+    private string? _referenceWarning;
+
+    public bool IsReference
+    {
+        get => _isReference;
+        internal set => SetProperty(ref _isReference, value);
+    }
+
+    public string? ReferenceWarning
+    {
+        get => _referenceWarning;
+        internal set => SetProperty(ref _referenceWarning, value);
+    }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LayerToggle"/> class.
     /// </summary>

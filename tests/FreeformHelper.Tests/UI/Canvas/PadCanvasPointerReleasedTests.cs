@@ -129,6 +129,85 @@ public sealed class PadCanvasPointerReleasedTests
     }
 
     [AvaloniaFact]
+    public void ClickRelease_RegularPadWinsOverTheReferenceUntilTheSecondClick()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(0, 0, 10, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+
+        Click(canvas, _firstRegular);
+        AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0);
+        Assert.Empty(PadCanvasPrivateAccess.SelectedCadIds(canvas));
+
+        Click(canvas, _firstRegular, offsetX: 3);
+        AssertSame(PadCanvasPrivateAccess.SelectedCadIds(canvas), pad.Id);
+
+        Click(canvas, _firstRegular);
+        AssertSame(PadCanvasPrivateAccess.SelectedRegIdx(canvas), 0);
+    }
+
+    [AvaloniaFact]
+    public void ClickRelease_OnAReferencePadWithNoOtherPad_SelectsItAtOnce()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(20, 0, 30, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+
+        Click(canvas, _emptySpace);
+
+        AssertSame(PadCanvasPrivateAccess.SelectedCadIds(canvas), pad.Id);
+    }
+
+    [AvaloniaFact]
+    public void SecondClickAtTheSamePosition_SelectsTheCoveredReferenceWithoutOpeningSensorDetails()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(30, 0, 40, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+        var opened = false;
+        var selected = new List<int>();
+        canvas.CadPadContextRequested += (_, _) => opened = true;
+        canvas.SelectionChanged += (_, e) => selected.AddRange(e.SelectedCadPadIds);
+
+        Click(canvas, _cadOnly);
+        // 3 px away: too far for a double click, close enough to count as the same position.
+        Click(canvas, _cadOnly, offsetX: 3);
+        Assert.Equal([20, pad.Id], selected);
+        Assert.False(opened);
+    }
+
+    [AvaloniaFact]
+    public void DoubleClickOnACoveredPosition_StillOpensTheSensorDetails()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(30, 0, 40, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+        var opened = new List<int>();
+        canvas.CadPadContextRequested += (_, e) => opened.Add(e.Pad.Id);
+
+        Click(canvas, _cadOnly);
+        Click(canvas, _cadOnly);
+
+        Assert.Equal(20, Assert.Single(opened));
+    }
+
+    [AvaloniaFact]
+    public void RepeatedAltClick_StillSelectsTheRegularPad()
+    {
+        var canvas = CreateCanvas();
+        var pad = new CadPad(21, "Reference", "L2", TestGeometryFactory.CreateRect(0, 0, 10, 10));
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [pad.Id] = pad };
+        PadCanvasSelectionChangedEventArgs? selection = null;
+        canvas.SelectionChanged += (_, e) => selection = e;
+        Click(canvas, _firstRegular, RawInputModifiers.Alt);
+        Click(canvas, _firstRegular, RawInputModifiers.Alt);
+
+        Assert.NotNull(selection);
+        Assert.Equal(0, Assert.Single(selection.SelectedRegularPadIndices));
+        Assert.Empty(selection.SelectedCadPadIds);
+    }
+
+    [AvaloniaFact]
     public void ClickRelease_OnEmptySpace_ClearsTheSelectionAndTheAnchor()
     {
         var canvas = CreateCanvas();
@@ -261,10 +340,11 @@ public sealed class PadCanvasPointerReleasedTests
         return changes;
     }
 
-    private static void Click(PadCanvas canvas, Point2 world, RawInputModifiers modifiers = RawInputModifiers.None)
+    private static void Click(
+        PadCanvas canvas, Point2 world, RawInputModifiers modifiers = RawInputModifiers.None, double offsetX = 0)
     {
         var window = WindowOf(canvas);
-        var screen = ToWindow(canvas, world);
+        var screen = ToWindow(canvas, world) + new Point(offsetX, 0);
         window.MouseDown(screen, MouseButton.Left, modifiers);
         window.MouseUp(screen, MouseButton.Left, modifiers);
     }

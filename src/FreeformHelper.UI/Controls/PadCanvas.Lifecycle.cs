@@ -20,6 +20,12 @@ public sealed partial class PadCanvas
         // Subscribe to changes in properties that affect rendering or internal caches.
         // Use granular cache invalidation to avoid rebuilding unrelated caches.
         this.GetObservable(CadPadsProperty).Subscribe(_ => InvalidateCadDataCaches());
+        this.GetObservable(ReferencePadsProperty).Subscribe(_ =>
+        {
+            _cachedWorldBounds = null;
+            _cadGeometryCache = null;
+            RequestVisualRefresh();
+        });
         this.GetObservable(RegularPadsProperty).Subscribe(_ => InvalidateRegularDataCaches());
         // For properties that only affect colors or visual styles, only specific caches are reset, or just visual invalidation.
         PadCanvasRefreshSubscriptions.SubscribeVisualRefresh(this, () => RequestVisualRefresh());

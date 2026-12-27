@@ -82,7 +82,7 @@ internal sealed class CadExportWorkflow(
         if (toAppend.Count > 0)
         {
             logger.Info(CultureInfo.InvariantCulture,
-                "DXF visible export appended regular source layer pads: layer={0}, appended={1}, total={2}.",
+                "DXF visible export appended reference layer pads: layer={0}, appended={1}, total={2}.",
                 regularLayerName, toAppend.Count, pads.Count);
         }
 
