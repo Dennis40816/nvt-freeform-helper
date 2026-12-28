@@ -67,17 +67,10 @@ public sealed partial class PadCanvas
                 _visibleCadSelected,
                 (ctx, pad, selected, style) => DrawRegularPad(ctx, pad, selected, style.FillBase, style.FillSelected, style.FillFreeform, style.PenBase, style.PenSelected, style.PenFreeform, style.PenUnmatched),
                 (ctx, pad, selected, style, lowDetail) => DrawCadPad(ctx, pad, selected, style.FillDefault, style.FillSelected, style.FillOverlap, style.Pen, style.PenSelected, style.PenOverlap, lowDetail));
-            DrawReferencePads(context, renderFrame.ViewFrame.WorldViewport, selected: false);
-            if (renderFrame.ShowCad && ReferencePads is { Count: > 0 })
-            {
-                // Mask reference dashes before the grid and translucent sensor fills are painted.
-                foreach (var pad in _visibleCadUnselected.Concat(_visibleCadSelected))
-                {
-                    context.DrawGeometry(background, null, _cadGeometryCache![pad.Id]);
-                }
-            }
+            var references = CreateReferencePainter(renderFrame.ViewFrame.WorldViewport);
+            references?.DrawIdle(context, background, renderFrame.ShowCad ? _visibleCadUnselected.Concat(_visibleCadSelected) : []);
             padPainter.Draw(context, renderFrame.ShowRegular, renderFrame.ShowCad, regularStyle, cadStyle, renderFrame.LowDetailMode);
-            DrawReferencePads(context, renderFrame.ViewFrame.WorldViewport, selected: true);
+            references?.DrawSelected(context);
             geometryDrawElapsedMs = ElapsedMilliseconds(geometryStarted);
 
             if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect) && !renderFrame.SecondaryVisualsDeferred)

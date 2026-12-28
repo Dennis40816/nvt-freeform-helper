@@ -277,7 +277,9 @@ public sealed class LeftDxfLayerSearchTests
         var view = new LeftDxfPanel { DataContext = vm };
         var window = new Window
         {
-            Width = 600, Height = 1000, Content = view,
+            Width = 600,
+            Height = 1000,
+            Content = view,
             RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light,
         };
         try
@@ -329,18 +331,7 @@ public sealed class LeftDxfLayerSearchTests
             Assert.NotEmpty(inkRows);
             var center = glyph.TranslatePoint(new Point(0, (inkRows[0] + inkRows[^1] + 1) / 2d), row)!.Value.Y;
             Assert.InRange(Math.Abs(center - (row.Bounds.Height / 2)), 0, 0.5);
-            var rename = Assert.Single(menu.Items.OfType<MenuItem>(), item => item.InputGesture?.Key == Key.F2);
-            var gesture = Assert.Single(rename.GetVisualDescendants().OfType<TextBlock>(), text => text.Name == "PART_InputGestureText");
-            Assert.True(gesture.IsEffectivelyVisible);
-            gesture.Transitions = null;
-            var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(gesture.Foreground);
-            Assert.True(window.TryFindResource("NfcTextSecondaryBrush", window.ActualThemeVariant, out var secondary));
-            Assert.Equal(secondary, foreground);
-            var presenter = rename.FindAncestorOfType<MenuFlyoutPresenter>()!;
-            var surface = Assert.IsAssignableFrom<ISolidColorBrush>(presenter.Background).Color;
-            var fill = Assert.IsAssignableFrom<ISolidColorBrush>(rename.Background);
-            var background = ColorContrast.CompositeOver(fill.Color, fill.Opacity, surface);
-            Assert.True(ColorContrast.Ratio(ColorContrast.CompositeOver(foreground.Color, foreground.Opacity, background), background) >= 4.5);
+            AssertGestureReadable(window, menu);
             menu.Hide();
         }
         finally
@@ -385,6 +376,23 @@ public sealed class LeftDxfLayerSearchTests
         {
             window.Close();
         }
+    }
+
+    // The F2 hint keeps 4.5:1 against the highlighted menu row.
+    private static void AssertGestureReadable(Window window, MenuFlyout menu)
+    {
+        var rename = Assert.Single(menu.Items.OfType<MenuItem>(), item => item.InputGesture?.Key == Key.F2);
+        var gesture = Assert.Single(rename.GetVisualDescendants().OfType<TextBlock>(), text => text.Name == "PART_InputGestureText");
+        Assert.True(gesture.IsEffectivelyVisible);
+        gesture.Transitions = null;
+        var foreground = Assert.IsAssignableFrom<ISolidColorBrush>(gesture.Foreground);
+        Assert.True(window.TryFindResource("NfcTextSecondaryBrush", window.ActualThemeVariant, out var secondary));
+        Assert.Equal(secondary, foreground);
+        var presenter = rename.FindAncestorOfType<MenuFlyoutPresenter>()!;
+        var surface = Assert.IsAssignableFrom<ISolidColorBrush>(presenter.Background).Color;
+        var fill = Assert.IsAssignableFrom<ISolidColorBrush>(rename.Background);
+        var background = ColorContrast.CompositeOver(fill.Color, fill.Opacity, surface);
+        Assert.True(ColorContrast.Ratio(ColorContrast.CompositeOver(foreground.Color, foreground.Opacity, background), background) >= 4.5);
     }
 
     private static LayerSearchBox Search(LeftDxfPanel view) =>

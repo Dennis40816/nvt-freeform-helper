@@ -21,10 +21,7 @@ public sealed partial class PadCanvas
         var props = e.GetCurrentPoint(this).Properties;
         _lastPointer = e.GetPosition(this); // Record current pointer position.
 
-        if (!props.IsLeftButtonPressed || e.KeyModifiers != KeyModifiers.None || IsSpaceDown())
-        {
-            _selectionState.LastClickPosition = null;
-        }
+        _selectionState.KeepLastClick(props.IsLeftButtonPressed && e.KeyModifiers == KeyModifiers.None && !IsSpaceDown());
 
         // If any mouse button is pressed, cancel any pending single selections.
         if (props.IsLeftButtonPressed || props.IsRightButtonPressed)

@@ -8,29 +8,20 @@ namespace FreeformHelper.UI.Controls;
 
 public sealed partial class PadCanvas
 {
-    private void DrawReferencePads(DrawingContext context, Rect2 viewport, bool selected)
+    private PadCanvasReferencePainter? CreateReferencePainter(Rect2 viewport)
     {
-        if (!ShowCad || ReferencePads is not { Count: > 0 } pads) return;
+        if (!ShowCad || ReferencePads is not { Count: > 0 } pads) return null;
 
         EnsureCadGeometryCache();
         var scale = GetResourceDouble("CanvasReferenceScale");
         var dash = this.TryFindResource("CanvasReferenceDash", ActualThemeVariant, out var value) ? value as IDashStyle : null;
-        var pen = new Pen(
-            GetResourceBrush(selected ? "BrushCanvasReferenceSelected" : "BrushCanvasReference", Brushes.Transparent),
-            GetResourceDouble(selected ? "CanvasReferenceSelectedStroke" : "CanvasReferenceStroke") / (_zoom * scale),
-            dashStyle: selected ? null : dash);
-        var fill = selected ? GetResourceBrush("BrushCanvasReferenceSelectedFill", Brushes.Transparent) : null;
-        foreach (var pad in pads.Values)
-        {
-            if (selected != _selectionState.SelectedCadIds.Contains(pad.Id) || !viewport.Intersects(pad.Bounds)) continue;
-
-            var center = GetBoundsCenter(pad.Bounds);
-            var inset = new Matrix(scale, 0, 0, scale, center.X * (1 - scale), center.Y * (1 - scale));
-            using (context.PushTransform(inset))
-            {
-                context.DrawGeometry(fill, pen, _cadGeometryCache![pad.Id]);
-            }
-        }
+        Pen CreatePen(string brush, string stroke, IDashStyle? style) => new(
+            GetResourceBrush(brush, Brushes.Transparent), GetResourceDouble(stroke) / (_zoom * scale), dashStyle: style);
+        return new PadCanvasReferencePainter(
+            pads.Values.Where(pad => viewport.Intersects(pad.Bounds)), _cadGeometryCache!, _selectionState.SelectedCadIds,
+            CreatePen("BrushCanvasReference", "CanvasReferenceStroke", dash),
+            CreatePen("BrushCanvasReferenceSelected", "CanvasReferenceSelectedStroke", null),
+            GetResourceBrush("BrushCanvasReferenceSelectedFill", Brushes.Transparent), scale);
     }
 
     /// <summary>

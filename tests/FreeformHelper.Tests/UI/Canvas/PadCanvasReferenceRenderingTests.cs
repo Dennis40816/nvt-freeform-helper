@@ -23,11 +23,15 @@ public sealed class PadCanvasReferenceRenderingTests
         var sensor = TestGeometryFactory.CreateCadPad(2, "sensor", 10, -2, 22, 22);
         var canvas = new PadCanvas
         {
-            ShowCad = true, ShowRegular = true, ShowAxisLabels = false,
-            CadFillOpacity = 0.2, ColorCadByArea = false,
+            ShowCad = true,
+            ShowRegular = true,
+            ShowAxisLabels = false,
+            CadFillOpacity = 0.2,
+            ColorCadByArea = false,
             RegularFillOpacity = 0,
             RegularPads = [TestGeometryFactory.CreateRegularPad(0, 0, 0, 12, 0, 16, 20)],
-            CadPads = [sensor], ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference },
+            CadPads = [sensor],
+            ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference },
         };
         var window = new Window { Width = 300, Height = 300, Content = canvas };
         try
@@ -71,7 +75,9 @@ public sealed class PadCanvasReferenceRenderingTests
         var reference = TestGeometryFactory.CreateCadPad(1, "reference", 0, 0, 20, 20);
         var canvas = new PadCanvas
         {
-            ShowCad = true, ShowAxisLabels = false, CadPads = [],
+            ShowCad = true,
+            ShowAxisLabels = false,
+            CadPads = [],
             ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference },
         };
         var window = new Window { Width = 300, Height = 300, Content = canvas };

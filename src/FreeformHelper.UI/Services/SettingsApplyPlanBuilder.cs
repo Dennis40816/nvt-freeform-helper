@@ -86,11 +86,9 @@ internal static class SettingsApplyPlanBuilder
         switch (propertyName)
         {
             case nameof(FreeformHelperViewModel.ResetAllSettingsToDefaults):
-                effects |= SettingsChangeEffects.InvalidateNotchCompensationCache |
-                           SettingsChangeEffects.RefreshDxfRegularSourceHint |
+                effects |= SettingsChangeEffects.InvalidateNotchCompensationCache | SettingsChangeEffects.RefreshDxfRegularSourceHint |
                            SettingsChangeEffects.TriggerGridRebuildWithFit;
-                actions |= SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource |
-                           SettingsOrchestrationActions.RefilterForRegularSource |
+                actions |= SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource | SettingsOrchestrationActions.RefilterForRegularSource |
                            SettingsOrchestrationActions.InvalidateNotchValidationCache |
                            SettingsOrchestrationActions.ShowSettingsResetStatus;
                 break;
