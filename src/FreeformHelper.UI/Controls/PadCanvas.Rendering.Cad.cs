@@ -19,6 +19,7 @@ public sealed partial class PadCanvas
             GetResourceBrush(selected ? "BrushCanvasReferenceSelected" : "BrushCanvasReference", Brushes.Transparent),
             GetResourceDouble(selected ? "CanvasReferenceSelectedStroke" : "CanvasReferenceStroke") / (_zoom * scale),
             dashStyle: selected ? null : dash);
+        var fill = selected ? GetResourceBrush("BrushCanvasReferenceSelectedFill", Brushes.Transparent) : null;
         foreach (var pad in pads.Values)
         {
             if (selected != _selectionState.SelectedCadIds.Contains(pad.Id) || !viewport.Intersects(pad.Bounds)) continue;
@@ -27,7 +28,7 @@ public sealed partial class PadCanvas
             var inset = new Matrix(scale, 0, 0, scale, center.X * (1 - scale), center.Y * (1 - scale));
             using (context.PushTransform(inset))
             {
-                context.DrawGeometry(null, pen, _cadGeometryCache![pad.Id]);
+                context.DrawGeometry(fill, pen, _cadGeometryCache![pad.Id]);
             }
         }
     }

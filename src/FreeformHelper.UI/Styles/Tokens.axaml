@@ -52,6 +52,7 @@
       <Color x:Key="ColorCanvasBackground">#0A0A0A</Color>
       <Color x:Key="ColorCanvasReference">#888D929A</Color>
       <Color x:Key="ColorCanvasReferenceSelected">#F2F0EB</Color>
+      <Color x:Key="ColorCanvasReferenceSelectedFill">#26F2F0EB</Color>
       <Color x:Key="ColorCanvasAxisLabel">#D2DCF0</Color>
       <Color x:Key="ColorCanvasIcBlockFill">#1F4DA3FF</Color>
       <Color x:Key="ColorCanvasIcBlockStroke">#A04DA3FF</Color>
@@ -163,6 +164,7 @@
       <Color x:Key="ColorCanvasBackground">#FFFFFF</Color>
       <Color x:Key="ColorCanvasReference">#99576070</Color>
       <Color x:Key="ColorCanvasReferenceSelected">#202128</Color>
+      <Color x:Key="ColorCanvasReferenceSelectedFill">#1F202128</Color>
       <Color x:Key="ColorCanvasAxisLabel">#1E2430</Color>
       <Color x:Key="ColorCanvasIcBlockFill">#142B6CB0</Color>
       <Color x:Key="ColorCanvasIcBlockStroke">#8A2B6CB0</Color>
@@ -256,6 +258,7 @@
   <SolidColorBrush x:Key="BrushCanvasBackground" Color="{DynamicResource ColorCanvasBackground}"/>
   <SolidColorBrush x:Key="BrushCanvasReference" Color="{DynamicResource ColorCanvasReference}"/>
   <SolidColorBrush x:Key="BrushCanvasReferenceSelected" Color="{DynamicResource ColorCanvasReferenceSelected}"/>
+  <SolidColorBrush x:Key="BrushCanvasReferenceSelectedFill" Color="{DynamicResource ColorCanvasReferenceSelectedFill}"/>
   <SolidColorBrush x:Key="BrushCanvasAxisLabel" Color="{DynamicResource ColorCanvasAxisLabel}"/>
   <SolidColorBrush x:Key="BrushCanvasIcBlockFill" Color="{DynamicResource ColorCanvasIcBlockFill}"/>
   <SolidColorBrush x:Key="BrushCanvasIcBlockStroke" Color="{DynamicResource ColorCanvasIcBlockStroke}"/>

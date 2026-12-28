@@ -63,4 +63,34 @@ public sealed class PadCanvasReferenceRenderingTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task SelectedReferencePadIsFilledAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var reference = TestGeometryFactory.CreateCadPad(1, "reference", 0, 0, 20, 20);
+        var canvas = new PadCanvas
+        {
+            ShowCad = true, ShowAxisLabels = false, CadPads = [],
+            ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference },
+        };
+        var window = new Window { Width = 300, Height = 300, Content = canvas };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            canvas.FitToContent();
+            await HeadlessUiPump.FlushQueueAsync();
+            var centre = canvas.WorldToScreen(new Point2(10, 10));
+            using var idle = FramePixels.Render(canvas);
+            canvas.SetSelection([reference.Id], []);
+            await HeadlessUiPump.FlushQueueAsync();
+            using var selected = FramePixels.Render(canvas);
+            Assert.NotEqual(idle.GetPixel((int)centre.X, (int)centre.Y), selected.GetPixel((int)centre.X, (int)centre.Y));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }
