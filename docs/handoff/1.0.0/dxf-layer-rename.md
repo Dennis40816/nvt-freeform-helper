@@ -37,14 +37,16 @@ git diff --stat origin/main...HEAD -- src tests
 ## 2026-12-28 · Combined with the reference layer and matched to the design
 
 Status: local. Branch `feat/layers/reference-layer-and-rename`, base `a8019497`, code head
-`d209838d`, target `main`. The branch carries the rename work above and the reference layer work,
+`44f6cfba`, target `main`. The branch carries the rename work above and the reference layer work,
 and replaces `feat/ui/reference-layer`.
 
-The layer row, its menu, the pad count warning and the dashed reference outlines now follow the
-approved design images in the dark and light themes. The affected UI tests passed (1334 of 1334)
-at `d209838d`. The new row, warning and canvas tests failed against the previous views first.
+The layer row, its menu, the pad count warning, the dashed reference outlines and the selected
+reference pad now follow the approved design images in the dark and light themes. The new row,
+warning and canvas tests failed against the previous code first. The reference layer drawing then
+moved to `PadCanvasReferencePainter`, and the canvas type ceiling in the ledger dropped to 4674.
+The affected tests passed (2504 of 2504) on that code.
 
-One of those runs had a single headless cleanup error (`The calling thread cannot access this
+One earlier run had a single headless cleanup error (`The calling thread cannot access this
 object`) in `DisplaySettingsCanvasEffectTests`. The same set passed on the next run.
 
 Left: full test run, `lint.ps1 -AllFiles`, `repo-health.ps1 -Mode Verify` and an independent
