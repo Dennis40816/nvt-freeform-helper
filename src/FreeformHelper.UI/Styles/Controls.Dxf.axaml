@@ -70,6 +70,10 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}"/>
   </Style>
 
+  <Style Selector="controls|FontIcon.layerWarningIcon">
+    <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextBrush}"/>
+  </Style>
+
   <!-- The inline rename field keeps its filled surface while it has focus. -->
   <Style Selector="TextBox.layerRenameBox:focus /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource NfcBorderMutedBrush}"/>

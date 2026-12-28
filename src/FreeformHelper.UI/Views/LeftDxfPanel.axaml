@@ -135,8 +135,8 @@
                             <controls:FontIcon Classes="symbols iconSm" Opacity="0"
                                                Glyph="{x:Static icons:NvtIcons.Visibility}"/>
                             <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
-                              <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Warning}"
-                                                 Foreground="{DynamicResource NfcWarningTextBrush}"/>
+                              <controls:FontIcon Classes="symbols iconSm layerWarningIcon"
+                                                 Glyph="{x:Static icons:NvtIcons.Warning}"/>
                               <TextBlock Grid.Column="1" Text="{Binding ReferenceWarning}" TextWrapping="Wrap"
                                          Foreground="{DynamicResource NfcWarningTextBrush}"/>
                             </Grid>
