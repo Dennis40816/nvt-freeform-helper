@@ -131,7 +131,8 @@
                           <Grid Grid.Row="1" ColumnDefinitions="Auto,*"
                                 IsVisible="{Binding ReferenceWarning, Converter={x:Static data:StringConverters.IsNotNullOrEmpty}}"
                                 ColumnSpacing="{StaticResource Space6}" Margin="{StaticResource Inset4}">
-                            <controls:FontIcon Classes="symbols iconSm" Foreground="{DynamicResource BrushTransparent}"
+                            <!-- An unseen eye keeps the warning aligned with the layer name. -->
+                            <controls:FontIcon Classes="symbols iconSm" Opacity="0"
                                                Glyph="{x:Static icons:NvtIcons.Visibility}"/>
                             <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
                               <controls:FontIcon Classes="symbols iconSm" Glyph="{x:Static icons:NvtIcons.Warning}"

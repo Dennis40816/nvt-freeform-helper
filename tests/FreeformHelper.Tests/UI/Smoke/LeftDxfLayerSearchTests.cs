@@ -372,6 +372,12 @@ public sealed class LeftDxfLayerSearchTests
             Assert.InRange(Math.Abs(name.TranslatePoint(default, view)!.Value.X - warning.TranslatePoint(default, view)!.Value.X), 0, 1);
             var row = eye.FindAncestorOfType<Border>()!;
             Assert.True(warning.TranslatePoint(default, row)!.Value.Y >= row.Bounds.Height);
+            // Nothing is drawn where the eye sits on the line above.
+            var warningLine = warning.FindAncestorOfType<Grid>()!.FindAncestorOfType<Grid>()!;
+            var iconLeft = (int)warning.TranslatePoint(default, warningLine)!.Value.X;
+            using var pixels = FramePixels.Render(warningLine);
+            Assert.DoesNotContain(Enumerable.Range(0, iconLeft - 1), x =>
+                Enumerable.Range(0, pixels.Height).Any(y => pixels.GetPixel(x, y).Alpha > 0));
         }
         finally
         {
