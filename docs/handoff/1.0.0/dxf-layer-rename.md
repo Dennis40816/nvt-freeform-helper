@@ -33,3 +33,19 @@ files; say so in the pull request.
 ```powershell
 git diff --stat origin/main...HEAD -- src tests
 ```
+
+## 2026-12-28 · Combined with the reference layer and matched to the design
+
+Status: local. Branch `feat/layers/reference-layer-and-rename`, base `a8019497`, code head
+`d209838d`, target `main`. The branch carries the rename work above and the reference layer work,
+and replaces `feat/ui/reference-layer`.
+
+The layer row, its menu, the pad count warning and the dashed reference outlines now follow the
+approved design images in the dark and light themes. The affected UI tests passed (1334 of 1334)
+at `d209838d`. The new row, warning and canvas tests failed against the previous views first.
+
+One of those runs had a single headless cleanup error (`The calling thread cannot access this
+object`) in `DisplaySettingsCanvasEffectTests`. The same set passed on the next run.
+
+Left: full test run, `lint.ps1 -AllFiles`, `repo-health.ps1 -Mode Verify` and an independent
+review on the final head, then the pull request. The pull request reports their results.
