@@ -86,7 +86,8 @@
                               <ToggleButton x:Name="LayerEye" Classes="layerToggle actionGhost flat"
                                             IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                            Padding="{StaticResource Inset4}" ToolTip.Tip="{Binding NameToolTip}">
+                                            Padding="{StaticResource Inset4}" ToolTip.Tip="{Binding NameToolTip}"
+                                            ToolTip.Placement="BottomEdgeAlignedLeft" ToolTip.VerticalOffset="{StaticResource Space2}">
                                 <ToggleButton.IsVisible>
                                   <MultiBinding Converter="{x:Static converters:LayerSearchConverters.IsMatch}">
                                     <Binding Path="Name"/>
@@ -135,7 +136,7 @@
                             <controls:FontIcon Classes="symbols iconSm" Opacity="0"
                                                Glyph="{x:Static icons:NvtIcons.Visibility}"/>
                             <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Space4}">
-                              <controls:FontIcon Classes="symbols iconSm layerWarningIcon"
+                              <controls:FontIcon Classes="symbols layerWarningIcon"
                                                  Glyph="{x:Static icons:NvtIcons.Warning}"/>
                               <TextBlock Grid.Column="1" Text="{Binding ReferenceWarning}" TextWrapping="Wrap"
                                          Foreground="{DynamicResource NfcWarningTextBrush}"/>
@@ -144,7 +145,8 @@
                         </Grid>
                         <Grid IsVisible="{Binding IsRenaming}" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
                               ColumnSpacing="{DynamicResource Space6}" RowSpacing="{DynamicResource Space2}">
-                          <controls:FontIcon Classes="symbols iconSm" Margin="{DynamicResource InsetLeft4}"
+                          <controls:FontIcon Classes="symbols iconSm layerRenameEye" Classes.layerHidden="{Binding !IsSelected}"
+                                             Margin="{DynamicResource InsetLeft4}"
                                              Glyph="{Binding IsSelected, Converter={StaticResource LayerVisibilityGlyph}}"/>
                           <TextBox Grid.Column="1" Classes="layerRenameBox" AutomationProperties.Name="Layer name"
                                    VerticalContentAlignment="Center"
@@ -167,7 +169,7 @@
                             </TextBox.InnerRightContent>
                           </TextBox>
                           <TextBlock Grid.Row="1" Grid.Column="1" Text="Name already used" IsVisible="{Binding NameAlreadyUsed}"
-                                     Foreground="{DynamicResource NfcDangerTextBrush}" FontSize="{DynamicResource FontSizeSm}"/>
+                                     Foreground="{DynamicResource NfcDangerTextBrush}" FontSize="{DynamicResource FontSizeMd}"/>
                         </Grid>
                       </Grid>
                     </DataTemplate>

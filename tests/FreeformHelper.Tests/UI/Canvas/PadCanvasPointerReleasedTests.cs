@@ -246,6 +246,21 @@ public sealed class PadCanvasPointerReleasedTests
     }
 
     [AvaloniaFact]
+    public void HoverLabel_OverTheSelectedReference_DoesNotNameThePadOnTop()
+    {
+        var canvas = CreateCanvas();
+        var reference = TestGeometryFactory.CreateCadPad(21, "cells", 30, 0, 40, 10);
+        canvas.ReferencePads = new Dictionary<int, CadPad> { [reference.Id] = reference };
+        PadCanvasPrivateAccess.HoverDebugPendingPointer(canvas) = canvas.WorldToScreen(_cadOnly);
+        PadCanvasPrivateAccess.HoverDebugHit(canvas) = new PadCanvas.HitResult(PadCanvas.HitKind.Cad, 20);
+        Assert.StartsWith("CAD 20 ", PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas)?.Text, StringComparison.Ordinal);
+
+        canvas.SetSelection([reference.Id], []);
+
+        Assert.Null(PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas));
+    }
+
+    [AvaloniaFact]
     public void DoubleClickOnACoveredPosition_StillOpensTheSensorDetails()
     {
         var canvas = CreateCanvas();

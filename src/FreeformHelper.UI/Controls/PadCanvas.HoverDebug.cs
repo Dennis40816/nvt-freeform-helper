@@ -125,6 +125,15 @@ public sealed partial class PadCanvas
             return new HoverDebugSnapshot(regular.Centroid, text, IsRegularMode: true);
         }
 
+        // A selected reference pad can lie under a sensor pad. Naming the pad on top would contradict the selection.
+        if (ReferencePads is { } references &&
+            PadCanvasSelectionEngine.TryHitCadByCandidates(ScreenToWorld(_hoverDebugPendingPointer), references.Values) is
+            { kind: HitKind.Cad } reference &&
+            IsHitSelected(reference))
+        {
+            return null;
+        }
+
         var cad = TryGetCadPadById(_hoverDebugHit.idOrIndex);
         if (cad is null)
         {

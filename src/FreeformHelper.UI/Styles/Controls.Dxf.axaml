@@ -97,6 +97,15 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}"/>
   </Style>
 
+  <!-- The eye of the row being renamed keeps the colour it has in the other rows. -->
+  <Style Selector="controls|FontIcon.symbols.layerRenameEye">
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}"/>
+  </Style>
+
+  <Style Selector="controls|FontIcon.symbols.layerRenameEye.layerHidden">
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}"/>
+  </Style>
+
   <Style Selector="ToggleButton.dxfLayerBulkToggleButton">
     <Setter Property="Height" Value="{StaticResource ProductControlMinHeight}"/>
     <Setter Property="MinHeight" Value="{StaticResource ProductControlMinHeight}"/>
