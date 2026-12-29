@@ -169,6 +169,34 @@ public sealed class ReferenceLayerTests
         Assert.Equal("0 linked row(s) · CAD 0 · REG 0", inspected);
     }
 
+    [AvaloniaFact]
+    public async Task UndoingAMoveIntoTheReferenceLayer_LeavesThePadInOneListOnly()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        var vm = files.CreateViewModel();
+        var cascade = Assert.Single(vm.CascadeIcSettings);
+        cascade.XChannels = cascade.YChannels = 1;
+        await files.OpenAsync(
+            vm, ("reference", 0, 0, 10, 8), ("reference", 20, 0, 24, 4), ("sensor", 2, 2, 8, 6), ("sensor", 30, 2, 34, 6));
+        // Two pads for one channel: the count is already wrong, so moving a pad in is not refused.
+        vm.UseAsReferenceLayer(vm.LayerToggles.Single(static row => row.Name == "reference"));
+        await vm.WaitForGridRebuildIdleAsync();
+        var moved = vm.CadPads[0].Id;
+        vm.ApplyCanvasSelection([moved], []);
+        vm.DxfEditTargetLayerName = "reference";
+        vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Contains(moved, vm.DxfWorkspace.ReferencePads.Keys);
+
+        vm.UndoCommand.Execute(null);
+
+        // The canvas can draw before the grid rebuild ends, so both lists must already agree here.
+        Assert.Contains(vm.CadPads, pad => pad.Id == moved);
+        Assert.DoesNotContain(moved, vm.DxfWorkspace.ReferencePads.Keys);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(2, vm.DxfWorkspace.ReferencePads.Count);
+    }
+
     private static async Task<FreeformHelperViewModel> OpenAsync(DxfEditingBehaviorTestScope files)
     {
         var vm = files.CreateViewModel();

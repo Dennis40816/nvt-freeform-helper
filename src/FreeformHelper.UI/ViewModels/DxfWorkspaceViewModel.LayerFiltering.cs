@@ -67,7 +67,14 @@ public sealed partial class DxfWorkspaceViewModel
 
         try
         {
-            IndexMapping.Assignment.UpdateCadOutputFwDiffIndexing(BuildVisibleCadPads(Document.Cad));
+            var visiblePads = BuildVisibleCadPads(Document.Cad);
+            // The canvas draws both lists together, so a pad that left the reference layer must leave that list first.
+            if (visiblePads.Any(pad => ReferencePads.ContainsKey(pad.Id)))
+            {
+                RefreshDxfRegularSourceHint();
+            }
+
+            IndexMapping.Assignment.UpdateCadOutputFwDiffIndexing(visiblePads);
             InvalidateMatchAfterFilter();
 
             // If configured, trigger a grid rebuild when layer filters change (as bounds might change).
