@@ -52,6 +52,8 @@ public sealed partial class FreeformHelperViewModel
         ApplyUiToSettings(_projectFile.Settings, markUnsaved: false);
         workflowSnapshot ??= BuildWorkflowDataSnapshot();
         var exportSettings = CreateExportSettingsSnapshot(_projectFile.Settings);
+        // The coverage guard needs every IC to attribute an electrode to its own IC.
+        ApplyUiToGridSettings(exportSettings.Grid);
         var activeRegularPadIds = GetActiveRegularPadIdsForNotchComputation();
         var activeRegularHash = NotchExportFingerprints.ComputeActiveRegularHash(activeRegularPadIds);
         var cadOutputFwDiffHash = NotchExportFingerprints.ComputeCadOutputFwDiffHash(workflowSnapshot.CadOutputFwDiffIndexByCadId);
