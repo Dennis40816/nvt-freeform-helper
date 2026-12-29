@@ -258,6 +258,9 @@ public sealed class PadCanvasPointerReleasedTests
         canvas.SetSelection([reference.Id], []);
 
         Assert.Null(PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas));
+
+        PadCanvasPrivateAccess.HoverDebugHit(canvas) = new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 0);
+        Assert.Null(PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas));
     }
 
     [AvaloniaFact]
