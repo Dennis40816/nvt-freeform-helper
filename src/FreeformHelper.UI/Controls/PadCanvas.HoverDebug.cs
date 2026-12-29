@@ -105,7 +105,7 @@ public sealed partial class PadCanvas
 
     private HoverDebugSnapshot? BuildHoverDebugSnapshot()
     {
-        if (_hoverDebugHit.kind == HitKind.None || (!_hoverDebugRegularOnlyMode && _selectionState.IsOverSelectedReference(ScreenToWorld(_hoverDebugPendingPointer), ReferencePads)))
+        if (_hoverDebugHit.kind == HitKind.None || (!_hoverDebugRegularOnlyMode && _selectionState.IsOverSelectedReference(ScreenToWorld(_hoverDebugPendingPointer), ShowCad ? ReferencePads : null)))
         {
             return null;
         }

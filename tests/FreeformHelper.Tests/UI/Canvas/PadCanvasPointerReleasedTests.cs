@@ -261,6 +261,10 @@ public sealed class PadCanvasPointerReleasedTests
 
         PadCanvasPrivateAccess.HoverDebugHit(canvas) = new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 0);
         Assert.Null(PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas));
+
+        // With the CAD layer off the reference pad is not on screen, so it hides nothing.
+        canvas.ShowCad = false;
+        Assert.NotNull(PadCanvasPrivateAccess.BuildHoverDebugSnapshot(canvas));
     }
 
     [AvaloniaFact]

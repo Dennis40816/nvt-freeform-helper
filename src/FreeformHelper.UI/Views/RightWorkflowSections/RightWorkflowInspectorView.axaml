@@ -98,7 +98,7 @@
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"
             RowSpacing="{DynamicResource Space10}" ColumnSpacing="{DynamicResource Space8}">
         <TextBlock Grid.ColumnSpan="2" Text="Reference pad" FontWeight="SemiBold"
-                   FontSize="{DynamicResource FontSizePanelBlockTitle}"/>
+                   FontSize="{DynamicResource FontSizeSectionTitle}" Margin="{StaticResource InsetBottom2}"/>
         <TextBlock Grid.Row="1" Text="Layer"/>
         <SelectableTextBlock Grid.Row="1" Grid.Column="1" TextAlignment="Right" TextWrapping="Wrap"
                              Text="{Binding SelectionSummaryResult.ReferencePadLayer}"/>
