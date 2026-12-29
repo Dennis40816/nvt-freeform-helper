@@ -105,16 +105,7 @@ public sealed partial class PadCanvas
 
     private HoverDebugSnapshot? BuildHoverDebugSnapshot()
     {
-        if (_hoverDebugHit.kind == HitKind.None)
-        {
-            return null;
-        }
-
-        // A selected reference pad can lie under another pad. Naming that pad would contradict the selection.
-        if (!_hoverDebugRegularOnlyMode && ReferencePads is { } references &&
-            PadCanvasSelectionEngine.TryHitCadByCandidates(ScreenToWorld(_hoverDebugPendingPointer), references.Values) is
-            { kind: HitKind.Cad } reference &&
-            IsHitSelected(reference))
+        if (_hoverDebugHit.kind == HitKind.None || (!_hoverDebugRegularOnlyMode && _selectionState.IsOverSelectedReference(ScreenToWorld(_hoverDebugPendingPointer), ReferencePads)))
         {
             return null;
         }

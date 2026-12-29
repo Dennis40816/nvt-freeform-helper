@@ -2,6 +2,8 @@
 
 using Avalonia;
 using Avalonia.Threading;
+using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.Controls;
 
@@ -20,4 +22,10 @@ internal sealed class PadCanvasSelectionState
 
     // Only a plain left press can be the second click on the same spot.
     public void KeepLastClick(bool plainLeftPress) => LastClickPosition = plainLeftPress ? LastClickPosition : null;
+
+    // A selected reference pad can lie under another pad. Naming that pad would contradict the selection.
+    public bool IsOverSelectedReference(Point2 world, IReadOnlyDictionary<int, CadPad>? references) =>
+        references is not null &&
+        PadCanvasSelectionEngine.TryHitCadByCandidates(world, references.Values) is { kind: PadCanvas.HitKind.Cad } hit &&
+        SelectedCadIds.Contains(hit.idOrIndex);
 }
