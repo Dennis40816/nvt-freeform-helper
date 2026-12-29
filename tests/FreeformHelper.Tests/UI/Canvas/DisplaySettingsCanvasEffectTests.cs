@@ -59,7 +59,8 @@ public sealed class DisplaySettingsCanvasEffectTests
             scene.Model.MaxAreaBuckets = limit;
             var colors = await scene.FillColorsAsync(cad: true);
 
-            Assert.Equal(limit, colors.Values.Distinct().Count());
+            // One line, because CI prints only the first line of the message.
+            Assert.True(limit == colors.Values.Distinct().Count(), $"limit={limit} colors={string.Join(',', colors.Values)}");
             Assert.All(colors.Values, color => Assert.InRange((int)color.A, 1, 255));
         }
     }
