@@ -105,7 +105,7 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
     private readonly SimulationSourceOwner<SimulationScenarioSnapshot, NotchApplySimulationImportedDataset> _source;
     private readonly SimulationPlaybackOwner _playback;
     private readonly SimulationCopperOwner _copper;
-    private readonly SimulationCanvasOwner<SimulationOverlayProjection> _canvas;
+    private readonly SimulationCanvasOwner _canvas;
     private readonly SimulationSelectionOwner _selection;
     private readonly SimulationWorkspaceUseCase _useCase;
     private readonly SimulationWorkspaceSession _session;

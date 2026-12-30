@@ -1,9 +1,14 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Nvt.Core.Avalonia.Panels;
 using Xunit;
@@ -39,6 +44,51 @@ public sealed class DxfPanelRuntimeBindingCharacterizationTests
             await HeadlessUiPump.FlushQueueAsync();
             Assert.Equal("alpha", vm.DxfEditTargetLayerName);
             Assert.Contains(target.GetVisualDescendants().OfType<TextBlock>(), static text => text.Text == "alpha");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The Layers header follows category visibility and restores renamed layers in one click.</summary>
+    [AvaloniaFact]
+    public async Task TurningOffARenamedLayerCategoryUpdatesTheBulkToggleAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        LayerToggle layer = vm.LayerToggles[0];
+        layer.BeginRename(vm.LayerToggles);
+        layer.RenameText = "sensor";
+        vm.ConfirmLayerRename(layer);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Contains(vm.LayerToggles, static row => row.Name == "sensor");
+        var view = new LeftDxfPanel { DataContext = vm };
+        var window = new Window { Width = 600, Height = 1000, Content = view };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            ToggleButton header = Assert.Single(view.GetVisualDescendants().OfType<ToggleButton>(),
+                static button => button.Classes.Contains("dxfLayerBulkToggleButton"));
+            SelectableTextBlock label = Assert.Single(header.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                static text => text.Classes.Contains("dxfLayerBulkToggleLabel"));
+            Assert.True(header.IsChecked);
+
+            Assert.Single(vm.DxfEdit.LayerCategoryRows).DisableCommand.Execute(null);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.False(header.IsChecked);
+            Assert.Equal("All off", label.Text);
+
+            Point? center = header.TranslatePoint(new Point(header.Bounds.Width / 2, header.Bounds.Height / 2), window);
+            Assert.NotNull(center);
+            window.MouseDown(center.Value, MouseButton.Left);
+            window.MouseUp(center.Value, MouseButton.Left);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(vm.AreAllCadLayersSelected);
+            Assert.True(header.IsChecked);
+            Assert.Equal("All on", label.Text);
         }
         finally
         {

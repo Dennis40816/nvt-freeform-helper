@@ -13,6 +13,46 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class RegularVisibilityMaskRefreshBehaviorTests
 {
+    [AvaloniaFact]
+    public async Task ImportMask_AfterSave_MarksProjectUnsavedAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var path = files.PathFor("mask.csv");
+        WriteMask(path);
+        vm.PickOpenRegularVisibilityMaskPathAsync = () => Task.FromResult<string?>(path);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        Assert.False(vm.HasUnsavedChanges);
+
+        await vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
+
+        Assert.True(vm.RegularMask.IsEnabled, vm.StatusText);
+        Assert.True(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RestoredMask_StaysSavedUntilClearedOrToggledAsync(bool clear)
+    {
+        using var files = new LoadingModeTestScope();
+        var (saved, _) = await OpenMaskedWorkspaceAsync();
+        saved.PickSaveProjectPathAsync = () => Task.FromResult<string?>(files.PathFor("project.json"));
+        saved.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        Assert.True(await saved.SaveProjectAsync(), saved.StatusText);
+        var loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(loaded);
+        Assert.True(loaded.RegularMask.IsEnabled);
+        Assert.False(loaded.HasUnsavedChanges);
+
+        if (clear) loaded.ClearRegularVisibilityMaskCommand.Execute(null);
+        else loaded.RegularMask.IsEnabled = false;
+
+        Assert.False(loaded.RegularMask.IsEnabled);
+        Assert.True(loaded.HasUnsavedChanges);
+    }
+
     [AvaloniaTheory]
     [InlineData(null, null, "SeeRegular.csv", true)]
     [InlineData("  missing-mask.csv  ", "   ", "missing-mask.csv", false)]

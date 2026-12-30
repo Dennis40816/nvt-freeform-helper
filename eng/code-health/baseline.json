@@ -53,7 +53,7 @@
       "ceilings": {
         "stateMembers": 40,
         "partialFiles": 27,
-        "viewTypeLines": 4684
+        "viewTypeLines": 4674
       },
       "owner": "NFH",
       "locations": [
@@ -215,7 +215,7 @@
       "kind": "type",
       "issue": "health-refactor/2026-10-31",
       "ceilings": {
-        "viewTypeLines": 1145,
+        "viewTypeLines": 1121,
         "partialFiles": 11
       },
       "owner": "NFH",

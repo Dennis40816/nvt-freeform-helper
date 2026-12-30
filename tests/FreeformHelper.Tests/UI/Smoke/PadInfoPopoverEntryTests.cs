@@ -44,8 +44,10 @@ public sealed class PadInfoPopoverEntryTests
         }
     }
 
-    [AvaloniaFact]
-    public async Task InsideClickDismissesCloseConfirmationAndPreservesPendingSizeEditAsync()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InsideClickDismissesCloseConfirmationAndPreservesPendingSizeEditAsync(bool setFreeform)
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var vm = CreateWorkspace();
@@ -56,7 +58,17 @@ public sealed class PadInfoPopoverEntryTests
             window.Show();
             await HeadlessUiPump.FlushQueueAsync();
             var context = await OpenDirtyPadInfoAsync(vm, view);
-            PressOutsidePopover(view);
+            if (setFreeform)
+            {
+                FreeformHelperViewModelPrivateAccess.Grid(vm) = new RegularGrid(1, 1, [0, 10], [0, 8], vm.RegularPads);
+                Assert.IsType<RegularPadInfoViewModel>(context.ViewModel).SetFreeformXCommand.Execute(null);
+                Assert.Equal(FreeformType.XWay, Assert.Single(vm.RegularPads).Freeform);
+            }
+            else
+            {
+                PressOutsidePopover(view);
+            }
+
             await HeadlessUiPump.FlushQueueAsync();
             var popover = GetPopover(view);
             Assert.True(popover.IsCloseConfirmVisible);
@@ -72,6 +84,13 @@ public sealed class PadInfoPopoverEntryTests
             Assert.Equal(1, dismissCount);
             Assert.False(popover.IsCloseConfirmVisible);
             AssertPendingEditPreserved(vm, view, context);
+            if (setFreeform)
+            {
+                RegularPadInfoViewModel info = Assert.IsType<RegularPadInfoViewModel>(context.ViewModel);
+                Assert.Equal("XWay (Override)", info.FreeformText);
+                Assert.Contains(scroll.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                    label => label.IsEffectivelyVisible && label.Text == info.FreeformText);
+            }
         }
         finally
         {

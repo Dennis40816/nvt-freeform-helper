@@ -16,6 +16,7 @@ internal sealed record RegularMaskEffects(
     Action InvalidateSnapshot,
     Action RefreshDuplicateGroups,
     Action ClearProjectEmbeddedMask,
+    Action MarkUnsaved,
     Action<string> SetStatus,
     Func<IDisposable> EnterStateChange,
     Func<bool> IsStateChangeActive);

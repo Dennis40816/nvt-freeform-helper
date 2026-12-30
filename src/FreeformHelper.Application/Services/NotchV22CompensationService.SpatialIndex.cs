@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Collections.Frozen;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
@@ -74,32 +73,6 @@ public sealed partial class NotchV22CompensationService
         }
     }
 
-    private sealed class StageBBoundaryContext
-    {
-        private readonly FrozenSet<int> _effectiveBoundaryRegularIndices;
-
-        public StageBBoundaryContext(
-            NotchV22BoundaryQueryContext boundaryQueryContext,
-            IEnumerable<int> effectiveBoundaryRegularIndices)
-        {
-            BoundaryQueryContext = boundaryQueryContext ?? throw new ArgumentNullException(nameof(boundaryQueryContext));
-            _effectiveBoundaryRegularIndices = effectiveBoundaryRegularIndices.ToFrozenSet();
-        }
-
-        private NotchV22BoundaryQueryContext BoundaryQueryContext { get; }
-
-        public double StrictOverlapRatio => BoundaryQueryContext.StrictOverlapRatio;
-
-        public FrozenSet<int> EffectiveBoundaryRegularIndices => _effectiveBoundaryRegularIndices;
-
-        public IReadOnlyList<CadPad> GetStrictOwnerCadPads(RegularPad regular)
-        {
-            return BoundaryQueryContext.GetStrictOwnerCadPads(regular);
-        }
-
-        public CadPad[] GetBlockingCadPads(RegularPad regular, int currentCadPadId)
-        {
-            return BoundaryQueryContext.GetBlockingCadPads(regular, currentCadPadId);
-        }
-    }
+    private readonly record struct StageBBoundaryContext(
+        NotchV22BoundaryQueryContext Query, IReadOnlySet<int> RegularIndices);
 }

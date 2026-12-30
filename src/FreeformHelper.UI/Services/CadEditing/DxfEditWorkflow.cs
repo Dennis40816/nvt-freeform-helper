@@ -19,7 +19,14 @@ internal sealed partial class DxfEditWorkflow(
     public void RestoreAllHiddenCadPads() => engine.RestoreAllHiddenCadPads();
     public void CombineSelectedCadPads() => engine.CombineSelectedCadPads();
     public void ClearCombinedCadPads() => engine.ClearCombinedCadPads();
-    public void ToggleDuplicateEntry(int cadPadId) => engine.ToggleDuplicateEntry(cadPadId);
+
+    /// <summary>Applies one duplicate visibility change to the selected rows.</summary>
+    public void ToggleDuplicateEntries(IReadOnlyList<int> cadPadIds, bool hide)
+    {
+        ArgumentNullException.ThrowIfNull(cadPadIds);
+        engine.ToggleDuplicateEntries(cadPadIds, hide);
+    }
+
     public void RestoreLayers(IReadOnlyCollection<int> cadPadIds) => engine.RestoreLayers(cadPadIds);
     public void RestoreGeometry(int cadPadId) => engine.RestoreGeometry(cadPadId);
 
@@ -105,56 +112,58 @@ internal sealed partial class DxfEditWorkflow(
             return;
         }
 
-        MoveSelectedCadPadsToLayerCore(newLayerName, operationName: "create layer and move");
-        interaction.SetNewLayerName(string.Empty);
+        var currentName = DxfEditRules.ProjectLayerName(layers.Renames(), newLayerName);
+        if (!string.Equals(newLayerName, currentName, StringComparison.OrdinalIgnoreCase))
+        {
+            effects.SetStatus($"DXF edit: nothing changed. '{newLayerName}' is the original name of layer '{currentName}'.");
+            return;
+        }
+
+        if (MoveSelectedCadPadsToLayerCore(newLayerName, operationName: "create layer and move"))
+        {
+            interaction.SetNewLayerName(string.Empty);
+        }
     }
 
-    private void MoveSelectedCadPadsToLayerCore(string targetLayerName, string operationName)
+    private bool MoveSelectedCadPadsToLayerCore(string targetLayerName, string operationName)
     {
         if (!engine.TryGetLoadedCad("DXF edit: import DXF first.", out var cad))
         {
             _logger.Debug(CultureInfo.InvariantCulture, "DXF layer move skipped: no DXF loaded.");
-            return;
+            return false;
         }
 
         var selected = interaction.SelectedCadIds()
             .Where(id => !document.IsEffectivelyHidden(id))
-            .Distinct()
-            .ToList();
+            .ToHashSet();
         if (selected.Count == 0)
         {
             effects.SetStatus("DXF edit: select CAD pads first.");
             _logger.Debug(CultureInfo.InvariantCulture, "DXF layer move skipped: no CAD pad selected.");
-            return;
+            return false;
         }
 
-        engine.MoveToLayer(cad, selected.ToHashSet(), targetLayerName, operationName);
+        return engine.MoveToLayer(cad, selected, targetLayerName, operationName);
     }
 
-    public void RestoreHiddenEntry(int cadPadId)
+    /// <summary>Restores the selected hides and merges together.</summary>
+    public void RestoreHiddenOrMergedPads(IReadOnlyCollection<int> cadPadIds, bool fromHiddenRows)
     {
-        if (document.Combined.GroupIdBySourceCadId.ContainsKey(cadPadId))
+        ArgumentNullException.ThrowIfNull(cadPadIds);
+        Dictionary<int, int> groups = fromHiddenRows
+            ? document.Combined.GroupIdBySourceCadId
+            : document.Combined.GroupIdByOutputCadId;
+        List<int> groupIds = cadPadIds.Where(groups.ContainsKey).Select(id => groups[id]).Distinct().ToList();
+        List<int> manualIds = fromHiddenRows
+            ? DxfVisibilityRules.SelectRestorableHiddenCadPadIds(cadPadIds, document.Edit.HiddenCadPadIds, document.Combined)
+            : [];
+        string status = groupIds.Count switch
         {
-            ClearCombinedCadGroupForPad(cadPadId);
-        }
-        else
-        {
-            engine.RestoreHiddenCadPad(cadPadId);
-        }
+            0 when manualIds.Count == 1 => $"DXF edit: restored CAD {manualIds[0]}.",
+            0 => $"DXF edit: restored {manualIds.Count} CAD pad(s).",
+            1 => $"DXF merge: cleared group {groupIds[0]}",
+            _ => "DXF merge: cleared selected groups",
+        };
+        engine.RestorePads(manualIds, groupIds, groupIds.Count > 0 ? "DXF clear merged group" : "DXF restore hidden CAD pads", status);
     }
-
-    public void ClearCombinedCadGroupForPad(int cadPadId)
-    {
-        if (!document.TryResolveCombinedGroupId(cadPadId, out var groupId) || document.Cad is null)
-        {
-            return;
-        }
-
-        engine.ClearCombinedCadGroups(
-            [groupId],
-            undoLabel: "DXF clear merged group",
-            statusPrefix: $"DXF merge: cleared group {groupId}",
-            logContext: "DXF merge cleared group");
-    }
-
 }

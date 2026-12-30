@@ -191,14 +191,7 @@ internal sealed partial class SettingsStateViewModel
 
     internal static decimal NormalizeLineOpacity(double value)
     {
-        // Historical snapshots could deserialize missing line opacity as 0.
-        // Treat non-positive values as default-visible (100%).
-        if (value <= 0.0)
-        {
-            return 1.0m;
-        }
-
-        return (decimal)Math.Clamp(value, 0.0, 1.0);
+        return value < 0.0 ? 1.0m : (decimal)Math.Min(value, 1.0);
     }
 
     /// <summary>

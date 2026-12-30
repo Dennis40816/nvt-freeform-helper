@@ -299,7 +299,7 @@ public sealed partial class DxfEditChangeListViewModel : ObservableObject
         return row.Kind == DxfEditChangeKind.Duplicate && row.ActionLabel == "Restore";
     }
 
-    private static bool IsRehidableDuplicate(DxfEditChangeListEntry row)
+    internal static bool IsRehidableDuplicate(DxfEditChangeListEntry row)
     {
         return row.Kind == DxfEditChangeKind.Duplicate && row.ActionLabel == "Hide again";
     }

@@ -33,6 +33,12 @@ public static class LayerImageRenderer
     /// <summary>Renders like <see cref="Render"/> and stops at the next pad once the token is cancelled.</summary>
     public static SKBitmap RenderCancellable(LayerImageRenderRequest request, CancellationToken cancellationToken)
     {
+        return RenderCore(request, null, cancellationToken);
+    }
+
+    internal static SKBitmap RenderCore(
+        LayerImageRenderRequest request, Rect2? sharedBounds, CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(request.Layers);
@@ -42,7 +48,7 @@ public static class LayerImageRenderer
         }
 
         ValidateDimensions(request.PixelsX, request.PixelsY, request.LineWidthPixels, request.PaddingX, request.PaddingY);
-        var bounds = ComputeBounds(request.Layers);
+        Rect2 bounds = sharedBounds ?? ComputeBounds(request.Layers);
         if (bounds.IsEmpty || bounds.Width < BoundsEpsilon || bounds.Height < BoundsEpsilon)
         {
             throw new InvalidOperationException("Selected layer bounds are empty.");

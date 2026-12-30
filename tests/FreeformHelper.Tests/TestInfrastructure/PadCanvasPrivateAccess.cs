@@ -56,6 +56,9 @@ internal static class PadCanvasPrivateAccess
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_hoverDebugHit")]
     public static extern ref PadCanvas.HitResult HoverDebugHit(PadCanvas canvas);
 
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_hoverDebugPendingPointer")]
+    public static extern ref Avalonia.Point HoverDebugPendingPointer(PadCanvas canvas);
+
     // Caches.
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cadGeometryCache")]
     public static extern ref Dictionary<int, Geometry>? CadGeometryCache(PadCanvas canvas);
@@ -157,9 +160,6 @@ internal static class PadCanvasPrivateAccess
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyHitSelection")]
     public static extern void ApplyHitSelection(PadCanvas canvas, PadCanvas.HitResult hit, bool toggle, bool additive);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyExtendSelection")]
-    public static extern void ApplyExtendSelection(PadCanvas canvas, PadCanvas.HitResult anchorHit, PadCanvas.HitResult currentHit);
 
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "SelectPadsInWorldRect")]
     public static extern void SelectPadsInWorldRect(PadCanvas canvas, Rect2 worldRect, bool additive, bool regularOnly);

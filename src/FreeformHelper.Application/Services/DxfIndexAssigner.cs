@@ -9,17 +9,11 @@ namespace FreeformHelper.Application.Services;
 /// </summary>
 public sealed class DxfIndexAssigner
 {
-    public static Dictionary<int, int> BuildDisplayIndexMap(IReadOnlyList<CadPad> pads, RegularGrid? grid)
-    {
-        var ordered = OrderPads(pads, grid, ScanOrder.LeftToRight_TopToBottom);
-        var displayByCadId = new Dictionary<int, int>(ordered.Count);
-        for (var i = 0; i < ordered.Count; i++)
-        {
-            displayByCadId[ordered[i].Id] = i + 1;
-        }
+    /// <summary>The stable display order, independent of firmware scan direction.</summary>
+    public const ScanOrder DisplayOrder = ScanOrder.LeftToRight_TopToBottom;
 
-        return displayByCadId;
-    }
+    [field: ThreadStatic]
+    internal static int CellResolutionCount { get; private set; }
 
     public static (int Row, int Col) ResolveGridCell(RegularGrid grid, Point2 centroid)
     {
@@ -29,7 +23,9 @@ public sealed class DxfIndexAssigner
         return ResolveGridCell(grid, centroid, rows, cols);
     }
 
-    public static IReadOnlyList<CadPad> OrderPads(IReadOnlyList<CadPad> visibleCadPads, RegularGrid? grid, ScanOrder scanOrder)
+    /// <summary>Orders pads and shares their resolved cells with other projections of the same grid.</summary>
+    public static IReadOnlyList<CadPad> OrderPads(IReadOnlyList<CadPad> visibleCadPads, RegularGrid? grid,
+        ScanOrder scanOrder, Dictionary<int, (int Row, int Col)>? cells = null)
     {
         ArgumentNullException.ThrowIfNull(visibleCadPads);
         if (visibleCadPads.Count <= 1)
@@ -37,21 +33,32 @@ public sealed class DxfIndexAssigner
             return visibleCadPads.ToList();
         }
 
+        bool rightToLeft = scanOrder is ScanOrder.RightToLeft_TopToBottom or ScanOrder.RightToLeft_BottomToTop;
+        bool topToBottom = scanOrder is ScanOrder.LeftToRight_TopToBottom or ScanOrder.RightToLeft_TopToBottom;
         if (grid is null || grid.YEdges.Count < 2)
         {
-            return OrderByCentroidFallback(visibleCadPads, scanOrder);
+            return visibleCadPads.Select(static pad => (Pad: pad, Center: pad.Centroid))
+                .OrderBy(item => topToBottom ? -item.Center.Y : item.Center.Y)
+                .ThenBy(item => rightToLeft ? -item.Center.X : item.Center.X)
+                .ThenBy(static item => item.Pad.Id)
+                .Select(static item => item.Pad)
+                .ToList();
         }
 
-        var rows = Math.Max(1, grid.Rows);
-        var cols = Math.Max(1, grid.Cols);
-        var rightToLeft = scanOrder is ScanOrder.RightToLeft_TopToBottom or ScanOrder.RightToLeft_BottomToTop;
-        var topToBottom = scanOrder is ScanOrder.LeftToRight_TopToBottom or ScanOrder.RightToLeft_TopToBottom;
+        int rows = Math.Max(1, grid.Rows);
+        int cols = Math.Max(1, grid.Cols);
 
         var items = new List<(CadPad pad, int scanRow, int scanCol, double xKey, double yKey, int id)>(visibleCadPads.Count);
         foreach (var pad in visibleCadPads)
         {
             var c = pad.Centroid;
-            var (row, col) = ResolveGridCell(grid, c, rows, cols);
+            if (cells is null || !cells.TryGetValue(pad.Id, out var cell))
+            {
+                cell = ResolveGridCell(grid, c, rows, cols);
+                cells?.Add(pad.Id, cell);
+            }
+
+            (int row, int col) = cell;
             var scanRow = topToBottom ? (rows - 1) - row : row;
             var scanCol = rightToLeft ? (cols - 1) - col : col;
             var xKey = rightToLeft ? -c.X : c.X;
@@ -77,6 +84,7 @@ public sealed class DxfIndexAssigner
 
     private static (int row, int col) ResolveGridCell(RegularGrid grid, Point2 centroid, int rows, int cols)
     {
+        CellResolutionCount++;
         var coarseRow = GridCellLookup.FindCellIndex(grid.YEdges, centroid.Y, rows);
         var coarseCol = GridCellLookup.FindCellIndex(grid.XEdges, centroid.X, cols);
         coarseRow = Math.Clamp(coarseRow, 0, rows - 1);
@@ -188,35 +196,4 @@ public sealed class DxfIndexAssigner
         var dy = a.Y - b.Y;
         return (dx * dx) + (dy * dy);
     }
-
-    private static List<CadPad> OrderByCentroidFallback(IReadOnlyList<CadPad> pads, ScanOrder scanOrder)
-    {
-        var items = pads
-            .Select(p =>
-            {
-                var c = p.Centroid;
-                return (pad: p, y: c.Y, x: c.X);
-            })
-            .ToList();
-
-        items.Sort((a, b) =>
-        {
-            var topToBottom = scanOrder is ScanOrder.LeftToRight_TopToBottom or ScanOrder.RightToLeft_TopToBottom;
-            var rightToLeft = scanOrder is ScanOrder.RightToLeft_TopToBottom or ScanOrder.RightToLeft_BottomToTop;
-
-            // Primary: Y direction.
-            var cmp = topToBottom ? b.y.CompareTo(a.y) : a.y.CompareTo(b.y);
-            if (cmp != 0) return cmp;
-
-            // Secondary: X direction.
-            cmp = rightToLeft ? b.x.CompareTo(a.x) : a.x.CompareTo(b.x);
-            if (cmp != 0) return cmp;
-
-            return a.pad.Id.CompareTo(b.pad.Id);
-        });
-
-        return items.Select(t => t.pad).ToList();
-    }
-
-
 }

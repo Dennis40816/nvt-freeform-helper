@@ -4,7 +4,6 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
@@ -112,7 +111,7 @@ public sealed class DxfDuplicateGroupBuilderTests
         var path = CreateTempDxfFile(pads);
         try
         {
-            return new DxfImportService().ImportFromPath(path, new DxfImportOptions()).Pads.OrderBy(static pad => pad.Id).ToArray();
+            return DxfPadImporter.ImportForCadLoad(path, new DxfImportOptions()).Cad.Pads.OrderBy(static pad => pad.Id).ToArray();
         }
         finally
         {

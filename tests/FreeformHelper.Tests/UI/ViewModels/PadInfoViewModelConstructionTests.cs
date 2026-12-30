@@ -223,7 +223,8 @@ public sealed class PadInfoViewModelConstructionTests
                     StrictAreaThreshold: 0.1,
                     Targets:
                     [
-                        new PadInspectorNotchTargetSnapshot(2, 112, 8.0, 0.65, 65, true, true, 1, 1, [new PadInspectorNotchTargetRegularAreaSnapshot(4808, 8.0)], [4808]),
+                        new NotchV22TargetAllocation(2, 112, 8.0, 0.65, 65, true, true, 1, 1,
+                            [new NotchV22TargetRegularArea(4808, 8.0)], [4808]),
                     ],
                     Diagnostics: OwnerDiagnostics),
                 RuleTrace: [new PadInspectorRuleTraceEntry("Sequence", "Adjusted", "IC-row sequence applied")],

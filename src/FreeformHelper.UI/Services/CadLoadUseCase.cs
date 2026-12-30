@@ -9,19 +9,18 @@ namespace FreeformHelper.UI.Services;
 /// </summary>
 public sealed class CadLoadUseCase
 {
-    private readonly Func<string, DxfImportOptions, CadPadSet> _importFromPath;
-    private readonly Func<Stream, DxfImportOptions, CadPadSet> _importFromStream;
+    private readonly Func<string, DxfImportOptions, (CadPadSet Cad, DxfLayerCatalog Catalog)> _importFromPath;
+    private readonly Func<Stream, DxfImportOptions, (CadPadSet Cad, DxfLayerCatalog Catalog)> _importFromStream;
 
-    public CadLoadUseCase(DxfImportService dxfImportService)
-        : this(
-            (dxfImportService ?? throw new ArgumentNullException(nameof(dxfImportService))).ImportFromPath,
-            DxfImportService.ImportFromStream)
+    /// <summary>Imports pads and their layer catalog from one DXF pair stream.</summary>
+    public CadLoadUseCase()
+        : this(DxfPadImporter.ImportForCadLoad, DxfPadImporter.ImportForCadLoad)
     {
     }
 
     internal CadLoadUseCase(
-        Func<string, DxfImportOptions, CadPadSet> importFromPath,
-        Func<Stream, DxfImportOptions, CadPadSet> importFromStream)
+        Func<string, DxfImportOptions, (CadPadSet Cad, DxfLayerCatalog Catalog)> importFromPath,
+        Func<Stream, DxfImportOptions, (CadPadSet Cad, DxfLayerCatalog Catalog)> importFromStream)
     {
         _importFromPath = importFromPath ?? throw new ArgumentNullException(nameof(importFromPath));
         _importFromStream = importFromStream ?? throw new ArgumentNullException(nameof(importFromStream));
@@ -34,8 +33,7 @@ public sealed class CadLoadUseCase
             return null;
         }
 
-        var cad = _importFromPath(path, options);
-        return BuildOutcome(cad, CadLoadSource.Path, path);
+        return BuildOutcome(_importFromPath(path, options), CadLoadSource.Path, path, options);
     }
 
     public CadLoadOutcome? TryLoadFromEmbedded(byte[]? data, DxfImportOptions options)
@@ -46,14 +44,15 @@ public sealed class CadLoadUseCase
         }
 
         using var ms = new MemoryStream(data);
-        var cad = _importFromStream(ms, options);
-        return BuildOutcome(cad, CadLoadSource.Embedded, null);
+        return BuildOutcome(_importFromStream(ms, options), CadLoadSource.Embedded, null, options);
     }
 
-    private static CadLoadOutcome BuildOutcome(CadPadSet cad, CadLoadSource source, string? sourcePath)
+    private static CadLoadOutcome BuildOutcome((CadPadSet Cad, DxfLayerCatalog Catalog) imported,
+        CadLoadSource source, string? sourcePath, DxfImportOptions options)
     {
-        var duplicateSanitization = CadPadExactDuplicateSanitizer.Sanitize(cad);
-        return new CadLoadOutcome(cad, source, sourcePath, duplicateSanitization);
+        return new CadLoadOutcome(imported.Cad, imported.Catalog, source, sourcePath,
+            CadPadExactDuplicateSanitizer.Sanitize(imported.Cad))
+        { ImportOptions = options };
     }
 
     public CadLoadOutcome? TryLoadFromProject(string? lastPath, byte[]? embedded, DxfImportOptions options)
@@ -115,7 +114,11 @@ public enum CadLoadSource
 
 public sealed record CadLoadOutcome(
     CadPadSet Cad,
+    DxfLayerCatalog Catalog,
     CadLoadSource Source,
     string? SourcePath,
     CadPadExactDuplicateSanitizationResult DuplicateSanitization,
-    string? FallbackWarning = null);
+    string? FallbackWarning = null)
+{
+    internal DxfImportOptions? ImportOptions { get; init; }
+}

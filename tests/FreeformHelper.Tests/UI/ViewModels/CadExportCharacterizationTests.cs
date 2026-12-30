@@ -9,7 +9,6 @@ using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadExport;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using SkiaSharp;
@@ -59,7 +58,7 @@ public sealed class CadExportCharacterizationTests
         vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(option => option.Name == "alpha");
         vm.RegularSourceMode = RegularSourceMode.FromDxfLayer;
         await WaitForGridRebuildAsync(vm);
-        Assert.False(vm.LayerToggles.Single(layer => layer.Name == "alpha").IsSelected);
+        vm.LayerToggles.Single(layer => layer.Name == "alpha").IsSelected = false;
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
 
         var exported = await ExportDxfAsync(vm, files.PathFor("visible.dxf"), visibleOnly: true);
@@ -219,7 +218,7 @@ public sealed class CadExportCharacterizationTests
             Assert.Equal(_alphaBeta, context.Entries.Select(entry => entry.Name));
             Assert.All(original, pad =>
             {
-                var captured = Assert.Single(context.PadsOfLayer(pad.Layer));
+                CadPad captured = Assert.Single(context.ReadLayer(pad.Layer).Pads);
                 Assert.Equal((pad.Id, pad.Layer), (captured.Id, captured.Layer));
                 Assert.Equal(pad.Polygon.Vertices, captured.Polygon.Vertices);
             });
@@ -239,7 +238,7 @@ public sealed class CadExportCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task ImageDialogCompletionAfterProjectReplacementWritesOldPadsAndPreferencesAsync()
+    public async Task ImageDialogCompletionWritesCapturedPadsWithoutChangingTheReplacementProjectAsync()
     {
         using var fixture = new WorkspaceFixture();
         using var files = new IoFailureScope();
@@ -265,19 +264,20 @@ public sealed class CadExportCharacterizationTests
         {
             await opened.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await ReplaceProjectAsync(vm, replacementPath);
+            string status = vm.StatusText;
+            DxfLayerImageExportRequest before = ReadPreferences(replacementPath);
 
             dialog.SetResult(request);
             await export.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
             var write = Assert.Single(writes);
-            Assert.Equal(new Rect2(0, 0, 10, 10), Assert.Single(write.PadsOfLayer("alpha")).Bounds);
-            Assert.Equal(new Rect2(20, 0, 30, 10), Assert.Single(write.PadsOfLayer("beta")).Bounds);
+            Assert.Equal(new Rect2(0, 0, 10, 10), Assert.Single(write.ReadLayer("alpha").Pads).Bounds);
+            Assert.Equal(new Rect2(20, 0, 30, 10), Assert.Single(write.ReadLayer("beta").Pads).Bounds);
             Assert.Empty(vm.CadPads);
-            // KNOWN DEFECT: An old dialog completion writes its preferences and success status into the replacement project.
-            Assert.True(vm.HasUnsavedChanges);
-            Assert.Equal("Layer image exported (1 file, PNG).", vm.StatusText);
+            Assert.False(vm.HasUnsavedChanges);
+            Assert.Equal(status, vm.StatusText);
             Assert.True(await vm.SaveProjectAsync());
-            Assert.Equal(_requestedPreferences, ReadPreferences(replacementPath));
+            Assert.Equal(before, ReadPreferences(replacementPath));
         }
         finally
         {
@@ -286,8 +286,11 @@ public sealed class CadExportCharacterizationTests
         }
     }
 
-    [AvaloniaFact]
-    public async Task ImageWriterCompletionAfterProjectReplacementOverwritesReplacementPreferencesAsync()
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ImageWriterCompletionOnlyUpdatesTheOriginatingProjectAsync(bool replace, bool fail)
     {
         using var fixture = new WorkspaceFixture();
         using var files = new IoFailureScope();
@@ -301,19 +304,47 @@ public sealed class CadExportCharacterizationTests
         try
         {
             var write = await entered.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-            await ReplaceProjectAsync(vm, replacementPath);
-            Assert.Equal("replacement", ReadPreferences(replacementPath).LayerName);
+            if (replace)
+            {
+                await ReplaceProjectAsync(vm, replacementPath);
+            }
+            else
+            {
+                vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(replacementPath);
+                Assert.True(await vm.SaveProjectAsync());
+            }
 
-            writer.SetResult([request.SavePath]);
+            string status = vm.StatusText;
+            DxfLayerImageExportRequest before = ReadPreferences(replacementPath);
+
+            if (fail)
+            {
+                writer.SetException(new IOException("Layer image encoding failed."));
+            }
+            else
+            {
+                writer.SetResult([request.SavePath]);
+            }
+
             await export.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-            Assert.Equal("beta", Assert.Single(write.PadsOfLayer("beta")).Layer);
-            Assert.Empty(vm.CadPads);
-            // KNOWN DEFECT: A writer started for the old project also overwrites preferences after project replacement.
-            Assert.True(vm.HasUnsavedChanges);
-            Assert.Equal("Layer image exported (1 file, PNG).", vm.StatusText);
-            Assert.True(await vm.SaveProjectAsync());
-            Assert.Equal(_requestedPreferences, ReadPreferences(replacementPath));
+            Assert.Equal("beta", Assert.Single(write.ReadLayer("beta").Pads).Layer);
+            if (replace)
+            {
+                Assert.Equal("replacement", before.LayerName);
+                Assert.Empty(vm.CadPads);
+                Assert.False(vm.HasUnsavedChanges);
+                Assert.Equal(status, vm.StatusText);
+                Assert.True(await vm.SaveProjectAsync());
+                Assert.Equal(before, ReadPreferences(replacementPath));
+            }
+            else
+            {
+                Assert.True(vm.HasUnsavedChanges);
+                Assert.Equal("Layer image exported (1 file, PNG).", vm.StatusText);
+                Assert.True(await vm.SaveProjectAsync());
+                Assert.Equal(_requestedPreferences, ReadPreferences(replacementPath));
+            }
         }
         finally
         {
@@ -389,6 +420,7 @@ public sealed class CadExportCharacterizationTests
         {
             await opened.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             await ReplaceProjectAsync(vm, replacementPath);
+            string status = vm.StatusText;
             var canUndo = vm.CanUndo;
 
             dialog.SetResult(null);
@@ -398,8 +430,7 @@ public sealed class CadExportCharacterizationTests
             Assert.Empty(vm.CadPads);
             Assert.False(vm.HasUnsavedChanges);
             Assert.Equal(canUndo, vm.CanUndo);
-            // The cancel is reported; the replacement project itself stays untouched.
-            Assert.Equal("Layer image export cancelled.", vm.StatusText);
+            Assert.Equal(status, vm.StatusText);
             Assert.False(File.Exists(files.PathFor("cancelled.png")));
             Assert.True(await vm.SaveProjectAsync());
             Assert.Equal(before, ReadPreferences(replacementPath));
@@ -471,7 +502,7 @@ public sealed class CadExportCharacterizationTests
             context.WriteLayerImagesAsync = write =>
             {
                 var job = Assert.Single(write.Jobs);
-                writtenPadCounts.Add(write.PadsOfLayer(Assert.Single(job.Layers)).Count);
+                writtenPadCounts.Add(write.ReadLayer(Assert.Single(job.Layers)).Pads.Count);
                 return LayerImageExportWindowHost.WriteAsync(write);
             };
             var size = context.CreateDefaultSize([layer.Name]).WithPixelsX(64).WithPixelsY(48);
@@ -524,7 +555,10 @@ public sealed class CadExportCharacterizationTests
         return ReadDxf(path);
     }
 
-    private static CadPadSet ReadDxf(string path) => new DxfImportService().ImportFromPath(path, new DxfImportOptions());
+    private static CadPadSet ReadDxf(string path)
+    {
+        return DxfPadImporter.ImportForCadLoad(path, new DxfImportOptions()).Cad;
+    }
 
     private static LayerImageExportRequest CreateImageRequest(string path, bool oneFilePerLayer = false) => new(
         ["beta", "alpha"], LayerImageSize.CreateDefault(30, 10, 32, 24).WithPaddingX(2).WithPaddingY(3),

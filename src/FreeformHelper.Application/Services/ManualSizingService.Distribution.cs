@@ -120,31 +120,40 @@ public static partial class ManualSizingService
         return flags;
     }
 
-    /// <summary>
-    /// Ensures a jagged list (list of lists) has the correct outer and inner dimensions,
-    /// filling new elements with a default value.
-    /// </summary>
-    /// <typeparam name="T">The type of elements in the inner lists.</typeparam>
-    /// <param name="list">The original jagged list.</param>
-    /// <param name="outer">The desired number of outer lists (rows).</param>
-    /// <param name="inner">The desired number of elements in each inner list (columns).</param>
-    /// <param name="fill">The default value to fill new elements with.</param>
-    /// <returns>A new jagged list with the specified dimensions.</returns>
-    private static List<List<T>> EnsureJagged<T>(List<List<T>> list, int outer, int inner, T fill)
+    private static void EnsureSize<T>(List<T> list, int count) where T : struct
     {
-        var result = new List<List<T>>(outer);
-        for (var r = 0; r < outer; r++)
+        if (list.Count > count)
         {
-            if (r < list.Count)
-            {
-                result.Add(RegularGridBuilder.Resize(list[r], inner, fill));
-            }
-            else
-            {
-                result.Add(Enumerable.Repeat(fill, inner).ToList());
-            }
+            list.RemoveRange(count, list.Count - count);
         }
-        return result;
+        else if (list.Count < count)
+        {
+            list.AddRange(Enumerable.Repeat(default(T), count - list.Count));
+        }
+    }
+
+    private static void EnsureJagged<T>(GridSettings grid, List<List<T>> list, int outer, int inner) where T : struct
+    {
+        if (list.Count == outer && list.TrueForAll(row => row.Count == inner))
+        {
+            return;
+        }
+
+        grid.SizingWork.MatrixResizes++;
+        if (list.Count > outer)
+        {
+            list.RemoveRange(outer, list.Count - outer);
+        }
+
+        while (list.Count < outer)
+        {
+            list.Add(new List<T>(inner));
+        }
+
+        foreach (List<T> row in list)
+        {
+            EnsureSize(row, inner);
+        }
     }
 
     /// <summary>

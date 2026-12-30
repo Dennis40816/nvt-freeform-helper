@@ -10,13 +10,16 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class FreeformHelperViewModel
 {
-    private Task ApplyCadLoadOutcomeAsync(CadLoadOutcome outcome, UiViewSnapshot? snapshot) =>
-        ApplyCadLoadOutcomeCoreAsync(outcome, snapshot, CaptureCadEditNotifications());
+    private Task ApplyCadLoadOutcomeAsync(CadLoadOutcome outcome, CadEditNotificationSnapshot? previous)
+    {
+        InstallCadLoadOutcome(outcome, previous);
+        return PublishLoadedLayersAsync(null);
+    }
 
-    private async Task ApplyCadLoadOutcomeCoreAsync(CadLoadOutcome outcome, UiViewSnapshot? snapshot, CadEditNotificationSnapshot? previous)
+    private void InstallCadLoadOutcome(CadLoadOutcome outcome, CadEditNotificationSnapshot? previous)
     {
         previous ??= CaptureCadEditNotifications();
-        await DxfWorkspace.ApplyCadLoadAsync(outcome.Cad, outcome.DuplicateSanitization, CadDocument,
+        DxfWorkspace.InstallCad(outcome.Cad, outcome.DuplicateSanitization,
             new DxfCadLoadOperations(
                 ReplaceDocumentAndResetMask: cad =>
                 {
@@ -28,22 +31,24 @@ public sealed partial class FreeformHelperViewModel
                 ResetBaseline: cad => _cadEditWorkflow.ResetBaseline(cad, previous),
                 SyncHidden: () => SyncHiddenCadIdsToProject(previous),
                 SyncCombined: () => SyncCombinedCadState(previous),
-                SyncDuplicates: () => SyncDuplicateCadState(previous),
-                PublishLayersAsync: async getCatalog =>
-                {
-                    var layers = await Task.Run(() => BuildCadLayerUiSnapshot(outcome.Cad, snapshot?.LayerSelections, getCatalog()));
-                    DxfWorkspace.ApplyCadLayerUiSnapshot(layers);
-                }));
+                SyncDuplicates: () => SyncDuplicateCadState(previous)));
+        CadDocument.ImportOptions = outcome.ImportOptions;
+    }
+
+    private async Task PublishLoadedLayersAsync(UiViewSnapshot? snapshot)
+    {
+        CadPadSet cad = CadDocument.Cad!;
+        CadLayerUiSnapshot layers = await Task.Run(() => BuildCadLayerUiSnapshot(cad, snapshot?.LayerSelections));
+        DxfWorkspace.ApplyCadLayerUiSnapshot(layers, rebuildBounds: false);
     }
 
     private const int MaxBoundLayerDropdownLayers = 256;
 
-    private CadLayerUiSnapshot BuildCadLayerUiSnapshot(
-        CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections, DxfLayerCatalog? catalog = null)
+    private CadLayerUiSnapshot BuildCadLayerUiSnapshot(CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections)
     {
         return CadLayerUiSnapshotBuilder.Build(new CadLayerUiSnapshotRequest(
             Cad: cad,
-            Catalog: catalog ?? DxfWorkspace.CatalogSource.Catalog,
+            Catalog: DxfWorkspace.CatalogSource.Catalog,
             LayerSelections: layerSelections,
             PendingBoundLayerName: _pendingLayerSelection.BoundLayerName,
             SelectedBoundLayerName: SelectedBoundLayerOption?.Name,
@@ -51,15 +56,26 @@ public sealed partial class FreeformHelperViewModel
             SelectedRegularSourceLayerName: SelectedRegularSourceLayerOption?.Name,
             SelectedDxfEditTargetLayerName: DxfEditTargetLayerName,
             SelectedDxfEditRotationLayerName: DxfEditRotationLayerName,
-            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers));
+            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers), _projectFile.DxfLayerRenames);
     }
 
     /// <summary>
     /// Updates the list of layer toggles in the UI based on the layers found in the imported CAD data.
     /// </summary>
     /// <param name="cad">The <see cref="CadPadSet"/> containing the layers.</param>
-    private void UpdateLayerToggles(CadPadSet cad) =>
-        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, layerSelections: null));
+    /// <param name="selection">Layer choices captured before the edit.</param>
+    internal void UpdateLayerToggles(CadPadSet cad, CadLayerEditSelection? selection = null)
+    {
+        // Layer edits filter once, after restoring the final selection.
+        DxfWorkspace.PreserveDxfDependentLayerSelections(selection);
+        DxfWorkspace.PublishCadLayerOptions(BuildCadLayerUiSnapshot(cad, layerSelections: null));
+    }
+
+    private void PublishReplayedLayers(CadPadSet cad)
+    {
+        DxfWorkspace.PreserveDxfDependentLayerSelections();
+        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(cad, _projectFile.UiSnapshot.View.LayerSelections), rebuildBounds: false);
+    }
 
     private static string BuildCadLoadStatus(CadLoadOutcome outcome, CadLoadContext context, string? projectPath)
     {
@@ -109,6 +125,12 @@ public sealed partial class FreeformHelperViewModel
         LoadProject,
     }
 
+    private void OnDrawingReplaced()
+    {
+        DxfEdit.CloseChangeList();
+        UndoCoordinator.DiscardDrawingEdits();
+    }
+
     private void ClearDxfLayerCatalog()
     {
         DxfWorkspace.ClearLayerCatalog();
@@ -119,33 +141,81 @@ public sealed partial class FreeformHelperViewModel
     /// Prompts the user for a file, imports the CAD pads, updates the UI, and rebuilds the grid.
     /// </summary>
     private Task OpenDxfAsync() => DxfWorkspace.OpenDxfAsync(
-        () => PickOpenDxfPathAsync, CanProceedWithPendingEdits, SetStatus, ImportDxfFromPathAsync);
+        () => PickOpenDxfPathAsync, CanProceedWithPendingEdits, SetStatus, _projectPersistenceCoordinator, ImportDxfFromPathAsync);
+
+    // Saved edits point at pad numbers, so a missing DXF keeps the options that produced those numbers.
+    private DxfImportOptions? MissingDxfImportOptions => _cad is null && _projectFile.LastDxfPath is { Length: > 0 }
+        ? new DxfImportOptions
+        {
+            OnlyClosedPolylines = _projectFile.UiSnapshot.Import.OnlyClosedPolylines,
+            IncludeBlockPolylines = _projectFile.UiSnapshot.Import.IncludeBlockPolylines,
+        }
+        : null;
+
+    private async Task AcceptOpenedDxfAsync(string path, CadLoadOutcome outcome)
+    {
+        if (_cad is null && _projectFile.LastDxfPath is { Length: > 0 } missingPath)
+        {
+            if (string.Equals(path, missingPath, StringComparison.OrdinalIgnoreCase))
+            {
+                using (_settingsSuppression.EnterSettingsLoading())
+                {
+                    await InstallProjectCadAsync(_projectFile, outcome);
+                }
+
+                return;
+            }
+
+            _pendingLayerSelection.BoundLayerName = null;
+            _pendingLayerSelection.RegularSourceLayerName = null;
+        }
+
+        OnDrawingReplaced();
+        _projectFile.EmbeddedDxf = null;
+        _projectFile.EmbeddedDxfName = null;
+        _projectFile.DxfLayerRenames = [];
+        _projectFile.DxfRegularMappingOverrides.Clear();
+        _projectFile.CadOutputFwDiffIndexOverrides.Clear();
+        FwAssignmentSettings.ClearStoredAnchors();
+        FwAssignmentSettings.ResetAnchorSelection();
+        CadEditNotificationSnapshot previous = CaptureCadEditNotifications();
+        _cadEditWorkflow.ResetHiddenPads(previous);
+        await ApplyCadLoadOutcomeAsync(outcome, previous);
+        _projectFile.LastDxfPath = path;
+        _projectSession.LastSavedPath = null;
+        MarkUnsaved();
+    }
+
+    // Same order as a project load. A rebuild outside settings loading would clear the saved Freeform marks.
+    private async Task RebuildRecoveredProjectAsync()
+    {
+        using var settingsLoading = _settingsSuppression.EnterSettingsLoading();
+        await TriggerGridRebuildAsync(requestFit: true);
+        foreach (var step in CreateProjectReplayPorts().BuildPlan())
+        {
+            await step.ExecuteAsync();
+        }
+    }
 
     private async Task ImportDxfFromPathAsync(string path, Func<DxfImportOptions> buildDxfOptions)
     {
-        CadEditNotificationSnapshot? previous = null;
+        bool recovering = false;
+        if (string.Equals(path, _projectFile.LastDxfPath, StringComparison.OrdinalIgnoreCase) && MissingDxfImportOptions is { } saved)
+        {
+            recovering = true;
+            buildDxfOptions = () => saved;
+        }
+
         await _cadLoadWorkflowService.OpenDxfAsync(new OpenDxfWorkflowRequest
         {
             Path = path,
             BuildDxfOptions = buildDxfOptions,
             SetStatus = SetStatus,
-            LoadLayerCatalogFromPathAsync = selectedPath =>
-            {
-                DxfWorkspace.CatalogSource.SetFromPath(selectedPath, _dxfImportService.ImportedCatalog);
-                return Task.CompletedTask;
-            },
-            ResetHiddenCadPads = () =>
-            {
-                previous = CaptureCadEditNotifications();
-                _cadEditWorkflow.ResetHiddenPads(previous);
-            },
-            ApplyCadLoadOutcomeAsync = outcome => ApplyCadLoadOutcomeCoreAsync(outcome, null, previous),
-            SetProjectLastDxfPath = selectedPath => _projectFile.LastDxfPath = selectedPath,
-            ClearLastSavedPath = () => _projectSession.LastSavedPath = null,
-            MarkUnsaved = MarkUnsaved,
+            SetLayerCatalog = DxfWorkspace.CatalogSource.SetFromPath,
+            ApplyCadLoadOutcomeAsync = outcome => AcceptOpenedDxfAsync(path, outcome),
             BuildStatus = outcome => BuildCadLoadStatus(outcome, CadLoadContext.OpenDxf, null),
             LogCadLoadOutcome = outcome => LogCadLoadOutcome(outcome, CadLoadContext.OpenDxf),
-            TriggerGridRebuildAsync = () => TriggerGridRebuildAsync(requestFit: true),
+            TriggerGridRebuildAsync = () => recovering ? RebuildRecoveredProjectAsync() : TriggerGridRebuildAsync(requestFit: true),
             RunWithCadLoadCanvasOverlayAsync = RunWithCadLoadCanvasOverlayAsync,
             GetCadPadCountForLog = () => _cad?.Pads.Count ?? 0,
             RunUiOperationAsync = (operationName, operationAsync, onError) =>

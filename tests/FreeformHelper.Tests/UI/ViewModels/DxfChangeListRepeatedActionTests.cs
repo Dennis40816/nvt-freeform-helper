@@ -49,6 +49,33 @@ public sealed partial class DxfChangeListRepeatedActionTests
         Assert.Equal(2, changes.Rows.Count);
     }
 
+    /// <summary>Undo does not refresh an open list, so "Hide selected" must not flip a row that is hidden again.</summary>
+    [AvaloniaFact]
+    public async Task HideSelectedDuplicates_OnListStaleAfterUndo_HidesEveryCheckedPadAsync()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("alpha", 0, 0, 10, 20), ("alpha", 0, 0, 10, 20), ("alpha", 30, 0, 40, 20), ("alpha", 30, 0, 40, 20));
+        var changes = await OpenChangesAsync(vm, DxfEditChangeKind.Duplicate);
+        Assert.Equal(2, changes.Rows.Count);
+        changes.SelectEntryCommand.Execute(changes.Rows[1]);
+        changes.ApplySelectedEntryCommand.Execute(null);
+        changes.SelectEntryCommand.Execute(changes.Rows[0]);
+        changes.ApplySelectedEntryCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(4, vm.CadPads.Count);
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(3, vm.CadPads.Count);
+
+        changes.AreAllVisibleRowsSelected = true;
+        changes.RehideSelectedDuplicateEntriesCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Equal(2, vm.CadPads.Count);
+    }
+
     [AvaloniaFact]
     public async Task RestoreLayer_FromSecondListAfterRestoration_PreservesSelectionStatusAndUndoAsync()
     {

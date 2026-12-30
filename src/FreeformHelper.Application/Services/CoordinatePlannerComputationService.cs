@@ -370,18 +370,7 @@ public static class CoordinatePlannerComputationService
         var raw = Transform(aaBounds, request, pixelWidth, pixelHeight, normX, normY, fromMachine: false);
         var safeMachine = ClampMachinePoint(raw.Machine, request);
         var safe = Transform(aaBounds, request, pixelWidth, pixelHeight, safeMachine.X, safeMachine.Y, fromMachine: true);
-        return new CoordinatePlannerPoint(
-            Key: key,
-            Label: label,
-            Kind: kind,
-            World: raw.World,
-            SafeWorld: safe.World,
-            PixelX: raw.PixelX,
-            PixelY: raw.PixelY,
-            MachineX: raw.Machine.X,
-            MachineY: raw.Machine.Y,
-            SafeMachineX: safe.Machine.X,
-            SafeMachineY: safe.Machine.Y);
+        return CreatePoint(key, label, kind, raw, safe);
     }
 
     private static CoordinatePlannerPoint BuildPointFromMachine(
@@ -397,6 +386,14 @@ public static class CoordinatePlannerComputationService
     {
         var raw = Transform(aaBounds, request, pixelWidth, pixelHeight, machinePoint.X, machinePoint.Y, fromMachine: true);
         var safe = Transform(aaBounds, request, pixelWidth, pixelHeight, safeMachinePoint.X, safeMachinePoint.Y, fromMachine: true);
+        return CreatePoint(key, label, kind, raw, safe);
+    }
+
+    private static CoordinatePlannerPoint CreatePoint(
+        string key, string label, CoordinatePlannerPointKind kind,
+        (Point2 World, double PixelX, double PixelY, Point2 Machine) raw,
+        (Point2 World, double PixelX, double PixelY, Point2 Machine) safe)
+    {
         return new CoordinatePlannerPoint(
             Key: key,
             Label: label,
@@ -431,26 +428,7 @@ public static class CoordinatePlannerComputationService
         var safeStart = Transform(aaBounds, request, pixelWidth, pixelHeight, safeStartMachine.X, safeStartMachine.Y, fromMachine: true);
         var safeEnd = Transform(aaBounds, request, pixelWidth, pixelHeight, safeEndMachine.X, safeEndMachine.Y, fromMachine: true);
 
-        return new CoordinatePlannerLine(
-            Key: key,
-            Label: label,
-            Kind: kind,
-            StartWorld: start.World,
-            EndWorld: end.World,
-            SafeStartWorld: safeStart.World,
-            SafeEndWorld: safeEnd.World,
-            StartPixelX: start.PixelX,
-            StartPixelY: start.PixelY,
-            EndPixelX: end.PixelX,
-            EndPixelY: end.PixelY,
-            StartMachineX: start.Machine.X,
-            StartMachineY: start.Machine.Y,
-            EndMachineX: end.Machine.X,
-            EndMachineY: end.Machine.Y,
-            SafeStartMachineX: safeStart.Machine.X,
-            SafeStartMachineY: safeStart.Machine.Y,
-            SafeEndMachineX: safeEnd.Machine.X,
-            SafeEndMachineY: safeEnd.Machine.Y);
+        return CreateLine(key, label, kind, start, end, safeStart, safeEnd);
     }
 
     private static CoordinatePlannerLine BuildLineFromMachine(
@@ -470,6 +448,16 @@ public static class CoordinatePlannerComputationService
         var end = Transform(aaBounds, request, pixelWidth, pixelHeight, endMachinePoint.X, endMachinePoint.Y, fromMachine: true);
         var safeStart = Transform(aaBounds, request, pixelWidth, pixelHeight, safeStartMachinePoint.X, safeStartMachinePoint.Y, fromMachine: true);
         var safeEnd = Transform(aaBounds, request, pixelWidth, pixelHeight, safeEndMachinePoint.X, safeEndMachinePoint.Y, fromMachine: true);
+        return CreateLine(key, label, kind, start, end, safeStart, safeEnd);
+    }
+
+    private static CoordinatePlannerLine CreateLine(
+        string key, string label, CoordinatePlannerLineKind kind,
+        (Point2 World, double PixelX, double PixelY, Point2 Machine) start,
+        (Point2 World, double PixelX, double PixelY, Point2 Machine) end,
+        (Point2 World, double PixelX, double PixelY, Point2 Machine) safeStart,
+        (Point2 World, double PixelX, double PixelY, Point2 Machine) safeEnd)
+    {
         return new CoordinatePlannerLine(
             Key: key,
             Label: label,

@@ -190,15 +190,8 @@
                              ToolTip.Tip="{Binding StatusDisplayText}"
                              VerticalAlignment="Center" Margin="{StaticResource InsetRight8}"/>
         <SelectableTextBlock x:Name="SelectionCounts" Grid.Column="1" Classes="workspaceHeaderSelection"
-                             MaxLines="1"
-                             VerticalAlignment="Center">
-          <SelectableTextBlock.Text>
-            <MultiBinding StringFormat="Selected: CAD {0} · Regular {1}">
-              <Binding Path="SelectionSummaryResult.CadCount"/>
-              <Binding Path="SelectionSummaryResult.RegularCount"/>
-            </MultiBinding>
-          </SelectableTextBlock.Text>
-        </SelectableTextBlock>
+                             MaxLines="1" Text="{Binding SelectionSummaryResult.HeaderText}"
+                             VerticalAlignment="Center"/>
       </Grid>
       <SelectableTextBlock x:Name="RangeWarning" Grid.Column="1"
                            Text="{Binding ManualRangeError}" Foreground="{DynamicResource NfcDangerTextBrush}"

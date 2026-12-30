@@ -6,13 +6,11 @@ using FreeformHelper.Application.Services;
 namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>Owns display choices and the accepted overlay projection. UI thread only.</summary>
-internal sealed class SimulationCanvasOwner<TProjection> where TProjection : class
+internal sealed class SimulationCanvasOwner
 {
     private const double DefaultThresholdValue = 5d;
-    private readonly Func<IReadOnlyList<NotchApplySimulationDiffCell>, int?, NotchApplySimulationCanvasViewMode, TProjection> _project;
-    private readonly Func<TProjection, IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> _readCells;
-    private readonly Func<TProjection, IReadOnlyList<NotchApplySimulationAaDisplayCell>> _readOverlay;
-    private readonly Func<TProjection, SimulationScaleRange> _readRange;
+    private readonly Func<IReadOnlyList<NotchApplySimulationDiffCell>, int?,
+        NotchApplySimulationCanvasViewMode, SimulationOverlayProjection> _project;
     private readonly Func<NotchApplySimulationResult?> _readResult;
     private readonly Action _ensureSelectionWithinArea;
     private readonly Action _refreshViolations;
@@ -20,7 +18,7 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
     private readonly Action _refreshCommands;
     private readonly Action<string> _propertyChanging;
     private readonly Action<string> _propertyChanged;
-    private TProjection _projection;
+    private SimulationOverlayProjection _projection;
     private NotchApplySimulationCanvasViewOption _selectedCanvasViewOption;
     private NotchApplySimulationCanvasColorOption _selectedCanvasColorOption;
     private NotchApplySimulationAreaOption _selectedAreaOption;
@@ -29,11 +27,8 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
     internal SimulationCanvasOwner(
         IReadOnlyList<NotchApplySimulationCanvasViewOption> viewOptions,
         IReadOnlyList<NotchApplySimulationCanvasColorOption> colorOptions,
-        IReadOnlyList<NotchApplySimulationAreaOption> areaOptions, TProjection initialProjection,
-        Func<IReadOnlyList<NotchApplySimulationDiffCell>, int?, NotchApplySimulationCanvasViewMode, TProjection> project,
-        Func<TProjection, IReadOnlyDictionary<int, NotchApplySimulationDiffCell>> cells,
-        Func<TProjection, IReadOnlyList<NotchApplySimulationAaDisplayCell>> overlay,
-        Func<TProjection, SimulationScaleRange> range,
+        IReadOnlyList<NotchApplySimulationAreaOption> areaOptions, SimulationOverlayProjection initialProjection,
+        Func<IReadOnlyList<NotchApplySimulationDiffCell>, int?, NotchApplySimulationCanvasViewMode, SimulationOverlayProjection> project,
         Func<NotchApplySimulationResult?> readResult,
         Action ensureSelectionWithinArea, Action refreshViolations, Action refreshSelection, Action refreshCommands,
         Action<string> propertyChanging, Action<string> propertyChanged)
@@ -47,9 +42,6 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
         _colorThresholdValue = DefaultThresholdValue;
         _projection = initialProjection;
         _project = project;
-        _readCells = cells;
-        _readOverlay = overlay;
-        _readRange = range;
         _readResult = readResult;
         _ensureSelectionWithinArea = ensureSelectionWithinArea;
         _refreshViolations = refreshViolations;
@@ -62,9 +54,9 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
     public IReadOnlyList<NotchApplySimulationCanvasViewOption> CanvasViewOptions { get; }
     public IReadOnlyList<NotchApplySimulationCanvasColorOption> CanvasColorOptions { get; }
     public IReadOnlyList<NotchApplySimulationAreaOption> AreaOptions { get; }
-    public IReadOnlyDictionary<int, NotchApplySimulationDiffCell> CellsByRegularPadId => _readCells(_projection);
+    public IReadOnlyDictionary<int, NotchApplySimulationDiffCell> CellsByRegularPadId => _projection.CellsByRegularPadId;
     private NotchApplySimulationResult? Result => _readResult();
-    public SimulationScaleRange ColorLegendRange => _readRange(_projection);
+    public SimulationScaleRange ColorLegendRange => _projection.LegendRange;
     private (double Minimum, double Maximum) LegendBounds => ColorLegendRange.GetColorBounds(!IsSignedCanvasView, IsThresholdMode, ColorThresholdValue);
 
     public NotchApplySimulationCanvasViewOption SelectedCanvasViewOption
@@ -91,7 +83,7 @@ internal sealed class SimulationCanvasOwner<TProjection> where TProjection : cla
         set => SetValue(ref _colorThresholdValue, value, nameof(ColorThresholdValue), () => OnColorThresholdValueChanged(value));
     }
 
-    public IReadOnlyList<NotchApplySimulationAaDisplayCell> SimulationOverlayItems => _readOverlay(_projection);
+    public IReadOnlyList<NotchApplySimulationAaDisplayCell> SimulationOverlayItems => _projection.OverlayItems;
 
     public NotchApplySimulationCanvasViewMode SelectedCanvasViewMode => SelectedCanvasViewOption.Value;
 

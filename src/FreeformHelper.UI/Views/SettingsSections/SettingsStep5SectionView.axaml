@@ -134,11 +134,12 @@
               <corePrimitives:InfoLabel Text="Min share v2.2 (%)" Tip="v2.2 gate threshold expressed directly as percent."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="100"
-                                       SmallChange="0.1"
+                                       Classes="minShare"
+                                       Classes.linked="{Binding LinkNotchThresholds}"
                                        FormatString="0.##"
-                                       SnapToStep="False"
+                                       SnapToStep="{Binding LinkNotchThresholds}"
                                        IsEnabled="{Binding EnableV22}"
-                                       Value="{Binding NotchThresholdPercent, Mode=TwoWay}"/>
+                                       Value="{Binding MinShare.Percent, Mode=TwoWay}"/>
             </StackPanel>
           </Border>
           <Border Grid.Row="1"

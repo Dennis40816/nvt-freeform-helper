@@ -140,6 +140,36 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Assert.Equal("alpha", vm.SelectedRegularSourceLayerOption.Name);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LoadingAutomaticLayerSettingsClearsBothSelectionsInOneRebuildAsync(bool reset)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        Assert.True(await vm.SaveProjectAsync());
+        vm.SelectedBoundLayerOption = vm.BoundLayerOptions[1];
+        vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions[2];
+        await WaitForGridRebuildAsync(vm);
+        Assert.NotNull(vm.SelectedBoundLayerOption.Name);
+        Assert.NotNull(vm.SelectedRegularSourceLayerOption.Name);
+        var builds = RecordNotifications(vm, nameof(vm.RegularPads));
+
+        if (reset)
+        {
+            vm.ResetAllSettingsToDefaults();
+        }
+        else
+        {
+            Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        }
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Null(vm.SelectedBoundLayerOption.Name);
+        Assert.Null(vm.SelectedRegularSourceLayerOption.Name);
+        Assert.Single(builds);
+    }
+
     [AvaloniaFact]
     public async Task LoadedLayerNamesAreConsumedBeforeTheNextExplicitLoadAsync()
     {
@@ -153,7 +183,7 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Assert.False(vm.WaitForGridRebuildIdleAsync().IsCompleted);
         await WaitForGridRebuildAsync(vm);
         vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions.Single(static option => option.Name == "beta");
-        Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "beta").IsSelected);
+        Assert.True(vm.LayerToggles.Single(static toggle => toggle.Name == "beta").IsSelected);
         await WaitForGridRebuildAsync(vm);
 
         await vm.OpenDxfCommand.ExecuteAsync(null);
@@ -163,7 +193,7 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Assert.Equal("alpha", vm.SelectedBoundLayerOption.Name);
         Assert.Equal("beta", vm.SelectedRegularSourceLayerOption.Name);
         Assert.Equal("alpha", Assert.Single(vm.CadPads).Layer);
-        Assert.False(vm.LayerToggles.Single(static toggle => toggle.Name == "beta").IsSelected);
+        Assert.True(vm.LayerToggles.Single(static toggle => toggle.Name == "beta").IsSelected);
     }
 
     [AvaloniaTheory]
@@ -365,11 +395,7 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Change(nameof(Vm.DxfEditTargetLayerName), state with { Target = "alpha" }, editCallback: true);
         Change(nameof(Vm.DxfEditRotationLayerName), state with { Rotation = "alpha" }, editCallback: true);
         frames.Add(new("changed", nameof(Vm.CanMoveSelectedCadPadsToLayer), state));
-        // alpha is the reference layer, so it does not count and every other layer is still on.
-        Change("alpha.IsSelected", state with { Toggles = "alpha:off,beta:on" });
-        // Auto-hide dirties the project after the suppressed toggle event, before the hint and aggregates.
-        state = state with { Dirty = true };
-        Change(nameof(Vm.DxfRegularSourceHint), state with { Hint = "Regular layer 'alpha': pads=1, matches X*Y=1*1." });
+        Change(nameof(Vm.DxfRegularSourceHint), state with { Hint = "Reference layer 'alpha': pads=1, matches X*Y=1*1." });
         frames.AddRange(_aggregateNames.Select(name => new PublicationFrame("changed", name, state)));
         Change(nameof(Vm.CadPads), state with { VisibleLayers = "beta" });
         return frames;

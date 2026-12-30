@@ -31,6 +31,7 @@ internal sealed partial class GridRebuildOwner
 
         if (!buildResult.Success || buildResult.Grid is null)
         {
+            _ports.Build.RefreshSourceHint();
             _ports.Effects.SetStatus(buildResult.StatusText);
             ShowEmptyGridResult(buildResult.CanvasHint ?? string.Empty);
             return;
@@ -163,21 +164,21 @@ internal sealed partial class GridRebuildOwner
             WidthScope = source.WidthScope,
             HeightScope = source.HeightScope,
             CascadeNum = source.CascadeNum,
-            PerIcXChannels = new List<int>(source.PerIcXChannels),
-            PerIcYChannels = new List<int>(source.PerIcYChannels),
+            PerIcXChannels = source.PerIcXChannels,
+            PerIcYChannels = source.PerIcYChannels,
             AlignmentMode = source.AlignmentMode,
             ScanOrder = source.ScanOrder,
             AfeOverlap = source.AfeOverlap,
             RegularSourceMode = source.RegularSourceMode,
             RegularSourceLayerName = source.RegularSourceLayerName,
-            ColumnWidths = new List<double>(source.ColumnWidths),
-            ColumnOverrides = new List<bool>(source.ColumnOverrides),
-            RowHeights = new List<double>(source.RowHeights),
-            RowOverrides = new List<bool>(source.RowOverrides),
-            RowWidthOverrides = source.RowWidthOverrides.Select(static row => new List<double>(row)).ToList(),
-            RowWidthOverrideFlags = source.RowWidthOverrideFlags.Select(static row => new List<bool>(row)).ToList(),
-            ColumnHeightOverrides = source.ColumnHeightOverrides.Select(static column => new List<double>(column)).ToList(),
-            ColumnHeightOverrideFlags = source.ColumnHeightOverrideFlags.Select(static column => new List<bool>(column)).ToList(),
+            ColumnWidths = source.ColumnWidths,
+            ColumnOverrides = source.ColumnOverrides,
+            RowHeights = source.RowHeights,
+            RowOverrides = source.RowOverrides,
+            RowWidthOverrides = source.RowWidthOverrides,
+            RowWidthOverrideFlags = source.RowWidthOverrideFlags,
+            ColumnHeightOverrides = source.ColumnHeightOverrides,
+            ColumnHeightOverrideFlags = source.ColumnHeightOverrideFlags,
             BoundsPaddingRatio = source.BoundsPaddingRatio,
             MaxChannelsX = source.MaxChannelsX,
             MaxChannelsY = source.MaxChannelsY,

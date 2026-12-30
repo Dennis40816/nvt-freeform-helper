@@ -5,27 +5,9 @@ using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.ViewModels.Selection;
 
-// These projections carry existing results across the service boundary without recomputing them.
-internal readonly record struct SelectionSummaryFields(
-    string CadSelectionText,
-    string RegularSelectionText,
-    string SelectionDetailText,
-    string ManualRowsRange,
-    string ManualColsRange,
-    string ManualRangeError,
-    decimal PendingWidth,
-    decimal PendingHeight,
-    bool WidthMixed,
-    bool HeightMixed);
-
-internal readonly record struct SelectionSummaryPorts<TSummary>(
-    TSummary Initial,
-    Func<RegularGrid?, IReadOnlyCollection<int>, IReadOnlyCollection<int>, TSummary> Compute,
-    Func<TSummary, SelectionSummaryFields> Project,
-    Action<string> PropertyChanging,
-    Action<string> PropertyChanged);
-
 internal readonly record struct SelectionInteractionPorts(
+    Action<string> PropertyChanging,
+    Action<string> PropertyChanged,
     Func<RegularGrid?> ReadGrid,
     Func<IReadOnlyCollection<RegularPad>> ReadRegularPads,
     Action<IReadOnlyList<int>, IReadOnlyList<int>> ApplyCanvasSelection,
@@ -38,6 +20,7 @@ internal readonly record struct SelectionInteractionPorts(
     Action ClearPreview,
     Action<SelectionTimings> LogTimings,
     IReadOnlySet<int> AcceptedCadIds,
+    Func<IReadOnlyDictionary<int, CadPad>> ReadReferencePads,
     IReadOnlySet<int> AcceptedRegularIndices);
 
 internal readonly record struct SelectionManualPorts(
@@ -92,7 +75,10 @@ internal readonly record struct SelectionLocateParseResult(bool Success, Selecti
 /// <summary>Keeps the accepted Regular index membership and one-build preservation flag together. UI thread only.</summary>
 internal sealed class SelectionState
 {
-    internal SelectionState(IReadOnlySet<int> regularIndices) => RegularIndices = regularIndices;
+    internal SelectionState(IReadOnlySet<int> regularIndices)
+    {
+        RegularIndices = regularIndices;
+    }
 
     internal IReadOnlySet<int> RegularIndices { get; }
     internal bool SuppressClearOnRebuild { get; set; }

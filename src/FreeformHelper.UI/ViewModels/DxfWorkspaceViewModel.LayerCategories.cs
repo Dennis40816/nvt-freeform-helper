@@ -56,14 +56,14 @@ public sealed partial class DxfWorkspaceViewModel
         var action = isSelected ? "On" : "Off";
         if (ApplyToggleSelection(targets, _ => isSelected, $"DXF layer category {display} {action}"))
         {
-            DxfEdit.RefreshLayerCategoryRows();
+            NotifyCadLayerAggregateStateChanged();
         }
     }
 
     private List<LayerToggle> GetLayerTogglesForCategory(DxfLayerCategory category, DxfLayerCatalog catalog)
     {
         return LayerToggles
-            .Where(toggle => !IsReferenceLayer(toggle.Name) && LayerMatchesCategory(toggle.Name, category, catalog))
+            .Where(toggle => !IsReferenceLayer(toggle.Name) && LayerMatchesCategory(toggle.OriginalName, category, catalog))
             .ToList();
     }
 

@@ -365,6 +365,25 @@ public sealed class NotchV22TargetAllocationServiceTests
         Assert.All(allocation.Targets, static target => Assert.Equal(100, target.RatioPercentRounded));
     }
 
+    /// <summary>Checks that membership is per pad while counts are per contribution.</summary>
+    [Fact]
+    public void Build_GroupsRegularAreasAndListsEachPadOnceInIdOrder()
+    {
+        CadPad cad = CreateRectangleCadPad(id: 1, minX: 0, minY: 0, maxX: 10, maxY: 10);
+        NotchV22CompensationResult compensation = CreateCompensationResult(
+            CreateDebugInfo(regularPadId: 2, regularIndex: 2, icIndex: 0, diffIndex: 21, sourceArea: 20, isToFullApplied: true),
+            CreateDebugInfo(regularPadId: 1, regularIndex: 1, icIndex: 0, diffIndex: 21, sourceArea: 50),
+            CreateDebugInfo(regularPadId: 2, regularIndex: 2, icIndex: 0, diffIndex: 21, sourceArea: 10, isToFullApplied: true));
+
+        NotchV22TargetAllocationSummary allocation = NotchV22TargetAllocationService.Build(cad, compensation, strictOverlapRatio: 0.001);
+
+        NotchV22TargetAllocation target = Assert.Single(allocation.Targets);
+        Assert.Equal([1, 2], target.RegularPadIds);
+        Assert.Equal([new NotchV22TargetRegularArea(1, 50), new NotchV22TargetRegularArea(2, 30)], target.RegularAreas);
+        Assert.Equal(3, target.RegularCount);
+        Assert.Equal(2, target.ToFullAppliedRegularCount);
+    }
+
     [Fact]
     public void Build_WhenAnchorIcProvided_NormalizesWithinAnchorIcAndDropsOtherIcTargets()
     {

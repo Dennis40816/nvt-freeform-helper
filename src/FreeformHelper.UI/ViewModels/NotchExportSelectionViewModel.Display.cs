@@ -39,6 +39,20 @@ public sealed partial class NotchExportSelectionViewModel
     public bool HasNoToFullCoverageWarning => !HasToFullCoverageWarning;
     public bool HasPassedExportChecks => IsSimulationSafetyClean || HasNoToFullCoverageWarning;
     public bool HasNoRows => !HasRows;
+    private bool MissingVersionRows => SelectedVersionOption.Value.HasValue && _summarySnapshot.AllRowCount == 0;
+
+    /// <summary>Explains why no export rows are visible.</summary>
+    public string EmptyRowsTitleText => MissingVersionRows
+        ? "No rows were generated for this version."
+        : "No rows match the view filters.";
+
+    /// <summary>Describes how to recover the missing rows.</summary>
+    public string EmptyRowsHintText => !MissingVersionRows
+        ? "Use Reset filters above to show every row."
+        : CanSelectVersion
+            ? "Select All versions in CSV review."
+            : "Change the export format or enable this version in Step 5.";
+
     public bool? VisibleRowsSelection
     {
         get => AreAllVisibleRowsSelected ? true : Rows.Any(static row => row.IsSelected) ? null : false;
@@ -60,6 +74,8 @@ public sealed partial class NotchExportSelectionViewModel
         OnPropertyChanged(nameof(LegacyFilterText));
         OnPropertyChanged(nameof(NoCadFilterText));
         OnPropertyChanged(nameof(HasNoRows));
+        OnPropertyChanged(nameof(EmptyRowsTitleText));
+        OnPropertyChanged(nameof(EmptyRowsHintText));
         OnPropertyChanged(nameof(VisibleRowsSelection));
         OnPropertyChanged(nameof(HasToFullCoveragePass));
         OnPropertyChanged(nameof(HasToFullCoverageWarning));

@@ -118,6 +118,7 @@ public sealed class NumberScrubberEntryTests
         Assert.Equal("2.50", session.Input.Text);
     }
 
+    /// <summary>Wheel and drag start from the rounded text of the linked Min share field.</summary>
     [AvaloniaFact]
     public async Task ReadOnlyBlocksTypingAndWheelUntilEnabledAsync()
     {

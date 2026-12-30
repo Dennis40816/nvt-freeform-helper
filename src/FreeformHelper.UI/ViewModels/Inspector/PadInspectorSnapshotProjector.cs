@@ -98,24 +98,6 @@ internal static class PadInspectorSnapshotProjector
         var resolvedCompensation = resolved.Compensation;
         var stage3Area = resolvedCompensation.Stage3Area;
         var strictAreaThreshold = resolved.TargetAllocation.StrictAreaThreshold;
-        var targets = resolved.TargetAllocation.Targets
-            .Select(target => new PadInspectorNotchTargetSnapshot(
-                target.IcIndex,
-                target.DiffIndex,
-                target.EffectiveArea,
-                target.Ratio,
-                target.RatioPercentRounded,
-                target.PassesStrictThreshold,
-                target.IsAnchorDiff,
-                target.ToFullAppliedRegularCount,
-                target.RegularCount,
-                target.RegularAreas
-                    .Select(area => new PadInspectorNotchTargetRegularAreaSnapshot(
-                        area.RegularPadId,
-                        area.EffectiveArea))
-                    .ToList(),
-                target.RegularPadIds))
-            .ToList();
         return new PadInspectorNotchSnapshot(
             resolvedCompensation.ToRegularRatio,
             resolvedCompensation.ToFullRatio,
@@ -123,7 +105,7 @@ internal static class PadInspectorSnapshotProjector
             resolvedCompensation.IsToFullEnabled,
             stage3Area,
             strictAreaThreshold,
-            targets,
+            resolved.TargetAllocation.Targets,
             includeExpensiveNotchDetails
                 ? precomputedDiagnostics ?? buildDiagnosticsText(resolvedCompensation)
                 : null)

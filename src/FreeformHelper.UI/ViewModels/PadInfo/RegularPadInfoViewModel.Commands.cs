@@ -13,7 +13,15 @@ public sealed partial class RegularPadInfoViewModel : ObservableObject, IPadInfo
 
     private void ApplyFreeform(FreeformType type)
     {
-        _setFreeform?.Invoke(_padIndices, type);
+        if (_setFreeform is not null)
+        {
+            _setFreeform(_padIndices, type);
+            string text = FormatFreeform(type, IsMulti ? null : PadInspectorDisplayProjector.FreeformOverrideSource);
+            _display = _display with { Match = _display.Match with { FreeformText = text } };
+            OnPropertyChanged(nameof(FreeformText));
+            OnPropertyChanged(nameof(MatchFreeformText));
+        }
+
         _closePadInfo?.Invoke();
     }
 

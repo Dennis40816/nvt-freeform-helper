@@ -7,15 +7,15 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class SimulationWorkspaceViewModel
 {
-    private SimulationCanvasOwner<SimulationOverlayProjection> CreateCanvasOwner() => new(
-        _sharedCanvasViewOptions, _sharedCanvasColorOptions, BuildAreaOptions(_session.FwDiffGrid.Pads),
-        new SimulationOverlayProjection(Array.Empty<NotchApplySimulationAaDisplayCell>(),
-            new Dictionary<int, NotchApplySimulationDiffCell>(), default),
-        SimulationOverlayProjectionBuilder.Build,
-        static projection => projection.CellsByRegularPadId,
-        static projection => projection.OverlayItems,
-        static projection => projection.LegendRange,
-        () => _snapshot?.SimulationResult, () => _selection.EnsureSelectedRegularWithinArea(),
-        () => _selection.RefreshDiffViolationState(), RefreshSelectionPresentation, RefreshCommandState,
-        name => OnPropertyChanging(name), name => OnPropertyChanged(name));
+    private SimulationCanvasOwner CreateCanvasOwner()
+    {
+        return new SimulationCanvasOwner(
+            _sharedCanvasViewOptions, _sharedCanvasColorOptions, BuildAreaOptions(_session.FwDiffGrid.Pads),
+            new SimulationOverlayProjection(Array.Empty<NotchApplySimulationAaDisplayCell>(),
+                new Dictionary<int, NotchApplySimulationDiffCell>(), default),
+            SimulationOverlayProjectionBuilder.Build,
+            () => _snapshot?.SimulationResult, () => _selection.EnsureSelectedRegularWithinArea(),
+            () => _selection.RefreshDiffViolationState(), RefreshSelectionPresentation, RefreshCommandState,
+            name => OnPropertyChanging(name), name => OnPropertyChanged(name));
+    }
 }

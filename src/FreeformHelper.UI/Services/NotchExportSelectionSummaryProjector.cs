@@ -14,13 +14,20 @@ public readonly record struct NotchExportSelectionSummarySnapshot(
     int LegacyRowCount,
     int CadLinkedRowCount,
     int CadMissingRowCount,
-    string SummaryText,
     string DistributionText,
     string ExportButtonText,
-    bool HasRows,
     bool HasSelection,
-    int HiddenSelectedRowCount)
+    int VisibleSelectedCount)
 {
+    /// <summary>Gets whether the current filters leave any rows visible.</summary>
+    public bool HasRows => VisibleCount > 0;
+
+    /// <summary>Gets the selected and visible counts in the current version scope.</summary>
+    public string SummaryText => $"Selected {SelectedCount}/{AllRowCount} rows · shown {VisibleCount}.";
+
+    /// <summary>Gets the selected rows outside the visible groups.</summary>
+    public int HiddenSelectedRowCount => SelectedCount - VisibleSelectedCount;
+
     public bool HasHiddenSelectedRows => HiddenSelectedRowCount > 0;
 
     public string HiddenSelectedRowsHintText => HiddenSelectedRowCount switch
@@ -33,21 +40,21 @@ public readonly record struct NotchExportSelectionSummarySnapshot(
 
 public static class NotchExportSelectionSummaryProjector
 {
+    /// <summary>Summarizes the current scope and returns all selected export rows, including hidden rows.</summary>
     public static NotchExportSelectionSummarySnapshot Build(
         IReadOnlyList<NotchExportRowItemViewModel> allRows,
-        IReadOnlyList<NotchExportRowItemViewModel> visibleRows,
-        NotchAlgorithmVersion? selectedVersion)
+        (int Count, int Selected) visible,
+        NotchAlgorithmVersion? selectedVersion,
+        out NotchExportRowItemViewModel[] selectedRows)
     {
-        var scopedRows = allRows
+        ArgumentNullException.ThrowIfNull(allRows);
+        NotchExportRowItemViewModel[] scopedRows = allRows
             .Where(row => NotchExportSelectionProjectionBuilder.MatchesSelectedVersion(row, selectedVersion))
             .ToArray();
-        var selectedRows = scopedRows
+        selectedRows = scopedRows
             .Where(row => NotchExportSelectionProjectionBuilder.IsSelectedForExport(row, selectedVersion))
             .ToArray();
-        var visibleRowSet = visibleRows.ToHashSet();
-        var hiddenSelectedRowCount = selectedRows.Count(row => !visibleRowSet.Contains(row));
-        var allRowCount = scopedRows.Length;
-        var visibleCount = visibleRows.Count;
+        int allRowCount = scopedRows.Length;
         var selectedCount = selectedRows.Length;
         var v22RowCount = scopedRows.Count(static row => row.Row.Version == NotchAlgorithmVersion.V22);
         var transferRowCount = scopedRows.Count(static row => row.IsTransferRow);
@@ -56,7 +63,6 @@ public static class NotchExportSelectionSummaryProjector
         var cadLinkedRowCount = scopedRows.Count(static row => row.Row.CadPadId.HasValue);
         var cadMissingRowCount = allRowCount - cadLinkedRowCount;
 
-        var summaryText = $"Selected {selectedCount}/{allRowCount} rows · shown {visibleCount}.";
         var distributionText =
             $"v2.2 {v22RowCount} · warning {warningRowCount} · legacy {legacyRowCount} · CAD linked {cadLinkedRowCount} · no CAD {cadMissingRowCount}";
         var hasSelection = selectedCount > 0;
@@ -64,7 +70,7 @@ public static class NotchExportSelectionSummaryProjector
 
         return new NotchExportSelectionSummarySnapshot(
             AllRowCount: allRowCount,
-            VisibleCount: visibleCount,
+            VisibleCount: visible.Count,
             SelectedCount: selectedCount,
             V22RowCount: v22RowCount,
             TransferRowCount: transferRowCount,
@@ -72,11 +78,9 @@ public static class NotchExportSelectionSummaryProjector
             LegacyRowCount: legacyRowCount,
             CadLinkedRowCount: cadLinkedRowCount,
             CadMissingRowCount: cadMissingRowCount,
-            SummaryText: summaryText,
             DistributionText: distributionText,
             ExportButtonText: exportButtonText,
-            HasRows: visibleCount > 0,
             HasSelection: hasSelection,
-            HiddenSelectedRowCount: hiddenSelectedRowCount);
+            VisibleSelectedCount: visible.Selected);
     }
 }

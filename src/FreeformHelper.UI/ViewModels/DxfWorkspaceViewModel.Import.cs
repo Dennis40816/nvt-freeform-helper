@@ -6,10 +6,10 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
-using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.CadExport;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.UseCases.ProjectLoad;
+using FreeformHelper.UI.ViewModels.Project;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -53,16 +53,11 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void ClearLayerCatalog() => CatalogSource.Clear();
 
-    internal Task TryLoadLayerCatalogFromPathAsync(string path) =>
-        Task.Run(() => CatalogSource.TryLoadFromPath(path));
-
-    internal Task TryLoadLayerCatalogFromEmbeddedAsync(byte[]? data) =>
-        Task.Run(() => CatalogSource.TryLoadFromEmbedded(data));
-
     internal async Task OpenDxfAsync(
         Func<Func<Task<string?>>?> getPickPathAsync,
         Func<bool> canProceedWithPendingEdits,
         Action<string> setStatus,
+        ProjectPersistenceCoordinator persistence,
         Func<string, Func<DxfImportOptions>, Task> importAsync)
     {
         if (getPickPathAsync() is null)
@@ -76,10 +71,7 @@ public sealed partial class DxfWorkspaceViewModel
             return;
         }
 
-        var path = await getPickPathAsync()!();
-        if (string.IsNullOrWhiteSpace(path)) return;
-
-        await importAsync(path, BuildDxfOptions);
+        await persistence.OpenDxfAsync(getPickPathAsync()!, path => importAsync(path, BuildDxfOptions));
     }
 
     internal async Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)> LoadProjectCadAsync(
@@ -99,40 +91,26 @@ public sealed partial class DxfWorkspaceViewModel
             return (dxfElapsedMs, operations.KeepEditsWithoutCad());
         }
 
-        var persistedDxfEditState = DxfEditStateCapture.CaptureProjectState(file);
-        if (loaded.CatalogPath is { } catalogPath)
-        {
-            await TryLoadLayerCatalogFromPathAsync(catalogPath);
-        }
-        else
-        {
-            await TryLoadLayerCatalogFromEmbeddedAsync(file.EmbeddedDxf);
-        }
-
-        await loaded.ApplyAsync();
-        operations.ApplyImportSnapshot();
-        var combinedGroupReplay = operations.ReplayEdits(persistedDxfEditState, loaded.FallbackWarning);
+        CatalogSource.SetFromProject(loaded.CatalogPath, file.EmbeddedDxf, loaded.Catalog);
+        DxfCombinedGroupReplayResult combinedGroupReplay = await loaded.InstallAndReplayAsync();
         reportProgress(loaded.BuildStatus());
         loaded.LogOutcome();
         return (dxfElapsedMs, combinedGroupReplay);
     }
 
-    internal async Task ApplyCadLoadAsync(
+    internal void InstallCad(
         CadPadSet cad,
         CadPadExactDuplicateSanitizationResult duplicates,
-        CadDocumentSession document,
         DxfCadLoadOperations operations)
     {
         operations.ReplaceDocumentAndResetMask(cad);
-        document.ClearAutoHiddenDuplicates();
+        Document.ClearAutoHiddenDuplicates();
         operations.ClearRuntimeEdits();
         operations.SetAutoHiddenDuplicates(duplicates);
         operations.ResetBaseline(cad);
         operations.SyncHidden();
         operations.SyncCombined();
         operations.SyncDuplicates();
-        document.InvalidateFilteredCad();
-
-        await operations.PublishLayersAsync(() => CatalogSource.Catalog);
+        Document.InvalidateFilteredCad();
     }
 }
