@@ -118,6 +118,29 @@ public sealed class NumberScrubberEntryTests
         Assert.Equal("2.50", session.Input.Text);
     }
 
+    /// <summary>Wheel and drag start from the rounded text of the linked Min share field.</summary>
+    [AvaloniaFact]
+    public async Task WheelAndDragSnapTheResultFromARoundedStartAsync()
+    {
+        using var session = new ScrubberSession();
+        await session.ShowAsync();
+        using var pointer = new Pointer(1, PointerType.Mouse, isPrimary: true);
+        session.Scrubber.SmallChange = 0.78125m;
+        session.Scrubber.Value = 2.34m;
+        Assert.True(session.Wheel(pointer, 1, KeyModifiers.Alt).Handled);
+        Assert.Equal(3.125m, session.Scrubber.Value);
+        Assert.Equal("3.13", session.Input.Text);
+
+        session.Scrubber.Value = 2.34m;
+        Point origin = session.ScrubOrigin;
+        Point end = origin - new Vector(0, 4);
+        session.Press(pointer, origin);
+        session.Move(pointer, end);
+        Assert.Equal(3.125m, session.Scrubber.Value);
+        Assert.Equal("3.13", session.Input.Text);
+        session.Release(pointer, end);
+    }
+
     [AvaloniaFact]
     public async Task ReadOnlyBlocksTypingAndWheelUntilEnabledAsync()
     {

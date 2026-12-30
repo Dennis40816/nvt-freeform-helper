@@ -21,12 +21,8 @@ public static class CadBestMatchSeedService
         for (var i = 0; i < orderedCadPads.Count; i++)
         {
             var cadPad = orderedCadPads[i];
-            seedByCadId[cadPad.Id] = ResolveBestMatchSeed(
-                cadPad,
-                cadToRegular,
-                regularPadById,
-                cadIcIndexByCadId,
-                activeRegularPadIds);
+            seedByCadId[cadPad.Id] = FirstSeed(EnumerateEligibleCandidates(
+                cadPad, cadToRegular, regularPadById, cadIcIndexByCadId, activeRegularPadIds));
         }
 
         return seedByCadId;
@@ -56,7 +52,15 @@ public static class CadBestMatchSeedService
     private static Dictionary<int, int?> ProjectDiffByCadId(Dictionary<int, CadBestMatchSeed> seeds) =>
         seeds.ToDictionary(static pair => pair.Key, static pair => pair.Value.BestMatchFwDiffIndex);
 
-    internal static CadBestMatchSeed ResolveBestMatchSeed(
+    internal static CadBestMatchSeed FirstSeed(IEnumerable<DxfRegularMaskAuditCandidate> candidates)
+    {
+        DxfRegularMaskAuditCandidate? first = candidates.FirstOrDefault();
+        return first is null
+            ? CadBestMatchSeed.Empty
+            : new CadBestMatchSeed(first.RegularPadIndex, first.IcIndex, first.DiffIndex, first.RegularCoverage, first.CadCoverage);
+    }
+
+    internal static IEnumerable<DxfRegularMaskAuditCandidate> EnumerateEligibleCandidates(
         CadPad cadPad,
         IReadOnlyDictionary<int, IReadOnlyList<PadMatchLink>> cadToRegular,
         IReadOnlyDictionary<int, RegularPad> regularPadById,
@@ -66,7 +70,7 @@ public static class CadBestMatchSeedService
         var cadId = new CadPadId(cadPad.Id);
         if (!cadToRegular.TryGetValue(cadId.Value, out var links) || links.Count == 0)
         {
-            return CadBestMatchSeed.Empty;
+            yield break;
         }
 
         var hasCadIc = cadIcIndexByCadId.TryGetValue(cadId.Value, out var legacyIcIndex);
@@ -89,15 +93,13 @@ public static class CadBestMatchSeedService
                 continue;
             }
 
-            return new CadBestMatchSeed(
+            yield return new DxfRegularMaskAuditCandidate(
                 regularPad.RegularPadId,
                 regularPad.IcIndex,
                 regularPad.DiffIndex,
                 link.RegularCoverage,
                 link.CadCoverage);
         }
-
-        return CadBestMatchSeed.Empty;
     }
 }
 

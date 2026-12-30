@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -46,7 +46,7 @@ public sealed class ProjectLoadDxfFallbackWarningTests
         var path = files.PathFor("project.json");
         var project = JsonProjectStore.Load(path);
         var dxfPath = project.LastDxfPath!;
-        var source = new DxfImportService().ImportFromPath(dxfPath, new DxfImportOptions()).Pads[0];
+        CadPad source = DxfPadImporter.ImportForCadLoad(dxfPath, new DxfImportOptions()).Cad.Pads[0];
         project.DxfCombinedCadGroups =
         [
             new ProjectDxfCombinedCadGroup

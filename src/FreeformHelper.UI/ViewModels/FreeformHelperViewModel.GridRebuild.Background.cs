@@ -69,7 +69,7 @@ public sealed partial class FreeformHelperViewModel
             hint => Matching.CanvasHintText = hint,
             hint => DxfRegularSourceHint = hint,
             pads => Matching.RegularPads = pads,
-            grid => RegularMask.Workflow.Refresh(grid),
+            grid => RegularMask.Workflow.RefreshAsync(grid),
             () => RegularMask.Workflow.ResetResult(grid: null),
             UpdateCadOutputFwDiffIndexing,
             DxfWorkspace.RefreshDxfRegularSourceHint,
@@ -108,7 +108,7 @@ public sealed partial class FreeformHelperViewModel
         return new GridRebuildBuildRequest
         {
             ProjectFile = GridRebuildOwner.CreateProjectSnapshot(_projectFile),
-            Settings = GridRebuildOwner.CloneGridSettings(_projectFile.Settings.Grid),
+            Settings = _projectFile.Settings.Grid.Copy(),
             RegularSourceMode = RegularSourceMode,
             GridAlignmentMode = GridAlignmentMode,
             Cad = fullCadSnapshot,

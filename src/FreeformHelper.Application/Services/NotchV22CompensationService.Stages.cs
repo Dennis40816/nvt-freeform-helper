@@ -52,18 +52,6 @@ public sealed partial class NotchV22CompensationService
             OverlappedRegulars: overlappedRegulars);
     }
 
-    private static StageBBoundaryContext RunStageBBuildBoundaryAndOwnership(
-        IReadOnlyList<OverlappedRegularInfo> overlappedRegulars,
-        NotchV22BoundaryQueryContext boundaryQueryContext,
-        IReadOnlySet<int> boundaryRegularIndices)
-    {
-        return new StageBBoundaryContext(
-            boundaryQueryContext,
-            FilterBoundaryRegularIndices(
-                overlappedRegulars.Select(static item => item.Pad),
-                boundaryRegularIndices));
-    }
-
     private static StageCEvaluationResult RunStageCEvaluateToFullAndDiagnostics(
         CadPad cad,
         IReadOnlyList<OverlappedRegularInfo> overlappedRegulars,
@@ -247,18 +235,18 @@ public sealed partial class NotchV22CompensationService
             ref long exactOccupiedAreaElapsedMs)
     {
         var regularArea = Math.Max(regularPad.Area, AreaEpsilon);
-        var strictOverlapThreshold = Math.Max(AreaEpsilon, regularArea * boundaryContext.StrictOverlapRatio);
+        double strictOverlapThreshold = Math.Max(AreaEpsilon, regularArea * boundaryContext.Query.StrictOverlapRatio);
         var hasSourceArea = overlapArea > strictOverlapThreshold;
         var stepStartedAt = TimeProvider.System.GetTimestamp();
         var ownerCadPads = hasSourceArea
-            ? boundaryContext.GetStrictOwnerCadPads(regularPad)
+            ? boundaryContext.Query.GetStrictOwnerCadPads(regularPad)
             : Array.Empty<CadPad>();
         var ownerCadIds = ownerCadPads.Select(static pad => pad.Id).ToArray();
         var blockerCandidates = hasSourceArea
-            ? boundaryContext.GetBlockingCadPads(regularPad, cad.Id)
+            ? boundaryContext.Query.GetBlockingCadPads(regularPad, cad.Id)
             : Array.Empty<CadPad>();
         ownerAndBlockerLookupElapsedMs += GetElapsedMilliseconds(stepStartedAt);
-        var isBoundaryRegular = hasSourceArea && boundaryContext.EffectiveBoundaryRegularIndices.Contains(regularPad.Index);
+        bool isBoundaryRegular = hasSourceArea && boundaryContext.RegularIndices.Contains(regularPad.Index);
         var effectiveExpansionEpsilon = Math.Max(AreaEpsilon, regularArea * 1e-9);
         stepStartedAt = TimeProvider.System.GetTimestamp();
         var exactOccupiedArea = hasSourceArea

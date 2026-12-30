@@ -80,14 +80,14 @@ internal sealed class AppGeneralPersistenceCoordinator
         timer?.Start();
     }
 
-    internal void PersistAppGeneralSettingsNow(bool forceWhenDeferred = false)
+    internal void PersistAppGeneralSettingsNow()
     {
         if (SuppressPersistence || _host.IsLoadingSettings)
         {
             return;
         }
 
-        if (!forceWhenDeferred && ShouldDeferAppGeneralSettingsPersistence())
+        if (ShouldDeferAppGeneralSettingsPersistence())
         {
             HasDeferredChanges = true;
             return;
@@ -95,22 +95,9 @@ internal sealed class AppGeneralPersistenceCoordinator
 
         try
         {
-            var uiSnapshot = _host.BuildUiSnapshot();
-            var document = new AppGeneralSettingsDocument
-            {
-                View = uiSnapshot.View.Copy(),
-                Import = CloneImportSnapshot(uiSnapshot.Import),
-                Behavior = new AppGeneralBehaviorSettings
-                {
-                    ApplyVisualPreferencesOnProjectLoad = _host.ApplyAppVisualPreferencesOnProjectLoad
-                }
-            };
+            AppGeneralSettingsDocument document = CaptureDocument();
             _host.SaveAppGeneralSettings(document);
-            Snapshot = new(
-                document.View.Copy(),
-                CloneImportSnapshot(document.Import));
-            HasDeferredChanges = false;
-            _host.ReportAppGeneralSettingsPersisted();
+            PublishSavedSettings(document);
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
@@ -129,14 +116,44 @@ internal sealed class AppGeneralPersistenceCoordinator
         PersistTimer?.Stop();
     }
 
-    internal void FlushDeferredAppGeneralSettingsIfNeeded()
+    internal async Task FlushDeferredAppGeneralSettingsIfNeededAsync(Func<Func<Task>, Task> runWithOverlayAsync)
     {
-        if (!DeferAfterProjectLoad || !HasDeferredChanges)
+        if (!DeferAfterProjectLoad || !HasDeferredChanges || SuppressPersistence || _host.IsLoadingSettings)
         {
             return;
         }
 
-        PersistAppGeneralSettingsNow(forceWhenDeferred: true);
+        try
+        {
+            AppGeneralSettingsDocument document = CaptureDocument();
+            await runWithOverlayAsync(() => Task.Run(() => _host.SaveAppGeneralSettings(document)));
+            PublishSavedSettings(document);
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            _host.ReportAppGeneralPersistenceFailure(ex);
+        }
+    }
+
+    private AppGeneralSettingsDocument CaptureDocument()
+    {
+        ProjectUiSnapshot uiSnapshot = _host.BuildUiSnapshot();
+        return new AppGeneralSettingsDocument
+        {
+            View = uiSnapshot.View.Copy(),
+            Import = CloneImportSnapshot(uiSnapshot.Import),
+            Behavior = new AppGeneralBehaviorSettings
+            {
+                ApplyVisualPreferencesOnProjectLoad = _host.ApplyAppVisualPreferencesOnProjectLoad
+            }
+        };
+    }
+
+    private void PublishSavedSettings(AppGeneralSettingsDocument document)
+    {
+        Snapshot = new(document.View.Copy(), CloneImportSnapshot(document.Import));
+        HasDeferredChanges = false;
+        _host.ReportAppGeneralSettingsPersisted();
     }
 
     internal void TryApplyAppGeneralSettingsLayer()

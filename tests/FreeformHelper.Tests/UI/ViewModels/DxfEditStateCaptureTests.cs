@@ -25,8 +25,7 @@ public sealed class DxfEditStateCaptureTests
     {
         var pads = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadLayerOverrides(
-            hasCad ? pads : null, hasCad ? null : pads);
+        Dictionary<int, string> overrides = Capture(hasCad ? pads : null, hasCad ? null : pads).DxfCadLayerOverrides;
 
         Assert.Empty(overrides);
     }
@@ -39,7 +38,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreatePad(1, currentLayer)]);
         var baseline = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadLayerOverrides(cad, baseline);
+        Dictionary<int, string> overrides = Capture(cad, baseline).DxfCadLayerOverrides;
 
         Assert.Empty(overrides);
     }
@@ -50,7 +49,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreatePad(1, "Changed")]);
         var baseline = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadLayerOverrides(cad, baseline);
+        Dictionary<int, string> overrides = Capture(cad, baseline).DxfCadLayerOverrides;
 
         var changed = Assert.Single(overrides);
         Assert.Equal(1, changed.Key);
@@ -63,7 +62,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreatePad(2, "Changed")]);
         var baseline = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadLayerOverrides(cad, baseline);
+        Dictionary<int, string> overrides = Capture(cad, baseline).DxfCadLayerOverrides;
 
         Assert.Empty(overrides);
     }
@@ -74,7 +73,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreatePad(1, "Changed")]);
         var baseline = new CadPadSet([CreatePad(1), CreatePad(1, "Changed")]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadLayerOverrides(cad, baseline);
+        Dictionary<int, string> overrides = Capture(cad, baseline).DxfCadLayerOverrides;
 
         var changed = Assert.Single(overrides);
         Assert.Equal(1, changed.Key);
@@ -217,7 +216,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreatePad(1, "A"), CreatePad(2), CreatePad(3, "B")]);
 
         Assert.Equal(
-            DxfEditStateCapture.CapturePersistedCadLayerOverrides(cad, baseline).Count,
+            Capture(cad, baseline).DxfCadLayerOverrides.Count,
             DxfEditStateCapture.CountRelayeredPads(cad, baseline));
     }
 
@@ -237,8 +236,60 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreateRotatedPad(1), CreateRotatedPad(2)]);
 
         Assert.Equal(
-            DxfEditStateCapture.CapturePersistedCadGeometryOverrides(cad, baseline).Count,
+            Capture(cad, baseline).DxfCadGeometryOverrides.Count,
             DxfEditStateCapture.CountRotatedPads(cad, baseline));
+    }
+
+    /// <summary>Saving a pad edited in both ways reads the captured baseline once.</summary>
+    [Fact]
+    public void CapturedEditsUseOneBaselinePassForBothOverrides()
+    {
+        var baseline = new CountingPads([CreatePad(1)]);
+        var edited = new CadPad(1, "Pad 1", "Moved", CreateRotatedPad(1).Polygon);
+        var document = new CadDocumentSession { Cad = new CadPadSet([edited]) };
+        document.Edit.BaselineCad = new CadPadSet(baseline);
+        int initialPasses = baseline.Passes;
+        var file = new ProjectFile();
+
+        Action? compare = DxfEditStateCapture.Capture(document, file);
+        document.Cad = null;
+        document.Edit.BaselineCad = null;
+        Assert.Equal(initialPasses, baseline.Passes);
+        Assert.NotNull(compare);
+        compare();
+
+        Assert.Equal(initialPasses + 1, baseline.Passes);
+        Assert.Equal("Moved", file.DxfCadLayerOverrides[1]);
+        Assert.Equal(edited.Polygon.Vertices, file.DxfCadGeometryOverrides[1].Vertices);
+    }
+
+    private static ProjectFile Capture(CadPadSet? cad, CadPadSet? baseline)
+    {
+        var document = new CadDocumentSession { Cad = cad };
+        document.Edit.BaselineCad = baseline;
+        var file = new ProjectFile();
+        DxfEditStateCapture.Capture(document, file)?.Invoke();
+        return file;
+    }
+
+    internal sealed class CountingPads(IReadOnlyList<CadPad> pads) : IReadOnlyList<CadPad>
+    {
+        internal int Passes { get; private set; }
+        internal int LastThreadId { get; private set; }
+        public int Count => pads.Count;
+        public CadPad this[int index] => pads[index];
+
+        public IEnumerator<CadPad> GetEnumerator()
+        {
+            Passes++;
+            LastThreadId = Environment.CurrentManagedThreadId;
+            return pads.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
+        {
+            return GetEnumerator();
+        }
     }
 
     private static CadPad CreateRotatedPad(int id)
@@ -278,8 +329,7 @@ public sealed class DxfEditStateCaptureTests
     {
         var pads = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadGeometryOverrides(
-            hasCad ? pads : null, hasCad ? null : pads);
+        Dictionary<int, ProjectCadGeometrySnapshot> overrides = Capture(hasCad ? pads : null, hasCad ? null : pads).DxfCadGeometryOverrides;
 
         Assert.Empty(overrides);
     }
@@ -290,7 +340,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreatePad(1)]);
         var baseline = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadGeometryOverrides(cad, baseline);
+        Dictionary<int, ProjectCadGeometrySnapshot> overrides = Capture(cad, baseline).DxfCadGeometryOverrides;
 
         Assert.Empty(overrides);
     }
@@ -305,7 +355,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([rotated]);
         var baseline = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadGeometryOverrides(cad, baseline);
+        Dictionary<int, ProjectCadGeometrySnapshot> overrides = Capture(cad, baseline).DxfCadGeometryOverrides;
 
         var changed = Assert.Single(overrides);
         Assert.Equal(1, changed.Key);
@@ -322,7 +372,7 @@ public sealed class DxfEditStateCaptureTests
         var cad = new CadPadSet([CreatePad(2)]);
         var baseline = new CadPadSet([CreatePad(1)]);
 
-        var overrides = DxfEditStateCapture.CapturePersistedCadGeometryOverrides(cad, baseline);
+        Dictionary<int, ProjectCadGeometrySnapshot> overrides = Capture(cad, baseline).DxfCadGeometryOverrides;
 
         Assert.Empty(overrides);
     }

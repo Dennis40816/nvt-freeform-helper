@@ -1,11 +1,37 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.Controls;
 
 public sealed partial class PadCanvas
 {
+    private void DrawReferencePads(DrawingContext context, Rect2 viewport, bool selected)
+    {
+        if (!ShowCad || ReferencePads is not { Count: > 0 } pads) return;
+
+        EnsureCadGeometryCache();
+        var scale = GetResourceDouble("CanvasReferenceScale");
+        var dash = this.TryFindResource("CanvasReferenceDash", ActualThemeVariant, out var value) ? value as IDashStyle : null;
+        var pen = new Pen(
+            GetResourceBrush(selected ? "BrushCanvasReferenceSelected" : "BrushCanvasReference", Brushes.Transparent),
+            GetResourceDouble(selected ? "CanvasReferenceSelectedStroke" : "CanvasReferenceStroke") / (_zoom * scale),
+            dashStyle: selected ? null : dash);
+        foreach (var pad in pads.Values)
+        {
+            if (selected != _selectionState.SelectedCadIds.Contains(pad.Id) || !viewport.Intersects(pad.Bounds)) continue;
+
+            var center = GetBoundsCenter(pad.Bounds);
+            var inset = new Matrix(scale, 0, 0, scale, center.X * (1 - scale), center.Y * (1 - scale));
+            using (context.PushTransform(inset))
+            {
+                context.DrawGeometry(null, pen, _cadGeometryCache![pad.Id]);
+            }
+        }
+    }
+
     /// <summary>
     /// Draws a single CAD pad onto the canvas, applying appropriate styling based on its state.
     /// </summary>

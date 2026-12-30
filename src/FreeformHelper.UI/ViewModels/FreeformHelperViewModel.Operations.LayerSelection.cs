@@ -2,6 +2,7 @@
 
 using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
 
@@ -51,7 +52,7 @@ public sealed partial class FreeformHelperViewModel
         ResetWorkflowFromMatch: () => ResetWorkflowFromStep(WorkflowStepId.Step1Match, showStatus: false),
         RebuildGridWithoutFit: () => _ = TriggerGridRebuildAsync(requestFit: false),
         SetStatusError,
-        PushUndo,
+        PushDrawingUndo,
         _logger);
 
     /// <inheritdoc cref="DxfWorkspaceViewModel.RecalcBoundsOnLayerFilter"/>
@@ -69,6 +70,35 @@ public sealed partial class FreeformHelperViewModel
 
     public void ApplyLayerSelection(LayerToggle toggle, bool soloSelect) =>
         DxfWorkspace.ApplyLayerSelection(toggle, soloSelect);
+
+    internal void UseAsReferenceLayer(LayerToggle row)
+    {
+        if (!CanProceedWithPendingEdits()) return;
+
+        SelectedRegularSourceLayerOption = RegularSourceLayerOptions.First(option => option.Name == row.Name);
+        RegularSourceMode = RegularSourceMode.FromDxfLayer;
+    }
+
+    internal void ConfirmLayerRename(LayerToggle row)
+    {
+        if (!row.CanConfirmRename || !CanProceedWithPendingEdits()) return;
+
+        row.IsRenaming = false;
+        if (row.Name != row.ProposedName)
+        {
+            _cadEditWorkflow.RenameLayer(row.Name, row.ProposedName);
+        }
+    }
+
+    private void PublishLayerRename(string from, string to)
+    {
+        if (SelectedBoundLayerOption?.Name == from) _pendingLayerSelection.BoundLayerName = to;
+        if (SelectedRegularSourceLayerOption?.Name == from) _pendingLayerSelection.RegularSourceLayerName = to;
+        if (DxfEditTargetLayerName == from) DxfEditTargetLayerName = to;
+        if (DxfEditRotationLayerName == from) DxfEditRotationLayerName = to;
+        DxfWorkspace.ApplyCadLayerUiSnapshot(
+            BuildCadLayerUiSnapshot(_cad!, _projectUiSnapshotMapper.BuildLayerSelections()), rebuildBounds: false);
+    }
 
     // Compatibility adapter for the protected settings sync callback; the child owns the state.
     private PendingLayerSelectionState _pendingLayerSelection => DxfWorkspace.PendingLayerSelection;

@@ -118,7 +118,8 @@ public sealed partial class NotchWorkspaceViewModel
 
         var isCurrent = _notchExportWorkflow.CaptureGenerationCurrency();
         _notchExportWorkflow.ReportExportStage(exportKind, 3, "Waiting row selection dialog");
-        var selectionViewModel = CreateNotchExportSelectionViewModel(table, allowExportTypeSelection);
+        NotchExportSelectionViewModel selectionViewModel = CreateNotchExportSelectionViewModel(
+            table, allowExportTypeSelection, generation.ExportSettings.Notch.NullValue);
         selectionViewModel.AttachSimulationSafetyAudit(safetyAudit, refreshMessage);
         var selectedTable = await _exportOperations.GetSelectionDialog()!(selectionViewModel);
         if (selectedTable is null)
@@ -152,15 +153,17 @@ public sealed partial class NotchWorkspaceViewModel
 
     private NotchExportSelectionViewModel CreateNotchExportSelectionViewModel(
         NotchTable table,
-        bool allowExportTypeSelection)
+        bool allowExportTypeSelection,
+        int nullValue)
     {
         var selectionViewModel = allowExportTypeSelection
             ? new NotchExportSelectionViewModel(
                 table,
                 _exportOperations.PreviewRow,
                 NotchExportFileTypeOptions,
-                SelectedNotchExportFileTypeOption)
-            : new NotchExportSelectionViewModel(table, _exportOperations.PreviewRow);
+                SelectedNotchExportFileTypeOption,
+                nullValue)
+            : new NotchExportSelectionViewModel(table, _exportOperations.PreviewRow, nullValue: nullValue);
         _exportOperations.AttachEditing(selectionViewModel);
         return selectionViewModel;
     }

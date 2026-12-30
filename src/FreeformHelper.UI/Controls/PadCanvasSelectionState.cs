@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Avalonia;
 using Avalonia.Threading;
 
 namespace FreeformHelper.UI.Controls;
@@ -9,9 +10,11 @@ internal sealed class PadCanvasSelectionState
 {
     public HashSet<int> SelectedCadIds { get; } = new();
     public HashSet<int> SelectedRegularIndices { get; } = new();
+    public int SelectedCount => SelectedCadIds.Count + SelectedRegularIndices.Count;
     public DispatcherTimer? PendingSingleTimer { get; set; }
     public PadCanvas.HitResult? PendingSingleHit { get; set; }
     public int PendingSelectionVersion { get; set; }
     public int SelectionVersion { get; set; }
+    public Point? LastClickPosition { get; set; }
     public PadCanvas.HitResult? LastSingleSelectedPad { get; set; }
 }

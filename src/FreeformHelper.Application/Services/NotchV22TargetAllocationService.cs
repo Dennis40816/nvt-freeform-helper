@@ -34,7 +34,7 @@ public sealed class NotchV22TargetAllocationService
         var targets = groupedTargets
             .Select(target =>
             {
-                var ratio = areaMode is NotchV22TargetAllocationAreaMode.TargetRegularSourceCoverage or NotchV22TargetAllocationAreaMode.TargetRegularStage3Coverage
+                double ratio = NotchV22TargetAllocationPolicy.UsesTargetRegularCoverage(areaMode)
                     ? target.CoverageRatio
                     : target.BaseWeightArea / allocationBasisArea;
                 var isAnchorDiff = anchorDiffIndex.HasValue &&
@@ -99,7 +99,7 @@ public sealed class NotchV22TargetAllocationService
                     info.RegularPadId,
                     info.IsToFullApplied,
                     BaseWeightArea = baseWeightArea,
-                    CoverageRatio = areaMode is NotchV22TargetAllocationAreaMode.TargetRegularSourceCoverage or NotchV22TargetAllocationAreaMode.TargetRegularStage3Coverage
+                    CoverageRatio = NotchV22TargetAllocationPolicy.UsesTargetRegularCoverage(areaMode)
                         ? baseWeightArea / regularArea
                         : 0.0
                 };
@@ -219,8 +219,7 @@ public static class NotchV22TargetAllocationPolicy
             .Where(target => target.PassesStrictThreshold || target.ToFullAppliedRegularCount > 0)
             .Where(target => target.RatioPercentRounded != 0)
             .ToArray();
-        if (areaMode is not (NotchV22TargetAllocationAreaMode.TargetRegularSourceCoverage or
-            NotchV22TargetAllocationAreaMode.TargetRegularStage3Coverage))
+        if (!UsesTargetRegularCoverage(areaMode))
         {
             return ProjectCompatibilityDisplay(targets, emittedTargets, fallbackCombinedRatio);
         }
@@ -265,13 +264,19 @@ public static class NotchV22TargetAllocationPolicy
         {
             NotchCompensationModel.CurrentGain => NotchV22TargetAllocationAreaMode.TargetRegularStage3Coverage,
             NotchCompensationModel.ConservativeNoGain => NotchV22TargetAllocationAreaMode.TargetRegularSourceCoverage,
-            _ => NotchV22TargetAllocationAreaMode.SourceAreaDominant,
+            NotchCompensationModel.Disabled or _ => NotchV22TargetAllocationAreaMode.SourceAreaDominant,
         };
     }
 
     public static bool UsesTargetRegularCoverage(NotchCompensationModel model)
     {
-        return model is NotchCompensationModel.CurrentGain or NotchCompensationModel.ConservativeNoGain;
+        return UsesTargetRegularCoverage(ResolveAreaMode(model));
+    }
+
+    internal static bool UsesTargetRegularCoverage(NotchV22TargetAllocationAreaMode areaMode)
+    {
+        return areaMode is NotchV22TargetAllocationAreaMode.TargetRegularSourceCoverage or
+            NotchV22TargetAllocationAreaMode.TargetRegularStage3Coverage;
     }
 
     public static string DescribeRule(NotchCompensationModel model)

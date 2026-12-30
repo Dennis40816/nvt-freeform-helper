@@ -1,32 +1,30 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Diagnostics;
+using FreeformHelper.Application.Services;
+using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.ViewModels.Selection;
 
 /// <summary>Owns summary publication and the ordered selection workflow. Reads the accepted membership. UI thread only.</summary>
-internal sealed class SelectionOwner<TSummary> where TSummary : class
+internal sealed class SelectionOwner
 {
-    private readonly SelectionSummaryPorts<TSummary> _summary;
     private readonly SelectionInteractionPorts _interaction;
     private readonly SelectionManualPorts _manual;
     private readonly SelectionInspectorPorts _inspector;
     private readonly SelectionTimingRecorder _timings = new();
-    private TSummary _summaryResult;
+    private SelectionSummary _summaryResult = SelectionSummary.Initial;
 
     public SelectionOwner(
-        SelectionSummaryPorts<TSummary> summary,
         SelectionInteractionPorts interaction,
         SelectionManualPorts manual,
         SelectionInspectorPorts inspector,
         SelectionLocator locator,
         SelectionPreviewRefreshOwner preview)
     {
-        _summary = summary;
         _interaction = interaction;
         _manual = manual;
         _inspector = inspector;
-        _summaryResult = summary.Initial;
         RegularSelection = new(interaction.AcceptedRegularIndices);
         Locator = locator;
         Preview = preview;
@@ -35,33 +33,40 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
     public SelectionState RegularSelection { get; }
     public SelectionLocator Locator { get; }
     public SelectionPreviewRefreshOwner Preview { get; }
-    public IReadOnlySet<int> SelectedCadPadIds => _interaction.AcceptedCadIds;
-    public IReadOnlyCollection<int> SelectedRegularPadIndices => RegularSelection.RegularIndices;
-    public int SelectedPadCount => SelectedCadPadIds.Count + RegularSelection.RegularIndices.Count;
-    public string CadSelectionText => _summary.Project(_summaryResult).CadSelectionText;
-    public string RegularSelectionText => _summary.Project(_summaryResult).RegularSelectionText;
-    public string SelectionDetailText => _summary.Project(_summaryResult).SelectionDetailText;
 
-    public TSummary SummaryResult
+    // DXF edits use the complete selection. Workflow and inspector inputs only include sensor IDs.
+    public IReadOnlySet<int> SelectedCadPadIds
+    {
+        get
+        {
+            IReadOnlySet<int> ids = _interaction.AcceptedCadIds;
+            IReadOnlyDictionary<int, CadPad> referencePads = _interaction.ReadReferencePads();
+            return ids.Any(referencePads.ContainsKey)
+                ? ids.Where(id => !referencePads.ContainsKey(id)).ToHashSet()
+                : ids;
+        }
+    }
+
+    public IReadOnlyCollection<int> SelectedRegularPadIndices => RegularSelection.RegularIndices;
+    public int SelectedPadCount => _interaction.AcceptedCadIds.Count + RegularSelection.RegularIndices.Count;
+
+    public SelectionSummary SummaryResult
     {
         get => _summaryResult;
         set
         {
-            if (EqualityComparer<TSummary>.Default.Equals(_summaryResult, value))
+            if (_summaryResult == value)
             {
                 return;
             }
 
-            var oldValue = _summaryResult;
-            _summary.PropertyChanging("SelectionSummaryResult");
+            SelectionSummary previous = _summaryResult;
+            _interaction.PropertyChanging("SelectionSummaryResult");
             _summaryResult = value;
-            ArgumentNullException.ThrowIfNull(oldValue);
-            var previous = _summary.Project(oldValue);
-            var current = _summary.Project(value);
-            RaiseTextChanged(previous.CadSelectionText, current.CadSelectionText, nameof(CadSelectionText));
-            RaiseTextChanged(previous.RegularSelectionText, current.RegularSelectionText, nameof(RegularSelectionText));
-            RaiseTextChanged(previous.SelectionDetailText, current.SelectionDetailText, nameof(SelectionDetailText));
-            _summary.PropertyChanged("SelectionSummaryResult");
+            RaiseTextChanged(previous.CadSelectionText, value.CadSelectionText, nameof(value.CadSelectionText));
+            RaiseTextChanged(previous.RegularSelectionText, value.RegularSelectionText, nameof(value.RegularSelectionText));
+            RaiseTextChanged(previous.SelectionDetailText, value.SelectionDetailText, nameof(value.SelectionDetailText));
+            _interaction.PropertyChanged("SelectionSummaryResult");
         }
     }
 
@@ -75,16 +80,21 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
                 return;
             }
 
-            _summary.PropertyChanging(nameof(QuickFocusQueryText));
+            _interaction.PropertyChanging(nameof(QuickFocusQueryText));
             _interaction.WriteQuickFocusQuery(value);
-            _summary.PropertyChanged(nameof(QuickFocusQueryText));
+            _interaction.PropertyChanged(nameof(QuickFocusQueryText));
         }
     }
 
-    public SelectionTimings GetLastSelectionTimings() => _timings.Last;
+    public SelectionTimings GetLastSelectionTimings()
+    {
+        return _timings.Last;
+    }
 
-    public void ApplyCanvasSelection(IReadOnlyList<int> cadPadIds, IReadOnlyList<int> regularPadIndices) =>
+    public void ApplyCanvasSelection(IReadOnlyList<int> cadPadIds, IReadOnlyList<int> regularPadIndices)
+    {
         _interaction.ApplyCanvasSelection(cadPadIds, regularPadIndices);
+    }
 
     public void ClearSelection()
     {
@@ -98,27 +108,28 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
 
     public void PublishAcceptedSelection()
     {
-        var selectionRevision = _inspector.NextSelectionRevision();
-        var selectionSw = Stopwatch.StartNew();
-        var summaryStartMs = selectionSw.ElapsedMilliseconds;
+        long selectionRevision = _inspector.NextSelectionRevision();
+        Stopwatch selectionSw = Stopwatch.StartNew();
+        long summaryStartMs = selectionSw.ElapsedMilliseconds;
         UpdateSelectedRangeSummary();
-        var summaryDurationMs = selectionSw.ElapsedMilliseconds - summaryStartMs;
+        long summaryDurationMs = selectionSw.ElapsedMilliseconds - summaryStartMs;
 
-        _summary.PropertyChanged(nameof(SelectedCadPadIds));
-        _summary.PropertyChanged(nameof(SelectedRegularPadIndices));
-        _summary.PropertyChanged("HasPadInspectorMultiSelection");
-        _summary.PropertyChanged("PadInspectorSelectionSummaryText");
-        _summary.PropertyChanged("HasNoPadInspectorSummary");
+        _interaction.PropertyChanged(nameof(SelectedCadPadIds));
+        _interaction.PropertyChanged(nameof(SelectedRegularPadIndices));
+        _interaction.PropertyChanged("HasPadInspectorMultiSelection");
+        _interaction.PropertyChanged("PadInspectorSelectionSummaryText");
+        _interaction.PropertyChanged("HasNoPadInspectorSummary");
         _interaction.NotifyDxfEditActions();
-        var inspectorStartMs = selectionSw.ElapsedMilliseconds;
+        long inspectorStartMs = selectionSw.ElapsedMilliseconds;
         UpdateInspectorSnapshotFromSelection(selectionRevision);
-        var inspectorDurationMs = selectionSw.ElapsedMilliseconds - inspectorStartMs;
+        long inspectorDurationMs = selectionSw.ElapsedMilliseconds - inspectorStartMs;
 
         long notchPreviewDurationMs = 0;
-        if (_interaction.ReadGrid() is not null && SelectedCadPadIds.Count > 0)
+        int previewSensorCount = _interaction.ReadGrid() is null ? 0 : SelectedCadPadIds.Count;
+        if (previewSensorCount > 0)
         {
-            var previewStartMs = selectionSw.ElapsedMilliseconds;
-            if (SelectedCadPadIds.Count == 1)
+            long previewStartMs = selectionSw.ElapsedMilliseconds;
+            if (previewSensorCount == 1)
             {
                 Preview.Cancel();
                 _interaction.RefreshPreview();
@@ -136,26 +147,37 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
             _interaction.ClearPreview();
         }
 
-        var totalDurationMs = selectionSw.ElapsedMilliseconds;
+        long totalDurationMs = selectionSw.ElapsedMilliseconds;
         _timings.Record(summaryDurationMs, inspectorDurationMs, notchPreviewDurationMs, totalDurationMs);
         _interaction.LogTimings(_timings.Last);
     }
 
     public void UpdateSelectedRangeSummary()
     {
-        var summary = _summary.Compute(_interaction.ReadGrid(), SelectedCadPadIds, RegularSelection.RegularIndices);
+        SelectionSummary summary = SelectionSummaryUseCase.Compute(
+            _interaction.ReadGrid(), SelectedCadPadIds, RegularSelection.RegularIndices);
+        IReadOnlySet<int> selected = _interaction.AcceptedCadIds;
+        int referenceCount = selected.Count - summary.CadCount;
+        if (referenceCount > 0)
+        {
+            summary = summary with
+            {
+                ReferenceCount = referenceCount,
+                ReferencePad = SelectedPadCount == 1 ? _interaction.ReadReferencePads()[selected.First()] : null,
+            };
+        }
+
         SummaryResult = summary;
-        var fields = _summary.Project(summary);
-        SetManualRangeInputs(fields.ManualRowsRange, fields.ManualColsRange);
-        _manual.SetRangeError(fields.ManualRangeError);
-        SetManualSizeInputs(fields.PendingWidth, fields.PendingHeight);
-        _manual.SetWidthMixed(fields.WidthMixed);
-        _manual.SetHeightMixed(fields.HeightMixed);
+        SetManualRangeInputs(summary.ManualRowsRange, summary.ManualColsRange);
+        _manual.SetRangeError(summary.ManualRangeError);
+        SetManualSizeInputs(summary.PendingWidth, summary.PendingHeight);
+        _manual.SetWidthMixed(summary.WidthMixed);
+        _manual.SetHeightMixed(summary.HeightMixed);
     }
 
     public void RefreshInspectorFromSelection()
     {
-        var selectionRevision = _inspector.NextSelectionRevision();
+        long selectionRevision = _inspector.NextSelectionRevision();
         UpdateInspectorSnapshotFromSelection(selectionRevision);
     }
 
@@ -170,10 +192,11 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
             return;
         }
 
-        if (SelectedCadPadIds.Count == 1)
+        IReadOnlySet<int> sensors = SelectedCadPadIds;
+        if (sensors.Count == 1)
         {
             _inspector.CancelRegular(true);
-            var cadId = SelectedCadPadIds.First();
+            int cadId = sensors.First();
             _inspector.SetSnapshot(_inspector.BuildCad(cadId));
             _inspector.QueueCad(cadId, selectionRevision);
             return;
@@ -182,8 +205,8 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
         _inspector.CancelCad(true);
         if (RegularSelection.RegularIndices.Count == 1)
         {
-            var selectedRegularIndex = RegularSelection.RegularIndices.First();
-            var primaryRegular = _interaction.ReadRegularPads().FirstOrDefault(pad => pad.Index == selectedRegularIndex);
+            int selectedRegularIndex = RegularSelection.RegularIndices.First();
+            RegularPad? primaryRegular = _interaction.ReadRegularPads().FirstOrDefault(pad => pad.Index == selectedRegularIndex);
             if (primaryRegular is not null)
             {
                 _inspector.SetSnapshot(_inspector.BuildRegular(primaryRegular.RegularPadId));
@@ -198,7 +221,7 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
 
     private void SetManualRangeInputs(string rows, string cols)
     {
-        var current = _manual.ReadRanges();
+        (string Rows, string Cols) current = _manual.ReadRanges();
         if (current.Rows == rows && current.Cols == cols)
         {
             return;
@@ -218,7 +241,7 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
 
     private void SetManualSizeInputs(decimal width, decimal height)
     {
-        var current = _manual.ReadSizes();
+        (decimal Width, decimal Height) current = _manual.ReadSizes();
         if (current.Width == width && current.Height == height)
         {
             return;
@@ -241,7 +264,7 @@ internal sealed class SelectionOwner<TSummary> where TSummary : class
     {
         if (!EqualityComparer<string>.Default.Equals(oldValue, newValue))
         {
-            _summary.PropertyChanged(propertyName);
+            _interaction.PropertyChanged(propertyName);
         }
     }
 }

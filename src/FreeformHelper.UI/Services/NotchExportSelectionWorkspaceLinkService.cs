@@ -8,31 +8,12 @@ internal static class NotchExportSelectionWorkspaceLinkService
         IReadOnlyList<NotchExportRowItemViewModel> visibleRows,
         IReadOnlyList<int> workspaceCadIds,
         IReadOnlyList<int> workspaceRegularIndices,
-        NotchExportRowItemViewModel? selectedRow)
+        NotchExportRowItemViewModel? selectedRow,
+        NotchExportProjectionCounts counts)
     {
-        var linkedRows = NotchExportSelectionProjectionBuilder.BuildWorkspaceLinkedRows(
-            visibleRows,
-            workspaceCadIds,
-            workspaceRegularIndices);
-        var preferredSelectedRow = ResolvePreferredSelectedRow(linkedRows, selectedRow);
-        return new NotchExportSelectionWorkspaceLinkSnapshot(linkedRows, preferredSelectedRow);
-    }
-
-    private static NotchExportRowItemViewModel? ResolvePreferredSelectedRow(
-        IReadOnlyList<NotchExportRowItemViewModel> linkedRows,
-        NotchExportRowItemViewModel? selectedRow)
-    {
-        if (linkedRows.Count == 0)
-        {
-            return selectedRow;
-        }
-
-        if (ReferenceEquals(selectedRow, linkedRows[0]))
-        {
-            return selectedRow;
-        }
-
-        return linkedRows[0];
+        IReadOnlyList<NotchExportRowItemViewModel> linkedRows = NotchExportSelectionProjectionBuilder.BuildWorkspaceLinkedRows(
+            visibleRows, workspaceCadIds, workspaceRegularIndices, counts);
+        return new NotchExportSelectionWorkspaceLinkSnapshot(linkedRows, linkedRows.Count > 0 ? linkedRows[0] : selectedRow);
     }
 }
 

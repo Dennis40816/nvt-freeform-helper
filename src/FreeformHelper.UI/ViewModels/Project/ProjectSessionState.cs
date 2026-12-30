@@ -2,6 +2,7 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels.Project;
 
@@ -9,14 +10,12 @@ namespace FreeformHelper.UI.ViewModels.Project;
 internal sealed class ProjectSessionState(
     ProjectFile document,
     Func<bool> hasCad,
-    Func<bool> isEditingEnabled,
-    Func<Func<Task<ProjectLoadCommandResult>>, Task<ProjectLoadCommandResult>> runLoadAsync,
+    ProjectEditingSession editing,
     Action<string> changing,
     Action<string> changed)
 {
     private readonly Func<bool> _hasCad = hasCad;
-    private readonly Func<bool> _isEditingEnabled = isEditingEnabled;
-    private readonly Func<Func<Task<ProjectLoadCommandResult>>, Task<ProjectLoadCommandResult>> _runLoadAsync = runLoadAsync;
+    private readonly ProjectEditingSession _editing = editing;
     private readonly Action<string> _changing = changing;
     private readonly Action<string> _changed = changed;
 
@@ -43,7 +42,7 @@ internal sealed class ProjectSessionState(
     public ProjectSessionMode SessionMode
         => IsProjectEditingEnabled ? ProjectSessionMode.Ready : ProjectSessionMode.LoadingProject;
 
-    public bool IsProjectEditingEnabled => _isEditingEnabled();
+    public bool IsProjectEditingEnabled => _editing.IsProjectEditingEnabled;
 
     public bool ShouldPromptSaveOnExit()
     {
@@ -66,11 +65,8 @@ internal sealed class ProjectSessionState(
 
     public Task<ProjectLoadCommandResult> RunLoadAsync(Func<Task<ProjectLoadCommandResult>> load)
     {
-        if (!IsProjectEditingEnabled)
-        {
-            return Task.FromResult(ProjectLoadCommandResult.Failed("BUSY", "A project is already loading."));
-        }
-
-        return _runLoadAsync(load);
+        return _editing.CanStartOperation
+            ? _editing.RunLoadAsync(load)
+            : Task.FromResult(ProjectLoadCommandResult.Failed("BUSY", "A project is already loading."));
     }
 }

@@ -1,6 +1,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -81,17 +82,7 @@ public sealed partial class FreeformHelperViewModel
 
     public NotchV22CompensationResult? GetCadV22CompensationResult(int cadPadId, double? strictOverlapRatioOverride = null)
     {
-        if (!TryResolveNotchComputationInputs(cadPadId, out var cad, out var allCadPads, out var activeRegularPadIds))
-        {
-            return null;
-        }
-
-        return GetOrBuildCadV22ResolvedResultCached(
-            cad,
-            allCadPads,
-            activeRegularPadIds,
-            BuildWorkflowDataSnapshot(),
-            strictOverlapRatioOverride)?.Compensation;
+        return GetCadV22ResolvedResult(cadPadId, strictOverlapRatioOverride)?.Compensation;
     }
 
     public NotchV22TargetAllocationSummary? GetCadV22TargetAllocationSummary(int cadPadId, double? strictOverlapRatioOverride = null)
@@ -162,43 +153,19 @@ public sealed partial class FreeformHelperViewModel
         WorkflowDataSnapshot workflowSnapshot,
         NotchV22CompensationResult? precomputedCompensation)
     {
-        CadPad notchCad = null!;
-        IReadOnlyList<CadPad> allCadPads = Array.Empty<CadPad>();
-        IReadOnlySet<int>? activeRegularPadIds = null;
-        var hasNotchInputs = !includeExpensiveNotchDetails && TryResolveNotchComputationInputs(
-            cadPadId,
-            out notchCad,
-            out allCadPads,
-            out activeRegularPadIds);
-        var resolved = includeExpensiveNotchDetails
-            ? GetCadV22ResolvedResult(cadPadId)
-            : hasNotchInputs && _notchComputationSession.Contains(cadPadId)
-                ? GetOrBuildCadV22ResolvedResultCached(
-                    notchCad,
-                    allCadPads,
-                    activeRegularPadIds,
-                    workflowSnapshot,
-                    buildIfMissing: false)
-                : null;
-        var compensationResult = precomputedCompensation ?? resolved?.Compensation;
-        if (compensationResult is not null &&
-            resolved is null &&
-            (hasNotchInputs ||
-             TryResolveNotchComputationInputs(
-                 cadPadId,
-                 out notchCad,
-                 out allCadPads,
-                 out activeRegularPadIds)))
+        if (includeExpensiveNotchDetails)
         {
-            resolved = GetOrBuildCadV22ResolvedResultCached(
-                notchCad,
-                allCadPads,
-                activeRegularPadIds,
-                workflowSnapshot,
-                precomputedCompensation: compensationResult);
+            return GetCadV22ResolvedResult(cadPadId);
         }
 
-        return resolved;
+        if ((precomputedCompensation is null && !_notchComputationSession.Contains(cadPadId)) ||
+            !TryResolveNotchComputationInputs(cadPadId, out var cad, out var pads, out var activeIds))
+        {
+            return null;
+        }
+
+        return GetOrBuildCadV22ResolvedResultCached(cad, pads, activeIds, workflowSnapshot,
+            precomputedCompensation: precomputedCompensation, buildIfMissing: precomputedCompensation is not null);
     }
 
     private NotchV22ResolvedResult? GetOrBuildCadV22ResolvedResultCached(
@@ -209,7 +176,8 @@ public sealed partial class FreeformHelperViewModel
         double? strictOverlapRatioOverride = null,
         NotchV22CompensationResult? precomputedCompensation = null,
         NotchV22ResolvedResult? precomputedResolved = null,
-        bool buildIfMissing = true)
+        bool buildIfMissing = true,
+        (NotchComputationInputs.Pool Pool, int Active)? preview = null)
     {
         var cadPadId = cadPad.Id;
         if (_grid is null)
@@ -217,8 +185,8 @@ public sealed partial class FreeformHelperViewModel
             throw new InvalidOperationException("Resolved notch result requires an active regular grid.");
         }
 
-        var activeRegularHash = NotchExportFingerprints.ComputeActiveRegularHash(activeRegularPadIds);
-        var cadPoolFingerprint = NotchExportFingerprints.ComputeCadPoolFingerprint(allCadPads);
+        int activeRegularHash = preview?.Active ?? NotchInputCounts.HashActive(activeRegularPadIds);
+        ulong cadPoolFingerprint = preview?.Pool.Fingerprint ?? NotchInputCounts.HashPool(allCadPads);
         var gridFingerprint = BuildNotchComputationGridFingerprint(_grid);
         var strictOverlapRatio = NotchV22CompensationService.NormalizeStrictOverlapRatio(
             strictOverlapRatioOverride ?? GetStrictOverlapRatioForNotchCompensation());
@@ -246,7 +214,8 @@ public sealed partial class FreeformHelperViewModel
             allocationAreaMode,
             cadPoolFingerprint,
             activeRegularHash,
-            gridFingerprint);
+            gridFingerprint,
+            preview?.Pool);
         return _notchComputationSession.GetOrBuild(request, precomputedCompensation, precomputedResolved, buildIfMissing);
     }
 }

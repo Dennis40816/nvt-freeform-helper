@@ -5,6 +5,12 @@ namespace FreeformHelper.Application.Settings;
 /// </summary>
 public sealed class MatchingSettings
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    public MatchingSettings Copy()
+    {
+        return (MatchingSettings)MemberwiseClone();
+    }
+
     /// <summary>
     /// Gets or sets the retired match-mode value retained for project compatibility.
     /// The current overlap matcher does not branch on this value.

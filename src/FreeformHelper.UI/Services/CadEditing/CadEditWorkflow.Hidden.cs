@@ -3,6 +3,7 @@
 using System.Globalization;
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.CadEditing;
 
 namespace FreeformHelper.UI.Services.CadEditing;
 
@@ -49,21 +50,17 @@ internal sealed partial class CadEditWorkflow
             return;
         }
 
-        while (document.Edit.HiddenUndoStack.Count > 0)
+        while (document.Edit.HiddenUndoStack.TryPeek(out var batch))
         {
-            // Preserve the characterized restore-last behavior: capture undo only after popping this batch.
-            var batch = document.Edit.HiddenUndoStack.Pop();
-            var restored = RestoreHiddenCadPadsCore(
-                batch,
-                undoLabel: "DXF restore hidden CAD pads",
-                statusTextFactory: count => $"DXF edit: restored {count} CAD pad(s).",
-                logContext: "DXF edit restored last batch",
-                removeFromUndoBatches: false);
-            if (restored <= 0)
+            List<int> ids = DxfVisibilityRules.SelectRestorableHiddenCadPadIds(
+                batch, document.Edit.HiddenCadPadIds, document.Combined);
+            if (ids.Count > 0)
             {
-                continue;
+                RestorePads(ids, [], "DXF restore hidden CAD pads", $"DXF edit: restored {ids.Count} CAD pad(s).");
+                return;
             }
-            return;
+
+            document.Edit.HiddenUndoStack.Pop();
         }
 
         effects.SetStatus("DXF edit: no deleted CAD pads to restore.");
@@ -86,116 +83,98 @@ internal sealed partial class CadEditWorkflow
             return;
         }
 
-        RestoreHiddenCadPadsCore(
-            hiddenCadIds,
-            undoLabel: "DXF restore all hidden CAD pads",
-            statusTextFactory: count => $"DXF edit: restored all manual hidden CAD pads ({count}).",
-            logContext: "DXF edit restored all manual hidden CAD pads",
-            removeFromUndoBatches: true);
+        RestorePads(hiddenCadIds, [], "DXF restore all hidden CAD pads",
+            $"DXF edit: restored all manual hidden CAD pads ({hiddenCadIds.Count}).");
     }
 
-    private void SetDuplicateCadPadAutoHiddenState(
-        IEnumerable<int> cadPadIds,
-        bool autoHide,
-        string undoLabel,
-        Func<int, string> statusTextFactory)
+    internal void ToggleDuplicateEntries(IReadOnlyList<int> ids)
     {
-        if (document.Cad is null)
+        if (document.Cad is not { } cad)
         {
             return;
         }
 
-        var changedIds = DxfVisibilityRules.SelectChangedDuplicateCadPadIds(
-            cadPadIds, document.Edit.DuplicateCadPadIdToCanonicalId, document.Edit.AutoHiddenDuplicateCadPadIds, autoHide);
-        if (changedIds.Count == 0)
+        HashSet<int> duplicates = document.Edit.AutoHiddenDuplicateCadPadIds;
+        bool autoHide = !duplicates.Contains(ids[0]);
+        List<int> changed = DxfVisibilityRules.SelectChangedDuplicateCadPadIds(
+            ids, document.Edit.DuplicateCadPadIdToCanonicalId, duplicates, autoHide);
+        if (changed.Count == 0)
         {
             return;
         }
 
-        var undoSnapshot = document.CaptureUndo();
-        SetDuplicateVisibility(changedIds, autoHide);
+        HashSet<int> proposed = duplicates.ToHashSet();
+        proposed.SymmetricExceptWith(changed);
+        if (RejectsPadEdit(cad, document.BuildEffectiveHiddenIds(autoHidden: proposed)))
+        {
+            return;
+        }
 
+        CadEditUndoSnapshot undo = document.CaptureUndo();
+        duplicates.SymmetricExceptWith(changed);
         document.InvalidateFilteredCad();
         publication.Duplicate(null, true);
-        RefreshAfterVisibilityEdit();
-
-        effects.SetStatus(statusTextFactory(changedIds.Count));
-        _editLogger.Info(
-            CultureInfo.InvariantCulture,
-            "DXF duplicate visibility updated. autoHide={0}, changed={1}, autoHiddenTotal={2}.",
-            autoHide,
-            changedIds.Count,
-            document.Edit.AutoHiddenDuplicateCadPadIds.Count);
-        effects.MarkUnsaved();
-        effects.PushUndo(() => RestoreUndo(undoSnapshot), undoLabel);
+        string status = autoHide
+            ? $"DXF duplicate: auto-hidden {changed.Count} CAD pad(s) again."
+            : $"DXF duplicate: restored {changed.Count} CAD pad(s).";
+        FinishRestore(undo, autoHide ? "DXF rehide duplicate CAD pad" : "DXF restore duplicate CAD pad", status);
     }
 
-    private int RestoreHiddenCadPadsCore(
-        IEnumerable<int> cadPadIds,
-        string undoLabel,
-        Func<int, string> statusTextFactory,
-        string logContext,
-        bool removeFromUndoBatches)
+    internal void RestorePads(List<int> manualIds, List<int> groupIds, string undoLabel, string status)
     {
-        if (document.Cad is null)
+        if (document.Cad is not { } cad || (manualIds.Count == 0 && groupIds.Count == 0))
         {
-            return 0;
+            return;
         }
 
-        var restorableIds = DxfVisibilityRules.SelectRestorableHiddenCadPadIds(
-            cadPadIds, document.Edit.HiddenCadPadIds, document.Combined);
-        if (restorableIds.Count == 0)
+        (HashSet<int> outputs, HashSet<int> sources) = DxfCombinedGroupRules.CollectGroupMemberIds(document.Combined, groupIds);
+        if (outputs.Any(id => document.Combined.GroupIdBySourceCadId.TryGetValue(id, out int consumer) && !groupIds.Contains(consumer)))
         {
-            return 0;
+            effects.SetStatus("DXF merge: clear the merge that uses this group's output first.");
+            return;
         }
 
-        var undoSnapshot = document.CaptureUndo();
-        var previous = publication.Capture();
-        RemoveHiddenIds(restorableIds, removeFromUndoBatches);
+        manualIds.RemoveAll(outputs.Contains);
+        CadPadSet proposed = outputs.Count == 0 ? cad : new CadPadSet(cad.Pads.Where(pad => !outputs.Contains(pad.Id)).ToList());
+        if (RejectsPadEdit(proposed, document.BuildEffectiveHiddenIds(manualIds.Concat(sources))))
+        {
+            return;
+        }
 
+        CadEditUndoSnapshot undo = document.CaptureUndo();
+        CadEditNotificationSnapshot previous = publication.Capture();
+        document.Cad = proposed;
+        document.Edit.HiddenCadPadIds.ExceptWith(manualIds);
+        document.RemoveHiddenIdsFromUndoBatches(manualIds.Concat(outputs).ToHashSet());
         document.InvalidateFilteredCad();
-        publication.Hidden(previous);
-        RefreshAfterVisibilityEdit();
+        if (groupIds.Count > 0)
+        {
+            int restored = manualIds.Count + RemoveCombinedGroups(groupIds, outputs, sources);
+            publication.Relayered(previous);
+            publication.Rotated(previous);
+            publication.Combined(previous);
+            status += $": groups={groupIds.Count}, merged={outputs.Count}, restored={restored}.";
+        }
 
-        effects.SetStatus(statusTextFactory(restorableIds.Count));
-        _editLogger.Info(
-            CultureInfo.InvariantCulture,
-            "{0}. restored={1}, hiddenTotal={2}.",
-            logContext,
-            restorableIds.Count,
-            document.Edit.HiddenCadPadIds.Count);
-        effects.MarkUnsaved();
-        effects.PushUndo(() => RestoreUndo(undoSnapshot), undoLabel);
-        return restorableIds.Count;
+        publication.Hidden(previous);
+        FinishRestore(undo, undoLabel, status);
     }
 
-    private void RemoveHiddenIds(IEnumerable<int> ids, bool removeFromUndoBatches)
+    private void FinishRestore(CadEditUndoSnapshot undo, string undoLabel, string status)
     {
-        foreach (var id in ids)
-        {
-            document.Edit.HiddenCadPadIds.Remove(id);
-            if (removeFromUndoBatches)
-            {
-                document.RemoveHiddenIdFromUndoBatches(id);
-            }
-        }
+        RefreshAfterVisibilityEdit();
+        effects.SetStatus(status);
+        _editLogger.Info(CultureInfo.InvariantCulture, "{0} Hidden total={1}, auto-hidden={2}.",
+            status, document.Edit.HiddenCadPadIds.Count, document.Edit.AutoHiddenDuplicateCadPadIds.Count);
+        effects.MarkUnsaved();
+        effects.PushUndo(() => RestoreUndo(undo), undoLabel);
     }
 
     private void RefreshAfterVisibilityEdit()
     {
         effects.ClosePadInfo();
         effects.ClearSelection();
-        effects.Filter();
-        effects.RebuildUnlessLayerFilterDoes();
-    }
-
-    private void SetDuplicateVisibility(IEnumerable<int> changedIds, bool autoHide)
-    {
-        foreach (var duplicateId in changedIds)
-        {
-            if (autoHide) document.Edit.AutoHiddenDuplicateCadPadIds.Add(duplicateId);
-            else document.Edit.AutoHiddenDuplicateCadPadIds.Remove(duplicateId);
-        }
+        effects.FilterAndRebuild();
     }
 
     internal bool TryGetLoadedCad(string missingStatus, out CadPadSet cad)
@@ -204,32 +183,5 @@ internal sealed partial class CadEditWorkflow
         if (cad is not null) return true;
         effects.SetStatus(missingStatus);
         return false;
-    }
-    internal void ToggleDuplicateEntry(int cadPadId)
-    {
-        if (document.Edit.AutoHiddenDuplicateCadPadIds.Contains(cadPadId))
-        {
-            SetDuplicateCadPadAutoHiddenState([cadPadId], autoHide: false, "DXF restore duplicate CAD pad",
-                count => $"DXF duplicate: restored {count} CAD pad(s).");
-        }
-        else
-        {
-            SetDuplicateCadPadAutoHiddenState([cadPadId], autoHide: true, "DXF rehide duplicate CAD pad",
-                count => $"DXF duplicate: auto-hidden {count} CAD pad(s) again.");
-        }
-    }
-    internal void RestoreHiddenCadPad(int cadPadId)
-    {
-        if (document.Cad is null || !document.Edit.HiddenCadPadIds.Contains(cadPadId))
-        {
-            return;
-        }
-
-        RestoreHiddenCadPadsCore(
-            [cadPadId],
-            undoLabel: "DXF restore hidden CAD pad",
-            statusTextFactory: _ => $"DXF edit: restored CAD {cadPadId}.",
-            logContext: $"DXF edit restored CAD pad {cadPadId}",
-            removeFromUndoBatches: true);
     }
 }

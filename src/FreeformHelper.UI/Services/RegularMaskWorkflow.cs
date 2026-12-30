@@ -72,6 +72,7 @@ internal sealed class RegularMaskWorkflow(
         }
 
         SetEnabled(value: true, refreshAssignment: false);
+        _effects.MarkUnsaved();
         // The mapping depends on the active pads, not on the toggle, so a new mask also applies while one is enabled.
         if (previousActiveIds?.SetEquals(Mask.ActiveRegularPadIds) != true)
         {
@@ -88,20 +89,19 @@ internal sealed class RegularMaskWorkflow(
                 Mask.FrameCount));
     }
 
-    public void Refresh(RegularGrid grid)
+    public async Task RefreshAsync(RegularGrid grid)
     {
         ArgumentNullException.ThrowIfNull(grid);
+        MaskSource source = _source;
+        if (source.Embedded is null && source.Path is null)
+        {
+            ResetResult(grid);
+            return;
+        }
 
-        var result = EmbeddedMask is not null
-            ? RegularVisibilityMaskService.LoadEmbedded(
-                EmbeddedMask,
-                ResolveSourceLabel(),
-                grid,
-                DiffFrameGridRowOrigin.TopRowIsRegularLastRow)
-            : Load(
-                SourcePath,
-                grid);
-
+        RegularVisibilityMaskResult result = await Task.Run(() => source.Embedded is { } bytes
+            ? RegularVisibilityMaskService.LoadEmbedded(bytes, ResolveSourceLabel(source), grid)
+            : Load(source.Path, grid));
         TryApplyLoad(result, grid);
     }
 
@@ -150,7 +150,7 @@ internal sealed class RegularMaskWorkflow(
             DiffFrameGridRowOrigin.TopRowIsRegularLastRow);
     }
 
-    public void ApplySnapshot(
+    public async Task ApplySnapshotAsync(
         string? sourcePath,
         bool isEnabled,
         bool allowRuntimeRefresh,
@@ -164,15 +164,19 @@ internal sealed class RegularMaskWorkflow(
 
         if (allowRuntimeRefresh && _effects.GetGrid() is { } grid)
         {
-            Refresh(grid);
+            await RefreshAsync(grid);
         }
         else
         {
             ResetResult(_effects.GetGrid());
         }
 
-        var shouldRefreshAssignment = allowRuntimeRefresh && _effects.GetGrid() is not null && _effects.HasCad();
-        SetEnabled(isEnabled, shouldRefreshAssignment);
+        SetEnabled(isEnabled, ShouldRefreshAssignment(allowRuntimeRefresh));
+    }
+
+    private bool ShouldRefreshAssignment(bool allowRuntimeRefresh)
+    {
+        return allowRuntimeRefresh && _effects.GetGrid() is not null && _effects.HasCad();
     }
 
     public void Clear()
@@ -181,19 +185,17 @@ internal sealed class RegularMaskWorkflow(
                       Mask.HasLoadedMask ||
                       _presentation.IsEnabled;
 
-        _source = MaskSource.None;
-        _effects.ClearProjectEmbeddedMask();
-        ApplyResult(RegularVisibilityMaskResult.NotFound(), _effects.GetGrid());
-        SetEnabled(value: false, refreshAssignment: false);
+        ResetSelection(clearProjectEmbeddedMask: true);
 
         if (hadMask)
         {
+            _effects.MarkUnsaved();
             RefreshMappingAndSimulation();
             _effects.SetStatus("Regular visibility mask cleared. Step 4 uses pure geometry seed.");
         }
     }
 
-    public void ResetSelection(bool clearProjectEmbeddedMask)
+    public void ResetSelection(bool clearProjectEmbeddedMask, bool allowRuntimeRefresh = false)
     {
         _source = MaskSource.None;
         if (clearProjectEmbeddedMask)
@@ -202,7 +204,7 @@ internal sealed class RegularMaskWorkflow(
         }
 
         ApplyResult(RegularVisibilityMaskResult.NotFound(), _effects.GetGrid());
-        SetEnabled(value: false, refreshAssignment: false);
+        SetEnabled(value: false, ShouldRefreshAssignment(allowRuntimeRefresh));
     }
 
     private void ApplyResult(RegularVisibilityMaskResult result, RegularGrid? grid)
@@ -294,21 +296,15 @@ internal sealed class RegularMaskWorkflow(
             return;
         }
 
+        _effects.MarkUnsaved();
         RefreshMappingAndSimulation();
         _effects.SetStatus(value
             ? "Regular visibility mask enabled."
             : "Regular visibility mask disabled. Step 4 uses pure geometry seed.");
     }
 
-    private string? ResolveSourceLabel()
+    private static string? ResolveSourceLabel(MaskSource source)
     {
-        if (!string.IsNullOrWhiteSpace(EmbeddedName))
-        {
-            return EmbeddedName;
-        }
-
-        return string.IsNullOrWhiteSpace(SourcePath)
-            ? "SeeRegular.csv"
-            : Path.GetFileName(SourcePath);
+        return source.Name ?? (source.Path is null ? "SeeRegular.csv" : Path.GetFileName(source.Path));
     }
 }

@@ -18,6 +18,11 @@ public sealed class JsonProjectStoreAtomicSaveTests
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
+    internal static byte[] ExpectedBytes(ProjectFile file)
+    {
+        return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(file, _options));
+    }
+
     [Fact]
     public async Task SaveAsync_PublisherThrows_PreservesExistingBytesAndLeavesNoTemporaryFiles()
     {
@@ -92,7 +97,7 @@ public sealed class JsonProjectStoreAtomicSaveTests
             await store.SaveAsync(path, file, CancellationToken.None);
 
             var bytes = TestFiles.ReadBytes(path);
-            var expected = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(file, _options));
+            byte[] expected = ExpectedBytes(file);
             Assert.Equal(expected, bytes);
             Assert.False(bytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }));
             var loaded = JsonProjectStore.Load(path);

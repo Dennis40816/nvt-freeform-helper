@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.CadEditing;
 
 namespace FreeformHelper.UI.Services;
 
@@ -13,20 +14,24 @@ public sealed class ProjectPersistenceUseCase
 {
     private readonly JsonProjectStore _store;
 
+    internal static Action<string>? ReadingSource { get; set; }
+    internal CadDocumentSession? CadDocument { get; init; }
+    internal Func<Func<Task>, Task> RunWithOverlayAsync { get; init; } = static work => work();
+
+    /// <summary>Uses the supplied store for atomic project publication.</summary>
     public ProjectPersistenceUseCase(JsonProjectStore store)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
     }
 
+    /// <summary>Captures the current workspace before prompting for the save destination.</summary>
     public async Task<ProjectSaveResult> SaveAsync(ProjectSaveRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        request.ApplyUiToSettings(request.Project.Settings);
-        PadOverrideService.Capture(request.Project, request.Grid, request.CadPadCustomValues);
-        request.Project.UiSnapshot = request.BuildUiSnapshot();
-
-        var path = await request.PickSaveProjectPathAsync();
+        ProjectFile project = request.Project;
+        ProjectFile file = await CaptureSaveSnapshotAsync(request);
+        string? path = await request.PickSaveProjectPathAsync();
         if (string.IsNullOrWhiteSpace(path))
         {
             return ProjectSaveResult.Cancelled();
@@ -35,14 +40,115 @@ public sealed class ProjectPersistenceUseCase
         bool? embed = request.HasCadLoaded && request.ConfirmEmbedDxfAsync is not null
             ? await request.ConfirmEmbedDxfAsync()
             : null;
-        var embedWarning = ProjectOverrideSavePolicy.CombineWarnings(
-            TryEmbedDxf(request.Project, embed),
-            TryEmbedRegularVisibilityMask(request.Project, embed));
+        string? warning = null;
+        byte[]? priorDxf = file.EmbeddedDxf;
+        byte[]? priorMask = file.EmbeddedRegularVisibilityMask;
+        try
+        {
+            await RunWithOverlayAsync(() => Task.Run(async () =>
+            {
+                warning = ProjectOverrideSavePolicy.CombineWarnings(
+                    TryEmbedDxf(file, embed), TryEmbedRegularVisibilityMask(file, embed));
+                await _store.SaveAsync(path, file, CancellationToken.None).ConfigureAwait(false);
+            }));
+        }
+        finally
+        {
+            // A failed mask read still keeps a completed DXF read. Retained copies keep their identity.
+            if (!ReferenceEquals(priorDxf, file.EmbeddedDxf))
+            {
+                project.EmbeddedDxf = file.EmbeddedDxf;
+            }
 
-        await _store.SaveAsync(path, request.Project, CancellationToken.None);
-        return ProjectSaveResult.Saved(path, embedWarning);
+            if (!ReferenceEquals(priorMask, file.EmbeddedRegularVisibilityMask))
+            {
+                project.EmbeddedRegularVisibilityMask = file.EmbeddedRegularVisibilityMask;
+            }
+
+            project.EmbeddedDxfName = file.EmbeddedDxfName;
+            project.EmbeddedRegularVisibilityMaskName = file.EmbeddedRegularVisibilityMaskName;
+            project.SavedAt = file.SavedAt;
+            project.SchemaVersion = file.SchemaVersion;
+        }
+
+        return ProjectSaveResult.Saved(path, warning);
     }
 
+    private async Task<ProjectFile> CaptureSaveSnapshotAsync(ProjectSaveRequest request)
+    {
+        ProjectFile project = request.Project;
+        request.ApplyUiToSettings(project.Settings);
+        PadOverrideService.Capture(project, request.Grid, request.CadPadCustomValues);
+        ProjectUiSnapshot snapshot = request.BuildUiSnapshot();
+        if (!request.HasCadLoaded && !string.IsNullOrWhiteSpace(project.LastDxfPath))
+        {
+            snapshot.View.LayerSelections = project.UiSnapshot.View.LayerSelections;
+        }
+
+        project.UiSnapshot = snapshot;
+        ProjectFile file = CreateSaveSnapshot(project);
+        if (CadDocument is not null && DxfEditStateCapture.Capture(CadDocument, file) is { } capture)
+        {
+            await RunWithOverlayAsync(async () =>
+            {
+                PersistedDxfEditProjectState edits = await Task.Run(() =>
+                {
+                    capture();
+                    return DxfEditStateCapture.CaptureProjectState(file);
+                });
+                // The picker and a cancelled save both expose the captured edits on the current document.
+                ApplyCadEdits(edits, project);
+            });
+        }
+        else
+        {
+            ApplyCadEdits(DxfEditStateCapture.CaptureProjectState(project), file);
+        }
+
+        return file;
+    }
+
+    private static ProjectFile CreateSaveSnapshot(ProjectFile project)
+    {
+        ProjectSettings source = project.Settings;
+        ProjectSettings settings = NotchComputationSettingsSnapshotFactory.Create(source);
+        settings.Grid = source.Grid.Copy();
+        settings.Matching = source.Matching.Copy();
+        settings.View = source.View.Copy();
+        settings.IndexMapping = source.IndexMapping.Copy();
+        settings.ActiveAreaPixels = source.ActiveAreaPixels.Copy();
+        return new ProjectFile
+        {
+            Settings = settings,
+            UiSnapshot = project.UiSnapshot.Copy(),
+            SchemaVersion = project.SchemaVersion,
+            SavedAt = project.SavedAt,
+            LastDxfPath = project.LastDxfPath,
+            EmbeddedDxf = project.EmbeddedDxf?.ToArray(),
+            EmbeddedDxfName = project.EmbeddedDxfName,
+            EmbeddedRegularVisibilityMask = project.EmbeddedRegularVisibilityMask?.ToArray(),
+            EmbeddedRegularVisibilityMaskName = project.EmbeddedRegularVisibilityMaskName,
+            FreeformOverrides = project.FreeformOverrides,
+            CadPadCustomValues = project.CadPadCustomValues,
+            DxfLayerRenames = project.DxfLayerRenames,
+            DxfRegularMappingOverrides = project.DxfRegularMappingOverrides,
+            CadOutputFwDiffIndexOverrides = project.CadOutputFwDiffIndexOverrides,
+            CadOutputFwDiffIndexAnchorCadPadId = project.CadOutputFwDiffIndexAnchorCadPadId,
+            CadOutputFwDiffIndexAnchorCadPadByIc = project.CadOutputFwDiffIndexAnchorCadPadByIc,
+            ExtensionData = project.ExtensionData,
+        };
+    }
+
+    private static void ApplyCadEdits(PersistedDxfEditProjectState edits, ProjectFile target)
+    {
+        target.HiddenCadPadIds = edits.HiddenCadPadIds;
+        target.VisibleDuplicateCadPadIds = edits.VisibleDuplicateCadPadIds;
+        target.DxfCadLayerOverrides = edits.CadLayerOverrides;
+        target.DxfCadGeometryOverrides = edits.CadGeometryOverrides;
+        target.DxfCombinedCadGroups = edits.CombinedCadGroups;
+    }
+
+    /// <summary>Loads, migrates and validates the chosen project before returning it to the UI.</summary>
     public static async Task<ProjectLoadResult> LoadAsync(ProjectLoadRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -51,13 +157,13 @@ public sealed class ProjectPersistenceUseCase
             return ProjectLoadResult.Cancelled();
         }
 
-        var path = await request.PickLoadProjectPathAsync();
+        string? path = await request.PickLoadProjectPathAsync();
         if (string.IsNullOrWhiteSpace(path))
         {
             return ProjectLoadResult.Cancelled();
         }
 
-        var file = JsonProjectStore.Load(path);
+        ProjectFile file = await Task.Run(() => JsonProjectStore.Load(path));
         return ProjectLoadResult.Loaded(path, file);
     }
 
@@ -85,6 +191,7 @@ public sealed class ProjectPersistenceUseCase
 
     private static byte[] ReadFileBytes(string path)
     {
+        ReadingSource?.Invoke(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         using var content = new MemoryStream();
         stream.CopyTo(content);

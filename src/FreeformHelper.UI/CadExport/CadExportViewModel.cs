@@ -33,6 +33,8 @@ public sealed class CadExportViewModel
     public IAsyncRelayCommand ExportDxfLayerImageCommand { get; }
 
     internal LayerImageExportContext BuildLayerImageExportContext(
-        IReadOnlyList<CadPad> pads, Func<string, string, Task<string?>> pickSavePathAsync) =>
-        _workflow.BuildLayerImageExportContext(pads, pickSavePathAsync);
+        IReadOnlyList<CadPad> pads, Func<string, string, Task<string?>> pickSavePathAsync)
+    {
+        return _workflow.CaptureLayerImageExport(pads, pickSavePathAsync)();
+    }
 }

@@ -15,11 +15,11 @@ internal interface IRegularMaskWorkflow
     IReadOnlySet<int>? ActiveRegularPadIds { get; }
 
     Task ImportAsync(Func<Task<string?>>? pickPathAsync);
-    void Refresh(RegularGrid grid);
-    void ApplySnapshot(string? sourcePath, bool isEnabled, bool allowRuntimeRefresh,
+    Task RefreshAsync(RegularGrid grid);
+    Task ApplySnapshotAsync(string? sourcePath, bool isEnabled, bool allowRuntimeRefresh,
         byte[]? embeddedMask = null, string? embeddedMaskName = null);
     void Clear();
-    void ResetSelection(bool clearProjectEmbeddedMask);
+    void ResetSelection(bool clearProjectEmbeddedMask, bool allowRuntimeRefresh = false);
     void ResetResult(RegularGrid? grid);
     void SetEnabled(bool value, bool refreshAssignment);
     void OnEnabledChanged(bool value);

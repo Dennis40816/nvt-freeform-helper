@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using FreeformHelper.Application.Export;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
@@ -8,6 +9,7 @@ using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
@@ -17,6 +19,130 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class ProjectSaveLoadUserWorkRoundTripTests
 {
+    /// <summary>Project I/O runs once per document, including the embedded drawing and mask.</summary>
+    [AvaloniaFact]
+    public async Task SaveAndReopenEditedPanelUseWorkersAndPreserveDocumentBytesAsync()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        FreeformHelperViewModel vm = await files.CreateSavedCadAsync("panel.json");
+        int id = Assert.Single(vm.CadPads).Id;
+        await SelectCadPadsAsync(vm, [id]);
+        vm.DxfEditRotationDegrees = 30m;
+        vm.RotateSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        string mask = files.PathFor("mask.csv");
+        TestFiles.WriteText(mask, "Xch:\"2\",Ych:\"1\"\ntimestamp(0:0:0),DiffData,10,0\n");
+        vm.PickOpenRegularVisibilityMaskPathAsync = () => Task.FromResult<string?>(mask);
+        await vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
+        Assert.True(vm.RegularMask.IsEnabled);
+        vm.ConfirmEmbedDxfAsync = static () => Task.FromResult(true);
+        var baseline = new DxfEditStateCaptureTests.CountingPads(vm.CadDocument.Edit.BaselineCad!.Pads);
+        vm.CadDocument.Edit.BaselineCad = new CadPadSet(baseline);
+        int passes = baseline.Passes;
+        Dispatcher dispatcher = HeadlessUiPump.RunningDispatcher;
+        ProjectFile live = vm.ProjectSession.Document;
+        string path = files.PathFor("panel.json");
+        var calls = new List<(string Operation, bool OnUi)>();
+        ProjectPersistenceUseCase.ReadingSource = source => calls.Add((source, dispatcher.CheckAccess()));
+        JsonProjectStore.Reading = source => calls.Add((source, dispatcher.CheckAccess()));
+        JsonProjectStore.Serializing = () => calls.Add(("serialize", dispatcher.CheckAccess()));
+        JsonProjectStore.Deserializing = () => calls.Add(("deserialize", dispatcher.CheckAccess()));
+        try
+        {
+            Task<bool> saving = vm.SaveProjectAsync();
+            Assert.True(vm.IsCadLoadCanvasOverlayVisible);
+            Assert.False(vm.ExportDxfAllCommand.CanExecute(null));
+            Assert.False(await vm.SaveProjectAsync());
+            Assert.Equal("BUSY", (await vm.LoadProjectFromPathAsync(path)).Code);
+            Assert.True(await saving, vm.StatusText);
+            Assert.Equal(passes + 1, baseline.Passes);
+            Assert.NotEqual(Environment.CurrentManagedThreadId, baseline.LastThreadId);
+            Assert.Single(live.DxfCadGeometryOverrides);
+            byte[] expected = JsonProjectStoreAtomicSaveTests.ExpectedBytes(live);
+            Assert.Equal(expected, await TestFiles.ReadBytesAsync(path, TestContext.Current.CancellationToken));
+
+            FreeformHelperViewModel reopened = files.CreateViewModel();
+            Assert.True((await reopened.LoadProjectFromPathAsync(path)).IsLoaded, reopened.StatusText);
+            Assert.Equal<(string, bool)>(
+                [(live.LastDxfPath!, false), (mask, false), ("serialize", false), (path, false), ("deserialize", false)], calls);
+            Assert.Equal(CaptureVisibleCad(vm), CaptureVisibleCad(reopened));
+            Assert.Equal(TestFiles.ReadBytes(live.LastDxfPath!), reopened.ProjectSession.Document.EmbeddedDxf);
+            Assert.Equal(TestFiles.ReadBytes(mask), reopened.RegularMask.Workflow.EmbeddedMask);
+        }
+        finally
+        {
+            ProjectPersistenceUseCase.ReadingSource = null;
+            JsonProjectStore.Reading = null;
+            JsonProjectStore.Serializing = null;
+            JsonProjectStore.Deserializing = null;
+        }
+    }
+
+    /// <summary>A failed project publication leaves deferred application settings pending.</summary>
+    [AvaloniaFact]
+    public async Task FailedSaveDoesNotFlushDeferredSettingsAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        await files.SaveAsync();
+        Dispatcher dispatcher = HeadlessUiPump.RunningDispatcher;
+        var writes = new List<bool>();
+        var store = new AppGeneralSettingsStore(files.AppStore.SettingsPath, _ => null,
+            _ => writes.Add(dispatcher.CheckAccess()));
+        var vm = new FreeformHelperViewModel(store);
+        Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        vm.GlobalFontSizePercent = 128m;
+        Assert.True(vm.AppGeneralPersistenceForTests.HasDeferredChanges);
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(Path.Combine(files.PathFor("project.json"), "blocked.json"));
+
+        Assert.False(await vm.SaveProjectAsync());
+
+        Assert.Empty(writes);
+        Assert.True(vm.AppGeneralPersistenceForTests.HasDeferredChanges);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.LoadProjectCommand.CanExecute(null));
+
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(files.PathFor("retry.json"));
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        Assert.False(Assert.Single(writes));
+        Assert.False(vm.AppGeneralPersistenceForTests.HasDeferredChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task SaveLoadKeepsEditsOnTheSamePadsAfterImportChoicesChangeAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        // An open polyline comes between the two closed pads in this drawing.
+        var path = DxfSinglePassImportTests.WriteTempDxf(0);
+        try
+        {
+            var vm = files.CreateViewModel();
+            vm.ImportOnlyClosedPolylines = true;
+            vm.ImportBlockPolylines = false;
+            vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(path);
+            await vm.OpenDxfCommand.ExecuteAsync(null);
+            await WaitForGridRebuildAsync(vm);
+            Assert.Equal(2, vm.CadPads.Count);
+            await SelectCadPadsAsync(vm, [vm.CadPads.Max(static pad => pad.Id)]);
+            vm.DeleteSelectedCadPadsCommand.Execute(null);
+            await WaitForGridRebuildAsync(vm);
+            var visible = CaptureVisibleCad(vm);
+            Assert.Single(visible);
+
+            vm.ImportOnlyClosedPolylines = false;
+            vm.ImportBlockPolylines = true;
+            Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+            var loaded = await LoadFreshAsync(files);
+
+            Assert.Equal(visible, CaptureVisibleCad(loaded));
+            Assert.True(loaded.ImportOnlyClosedPolylines);
+            Assert.False(loaded.ImportBlockPolylines);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [AvaloniaFact]
     public async Task SaveLoadPreservesEditedDxfExportAndManualRegularWorkAsync()
     {

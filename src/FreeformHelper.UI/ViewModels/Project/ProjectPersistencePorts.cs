@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels.Project;
 
@@ -27,7 +28,7 @@ internal sealed class ProjectPersistencePorts(
     Func<Func<Task<bool>>?> getEmbedConfirmation,
     ProjectSaveAsync saveAsync,
     Func<string, Task<(bool IsCancelled, ProjectFile? Project, string? Path)>> loadAsync,
-    Func<string, (string? NormalizedPath, string? Code, string? Message)> resolvePath,
+    Func<string, ProjectPathResolution> resolvePath,
     ProjectPrepareReplacementAsync prepareReplacementAsync,
     ProjectSaveThenLoadAsync saveThenLoadAsync,
     Func<string> getBackupPath,
@@ -38,7 +39,7 @@ internal sealed class ProjectPersistencePorts(
     public Func<Func<Task<bool>>?> GetEmbedConfirmation { get; } = getEmbedConfirmation;
     public ProjectSaveAsync SaveAsync { get; } = saveAsync;
     public Func<string, Task<(bool IsCancelled, ProjectFile? Project, string? Path)>> LoadAsync { get; } = loadAsync;
-    public Func<string, (string? NormalizedPath, string? Code, string? Message)> ResolvePath { get; } = resolvePath;
+    public Func<string, ProjectPathResolution> ResolvePath { get; } = resolvePath;
     public ProjectPrepareReplacementAsync PrepareReplacementAsync { get; } = prepareReplacementAsync;
     public ProjectSaveThenLoadAsync SaveThenLoadAsync { get; } = saveThenLoadAsync;
     public Func<string> GetBackupPath { get; } = getBackupPath;
@@ -50,18 +51,16 @@ internal sealed class ProjectSessionPorts(
     Func<bool> isEditingEnabled,
     Func<Func<Task<ProjectLoadCommandResult>>, Task<ProjectLoadCommandResult>> runLoadAsync,
     Func<bool> hasUnsavedWork,
-    Action captureCadEdits,
     Action<bool> setDirty,
     Action<string?> setLastSavedPath,
-    Action flushDeferredAppSettings)
+    Func<Task> flushDeferredAppSettingsAsync)
 {
     public Func<bool> IsEditingEnabled { get; } = isEditingEnabled;
     public Func<Func<Task<ProjectLoadCommandResult>>, Task<ProjectLoadCommandResult>> RunLoadAsync { get; } = runLoadAsync;
     public Func<bool> HasUnsavedWork { get; } = hasUnsavedWork;
-    public Action CaptureCadEdits { get; } = captureCadEdits;
     public Action<bool> SetDirty { get; } = setDirty;
     public Action<string?> SetLastSavedPath { get; } = setLastSavedPath;
-    public Action FlushDeferredAppSettings { get; } = flushDeferredAppSettings;
+    public Func<Task> FlushDeferredAppSettingsAsync { get; } = flushDeferredAppSettingsAsync;
 }
 
 /// <summary>Status scopes, operation runners, and the original host logger.</summary>

@@ -57,15 +57,16 @@ public sealed class IndexMappingDataRulesCharacterizationTests
         host.Project.Settings.Grid.PerIcXChannels = [1, 1];
         host.Grid = withoutGrid ? null : host.Grid;
 
-        var groups = CadOutputFwDiffIndexAssignmentService.BuildPadsByIc(host.Pads, host.Grid,
-            host.Project.Settings.Grid, out var icByCadId);
+        var icByCadId = new Dictionary<int, int>();
+        Dictionary<int, List<CadOutputFwDiffIndexAssignmentService.RowGroup>> groups =
+            CadOutputFwDiffIndexAssignmentService.PrepareRows(host.Pads, host.Grid, host.Project.Settings.Grid, icByCadId);
         var assignment = CadOutputFwDiffIndexAssignmentService.Assign(host.Pads, host.Grid,
             host.Project.Settings.Grid, CadOutputFwDiffAutoMode.BestMatchDirect, new Dictionary<int, int?>());
 
         Assert.Equal(new Dictionary<int, int> { [101] = withoutGrid ? 0 : 1, [102] = withoutGrid ? 0 : 1 },
             icByCadId);
         Assert.Equal(icByCadId, assignment.CadIcIndexByCadId);
-        Assert.Equal(host.Pads, Assert.Single(groups).Value);
+        Assert.Equal(host.Pads, Assert.Single(groups).Value.SelectMany(static row => row.Pads));
     }
 
     [Fact]
@@ -75,7 +76,7 @@ public sealed class IndexMappingDataRulesCharacterizationTests
         host.Project.CadOutputFwDiffIndexAnchorCadPadByIc[0] = 102;
         host.Project.CadOutputFwDiffIndexAnchorCadPadId = 999;
 
-        host.Owner.RebuildVisibleDxfIndexMap(host.Pads);
+        host.Owner.UpdateCadOutputFwDiffIndexing(host.Pads);
 
         Assert.Null(host.Project.CadOutputFwDiffIndexAnchorCadPadId);
         Assert.Equal(new Dictionary<int, int> { [0] = 102 }, host.Project.CadOutputFwDiffIndexAnchorCadPadByIc);
@@ -95,7 +96,7 @@ public sealed class IndexMappingDataRulesCharacterizationTests
         };
         host.Links = PadMatcher.Match(new CadPadSet(host.Pads), host.Grid!).CadToRegular;
 
-        host.Owner.RebuildVisibleDxfIndexMap(host.Pads);
+        host.Owner.UpdateCadOutputFwDiffIndexing(host.Pads);
 
         Assert.Equal(new Dictionary<int, int> { [101] = 0, [102] = 1 }, host.Owner.Maps.OutputFwDiffIndexByCadId);
         Assert.Contains(host.Owner.Maps.LatestAssignmentDecisionsByCadId.Values,

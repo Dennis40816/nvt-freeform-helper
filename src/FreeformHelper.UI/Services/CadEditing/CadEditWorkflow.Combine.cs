@@ -50,10 +50,9 @@ internal sealed partial class CadEditWorkflow
             return null;
         }
 
-        var selected = interaction.SelectedCadIds()
+        HashSet<int> selected = interaction.SelectedCadIds()
             .Where(id => !document.IsEffectivelyHidden(id))
-            .Distinct()
-            .ToList();
+            .ToHashSet();
         if (selected.Count < 2)
         {
             effects.SetStatus("DXF merge: select at least 2 CAD pads.");
@@ -61,14 +60,17 @@ internal sealed partial class CadEditWorkflow
             return null;
         }
 
-        var selectedSet = selected.ToHashSet();
-        var sourcePads = cad.Pads
-            .Where(p => selectedSet.Contains(p.Id) && !document.IsEffectivelyHidden(p.Id))
-            .ToList();
+        List<CadPad> sourcePads = cad.Pads.Where(pad => selected.Contains(pad.Id)).ToList();
         if (sourcePads.Count < 2)
         {
             effects.SetStatus("DXF merge: select at least 2 CAD output pads.");
             _editLogger.Debug(CultureInfo.InvariantCulture, "DXF merge skipped: less than 2 visible source pads.");
+            return null;
+        }
+
+        if (sourcePads.Any(pad => layers.IsReferenceLayer(pad.Layer)) && sourcePads.Any(pad => !layers.IsReferenceLayer(pad.Layer)))
+        {
+            effects.SetStatus("DXF merge: reference pads cannot be merged with sensor pads.");
             return null;
         }
 
@@ -97,48 +99,7 @@ internal sealed partial class CadEditWorkflow
             return;
         }
 
-        ClearCombinedCadGroups(
-            selectedGroupIds,
-            undoLabel: "DXF clear selected merged CAD pads",
-            statusPrefix: "DXF merge: cleared selected groups",
-            logContext: "DXF merge cleared selected groups");
-    }
-
-    internal void ClearCombinedCadGroups(
-        List<int> groupIds,
-        string undoLabel,
-        string statusPrefix,
-        string logContext)
-    {
-        if (document.Cad is null || groupIds.Count == 0)
-        {
-            return;
-        }
-
-        var validGroupIds = groupIds
-            .Where(document.Combined.Groups.ContainsKey)
-            .Distinct()
-            .OrderBy(static id => id)
-            .ToList();
-        if (validGroupIds.Count == 0)
-        {
-            return;
-        }
-
-        var undoSnapshot = document.CaptureUndo();
-        var previous = publication.Capture();
-        var (removed, restoredSources) = RemoveCombinedGroups(validGroupIds);
-
-        document.InvalidateFilteredCad();
-        publication.Relayered(previous);
-        publication.Rotated(previous);
-        publication.Combined(previous);
-        publication.Hidden(previous);
-        RefreshAfterVisibilityEdit();
-
-        PublishClearCombinedStatus(statusPrefix, logContext, validGroupIds.Count, removed, restoredSources);
-        effects.MarkUnsaved();
-        effects.PushUndo(() => RestoreUndo(undoSnapshot), undoLabel);
+        RestorePads([], selectedGroupIds, "DXF clear selected merged CAD pads", "DXF merge: cleared selected groups");
     }
 
     private List<CadPad> AcceptCombinedPads(List<CadPad> sourcePads, IReadOnlyList<Polygon2> polygons)
@@ -160,14 +121,10 @@ internal sealed partial class CadEditWorkflow
         return combinedPads;
     }
 
-    private (int Removed, int Restored) RemoveCombinedGroups(List<int> validGroupIds)
+    private int RemoveCombinedGroups(List<int> groupIds, HashSet<int> outputIds, HashSet<int> sourceIds)
     {
-        var (outputIds, sourceIds) = DxfCombinedGroupRules.CollectGroupMemberIds(document.Combined, validGroupIds);
-        document.Cad = new CadPadSet(document.Cad!.Pads.Where(pad => !outputIds.Contains(pad.Id)).ToList());
-        var restoredSources = DxfCombinedGroupRules.RemoveGroupMembers(
-            document.Combined, document.Edit.HiddenCadPadIds, outputIds, sourceIds);
-
-        foreach (var groupId in validGroupIds)
+        int restored = DxfCombinedGroupRules.RemoveGroupMembers(document.Combined, document.Edit.HiddenCadPadIds, outputIds, sourceIds);
+        foreach (int groupId in groupIds)
         {
             document.Combined.Groups.Remove(groupId);
         }
@@ -176,19 +133,7 @@ internal sealed partial class CadEditWorkflow
         {
             document.Combined.NextGroupId = 1;
         }
-        return (outputIds.Count, restoredSources);
-    }
 
-    private void PublishClearCombinedStatus(string statusPrefix, string logContext, int groups, int removed, int restoredSources)
-    {
-        effects.SetStatus($"{statusPrefix}: groups={groups}, merged={removed}, restored={restoredSources}.");
-        _editLogger.Info(
-            CultureInfo.InvariantCulture,
-            "{0}. groups={1}, combinedRemoved={2}, restoredSources={3}, hiddenTotal={4}.",
-            logContext,
-            groups,
-            removed,
-            restoredSources,
-            document.Edit.HiddenCadPadIds.Count);
+        return restored;
     }
 }

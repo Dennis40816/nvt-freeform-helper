@@ -351,20 +351,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
             compensation.Value.CombinedRatio,
             compensation.Value.IsToFullEnabled,
             allocation?.Stage3Area,
-            allocation?.Targets.Select(static target => new NotchDisplayTargetInput(
-                target.IcIndex,
-                target.DiffIndex,
-                target.EffectiveArea,
-                target.Ratio,
-                target.RatioPercentRounded,
-                target.PassesStrictThreshold,
-                target.IsAnchorDiff,
-                target.ToFullAppliedRegularCount,
-                target.RegularCount,
-                target.RegularAreas.Select(static area => new NotchDisplayRegularAreaInput(
-                    area.RegularPadId,
-                    area.EffectiveArea)).ToList(),
-                target.RegularPadIds)).ToList(),
+            allocation?.Targets,
             diagnostics,
             allocation?.TargetCoverageProjection);
         return BuildNotchDisplay(display, notchDisplay, cadPadId, highlightRegularPads, highlightCadOwnerPads);

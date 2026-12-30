@@ -6,6 +6,12 @@ namespace FreeformHelper.Application.Settings;
 /// </summary>
 public sealed class ActiveAreaPixelsSettings
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    public ActiveAreaPixelsSettings Copy()
+    {
+        return (ActiveAreaPixelsSettings)MemberwiseClone();
+    }
+
     /// <summary>
     /// Gets or sets the number of panel pixels across the active area width.
     /// </summary>

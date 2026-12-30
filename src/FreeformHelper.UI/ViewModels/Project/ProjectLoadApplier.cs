@@ -31,7 +31,7 @@ internal sealed class ProjectLoadApplier(
         {
             using var sourceChangeBatch = _apply.BeginSourceChangeBatch();
             var applyStateSw = Stopwatch.StartNew();
-            ApplyLoadedProjectSettings(file, path, status);
+            await ApplyLoadedProjectSettingsAsync(file, path, status);
             applyStateSw.Stop();
 
             var cadReload = await ReloadCadAfterProjectLoadAsync(file, path, status);
@@ -74,12 +74,12 @@ internal sealed class ProjectLoadApplier(
         }
     }
 
-    private void ApplyLoadedProjectSettings(ProjectFile file, string path, ProjectOperationStatus status)
+    private async Task ApplyLoadedProjectSettingsAsync(ProjectFile file, string path, ProjectOperationStatus status)
     {
         _apply.ReplaceCustomPadValues(file);
         _apply.LoadSettings(file.Settings);
         _apply.ApplyView(file.UiSnapshot.View);
-        _apply.ApplyImport(file.UiSnapshot.Import, file);
+        await _apply.ApplyImportAsync(file.UiSnapshot.Import, file);
         _apply.ApplyAppVisualPreferences();
         _apply.ClearStep5();
         status.ReportSuccess($"Project loaded: {path}");

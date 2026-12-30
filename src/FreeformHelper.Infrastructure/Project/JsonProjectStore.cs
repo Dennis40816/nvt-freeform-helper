@@ -28,6 +28,10 @@ public sealed class JsonProjectStore
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    internal static Action<string>? Reading { get; set; }
+    internal static Action? Deserializing { get; set; }
+    internal static Action? Serializing { get; set; }
+
     internal Func<string, ReadOnlyMemory<byte>, CancellationToken, Task> Publisher { get; set; } = AtomicOutput.WriteBytesAsync;
 
     /// <summary>
@@ -40,8 +44,10 @@ public sealed class JsonProjectStore
     /// </exception>
     public static ProjectFile Load(string path)
     {
+        Reading?.Invoke(path);
         using var reader = new StreamReader(path);
         var json = reader.ReadToEnd(); // Read the entire JSON content from the file
+        Deserializing?.Invoke();
         var file = JsonSerializer.Deserialize<ProjectFile>(json, _options) // Deserialize JSON to ProjectFile object
             ?? throw new InvalidOperationException("Failed to parse project file.");
         ProjectFileMigrator.MigrateInPlace(file);
@@ -58,16 +64,13 @@ public sealed class JsonProjectStore
     /// <returns>A task that completes after the project file is atomically published.</returns>
     public Task SaveAsync(string path, ProjectFile file, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(file);
         file.SavedAt = _timeProvider.GetUtcNow(); // Update the 'SavedAt' timestamp from the injected clock
         ProjectFileMigrator.MigrateInPlace(file);
         file.Settings.ValidateOrThrow(); // Validate the settings before saving
 
+        Serializing?.Invoke();
         var json = JsonSerializer.Serialize(file, _options); // Serialize the ProjectFile object to JSON
-        return PublishAsync(path, Encoding.UTF8.GetBytes(json), cancellationToken);
-    }
-
-    private Task PublishAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
-    {
-        return Publisher(path, bytes, cancellationToken);
+        return Publisher(path, Encoding.UTF8.GetBytes(json), cancellationToken);
     }
 }

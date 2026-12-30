@@ -12,8 +12,13 @@ public static class DxfExportWriter
 {
     private static readonly CultureInfo _invariant = CultureInfo.InvariantCulture;
 
+    internal static Action? Formatting { get; set; }
+
+    /// <summary>Formats the selected pads as a complete ASCII DXF document.</summary>
     public static string ExportAscii(IReadOnlyList<CadPad> pads)
     {
+        ArgumentNullException.ThrowIfNull(pads);
+        Formatting?.Invoke();
         var sb = new StringBuilder(capacity: Math.Max(512, pads.Count * 128));
         AppendDocumentStart(sb);
 

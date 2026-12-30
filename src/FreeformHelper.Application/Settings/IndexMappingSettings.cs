@@ -5,6 +5,12 @@ namespace FreeformHelper.Application.Settings;
 /// </summary>
 public sealed class IndexMappingSettings
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    public IndexMappingSettings Copy()
+    {
+        return (IndexMappingSettings)MemberwiseClone();
+    }
+
     /// <summary>
     /// Gets or sets how CAD Output FW Diff is assigned for CAD pads.
     /// </summary>

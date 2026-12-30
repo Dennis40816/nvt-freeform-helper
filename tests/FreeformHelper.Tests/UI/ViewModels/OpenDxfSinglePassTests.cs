@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -86,8 +87,10 @@ public sealed class OpenDxfSinglePassTests
             var options = new DxfImportOptions();
             var expectedOpenPads = DxfPadImporter.Import(path, options);
             var expectedOpenCatalog = DxfLayerCatalogReader.ReadFromPath(path);
+            long beforeEmbeddedBaseline = GetTokenizationCount();
             var expectedEmbeddedPads = DxfPadImporter.Import(embeddedPath, options);
             var expectedEmbeddedCatalog = DxfLayerCatalogReader.ReadFromPath(embeddedPath);
+            Assert.Equal(2, GetTokenizationCount() - beforeEmbeddedBaseline);
             await new JsonProjectStore().SaveAsync(projectPath, new ProjectFile
             {
                 EmbeddedDxf = TestFiles.ReadBytes(embeddedPath),
@@ -103,11 +106,13 @@ public sealed class OpenDxfSinglePassTests
             await vm.OpenDxfCommand.ExecuteAsync(null);
             await vm.WaitForGridRebuildIdleAsync();
 
-            var beforeProjectLoad = GetTokenizationCount();
+            long beforeProjectLoad = GetTokenizationCount();
+            long catalogs = DxfLayerCatalogReader.BuildCount;
             await vm.LoadProjectCommand.ExecuteAsync(null);
             await vm.WaitForGridRebuildIdleAsync();
 
-            Assert.Equal(2, GetTokenizationCount() - beforeProjectLoad);
+            Assert.Equal(1, GetTokenizationCount() - beforeProjectLoad);
+            Assert.Equal(1, DxfLayerCatalogReader.BuildCount - catalogs);
             var state = FreeformHelperViewModelPrivateAccess.LayerCatalogState(vm);
             DxfSinglePassImportTests.AssertPadsEqual(expectedEmbeddedPads, FreeformHelperViewModelPrivateAccess.Cad(vm)!);
             DxfSinglePassImportTests.AssertCatalogsEqual(expectedEmbeddedCatalog, state.Catalog);
@@ -133,6 +138,25 @@ public sealed class OpenDxfSinglePassTests
             File.Delete(embeddedPath);
             File.Delete(projectPath);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task ColdPathProjectUsesTheCatalogBuiltByTheImporterAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files);
+        Assert.True(await original.SaveProjectAsync());
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        long reads = GetTokenizationCount();
+        long catalogs = DxfLayerCatalogReader.BuildCount;
+
+        Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.Equal(1, GetTokenizationCount() - reads);
+        Assert.Equal(1, DxfLayerCatalogReader.BuildCount - catalogs);
+        DxfSinglePassImportTests.AssertCatalogsEqual(original.DxfWorkspace.CatalogSource.Catalog, vm.DxfWorkspace.CatalogSource.Catalog);
+        DxfSinglePassImportTests.AssertPadsEqual(original.CadDocument.Cad!, vm.CadDocument.Cad!);
     }
 
     private static long GetTokenizationCount()

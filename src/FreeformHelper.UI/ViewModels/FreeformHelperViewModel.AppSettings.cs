@@ -14,8 +14,10 @@ public sealed partial class FreeformHelperViewModel : IAppGeneralPersistenceHost
 
     private void SchedulePersistAppGeneralSettings() => _appGeneralPersistenceCoordinator.SchedulePersistAppGeneralSettings();
 
-    internal void PersistAppGeneralSettingsNow(bool forceWhenDeferred = false) =>
-        _appGeneralPersistenceCoordinator.PersistAppGeneralSettingsNow(forceWhenDeferred);
+    internal void PersistAppGeneralSettingsNow()
+    {
+        _appGeneralPersistenceCoordinator.PersistAppGeneralSettingsNow();
+    }
 
     bool IAppGeneralPersistenceHost.IsLoadingSettings => _isLoadingSettings;
 

@@ -14,6 +14,7 @@ using FreeformHelper.UI.Services;
 using FreeformHelper.UI.Services.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 using FreeformHelper.UI.ViewModels.Project;
+using FreeformHelper.UI.ViewModels.Undo;
 using NLog;
 using Nvt.Core.Lifecycle;
 using Nvt.Core.Threading;
@@ -69,7 +70,6 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     // --- Application Services ---
     // Instances of various services responsible for business logic and data manipulation.
     private readonly JsonProjectStore _projectStore = new();
-    private readonly DxfImportService _dxfImportService = new();
     private readonly NotchTableGenerator _notchTableGenerator = new();
 
     // --- Internal State Management ---
@@ -117,26 +117,34 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
     {
     }
 
+    private void PushDrawingUndo(Action undo, string description)
+    {
+        PushUndo(UndoOwner.ForDrawing(undo), description);
+    }
+
     private (CadEditWorkflow Workflow, CadEditReplay Replay, IDxfEditActions Actions, DxfEditInteraction Interaction) CreateCadEditEngine()
     {
         var publication = new CadEditPublication(
             CaptureCadEditNotifications, SyncRelayeredCadState, SyncRotatedCadState,
             SyncHiddenCadIdsToProject, SyncCombinedCadState, SyncDuplicateCadState);
         var layers = new CadEditLayers(
-            DxfWorkspace.CaptureLayerSelectionSnapshot, DxfWorkspace.PreserveDxfDependentLayerSelections, UpdateLayerToggles,
-            DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit, CadLayersMatchDocument, name => DxfEditTargetLayerName = name,
-            DxfWorkspace.DescribeBlockedPadMove);
+            () => new(DxfWorkspace.CaptureLayerSelectionSnapshot(), SelectedBoundLayerOption?.Name, SelectedRegularSourceLayerOption?.Name),
+            UpdateLayerToggles,
+            () => _projectFile.DxfLayerRenames, PublishLayerRename, DxfWorkspace.RestoreLayerSelectionAfterCadLayerEdit,
+            CadLayersMatchDocument, name => DxfEditTargetLayerName = name,
+            DxfWorkspace.DescribeBlockedPadEdit, DxfWorkspace.IsReferenceLayer, GridLayerPads);
         var effects = new CadEditEffects(
             InteractionState.ClosePadInfo, () => _selectionCoordinator.ClearSelection(CanvasHost),
-            DxfWorkspace.FilterCadPadsByLayer, RebuildAfterCadEdit, SetStatus, MarkUnsaved, PushUndo);
+            () => DxfWorkspace.FilterCadPads(rebuildBounds: true), () => _ = TriggerGridRebuildAsync(requestFit: false),
+            SetStatus, MarkUnsaved, PushDrawingUndo);
         var interaction = CreateDxfEditInteraction();
         var workflow = new CadEditWorkflow(CadDocument, publication, layers, effects, interaction);
         var actions = new DxfEditWorkflow(CadDocument, workflow, publication, layers, effects, interaction);
-        return (workflow, new CadEditReplay(CadDocument, workflow, publication, layers), actions, interaction);
+        return (workflow, new CadEditReplay(CadDocument, workflow, publication), actions, interaction);
     }
 
     private DxfEditInteraction CreateDxfEditInteraction() => new(
-        () => _selectedCadIds, () => DxfEdit.PanelInput, name => DxfEdit.DxfEditNewLayerName = name,
+        () => InteractionState.SelectedCadIdSet, () => DxfEdit.PanelInput, name => DxfEdit.DxfEditNewLayerName = name,
         FocusDxfEditCadPad, SetStatus,
         () => OnPropertyChanged(nameof(CanOffsetSelectedCadOutputFwDiffIndices)),
         () => OnPropertyChanged(nameof(Step4DiffShiftSelectionSummary)));
@@ -168,20 +176,37 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         var inputs = new CadExportInputs(
             () => CadPads, () => DxfWorkspace.ReferenceLayerName,
             () => (_projectFile.Settings.ActiveAreaPixels.X, _projectFile.Settings.ActiveAreaPixels.Y),
-            () => _dxfLayerImagePreferenceState.Value);
-        var effects = new CadExportEffects(SetStatus, SetStatusError, _dxfLayerImagePreferenceState.Remember);
+            ProjectImagePreferences, () => _projectFile);
+        var effects = new CadExportEffects(
+            SetStatus, SetStatusError, RememberDxfLayerImageExportRequest, RunWithCadLoadCanvasOverlayAsync);
         return new CadExportViewModel(
             dialogs => new CadExportWorkflow(CadDocument, dialogs, inputs, effects, _logger), CreateEditingAsyncCommand);
     }
 
     internal DxfCombinedGroupReplayResult? ApplyCapturedDxfEditProjectState(
-        PersistedDxfEditProjectState state, string? cadFallbackWarning = null) => _cadEditReplay.Apply(state, cadFallbackWarning);
+        PersistedDxfEditProjectState state, string? cadFallbackWarning = null)
+    {
+        DxfCombinedGroupReplayResult replay = _cadEditReplay.Apply(state, cadFallbackWarning);
+        if (CadDocument.Cad is { } cad)
+        {
+            PublishReplayedLayers(cad);
+        }
+
+        return replay;
+    }
 
     private BackgroundOperationsViewModel CreateBackgroundOperations()
     {
         var child = new BackgroundOperationsViewModel(_logger);
         child.PropertyChanging += (_, args) => OnPropertyChanging(args);
-        child.PropertyChanged += (_, args) => OnPropertyChanged(args);
+        child.PropertyChanged += (_, args) =>
+        {
+            OnPropertyChanged(args);
+            if (args.PropertyName == nameof(IsCadLoadCanvasOverlayVisible))
+            {
+                _projectEditingSession.NotifyFileBusyChanged();
+            }
+        };
         return child;
     }
 
@@ -202,10 +227,9 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _workflowDispatch = new WorkflowDispatchCoordinator(this, DxfWorkspace, Matching, NotchWorkspace);
         _workspaceNavigation = new WorkspaceNavigationPresentation(this, DxfWorkspace, Matching, NotchWorkspace, MoveToWorkflowStep, OnPropertyChanged);
         _workflowPanelState = new WorkflowPanelState(SelectWorkspaceWorkStep, OnPropertyChanging, OnPropertyChanged);
-        _projectEditingSession = new ProjectEditingSession(PublishProjectEditingAvailabilityChange);
+        _projectEditingSession = new ProjectEditingSession(PublishProjectEditingAvailabilityChange, () => IsCadLoadCanvasOverlayVisible);
         _projectSession = new ProjectSessionState(
-            new ProjectFile(), () => _cad is not null, () => _projectEditingSession.IsProjectEditingEnabled,
-            load => _projectEditingSession.RunLoadAsync(load), OnPropertyChanging, OnPropertyChanged);
+            new ProjectFile(), () => _cad is not null, _projectEditingSession, OnPropertyChanging, OnPropertyChanged);
         DxfWorkspace.DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
         _dxfLayerImagePreferenceState = new DxfLayerImagePreferenceState(MarkUnsaved, SchedulePersistAppGeneralSettings);
         _projectUiSnapshotMapper = new ProjectUiSnapshotMapper(CreateProjectSnapshotReaders());
@@ -251,7 +275,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         InteractionState.SelectionChanged += OnInteractionSelectionChanged;
         Matching.RebuildOperations = CreateGridRebuildOperations();
         _selectionCoordinator = new SelectionCoordinator(InteractionState);
-        _cadLoadUseCase = new CadLoadUseCase(_dxfImportService);
+        _cadLoadUseCase = new CadLoadUseCase();
         _cadLoadWorkflowService = new CadLoadWorkflowService(_cadLoadUseCase);
         DxfWorkspace.CatalogSource = new LayerCatalogStateService(new DxfLayerCatalogReader());
         _projectPersistenceCoordinator = CreateProjectPersistenceCoordinator();
@@ -279,6 +303,7 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
                 _projectFile.EmbeddedRegularVisibilityMask = null;
                 _projectFile.EmbeddedRegularVisibilityMaskName = null;
             },
+            MarkUnsaved: MarkUnsaved,
             SetStatus: message => SetStatus(message),
             EnterStateChange: stateChange.Enter,
             IsStateChangeActive: stateChange.IsActive);

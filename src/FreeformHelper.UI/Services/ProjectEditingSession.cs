@@ -13,13 +13,24 @@ internal sealed class ProjectEditingSession
     /// <param name="publishAvailabilityChange">
     /// Wraps the flag assignment in binding notifications. It must invoke the supplied action once, synchronously.
     /// </param>
-    public ProjectEditingSession(Action<Action>? publishAvailabilityChange = null)
+    /// <param name="isFileBusy">Reads the shared CAD overlay without changing the project load mode.</param>
+    public ProjectEditingSession(Action<Action>? publishAvailabilityChange = null, Func<bool>? isFileBusy = null)
     {
         _publishAvailabilityChange = publishAvailabilityChange ?? (change => change());
-        _commands = new ProjectEditingCommands(() => IsProjectEditingEnabled);
+        _commands = new ProjectEditingCommands(() => IsProjectEditingEnabled && isFileBusy?.Invoke() != true);
     }
 
     public bool IsProjectEditingEnabled => !_isLoading;
+
+    public bool CanStartOperation => _commands.IsProjectEditingEnabled;
+
+    internal void NotifyFileBusyChanged()
+    {
+        if (IsProjectEditingEnabled)
+        {
+            _commands.NotifyAvailabilityChanged();
+        }
+    }
 
     public RelayCommand Create(Action execute, Func<bool>? canExecute = null) => _commands.Create(execute, canExecute);
 

@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.ComponentModel;
+using FreeformHelper.UI.CadEditing;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfWorkspaceViewModel
 {
-    /// <summary>Gets whether every available layer is selected. The reference layer always stays off, so it does not count.</summary>
-    public bool AreAllCadLayersSelected => LayerToggles.Any(static toggle => toggle.IsSelected) &&
-        LayerToggles.All(toggle => toggle.IsSelected || IsReferenceLayer(toggle.Name));
+    /// <summary>Gets whether every available layer is selected.</summary>
+    public bool AreAllCadLayersSelected => LayerToggles.Count > 0 && LayerToggles.All(static toggle => toggle.IsSelected);
 
     /// <summary>Gets whether every available layer is unselected.</summary>
     public bool AreNoCadLayersSelected => LayerToggles.Count > 0 && LayerToggles.All(static toggle => !toggle.IsSelected);
@@ -73,24 +73,7 @@ public sealed partial class DxfWorkspaceViewModel
 
     private void RestoreLayerSelectionSnapshot(Dictionary<string, bool> snapshot)
     {
-        if (snapshot is null || snapshot.Count == 0)
-        {
-            return;
-        }
-
-        using (_layerOperations.Suppression.EnterLayerToggleChange())
-        {
-            foreach (var toggle in LayerToggles)
-            {
-                if (snapshot.TryGetValue(toggle.Name, out var isSelected))
-                {
-                    toggle.IsSelected = isSelected;
-                }
-            }
-        }
-
-        _layerOperations.MarkUnsaved();
-        FilterCadPadsByLayer();
+        ApplyToggleSelection(LayerToggles, row => snapshot.GetValueOrDefault(row.Name, row.IsSelected), undoLabel: null);
         NotifyCadLayerAggregateStateChanged();
     }
 
@@ -148,30 +131,26 @@ public sealed partial class DxfWorkspaceViewModel
     /// </summary>
     private void OnLayerToggleChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_layerOperations.Suppression.IsLayerToggleChangeActive)
+        if (_layerOperations.Suppression.IsLayerToggleChangeActive || e.PropertyName != nameof(LayerToggle.IsSelected))
         {
             return;
         }
 
-        if (e.PropertyName == nameof(LayerToggle.IsSelected))
-        {
-            if (ApplyRegularSourceLayerAutoHidePolicy())
-            {
-                PendingLayerSelection.UndoSnapshot = null;
-                return;
-            }
-
-            _layerOperations.MarkUnsaved();
-            FilterCadPadsByLayer();
-            if (PendingLayerSelection.UndoSnapshot is { Count: > 0 } undoSnapshot)
-            {
-                _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), "DXF layer selection");
-            }
-
-            PendingLayerSelection.UndoSnapshot = null;
-        }
-
+        Dictionary<string, bool>? previous = PendingLayerSelection.UndoSnapshot;
+        PendingLayerSelection.UndoSnapshot = null;
+        ApplyVisibilityChange(sender is not LayerToggle { IsReference: true }, previous, "DXF layer selection");
         NotifyCadLayerAggregateStateChanged();
+    }
+
+    private void ApplyVisibilityChange(bool sensorsChanged, Dictionary<string, bool>? undoSnapshot, string? undoLabel)
+    {
+        _layerOperations.MarkUnsaved();
+        OnPropertyChanged(nameof(VisibleReferencePads));
+        if (sensorsChanged) FilterCadPadsByLayer();
+        if (undoSnapshot is { Count: > 0 } && undoLabel is not null)
+        {
+            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), undoLabel);
+        }
     }
 
     internal void ApplyLayerSelection(LayerToggle toggle, bool soloSelect)
@@ -197,30 +176,30 @@ public sealed partial class DxfWorkspaceViewModel
     /// Sets each toggle to its target as one undoable edit and returns whether any toggle changed.
     /// Each command decides for itself what to notify afterwards.
     /// </summary>
-    private bool ApplyToggleSelection(IEnumerable<LayerToggle> toggles, Func<LayerToggle, bool> target, string undoLabel)
+    private bool ApplyToggleSelection(IEnumerable<LayerToggle> toggles, Func<LayerToggle, bool> target, string? undoLabel)
     {
-        var undoSnapshot = CaptureLayerSelectionSnapshot();
+        var undoSnapshot = undoLabel is null ? null : CaptureLayerSelectionSnapshot();
         var changed = false;
+        var sensorsChanged = false;
         using (_layerOperations.Suppression.EnterLayerToggleChange())
         {
             foreach (var toggle in toggles)
             {
                 var isSelected = target(toggle);
-                if (toggle.IsSelected == isSelected || IsReferenceLayer(toggle.Name))
+                if (toggle.IsSelected == isSelected)
                 {
                     continue;
                 }
 
                 toggle.IsSelected = isSelected;
                 changed = true;
+                sensorsChanged |= !toggle.IsReference;
             }
         }
 
         if (changed)
         {
-            _layerOperations.MarkUnsaved();
-            FilterCadPadsByLayer();
-            _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), undoLabel);
+            ApplyVisibilityChange(sensorsChanged, undoSnapshot, undoLabel);
         }
 
         return changed;
@@ -228,14 +207,20 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal PendingLayerSelectionState PendingLayerSelection { get; } = new();
 
-    internal void PreserveDxfDependentLayerSelections()
+    internal void PreserveDxfDependentLayerSelections(CadLayerEditSelection? selection = null)
     {
-        PendingLayerSelection.BoundLayerName = SelectedBoundLayerOption?.Name;
-        PendingLayerSelection.RegularSourceLayerName = SelectedRegularSourceLayerOption?.Name;
+        // An absent layer forced the selector back to its default. A later choice on an existing layer wins.
+        string? Resolve(string? current, string? previous)
+        {
+            return current ?? (LayerToggles.Any(row => row.Name == previous) ? null : previous);
+        }
+
+        PendingLayerSelection.BoundLayerName = Resolve(SelectedBoundLayerOption?.Name, selection?.Bounds);
+        PendingLayerSelection.RegularSourceLayerName = Resolve(SelectedRegularSourceLayerOption?.Name, selection?.RegularSource);
     }
 
     internal void RestoreLayerSelectionAfterCadLayerEdit(
-        Dictionary<string, bool> previousSelection, string ensureVisibleLayerName)
+        Dictionary<string, bool> previousSelection, HashSet<string> visibleLayers)
     {
         if (LayerToggles.Count == 0)
         {
@@ -246,21 +231,14 @@ public sealed partial class DxfWorkspaceViewModel
         {
             foreach (var toggle in LayerToggles)
             {
-                var isSelected = previousSelection.TryGetValue(toggle.Name, out var previous)
-                    ? previous
-                    : toggle.IsSelected;
-                if (string.Equals(toggle.Name, ensureVisibleLayerName, StringComparison.OrdinalIgnoreCase))
-                {
-                    isSelected = true;
-                }
-
-                toggle.IsSelected = isSelected;
+                toggle.IsSelected = visibleLayers.Contains(toggle.Name)
+                    || previousSelection.GetValueOrDefault(toggle.Name, toggle.IsSelected);
             }
         }
 
+        OnPropertyChanged(nameof(VisibleReferencePads));
         // The moved pads keep their old layer in the visible pad list until it is filtered again, so filter on every move.
-        FilterCadPadsByLayer();
-
+        FilterCadPads(rebuildBounds: false);
         NotifyCadLayerAggregateStateChanged();
     }
 }

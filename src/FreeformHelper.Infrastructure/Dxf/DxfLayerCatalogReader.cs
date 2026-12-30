@@ -5,6 +5,9 @@ namespace FreeformHelper.Infrastructure.Dxf;
 /// </summary>
 public sealed class DxfLayerCatalogReader
 {
+    private static long _buildCount;
+    internal static long BuildCount => Interlocked.Read(ref _buildCount);
+
     /// <summary>
     /// Reads a catalog from a DXF file path.
     /// </summary>
@@ -30,6 +33,7 @@ public sealed class DxfLayerCatalogReader
 
     internal static DxfLayerCatalog ReadFromPairs(IReadOnlyList<(int code, string value)> pairs)
     {
+        Interlocked.Increment(ref _buildCount);
         var layers = new Dictionary<string, LayerAccumulator>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var name in ReadLayerDefinitions(pairs))

@@ -7,6 +7,9 @@ namespace FreeformHelper.UI.Services;
 
 internal static class TextExportWriter
 {
+    internal static Action? EncodingText { get; set; }
+    internal static Action? Writing { get; set; }
+
     public static async Task WriteAsync(string path, string text, bool includeBom, CancellationToken ct)
     {
         // File.WriteAllText never created folders; AtomicOutput does. Keep the old contract: a missing folder fails.
@@ -17,12 +20,14 @@ internal static class TextExportWriter
         }
 
         var encoding = new UTF8Encoding(includeBom);
+        EncodingText?.Invoke();
         byte[] content = encoding.GetBytes(text);
         byte[] bytes = includeBom ? [.. encoding.GetPreamble(), .. content] : content;
 
         // AtomicOutput names its temporary file in a failure; File.WriteAllText named the target. Status text shows the target.
         try
         {
+            Writing?.Invoke();
             await AtomicOutput.WriteBytesAsync(path, bytes, ct).ConfigureAwait(false);
         }
         catch (UnauthorizedAccessException ex)

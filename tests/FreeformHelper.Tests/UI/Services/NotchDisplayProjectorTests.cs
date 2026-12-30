@@ -121,7 +121,7 @@ public sealed class NotchDisplayProjectorTests
             StrictAreaThreshold: 0.1,
             Targets: new[]
             {
-                new PadInspectorNotchTargetSnapshot(
+                new NotchV22TargetAllocation(
                     IcIndex: 0,
                     DiffIndex: 84,
                     EffectiveArea: 18.09,
@@ -131,9 +131,9 @@ public sealed class NotchDisplayProjectorTests
                     IsAnchorDiff: false,
                     ToFullAppliedRegularCount: 1,
                     RegularCount: 1,
-                    RegularAreas: Array.Empty<PadInspectorNotchTargetRegularAreaSnapshot>(),
+                    RegularAreas: Array.Empty<NotchV22TargetRegularArea>(),
                     RegularPadIds: Array.Empty<int>()),
-                new PadInspectorNotchTargetSnapshot(
+                new NotchV22TargetAllocation(
                     IcIndex: 0,
                     DiffIndex: 20,
                     EffectiveArea: 15.41,
@@ -143,7 +143,7 @@ public sealed class NotchDisplayProjectorTests
                     IsAnchorDiff: true,
                     ToFullAppliedRegularCount: 0,
                     RegularCount: 1,
-                    RegularAreas: Array.Empty<PadInspectorNotchTargetRegularAreaSnapshot>(),
+                    RegularAreas: Array.Empty<NotchV22TargetRegularArea>(),
                     RegularPadIds: Array.Empty<int>()),
             },
             Diagnostics: "IC1/diff84 reg4808: ov=10, src=10, blk=0, reach=15, blocker=0, " +
@@ -192,7 +192,7 @@ public sealed class NotchDisplayProjectorTests
             IsToFullEnabled: true,
             Stage3Area: 1.0,
             StrictAreaThreshold: 0.1,
-            Targets: Array.Empty<PadInspectorNotchTargetSnapshot>(),
+            Targets: Array.Empty<NotchV22TargetAllocation>(),
             Diagnostics:
                 "IC1/diff84 reg4808: ov=10, src=10, blk=0, reach=15, blocker=0, " +
                 "owners=123|124, ownerShare=50/50, boundary=Y, candidate=Y, tofull=Y (EXPAND_CLEAR_PATH)\n" +
@@ -242,21 +242,7 @@ public sealed class NotchDisplayProjectorTests
             combinedRatio: 0.54,
             isToFullEnabled: true,
             stage3Area: null,
-            targets:
-            [
-                new NotchDisplayTargetInput(
-                    target.IcIndex,
-                    target.DiffIndex,
-                    target.EffectiveArea,
-                    target.Ratio,
-                    target.RatioPercentRounded,
-                    target.PassesStrictThreshold,
-                    target.IsAnchorDiff,
-                    target.ToFullAppliedRegularCount,
-                    target.RegularCount,
-                    [new NotchDisplayRegularAreaInput(4809, 18.09)],
-                    target.RegularPadIds)
-            ],
+            targets: [target],
             diagnostics: null,
             targetCoverageProjection: targetCoverage);
 

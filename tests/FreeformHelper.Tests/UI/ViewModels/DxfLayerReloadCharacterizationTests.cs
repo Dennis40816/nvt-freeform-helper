@@ -83,6 +83,34 @@ public sealed class DxfLayerReloadCharacterizationTests
         Assert.False(vm.CanUndo);
     }
 
+    /// <summary>Checks a layer that exists only in the saved merge outputs when the project opens.</summary>
+    [AvaloniaFact]
+    public async Task Reload_RestoresVisibilityAndBoundsForAMergedPadMovedToANewLayerAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 10), ("signal", 10, 0, 20, 10), ("guard", 30, 0, 40, 10));
+        vm.ApplyCanvasSelection(vm.CadPads.Where(pad => pad.Layer == "signal").Select(pad => pad.Id).ToArray(), []);
+        vm.CombineSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.ApplyCanvasSelection([Assert.Single(vm.CadPads, pad => pad.Layer == "signal").Id], []);
+        vm.DxfEditNewLayerName = "outline";
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+        vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(option => option.Name == "outline");
+        vm.LayerToggles.Single(row => row.Name == "outline").IsSelected = false;
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.True(await vm.SaveProjectAsync());
+
+        FreeformHelperViewModel loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+
+        Assert.Equal(1, loaded.CombinedCadPadCount);
+        Assert.Equal("outline", loaded.SelectedBoundLayerOption.Name);
+        Assert.False(Assert.Single(loaded.LayerToggles, row => row.Name == "outline").IsSelected);
+        Assert.Equal("guard", Assert.Single(loaded.CadPads).Layer);
+    }
+
     [AvaloniaFact]
     public void CollectionReplacement_ForwardsExactlyOneChangingAndChangedNotification()
     {

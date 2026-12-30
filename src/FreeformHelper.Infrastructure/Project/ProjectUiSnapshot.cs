@@ -18,6 +18,19 @@ public sealed class LegacyUiSnapshotFieldAttribute : Attribute
 /// </summary>
 public sealed class ProjectUiSnapshot
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    public ProjectUiSnapshot Copy()
+    {
+        return new ProjectUiSnapshot
+        {
+            Grid = Grid.Copy(),
+            Matching = Matching.Copy(),
+            View = View.Copy(),
+            Notch = Notch.Copy(),
+            Import = Import.Copy(),
+        };
+    }
+
     /// <summary>
     /// Gets or sets the UI snapshot for grid-related settings.
     /// </summary>
@@ -45,6 +58,15 @@ public sealed class ProjectUiSnapshot
 /// </summary>
 public sealed class UiGridSnapshot
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    internal UiGridSnapshot Copy()
+    {
+        var copy = (UiGridSnapshot)MemberwiseClone();
+        copy.IcX = IcX;
+        copy.IcY = IcY;
+        return copy;
+    }
+
     private List<int> _icX = new();
     private List<int> _icY = new();
 
@@ -111,6 +133,12 @@ public sealed class UiGridSnapshot
 /// </summary>
 public sealed class UiMatchingSnapshot
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    internal UiMatchingSnapshot Copy()
+    {
+        return (UiMatchingSnapshot)MemberwiseClone();
+    }
+
     /// <summary>
     /// Gets or sets the retired match-mode display value retained for project compatibility.
     /// </summary>
@@ -209,9 +237,9 @@ public sealed class UiViewSnapshot
     /// </summary>
     public string RegularSelectedColor { get; set; } = string.Empty;
     /// <summary>
-    /// Gets or sets the selection fill opacity (0-1) for regular pads displayed in the UI.
+    /// Gets or sets the selection fill opacity (0-1). A negative value means the snapshot omitted it.
     /// </summary>
-    public double RegularSelectedFillOpacity { get; set; }
+    public double RegularSelectedFillOpacity { get; set; } = -1.0;
     /// <summary>
     /// Gets or sets the area bucket tolerance for coloring displayed in the UI.
     /// </summary>
@@ -338,6 +366,14 @@ public sealed class LayerSelectionSnapshot
 /// </summary>
 public sealed class UiNotchSnapshot
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    internal UiNotchSnapshot Copy()
+    {
+        var copy = (UiNotchSnapshot)MemberwiseClone();
+        copy.EnabledVersions = EnabledVersions;
+        return copy;
+    }
+
     private List<string>? _enabledVersions;
 
     /// <summary>
@@ -379,6 +415,12 @@ public sealed class UiNotchSnapshot
 /// </summary>
 public sealed class UiImportSnapshot
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    internal UiImportSnapshot Copy()
+    {
+        return (UiImportSnapshot)MemberwiseClone();
+    }
+
     /// <summary>
     /// Gets or sets a value indicating whether only closed polylines are imported, as displayed in the UI.
     /// </summary>

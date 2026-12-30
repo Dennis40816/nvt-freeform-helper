@@ -79,7 +79,7 @@ internal readonly record struct GridBuildPorts(
     Action<string> SetCanvasHint,
     Action<string> SetSourceHint,
     Action<ObservableCollection<RegularPad>> SetRegularPads,
-    Action<RegularGrid> RefreshMask,
+    Func<RegularGrid, Task> RefreshMaskAsync,
     Action ClearMask,
     Action<IReadOnlyList<CadPad>> UpdateIndexes,
     Action RefreshSourceHint,

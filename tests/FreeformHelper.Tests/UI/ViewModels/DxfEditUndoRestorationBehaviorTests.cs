@@ -15,6 +15,29 @@ public sealed class DxfEditUndoRestorationBehaviorTests
     private static readonly string[] _expectedLayerNames = ["alpha", "beta"];
 
     [AvaloniaFact]
+    public async Task UndoMoveToSwitchedOffLayer_RestoresVisibilityAndPadLayerAsync()
+    {
+        using var fixture = new WorkspaceFixture();
+        var vm = await fixture.OpenAsync();
+        var source = Assert.Single(vm.CadPads, static pad => pad.Layer == "alpha");
+        vm.LayerToggles.Single(static row => row.Name == "beta").IsSelected = false;
+        await SelectCadPadsAsync(vm, [source.Id]);
+        vm.DxfEditTargetLayerName = "beta";
+        vm.MoveSelectedCadPadsToLayerCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(vm.LayerToggles.Single(static row => row.Name == "beta").IsSelected);
+        Assert.Equal("beta", Assert.Single(vm.CadPads, pad => pad.Id == source.Id).Layer);
+
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.False(vm.LayerToggles.Single(static row => row.Name == "beta").IsSelected);
+        var restored = Assert.Single(vm.CadPads);
+        Assert.Equal(source.Id, restored.Id);
+        Assert.Equal(source.Layer, restored.Layer);
+    }
+
+    [AvaloniaFact]
     public async Task UndoMoveToNewLayer_RebuildsLayerChoicesAndRestoresGeometryAndDependentSelectionsAsync()
     {
         using var culture = TestCulture.UseEnUs();

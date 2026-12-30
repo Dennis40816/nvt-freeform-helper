@@ -1,8 +1,20 @@
 <UserControl x:CompileBindings="False" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:FreeformHelper.UI.Converters"
              xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
              xmlns:corePrimitives="using:Nvt.Core.Avalonia.Primitives"
              x:Class="FreeformHelper.UI.Views.SettingsSections.SettingsStep5SectionView">
+  <UserControl.Resources>
+    <converters:LinkedThresholdPercentConverter x:Key="LinkedThresholdPercent"/>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="controls|NumberScrubber.minShare:not(.linked)">
+      <Setter Property="Value" Value="{Binding NotchThresholdPercent, Mode=TwoWay}"/>
+    </Style>
+    <Style Selector="controls|NumberScrubber.minShare.linked">
+      <Setter Property="Value" Value="{Binding NotchThresholdQ7, Mode=TwoWay, Converter={StaticResource LinkedThresholdPercent}}"/>
+    </Style>
+  </UserControl.Styles>
   <StackPanel Classes="settingsPage">
     <Border Classes="settingsSectionBlock">
       <StackPanel Spacing="{StaticResource Space12}">
@@ -134,11 +146,11 @@
               <corePrimitives:InfoLabel Text="Min share v2.2 (%)" Tip="v2.2 gate threshold expressed directly as percent."/>
               <controls:NumberScrubber Minimum="0"
                                        Maximum="100"
-                                       SmallChange="0.1"
+                                       Classes="minShare"
+                                       Classes.linked="{Binding LinkNotchThresholds}"
                                        FormatString="0.##"
-                                       SnapToStep="False"
-                                       IsEnabled="{Binding EnableV22}"
-                                       Value="{Binding NotchThresholdPercent, Mode=TwoWay}"/>
+                                       SnapToStep="{Binding LinkNotchThresholds}"
+                                       IsEnabled="{Binding EnableV22}"/>
             </StackPanel>
           </Border>
           <Border Grid.Row="1"

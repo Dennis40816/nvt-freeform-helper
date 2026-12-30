@@ -19,20 +19,7 @@ internal static partial class NotchDisplayProjector
             notch.CombinedRatio,
             notch.IsToFullEnabled,
             notch.Stage3Area,
-            notch.Targets.Select(static target => new NotchDisplayTargetInput(
-                target.IcIndex,
-                target.DiffIndex,
-                target.EffectiveArea,
-                target.Ratio,
-                target.RatioPercentRounded,
-                target.PassesStrictThreshold,
-                target.IsAnchorDiff,
-                target.ToFullAppliedRegularCount,
-                target.RegularCount,
-                target.RegularAreas.Select(static area => new NotchDisplayRegularAreaInput(
-                    area.RegularPadId,
-                    area.EffectiveArea)).ToList(),
-                target.RegularPadIds)).ToList(),
+            notch.Targets,
             notch.Diagnostics,
             notch.TargetCoverageProjection);
     }
@@ -49,20 +36,7 @@ internal static partial class NotchDisplayProjector
             compensation.CombinedRatio,
             compensation.IsToFullEnabled,
             allocation?.Stage3Area ?? compensation.Stage3Area,
-            allocation?.Targets.Select(static target => new NotchDisplayTargetInput(
-                target.IcIndex,
-                target.DiffIndex,
-                target.EffectiveArea,
-                target.Ratio,
-                target.RatioPercentRounded,
-                target.PassesStrictThreshold,
-                target.IsAnchorDiff,
-                target.ToFullAppliedRegularCount,
-                target.RegularCount,
-                target.RegularAreas.Select(static area => new NotchDisplayRegularAreaInput(
-                    area.RegularPadId,
-                    area.EffectiveArea)).ToList(),
-                target.RegularPadIds)).ToList(),
+            allocation?.Targets,
             diagnostics,
             allocation?.TargetCoverageProjection);
     }
@@ -73,12 +47,12 @@ internal static partial class NotchDisplayProjector
         double combinedRatio,
         bool isToFullEnabled,
         double? stage3Area,
-        IReadOnlyList<NotchDisplayTargetInput>? targets,
+        IReadOnlyList<NotchV22TargetAllocation>? targets,
         string? diagnostics,
         NotchV22TargetCoverageProjection? targetCoverageProjection = null)
     {
-        var targetItems = targets ?? Array.Empty<NotchDisplayTargetInput>();
-        var parsedEntries = ParseDiagnosticEntries(diagnostics);
+        IReadOnlyList<NotchV22TargetAllocation> targetItems = targets ?? [];
+        (IReadOnlyList<NotchToFullDiagnosticEntry> parsedEntries, string diagnosticsText) = ParseDiagnostics(diagnostics);
         var fullReasonText = BuildToFullReasonText(parsedEntries, isToFullEnabled);
         var compactOwnerIds = parsedEntries
             .SelectMany(static entry => entry.OwnerCadPadIds)
@@ -114,7 +88,7 @@ internal static partial class NotchDisplayProjector
             HasCombinedOverflowRisk: effectiveTargetCoverageProjection.HasCombinedOverflowRisk,
             ToFullReasonShortText: BuildShortReasonText(fullReasonText),
             ToFullReasonFullText: fullReasonText,
-            ToFullDiagnosticsText: FormatToFullDiagnosticsText(diagnostics),
+            ToFullDiagnosticsText: diagnosticsText,
             Stage3AreaText: stage3Area.HasValue
                 ? $"Stage3 area: {stage3Area.Value:0.####} {PadInfoUnits.SquareMillimeter}"
                 : "Stage3 area: -",
@@ -127,7 +101,7 @@ internal static partial class NotchDisplayProjector
     }
 
     private static string BuildTargetAllocationSummaryText(
-        IReadOnlyList<NotchDisplayTargetInput>? targets,
+        IReadOnlyList<NotchV22TargetAllocation>? targets,
         IReadOnlySet<(int IcIndex, int DiffIndex)>? emittedTargetKeys)
     {
         if (targets is null)
@@ -145,7 +119,7 @@ internal static partial class NotchDisplayProjector
     }
 
     private static IReadOnlyList<string> BuildTargetAllocationLines(
-        IReadOnlyList<NotchDisplayTargetInput> targets,
+        IReadOnlyList<NotchV22TargetAllocation> targets,
         IReadOnlySet<(int IcIndex, int DiffIndex)>? emittedTargetKeys)
     {
         if (targets.Count == 0)
@@ -168,7 +142,7 @@ internal static partial class NotchDisplayProjector
     }
 
     private static IReadOnlyList<NotchDisplayTargetItem> BuildTargetAllocationItems(
-        IReadOnlyList<NotchDisplayTargetInput> targets,
+        IReadOnlyList<NotchV22TargetAllocation> targets,
         IReadOnlySet<(int IcIndex, int DiffIndex)>? emittedTargetKeys)
     {
         if (targets.Count == 0)
@@ -187,7 +161,7 @@ internal static partial class NotchDisplayProjector
     }
 
     private static IEnumerable<NotchDisplayTargetItem> BuildTargetItemsForDiff(
-        NotchDisplayTargetInput target,
+        NotchV22TargetAllocation target,
         IReadOnlySet<(int IcIndex, int DiffIndex)>? emittedTargetKeys)
     {
         var roleText = target.IsAnchorDiff
@@ -198,7 +172,7 @@ internal static partial class NotchDisplayProjector
         var ratioText = $"{target.RatioPercentRounded}%";
         var regularAreas = target.RegularAreas.Count > 0
             ? target.RegularAreas
-            : target.RegularPadIds.Select(id => new NotchDisplayRegularAreaInput(id, target.EffectiveArea)).ToList();
+            : target.RegularPadIds.Select(id => new NotchV22TargetRegularArea(id, target.EffectiveArea)).ToList();
 
         foreach (var regularArea in regularAreas)
         {
@@ -217,7 +191,7 @@ internal static partial class NotchDisplayProjector
     }
 
     private static bool IsEffectiveTarget(
-        NotchDisplayTargetInput target,
+        NotchV22TargetAllocation target,
         IReadOnlySet<(int IcIndex, int DiffIndex)>? emittedTargetKeys)
     {
         return emittedTargetKeys?.Contains((target.IcIndex, target.DiffIndex)) ??
@@ -289,41 +263,16 @@ internal static partial class NotchDisplayProjector
         return reason;
     }
 
-    private static IReadOnlyList<NotchToFullDiagnosticEntry> ParseDiagnosticEntries(string? diagnostics)
+    private static (IReadOnlyList<NotchToFullDiagnosticEntry> Entries, string Text) ParseDiagnostics(string? diagnostics)
     {
         if (string.IsNullOrWhiteSpace(diagnostics))
         {
-            return Array.Empty<NotchToFullDiagnosticEntry>();
+            return ([], string.Empty);
         }
 
+        var lines = diagnostics
+            .Split(_diagnosticLineSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var entries = new List<NotchToFullDiagnosticEntry>();
-        var lines = diagnostics
-            .Split(_diagnosticLineSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        foreach (var line in lines)
-        {
-            if (NotchToFullDiagnosticLine.TryParse(line, out var parsed))
-            {
-                entries.Add(WithDisplayRule(parsed));
-            }
-        }
-
-        return entries;
-    }
-
-    private static string FormatToFullDiagnosticsText(string? diagnostics)
-    {
-        if (string.IsNullOrWhiteSpace(diagnostics))
-        {
-            return string.Empty;
-        }
-
-        var lines = diagnostics
-            .Split(_diagnosticLineSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (lines.Length == 0)
-        {
-            return string.Empty;
-        }
-
         var builder = new StringBuilder();
         foreach (var line in lines)
         {
@@ -338,10 +287,12 @@ internal static partial class NotchDisplayProjector
                 continue;
             }
 
-            AppendDiagnosticBlock(builder, WithDisplayRule(parsed));
+            NotchToFullDiagnosticEntry entry = WithDisplayRule(parsed);
+            entries.Add(entry);
+            AppendDiagnosticBlock(builder, entry);
         }
 
-        return builder.ToString();
+        return (entries, builder.ToString());
     }
 
     private static void AppendDiagnosticBlock(StringBuilder builder, NotchToFullDiagnosticEntry parsed)
@@ -420,23 +371,6 @@ internal sealed record NotchDisplayProjection(
         ? "1 regular row"
         : $"{DiagnosticEntries.Count} regular rows";
 }
-
-internal sealed record NotchDisplayTargetInput(
-    int IcIndex,
-    int DiffIndex,
-    double EffectiveArea,
-    double Ratio,
-    int RatioPercentRounded,
-    bool PassesStrictThreshold,
-    bool IsAnchorDiff,
-    int ToFullAppliedRegularCount,
-    int RegularCount,
-    IReadOnlyList<NotchDisplayRegularAreaInput> RegularAreas,
-    IReadOnlyList<int> RegularPadIds);
-
-internal sealed record NotchDisplayRegularAreaInput(
-    int RegularPadId,
-    double EffectiveArea);
 
 internal sealed record NotchDisplayTargetItem(
     string RoleText,

@@ -16,7 +16,7 @@ internal sealed class ProjectApplyPorts(
     Action<ProjectFile> replaceCustomPadValues,
     Action<ProjectSettings> loadSettings,
     Action<UiViewSnapshot> applyView,
-    Action<UiImportSnapshot, ProjectFile> applyImport,
+    Func<UiImportSnapshot, ProjectFile, Task> applyImportAsync,
     Action applyAppVisualPreferences,
     Action clearStep5,
     Action<bool> setDirty,
@@ -41,7 +41,7 @@ internal sealed class ProjectApplyPorts(
     public Action<ProjectFile> ReplaceCustomPadValues { get; } = replaceCustomPadValues;
     public Action<ProjectSettings> LoadSettings { get; } = loadSettings;
     public Action<UiViewSnapshot> ApplyView { get; } = applyView;
-    public Action<UiImportSnapshot, ProjectFile> ApplyImport { get; } = applyImport;
+    public Func<UiImportSnapshot, ProjectFile, Task> ApplyImportAsync { get; } = applyImportAsync;
     public Action ApplyAppVisualPreferences { get; } = applyAppVisualPreferences;
     public Action ClearStep5 { get; } = clearStep5;
     public Action<bool> SetDirty { get; } = setDirty;

@@ -9,6 +9,8 @@ namespace FreeformHelper.UI.ViewModels;
 /// </summary>
 internal static class PadInspectorDisplayProjector
 {
+    internal const string FreeformOverrideSource = "Override";
+
     internal delegate bool CadDisplayIndexLookup(int cadPadId, out int displayIndex);
 
     /// <summary>
@@ -115,7 +117,7 @@ internal static class PadInspectorDisplayProjector
         if (freeformOverrides.TryGetValue(regularPad.Index, out var overrideType) &&
             overrideType == regularPad.Freeform)
         {
-            return ("Override", $"Saved/manual override keeps this regular pad as {regularPad.Freeform}.");
+            return (FreeformOverrideSource, $"Saved/manual override keeps this regular pad as {regularPad.Freeform}.");
         }
 
         if (regularPad.Freeform == FreeformType.None)

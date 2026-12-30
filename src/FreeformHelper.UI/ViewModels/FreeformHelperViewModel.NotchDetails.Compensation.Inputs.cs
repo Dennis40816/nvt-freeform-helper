@@ -11,10 +11,16 @@ public sealed partial class FreeformHelperViewModel
             : _cad.Pads.Where(pad => !DxfWorkspace.IsReferenceLayer(pad.Layer)).ToList();
     }
 
-    private List<CadPad> GetCadPadsForNotchComputation(int? targetCadPadId = null)
+    internal NotchComputationInputs.Counts NotchInputCounts { get; } = new();
+
+    private NotchComputationInputs PrepareNotchInputs(IReadOnlyList<CadPad> source)
     {
-        return NotchComputationInputs.SelectCadPadsForComputation(
-            ResolveCadPadsForComputationSource(), CadDocument.IsEffectivelyHidden, _grid, targetCadPadId, TryGetCadIcIndex);
+        return new NotchComputationInputs(source, CadDocument.IsEffectivelyHidden, _grid, TryGetCadIcIndex, NotchInputCounts);
+    }
+
+    private List<CadPad> GetCadPadsForNotchComputation(int targetCadPadId)
+    {
+        return PrepareNotchInputs(ResolveCadPadsForComputationSource()).SelectPool(targetCadPadId).Pads;
     }
 
     private HashSet<int>? GetActiveRegularPadIdsForNotchComputation()
@@ -24,6 +30,7 @@ public sealed partial class FreeformHelperViewModel
             return null;
         }
 
+        NotchInputCounts.ActiveSets++;
         return _workflowData.LatestPadMatch.RegularToCad.Keys.ToHashSet();
     }
 
@@ -42,10 +49,10 @@ public sealed partial class FreeformHelperViewModel
             return false;
         }
 
-        allCadPads = GetCadPadsForNotchComputation(cadPadId);
-        var sourceCadPads = ResolveCadPadsForComputationSource();
-        var targetCad = allCadPads.FirstOrDefault(p => p.Id == cadPadId)
-            ?? sourceCadPads.FirstOrDefault(p => p.Id == cadPadId);
+        IReadOnlyList<CadPad> source = ResolveCadPadsForComputationSource();
+        NotchComputationInputs inputs = PrepareNotchInputs(source);
+        allCadPads = inputs.SelectPool(cadPadId).Pads;
+        CadPad? targetCad = inputs.FindTarget(cadPadId, source);
         if (targetCad is null)
         {
             return false;

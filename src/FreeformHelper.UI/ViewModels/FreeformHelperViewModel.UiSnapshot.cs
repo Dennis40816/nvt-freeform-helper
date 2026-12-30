@@ -53,8 +53,8 @@ public sealed partial class FreeformHelperViewModel
             onlyClosedPolylines: () => ImportOnlyClosedPolylines, includeBlockPolylines: () => ImportBlockPolylines,
             logLevel: () => SelectedLogLevelOption.Value, maskSourcePath: () => RegularMask.Workflow.SourcePath,
             useMask: () => RegularMask.IsEnabled),
-        imagePreferences: () => _dxfLayerImageExportPreferences,
-        layers: () => LayerToggles.Select(t => (t.Name, t.IsSelected)));
+        imagePreferences: () => _dxfLayerImagePreferenceState.Value,
+        layers: () => LayerToggles.Select(t => (t.OriginalName, t.IsSelected)));
 
     /// <summary>
     /// Applies persisted UI view settings from a <see cref="UiViewSnapshot"/>.
@@ -98,7 +98,7 @@ public sealed partial class FreeformHelperViewModel
             {
                 RegularSelectedColorHex = snapshot.RegularSelectedColor;
             }
-            if (snapshot.RegularSelectedFillOpacity > 0)
+            if (snapshot.RegularSelectedFillOpacity >= 0)
             {
                 RegularSelectedFillOpacity = (decimal)Math.Clamp(snapshot.RegularSelectedFillOpacity, 0.0, 1.0);
             }
@@ -137,15 +137,31 @@ public sealed partial class FreeformHelperViewModel
         }
     }
 
-    private void ApplyImportSnapshot(UiImportSnapshot snapshot, ProjectFile? projectFile = null)
+    private void ApplyImportSnapshot(UiImportSnapshot snapshot)
     {
-        if (snapshot is null)
+        bool allowRuntimeRefresh = !_isLoadingSettings;
+        using (_settingsSuppression.EnterSettingsLoading())
         {
-            return;
+            ApplyImportOptions(snapshot);
+            // App defaults and Reset Settings have no project mask.
+            RegularMask.Workflow.ResetSelection(clearProjectEmbeddedMask: false, allowRuntimeRefresh);
         }
+    }
 
-        var allowRuntimeRefresh = !_isLoadingSettings;
-        using var settingsLoading = _settingsSuppression.EnterSettingsLoading();
+    private async Task ApplyProjectImportAsync(UiImportSnapshot snapshot, ProjectFile projectFile)
+    {
+        bool allowRuntimeRefresh = !_isLoadingSettings;
+        using (_settingsSuppression.EnterSettingsLoading())
+        {
+            ApplyImportOptions(snapshot);
+            await RegularMask.Workflow.ApplySnapshotAsync(
+                snapshot.RegularVisibilityMaskSourcePath, snapshot.UseRegularVisibilityMask, allowRuntimeRefresh,
+                projectFile.EmbeddedRegularVisibilityMask, projectFile.EmbeddedRegularVisibilityMaskName);
+        }
+    }
+
+    private void ApplyImportOptions(UiImportSnapshot snapshot)
+    {
         ImportOnlyClosedPolylines = snapshot.OnlyClosedPolylines;
         ImportBlockPolylines = snapshot.IncludeBlockPolylines;
         if (!string.IsNullOrWhiteSpace(snapshot.LogLevel))
@@ -163,13 +179,6 @@ public sealed partial class FreeformHelperViewModel
                 }
             }
         }
-
-        RegularMask.Workflow.ApplySnapshot(
-            sourcePath: snapshot.RegularVisibilityMaskSourcePath,
-            isEnabled: snapshot.UseRegularVisibilityMask,
-            allowRuntimeRefresh: allowRuntimeRefresh,
-            embeddedMask: projectFile?.EmbeddedRegularVisibilityMask,
-            embeddedMaskName: projectFile?.EmbeddedRegularVisibilityMaskName);
     }
 
     /// <summary>

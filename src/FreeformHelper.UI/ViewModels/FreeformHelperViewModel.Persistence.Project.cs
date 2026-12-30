@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Collections.ObjectModel;
 using System.Globalization;
+using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
@@ -33,8 +34,13 @@ public sealed partial class FreeformHelperViewModel
         var operations = CreateProjectOperationPorts();
         var applier = new ProjectLoadApplier(
             CreateProjectApplyPorts(), new ProjectCadPorts(LoadProjectCadAsync), CreateProjectReplayPorts(), operations);
+        var persistence = new ProjectPersistenceUseCase(_projectStore)
+        {
+            CadDocument = CadDocument,
+            RunWithOverlayAsync = RunWithCadLoadCanvasOverlayAsync,
+        };
         return new ProjectPersistenceCoordinator(
-            CreateProjectPersistencePorts(new ProjectPersistenceUseCase(_projectStore)), CreateProjectSessionPorts(),
+            CreateProjectPersistencePorts(persistence), CreateProjectSessionPorts(),
             operations, applier.ApplyAsync);
     }
 
@@ -44,24 +50,20 @@ public sealed partial class FreeformHelperViewModel
         getEmbedConfirmation: () => ConfirmEmbedDxfAsync,
         saveAsync: (pickPathAsync, confirmEmbedAsync) => SaveCurrentProjectStateAsync(useCase, pickPathAsync, confirmEmbedAsync),
         loadAsync: LoadPersistedProjectAsync,
-        resolvePath: path =>
-        {
-            var result = ProjectPathResolver.Resolve(path, File.Exists);
-            return (result.NormalizedPath, result.Code, result.Message);
-        },
+        resolvePath: path => ProjectPathResolver.Resolve(path, File.Exists),
         prepareReplacementAsync: PrepareProjectReplacementAsync,
         saveThenLoadAsync: ReplaceProjectWorkflow.SaveThenLoadAsync,
         getBackupPath: () => UnsavedProjectBackup.PathFor(_appGeneralSettingsStore.SettingsPath),
         deleteBackup: UnsavedProjectBackup.TryDelete);
 
     private ProjectSessionPorts CreateProjectSessionPorts() => new(
-        isEditingEnabled: () => IsProjectEditingEnabled,
+        isEditingEnabled: () => _projectEditingSession.CanStartOperation,
         runLoadAsync: RunProjectLoadAsync,
         hasUnsavedWork: _projectSession.HasUnsavedProjectWork,
-        captureCadEdits: () => DxfEditStateCapture.Capture(CadDocument, _projectFile),
         setDirty: value => HasUnsavedChanges = value,
         setLastSavedPath: path => _projectSession.LastSavedPath = path,
-        flushDeferredAppSettings: _appGeneralPersistenceCoordinator.FlushDeferredAppGeneralSettingsIfNeeded);
+        flushDeferredAppSettingsAsync: () =>
+            _appGeneralPersistenceCoordinator.FlushDeferredAppGeneralSettingsIfNeededAsync(RunWithCadLoadCanvasOverlayAsync));
 
     private async Task<(bool IsCancelled, string? Path, string? EmbedWarning)> SaveCurrentProjectStateAsync(
         ProjectPersistenceUseCase useCase, Func<Task<string?>> pickPathAsync, Func<Task<bool>>? confirmEmbedAsync)
@@ -72,7 +74,7 @@ public sealed partial class FreeformHelperViewModel
             CadPadCustomValues: ManualSizing.CadPadCustomValues,
             PickSaveProjectPathAsync: pickPathAsync,
             ConfirmEmbedDxfAsync: confirmEmbedAsync,
-            BuildUiSnapshot: BuildUiSnapshot,
+            BuildUiSnapshot: () => _projectUiSnapshotMapper.Build(_cad is null ? null : CadDocument.ImportOptions),
             ApplyUiToSettings: ApplyUiToSettings,
             HasCadLoaded: _cad is not null));
         return (result.IsCancelled, result.Path, result.EmbedWarning);
@@ -121,14 +123,18 @@ public sealed partial class FreeformHelperViewModel
     private ProjectApplyPorts CreateProjectApplyPorts() => new(
         getSuppressPersistence: () => _appGeneralPersistenceCoordinator.SuppressPersistence,
         setSuppressPersistence: value => _appGeneralPersistenceCoordinator.SuppressPersistence = value,
-        installDocument: file => _projectFile = file,
+        installDocument: file =>
+        {
+            _projectFile = file;
+            OnDrawingReplaced();
+        },
         invalidateWorkflowSnapshot: InvalidateWorkflowDataSnapshot,
         setPath: path => _projectSession.LastSavedPath = path,
         beginSourceChangeBatch: () => _simulationSessionBuilder.SourceChanges.Begin(),
         replaceCustomPadValues: file => ManualSizing.ReplaceCadPadCustomValues(file.CadPadCustomValues),
         loadSettings: LoadSettingsToUi,
         applyView: ApplyViewSnapshot,
-        applyImport: (snapshot, file) => ApplyImportSnapshot(snapshot, file),
+        applyImportAsync: ApplyProjectImportAsync,
         applyAppVisualPreferences: _appGeneralPersistenceCoordinator.TryApplyAppGeneralVisualPreferencesAfterProjectLoad,
         clearStep5: NotchWorkspace.ClearStep5Result,
         setDirty: value => HasUnsavedChanges = value,
@@ -181,23 +187,30 @@ public sealed partial class FreeformHelperViewModel
             new DxfProjectCadOperations(
                 TryLoad: options => TryLoadProjectCad(file, path, options),
                 ClearVisibleIndexMap: () => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>()),
-                KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file),
-                ApplyImportSnapshot: () => ApplyImportSnapshot(file.UiSnapshot.Import, file),
-                ReplayEdits: _cadEditReplay.Apply));
+                KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file)));
 
     private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
     {
         var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options);
-        return outcome is null
-            ? null
-            : new DxfProjectCad(
-                CatalogPath: outcome.Source == CadLoadSource.Path && !string.IsNullOrWhiteSpace(outcome.SourcePath)
-                    ? outcome.SourcePath
-                    : null,
-                FallbackWarning: outcome.FallbackWarning,
-                ApplyAsync: () => ApplyCadLoadOutcomeAsync(outcome, file.UiSnapshot.View),
-                BuildStatus: () => BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path),
-                LogOutcome: () => LogCadLoadOutcome(outcome, CadLoadContext.LoadProject));
+        if (outcome is null) return null;
+
+        return new DxfProjectCad(
+            Catalog: outcome.Catalog,
+            CatalogPath: outcome.SourcePath,
+            InstallAndReplayAsync: () => InstallProjectCadAsync(file, outcome),
+            BuildStatus: () => BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path),
+            LogOutcome: () => LogCadLoadOutcome(outcome, CadLoadContext.LoadProject));
+    }
+
+    private async Task<DxfCombinedGroupReplayResult> InstallProjectCadAsync(ProjectFile file, CadLoadOutcome outcome)
+    {
+        PersistedDxfEditProjectState edits = DxfEditStateCapture.CaptureProjectState(file);
+        CadPadSet cad = await Task.Run(() => CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames));
+        InstallCadLoadOutcome(outcome with { Cad = cad }, null);
+        await ApplyProjectImportAsync(file.UiSnapshot.Import, file);
+        DxfCombinedGroupReplayResult replay = _cadEditReplay.Apply(edits, outcome.FallbackWarning);
+        await PublishLoadedLayersAsync(file.UiSnapshot.View);
+        return replay;
     }
 
     private void DetachAndClearLayerToggles()

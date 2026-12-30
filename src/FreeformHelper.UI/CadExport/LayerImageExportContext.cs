@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.UI.CadExport;
 
@@ -13,7 +12,7 @@ public sealed record LayerImageExportContext(
     decimal LineWidthPixels,
     bool UseDarkTheme,
     DxfLayerImageFormat Format,
-    Func<string, IReadOnlyList<CadPad>> PadsOfLayer,
+    Func<string, LayerImageLayer> ReadLayer,
     Func<IReadOnlyList<string>, LayerImageSize> CreateDefaultSize,
     Func<string, string, Task<string?>> PickSavePathAsync,
     Func<LayerImageRenderRequest, int, CancellationToken, Task<byte[]?>> RenderPngAsync)

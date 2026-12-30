@@ -5,6 +5,12 @@ namespace FreeformHelper.Application.Settings;
 /// </summary>
 public sealed class ViewSettings
 {
+    /// <summary>Returns an independent copy for background processing.</summary>
+    public ViewSettings Copy()
+    {
+        return (ViewSettings)MemberwiseClone();
+    }
+
     /// <summary>
     /// Gets or sets a value indicating whether loading a project should automatically
     /// replay Step 2 freeform auto-detect after Step 1 match is restored.

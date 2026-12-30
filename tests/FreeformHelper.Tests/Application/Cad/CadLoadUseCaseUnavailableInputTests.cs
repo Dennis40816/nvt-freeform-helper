@@ -13,7 +13,7 @@ public sealed class CadLoadUseCaseUnavailableInputTests
     [Fact]
     public void TryLoadFromPath_WithoutAnAvailableFile_ReturnsNoOutcome()
     {
-        var loader = new CadLoadUseCase(new DxfImportService());
+        var loader = new CadLoadUseCase();
         var options = new DxfImportOptions();
         string?[] unavailablePaths = [null, string.Empty, "   ", TestFiles.NewTempFilePath("absent-cad-", ".dxf")];
 
@@ -26,7 +26,7 @@ public sealed class CadLoadUseCaseUnavailableInputTests
     [Fact]
     public void TryLoadFromProject_CorruptEmbeddedCopyWithoutAPath_PropagatesTheImportFailure()
     {
-        var loader = new CadLoadUseCase(new DxfImportService());
+        var loader = new CadLoadUseCase();
         var corruptDxf = Encoding.UTF8.GetBytes(
             "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\nPAD\n70\n1\n10\nnot-a-number\n20\n0\n0\nENDSEC\n0\nEOF\n");
 

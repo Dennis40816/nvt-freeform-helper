@@ -8,21 +8,51 @@ namespace FreeformHelper.UI.CadEditing;
 
 internal static class DxfEditStateCapture
 {
-    internal static void Capture(CadDocumentSession document, ProjectFile file)
+    internal static Action? Capture(CadDocumentSession document, ProjectFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
-        if (document.Cad is null)
+        if (document.Cad is not { } cad)
         {
             // Without a CAD source, live state cannot invalidate the saved DXF edits.
+            return null;
+        }
+
+        CadPadSet? baseline = document.Edit.BaselineCad;
+        HashSet<int> hidden = document.Edit.HiddenCadPadIds.ToHashSet();
+        HashSet<int> duplicates = document.GetRestoredDuplicateIds();
+        CombinedCadState combined = document.Combined.Clone();
+        List<ProjectDxfCombinedCadGroup> unrestored = document.Edit.UnrestoredCombinedGroups.Select(CloneGroup).ToList();
+        return () =>
+        {
+            HashSet<int> validIds = cad.Pads.Select(static pad => pad.Id).ToHashSet();
+            hidden.IntersectWith(validIds);
+            duplicates.IntersectWith(validIds);
+            file.HiddenCadPadIds = hidden;
+            file.VisibleDuplicateCadPadIds = duplicates;
+            CaptureOverrides(cad, baseline, file);
+            file.DxfCombinedCadGroups = CapturePersistedCombinedCadGroups(cad, combined, unrestored);
+        };
+    }
+
+    private static void CaptureOverrides(CadPadSet cad, CadPadSet? baseline, ProjectFile file)
+    {
+        if (baseline is null)
+        {
             return;
         }
 
-        var validIds = document.Cad.Pads.Select(static pad => pad.Id).ToHashSet();
-        file.HiddenCadPadIds = document.Edit.HiddenCadPadIds.Where(validIds.Contains).ToHashSet();
-        file.VisibleDuplicateCadPadIds = document.GetRestoredDuplicateIds().Where(validIds.Contains).ToHashSet();
-        file.DxfCadLayerOverrides = CapturePersistedCadLayerOverrides(document.Cad, document.Edit.BaselineCad);
-        file.DxfCadGeometryOverrides = CapturePersistedCadGeometryOverrides(document.Cad, document.Edit.BaselineCad);
-        file.DxfCombinedCadGroups = CapturePersistedCombinedCadGroups(document.Cad, document.Combined, document.Edit.UnrestoredCombinedGroups);
+        foreach ((CadPad pad, bool layer, bool geometry) in CadEditDeltaRules.EnumerateChanges(cad, baseline))
+        {
+            if (layer)
+            {
+                file.DxfCadLayerOverrides.Add(pad.Id, pad.Layer);
+            }
+
+            if (geometry)
+            {
+                file.DxfCadGeometryOverrides.Add(pad.Id, ProjectCadGeometrySnapshot.FromCadPad(pad));
+            }
+        }
     }
 
     internal static PersistedDxfEditProjectState CaptureProjectState(ProjectFile file)
@@ -50,17 +80,6 @@ internal static class DxfEditStateCapture
             Vertices = pad.Vertices.ToList(),
         }).ToList(),
     };
-
-    internal static Dictionary<int, string> CapturePersistedCadLayerOverrides(CadPadSet? cad, CadPadSet? baselineCad)
-    {
-        if (cad is null || baselineCad is null)
-        {
-            return new Dictionary<int, string>();
-        }
-
-        return CadEditDeltaRules.EnumerateRelayeredPads(cad, baselineCad)
-            .ToDictionary(static pad => pad.Id, static pad => pad.Layer);
-    }
 
     internal static int CountRelayeredPads(CadPadSet cad, CadPadSet baselineCad) =>
         CadEditDeltaRules.CountRelayeredPads(cad, baselineCad);
@@ -131,17 +150,5 @@ internal static class DxfEditStateCapture
                 OutputPads = outputPads,
             });
         }
-    }
-
-    internal static Dictionary<int, ProjectCadGeometrySnapshot> CapturePersistedCadGeometryOverrides(
-        CadPadSet? cad, CadPadSet? baselineCad)
-    {
-        if (cad is null || baselineCad is null)
-        {
-            return new Dictionary<int, ProjectCadGeometrySnapshot>();
-        }
-
-        return CadEditDeltaRules.EnumerateRotatedPads(cad, baselineCad)
-            .ToDictionary(static pad => pad.Id, ProjectCadGeometrySnapshot.FromCadPad);
     }
 }

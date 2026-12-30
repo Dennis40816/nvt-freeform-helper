@@ -8,7 +8,7 @@ internal enum SettingsOrchestrationActions
     None = 0,
     NotifyIsPanelAlignment = 1 << 0,
     NotifyIsDxfLayerRegularSource = 1 << 1,
-    ApplyRegularSourceLayerAutoHidePolicy = 1 << 2,
+    RefilterForRegularSource = 1 << 2,
     InvalidateNotchValidationCache = 1 << 3,
     ShowSettingsResetStatus = 1 << 4,
 }
@@ -87,8 +87,10 @@ internal static class SettingsApplyPlanBuilder
         {
             case nameof(FreeformHelperViewModel.ResetAllSettingsToDefaults):
                 effects |= SettingsChangeEffects.InvalidateNotchCompensationCache |
+                           SettingsChangeEffects.RefreshDxfRegularSourceHint |
                            SettingsChangeEffects.TriggerGridRebuildWithFit;
                 actions |= SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource |
+                           SettingsOrchestrationActions.RefilterForRegularSource |
                            SettingsOrchestrationActions.InvalidateNotchValidationCache |
                            SettingsOrchestrationActions.ShowSettingsResetStatus;
                 break;
@@ -121,17 +123,17 @@ internal static class SettingsApplyPlanBuilder
                 effects |= SettingsChangeEffects.RefreshDxfRegularSourceHint |
                            SettingsChangeEffects.TriggerGridRebuildWithFit;
                 actions |= SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource |
-                           SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy;
+                           SettingsOrchestrationActions.RefilterForRegularSource;
                 break;
 
             case nameof(FreeformHelperViewModel.SelectedRegularSourceLayerOption):
                 effects |= SettingsChangeEffects.RefreshDxfRegularSourceHint;
                 if (context.IsDxfLayerRegularSource)
                 {
-                    effects |= SettingsChangeEffects.TriggerGridRebuildWithFit;
+                    effects |= SettingsChangeEffects.MarkUnsaved | SettingsChangeEffects.TriggerGridRebuildWithFit;
+                    actions |= SettingsOrchestrationActions.RefilterForRegularSource;
                 }
 
-                actions |= SettingsOrchestrationActions.ApplyRegularSourceLayerAutoHidePolicy;
                 break;
 
             case nameof(FreeformHelperViewModel.SelectedBoundLayerOption):

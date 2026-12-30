@@ -44,17 +44,13 @@ internal static class PadCanvasSelectionEngine
                 }
             }
 
-            var fallback = TryHitCadByScan(world, state);
-            if (fallback.kind != HitKind.None)
-            {
-                return fallback;
-            }
+            return TryHitCadByCandidates(world, state.CadPads);
         }
 
         return new HitResult(HitKind.None, 0);
     }
 
-    private static HitResult TryHitCadByCandidates(Point2 world, IEnumerable<CadPad> candidates)
+    internal static HitResult TryHitCadByCandidates(Point2 world, IEnumerable<CadPad> candidates)
     {
         CadPad? best = null;
         foreach (var pad in candidates)
@@ -80,16 +76,6 @@ internal static class PadCanvasSelectionEngine
             : new HitResult(HitKind.Cad, best.Id);
     }
 
-    private static HitResult TryHitCadByScan(Point2 world, in PadCanvasQueryState state)
-    {
-        if (state.CadPads is not { Count: > 0 })
-        {
-            return new HitResult(HitKind.None, 0);
-        }
-
-        return TryHitCadByCandidates(world, state.CadPads);
-    }
-
     private static HitResult TryHitRegular(Point2 world, in PadCanvasQueryState state)
     {
         if (state.ShowRegular && state.RegularPads is { Count: > 0 })
@@ -105,25 +91,16 @@ internal static class PadCanvasSelectionEngine
 
             // Row-local/column-local sizing can make per-row/per-column boundaries diverge.
             // In that case, bucket lookup may land on a neighbor cell; fall back to full scan.
-            var linearFallback = TryHitRegularByScan(world, state);
-            if (linearFallback.kind != HitKind.None)
-            {
-                return linearFallback;
-            }
+            return TryHitRegularByScan(world, state.RegularPads);
         }
 
         return new HitResult(HitKind.None, 0);
     }
 
-    private static HitResult TryHitRegularByScan(Point2 world, in PadCanvasQueryState state)
+    private static HitResult TryHitRegularByScan(Point2 world, IReadOnlyList<RegularPad> pads)
     {
-        if (state.RegularPads is not { Count: > 0 })
-        {
-            return new HitResult(HitKind.None, 0);
-        }
-
         RegularPad? best = null;
-        foreach (var pad in state.RegularPads)
+        foreach (RegularPad pad in pads)
         {
             if (!pad.Bounds.Contains(world))
             {
@@ -140,6 +117,9 @@ internal static class PadCanvasSelectionEngine
             ? new HitResult(HitKind.None, 0)
             : new HitResult(HitKind.Regular, best.Index);
     }
+
+    internal static IEnumerable<int> IntersectingCadIds(IEnumerable<CadPad> pads, Rect2 bounds) =>
+        pads.Where(pad => pad.Bounds.Intersects(bounds)).Select(static pad => pad.Id);
 
     public static (
         IReadOnlyCollection<int> CadIds,
@@ -170,13 +150,7 @@ internal static class PadCanvasSelectionEngine
             else
             {
                 cadCandidates = state.CadPads.Count;
-                foreach (var pad in state.CadPads)
-                {
-                    if (pad.Bounds.Intersects(wRect))
-                    {
-                        selectedCadIds.Add(pad.Id);
-                    }
-                }
+                selectedCadIds.UnionWith(IntersectingCadIds(state.CadPads, wRect));
             }
         }
 

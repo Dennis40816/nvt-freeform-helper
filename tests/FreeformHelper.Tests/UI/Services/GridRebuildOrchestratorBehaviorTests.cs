@@ -53,7 +53,7 @@ public sealed class GridRebuildOrchestratorBehaviorTests
 
         var result = GridRebuildOrchestrator.Build(CreateLayerRequest(cad, settings));
 
-        const string expectedHint = "Regular layer pads=2, current X*Y=2*1=2. " +
+        const string expectedHint = "Reference layer pads=2, current X*Y=2*1=2. " +
             "Keep Y=1 -> set X=2. Keep X=2 -> set Y=1. " +
             "Cascade=3 exceeds suggested X=2; set Cascade <= 2.";
         Assert.False(result.Success);
@@ -72,7 +72,7 @@ public sealed class GridRebuildOrchestratorBehaviorTests
 
         var result = GridRebuildOrchestrator.Build(CreateLayerRequest(cad, settings));
 
-        const string expectedHint = "Regular layer pads=10, current X*Y=4*2=8. " +
+        const string expectedHint = "Reference layer pads=10, current X*Y=4*2=8. " +
             "Keep Y=2 -> set X=5. Closest exact pair: X=5, Y=2. " +
             "With Cascade=3, suggested per-IC X: 2/2/1.";
         Assert.False(result.Success);
@@ -90,7 +90,7 @@ public sealed class GridRebuildOrchestratorBehaviorTests
         var hint = GridRebuildOrchestrator.BuildDxfRegularSourceMismatchHint(12, x: 2, y: 2, cascade: 2);
 
         Assert.Equal(
-            "Regular layer pads=12, current X*Y=2*2=4. " +
+            "Reference layer pads=12, current X*Y=2*2=4. " +
             "Keep Y=2 -> set X=6. Keep X=2 -> set Y=6. " +
             "Closest exact pair: X=3, Y=4. With Cascade=2, suggested per-IC X: 3/3.", hint);
     }

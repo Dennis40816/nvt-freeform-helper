@@ -5,7 +5,6 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
@@ -58,7 +57,7 @@ public sealed class DxfEditChainCharacterizationTests
         var exportPath = files.PathFor("edited.dxf");
         loaded.PickSaveExportPathAsync = (_, _) => Task.FromResult<string?>(exportPath);
         await loaded.ExportDxfVisibleCommand.ExecuteAsync(null);
-        var exported = new DxfImportService().ImportFromPath(exportPath, new DxfImportOptions());
+        CadPadSet exported = DxfPadImporter.ImportForCadLoad(exportPath, new DxfImportOptions()).Cad;
         Assert.Equal(2, exported.Pads.Count);
         foreach (var pad in edited)
         {

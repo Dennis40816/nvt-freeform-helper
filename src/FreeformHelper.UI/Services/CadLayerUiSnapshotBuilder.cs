@@ -1,3 +1,4 @@
+using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
@@ -13,45 +14,44 @@ namespace FreeformHelper.UI.Services;
 /// </summary>
 public static class CadLayerUiSnapshotBuilder
 {
-    public static CadLayerUiSnapshot Build(CadLayerUiSnapshotRequest request)
+    /// <summary>Resolves layer visibility by original name and presents the current project names.</summary>
+    public static CadLayerUiSnapshot Build(
+        CadLayerUiSnapshotRequest request, IReadOnlyDictionary<string, string>? renames = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var layerNames = BuildLayerToggleNames(request.Cad, request.Catalog);
-        var layerSelectionLookup = BuildLayerSelectionLookup(request.LayerSelections);
-        var toggleStates = layerNames
-            .Select(name => new CadLayerToggleState(
-                name,
-                layerSelectionLookup.TryGetValue(name, out var isSelected)
-                    ? isSelected
-                    : ShouldSelectLayerByDefault(name, request.Catalog)))
-            .ToList();
+        List<string> layerNames = BuildLayerToggleNames(request.Cad, request.Catalog, renames);
+        Dictionary<string, bool> layerSelectionLookup = BuildLayerSelectionLookup(request.LayerSelections);
+        var toggleStates = new List<CadLayerToggleState>(layerNames.Count);
+        foreach (string name in layerNames)
+        {
+            string original = DxfEditRules.OriginalLayerName(renames, name);
+            bool selected = layerSelectionLookup.TryGetValue(original, out bool saved)
+                ? saved
+                : ShouldSelectLayerByDefault(original, request.Catalog);
+            toggleStates.Add(new CadLayerToggleState(name, selected, original));
+        }
 
-        var boundLayerOptions = BuildBoundLayerOptions(
-            layerNames,
+        List<string> namedLayers = layerNames.Where(static name => !string.IsNullOrWhiteSpace(name)).ToList();
+        List<BoundLayerOption> boundLayerOptions = BuildBoundLayerOptions(
+            namedLayers,
             request.PendingBoundLayerName,
             request.SelectedBoundLayerName,
             request.MaxBoundLayerDropdownLayers,
-            out var selectedBoundLayerName,
-            out var boundLayerOptionSummary);
+            out string? selectedBoundLayerName,
+            out string boundLayerOptionSummary);
 
-        var regularSourceLayerOptions = BuildRegularSourceLayerOptions(
+        List<RegularSourceLayerOption> regularSourceLayerOptions = BuildRegularSourceLayerOptions(
             layerNames,
             request.PendingRegularSourceLayerName,
             request.SelectedRegularSourceLayerName,
-            out var selectedRegularSourceLayerName);
+            out string? selectedRegularSourceLayerName);
 
-        var dxfEditLayerOptions = layerNames
-            .Where(static name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var selectedDxfEditTargetLayerName = ResolveDxfEditTargetLayerName(
-            dxfEditLayerOptions,
+        string selectedDxfEditTargetLayerName = ResolveDxfEditTargetLayerName(
+            namedLayers,
             request.SelectedDxfEditTargetLayerName);
-        var selectedDxfEditRotationLayerName = ResolveDxfEditTargetLayerName(
-            dxfEditLayerOptions,
+        string selectedDxfEditRotationLayerName = ResolveDxfEditTargetLayerName(
+            namedLayers,
             request.SelectedDxfEditRotationLayerName);
 
         return new CadLayerUiSnapshot(
@@ -62,7 +62,7 @@ public static class CadLayerUiSnapshotBuilder
             BoundLayerOptionSummary: boundLayerOptionSummary,
             RegularSourceLayerOptions: regularSourceLayerOptions,
             SelectedRegularSourceLayerName: selectedRegularSourceLayerName,
-            DxfEditLayerOptions: dxfEditLayerOptions,
+            DxfEditLayerOptions: namedLayers,
             SelectedDxfEditTargetLayerName: selectedDxfEditTargetLayerName,
             SelectedDxfEditRotationLayerName: selectedDxfEditRotationLayerName);
     }
@@ -83,16 +83,18 @@ public static class CadLayerUiSnapshotBuilder
                 StringComparer.OrdinalIgnoreCase);
     }
 
-    private static List<string> BuildLayerToggleNames(CadPadSet cad, DxfLayerCatalog catalog)
+    private static List<string> BuildLayerToggleNames(
+        CadPadSet cad, DxfLayerCatalog catalog, IReadOnlyDictionary<string, string>? renames)
     {
-        var importedNames = LayerFilterUseCase.GetLayerNames(cad);
-        if (catalog.Layers.Count == 0)
+        IReadOnlyList<string> importedNames = LayerFilterUseCase.GetLayerNames(cad);
+        if (catalog.Layers.Count == 0 && renames is not { Count: > 0 })
         {
             return importedNames.ToList();
         }
 
         return importedNames
-            .Concat(catalog.Layers.Select(static item => item.Name))
+            .Concat(catalog.Layers.Select(item => DxfEditRules.ProjectLayerName(renames, item.Name)))
+            .Concat(renames?.Values ?? [])
             .Where(static name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(static name => name, StringComparer.OrdinalIgnoreCase)
@@ -101,17 +103,9 @@ public static class CadLayerUiSnapshotBuilder
 
     private static bool ShouldSelectLayerByDefault(string layerName, DxfLayerCatalog catalog)
     {
-        if (!catalog.TryGetLayer(layerName, out var item))
-        {
-            return true;
-        }
-
-        if (item.HasEntitySectionContent)
-        {
-            return true;
-        }
-
-        return string.Equals(layerName, "regular", StringComparison.OrdinalIgnoreCase);
+        return !catalog.TryGetLayer(layerName, out DxfLayerCatalogItem item)
+            || item.HasEntitySectionContent
+            || string.Equals(layerName, "regular", StringComparison.OrdinalIgnoreCase);
     }
 
     private static List<BoundLayerOption> BuildBoundLayerOptions(
@@ -127,54 +121,21 @@ public static class CadLayerUiSnapshotBuilder
             new(null, "Auto (visible layers)")
         };
 
-        var desired = string.IsNullOrWhiteSpace(pendingBoundLayerName)
+        string? desired = string.IsNullOrWhiteSpace(pendingBoundLayerName)
             ? selectedBoundLayerName
             : pendingBoundLayerName;
+        int desiredIndex = desired is null ? -1 : layerNames.BinarySearch(desired, StringComparer.OrdinalIgnoreCase);
+        resolvedSelectedBoundLayerName = desiredIndex < 0 ? null : layerNames[desiredIndex];
 
-        var distinctNames = layerNames
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        IEnumerable<string> displayNames = resolvedSelectedBoundLayerName is not null && desiredIndex >= maxBoundLayerDropdownLayers
+            ? layerNames.Take(maxBoundLayerDropdownLayers - 1).Append(resolvedSelectedBoundLayerName)
+            : layerNames.Take(maxBoundLayerDropdownLayers);
+        options.AddRange(displayNames.Select(static name => new BoundLayerOption(name, name)));
 
-        if (!string.IsNullOrWhiteSpace(desired))
-        {
-            var canonicalDesired = distinctNames.FirstOrDefault(name =>
-                string.Equals(name, desired, StringComparison.OrdinalIgnoreCase));
-            if (!string.IsNullOrWhiteSpace(canonicalDesired))
-            {
-                desired = canonicalDesired;
-            }
-        }
-
-        var displayNames = distinctNames.Take(maxBoundLayerDropdownLayers).ToList();
-        if (!string.IsNullOrWhiteSpace(desired) &&
-            distinctNames.Any(name => string.Equals(name, desired, StringComparison.OrdinalIgnoreCase)) &&
-            !displayNames.Any(name => string.Equals(name, desired, StringComparison.OrdinalIgnoreCase)))
-        {
-            if (displayNames.Count >= maxBoundLayerDropdownLayers && displayNames.Count > 0)
-            {
-                displayNames[^1] = desired;
-            }
-            else
-            {
-                displayNames.Add(desired);
-            }
-
-            displayNames = displayNames
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
-
-        options.AddRange(displayNames.Select(name => new BoundLayerOption(name, name)));
-
-        boundLayerOptionSummary = distinctNames.Count > displayNames.Count
-            ? $"Hidden bounds layer is valid. Showing {displayNames.Count}/{distinctNames.Count}."
+        int displayedLayerCount = options.Count - 1;
+        boundLayerOptionSummary = layerNames.Count > displayedLayerCount
+            ? $"Hidden bounds layer is valid. Showing {displayedLayerCount}/{layerNames.Count}."
             : "Hidden bounds layer is still valid.";
-
-        resolvedSelectedBoundLayerName = options.FirstOrDefault(option =>
-            string.Equals(option.Name, desired, StringComparison.OrdinalIgnoreCase))?.Name;
 
         return options;
     }
@@ -191,7 +152,7 @@ public static class CadLayerUiSnapshotBuilder
         };
         options.AddRange(layerNames.Select(name => new RegularSourceLayerOption(name, name)));
 
-        var desired = string.IsNullOrWhiteSpace(pendingRegularSourceLayerName)
+        string? desired = string.IsNullOrWhiteSpace(pendingRegularSourceLayerName)
             ? selectedRegularSourceLayerName
             : pendingRegularSourceLayerName;
 
@@ -209,12 +170,13 @@ public static class CadLayerUiSnapshotBuilder
             return string.Empty;
         }
 
-        var selected = layerNames.FirstOrDefault(name =>
+        string? selected = layerNames.FirstOrDefault(name =>
             string.Equals(name, selectedDxfEditTargetLayerName, StringComparison.OrdinalIgnoreCase));
         return selected ?? layerNames[0];
     }
 }
 
+/// <summary>Supplies the imported layers and the saved and current choices for the layer controls.</summary>
 public sealed record CadLayerUiSnapshotRequest(
     CadPadSet Cad,
     DxfLayerCatalog Catalog,

@@ -7,7 +7,6 @@ using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Logging;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -381,8 +380,7 @@ public sealed class ProjectRoundTripViewModelTests : FreeformHelperViewModelTest
         var projectPath = TestFiles.NewTempFilePath("freeform-helper-dxf-edits-", ".json");
         try
         {
-            var importService = new DxfImportService();
-            var cad = importService.ImportFromPath(dxfPath, new DxfImportOptions());
+            CadPadSet cad = DxfPadImporter.ImportForCadLoad(dxfPath, new DxfImportOptions()).Cad;
             var orderedCadIds = cad.Pads
                 .OrderBy(static pad => pad.Bounds.MinX)
                 .Select(static pad => pad.Id)
@@ -524,8 +522,7 @@ public sealed class ProjectRoundTripViewModelTests : FreeformHelperViewModelTest
         var projectPath = TestFiles.NewTempFilePath("freeform-helper-layer-ui-", ".json");
         try
         {
-            var importService = new DxfImportService();
-            var cad = importService.ImportFromPath(dxfPath, new DxfImportOptions());
+            CadPadSet cad = DxfPadImporter.ImportForCadLoad(dxfPath, new DxfImportOptions()).Cad;
             var vm = new FreeformHelperViewModel();
 
             FreeformHelperViewModelPrivateAccess.Cad(vm) = cad;

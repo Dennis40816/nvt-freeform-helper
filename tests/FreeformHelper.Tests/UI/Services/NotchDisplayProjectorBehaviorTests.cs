@@ -83,7 +83,7 @@ public sealed class NotchDisplayProjectorBehaviorTests
     public void Build_TargetWithLegacyRegularIds_PreservesSelectablePadAndArea()
     {
         using var culture = TestCulture.UseEnUs();
-        var target = new NotchDisplayTargetInput(
+        var target = new NotchV22TargetAllocation(
             IcIndex: 1, DiffIndex: 7, EffectiveArea: 12.5, Ratio: 0.625,
             RatioPercentRounded: 63, PassesStrictThreshold: true, IsAnchorDiff: false,
             ToFullAppliedRegularCount: 0, RegularCount: 1, RegularAreas: [], RegularPadIds: [42]);
