@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -17,7 +18,8 @@ public sealed class GridBuildSetterOrderCharacterizationTests
         "UseLocalSizing", "IsWidthRowLocal", "IsHeightColumnLocal",
     ];
 
-    [Theory]
+    // On the UI thread a grid rebuild cannot resume between Undo and the status check.
+    [AvaloniaTheory]
     [InlineData("CoordinatePreferredAaOutlineLayerName", "?value= !value=OTHER", null, null)]
     [InlineData("MaxAreaBuckets", "!CanUndo ?value=32 !value=33",
         "Undo: Max area buckets", "?value=33 !value=32 !CanUndo")]
