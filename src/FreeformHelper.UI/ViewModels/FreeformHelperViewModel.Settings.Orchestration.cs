@@ -31,7 +31,8 @@ public sealed partial class FreeformHelperViewModel
             new SettingsChangeContext(IsPanelAlignment, IsDxfLayerRegularSource, includeSettingsWindowPersistence, isIndexAnchorAccepted));
         SettingsApplyCoordinator.Apply(
             new SettingsEffectSink(
-                ExecuteSettingsAction, ExecuteSettingsEffect, InvalidateSettingsFinalProjection, SchedulePersistAppGeneralSettings),
+                ExecuteSettingsAction, ExecuteSettingsEffect, InvalidateSettingsFinalProjection, SchedulePersistAppGeneralSettings,
+                ClearNotchCanvasPreview),
             plan);
     }
 

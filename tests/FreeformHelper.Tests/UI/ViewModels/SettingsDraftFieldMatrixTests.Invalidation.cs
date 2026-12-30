@@ -13,6 +13,25 @@ namespace FreeformHelper.Tests;
 
 public sealed partial class SettingsDraftFieldMatrixTests
 {
+    [AvaloniaFact]
+    public async Task NotchSettingSavedWithAGridValueClearsThePreviewBeforeTheRebuildAsync()
+    {
+        using var files = new SyntheticWorkflowProjectScope();
+        using var scope = new SettingsDraftTestScope(await files.LoadAsync());
+        var owner = scope.Owner;
+        await SeedResultsAsync(owner);
+        Assert.NotEmpty(owner.NotchCanvasPreviewItems);
+        var draft = owner.CreateSettingsWindowViewModel();
+        draft.EnableToRegular = !draft.EnableToRegular;
+        draft.GridPaddingPercent = 12m;
+
+        draft.SaveCommand.Execute(null);
+
+        // No step 2 setting changed, so only the settings plan can clear the preview here.
+        Assert.Empty(owner.NotchCanvasPreviewItems);
+        await owner.WaitForGridRebuildIdleAsync();
+    }
+
     [AvaloniaTheory]
     [InlineData(nameof(SettingsWindowViewModel.MappingWeightIou))]
     [InlineData(nameof(SettingsWindowViewModel.MappingWeightCentroidDistance))]

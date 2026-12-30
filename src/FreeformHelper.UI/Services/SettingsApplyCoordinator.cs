@@ -7,7 +7,8 @@ internal readonly record struct SettingsEffectSink(
     Action<SettingsOrchestrationActions> RunAction,
     Action<SettingsChangeEffects> RunEffect,
     Action<bool> InvalidateFinalProjection,
-    Action SchedulePersistence);
+    Action SchedulePersistence,
+    Action ClearNotchPreview);
 
 /// <summary>Executes the existing settings plan once, preserving workflow and persistence policies.</summary>
 internal static class SettingsApplyCoordinator
@@ -57,6 +58,8 @@ internal static class SettingsApplyCoordinator
             sink.RunEffect(effect);
             break;
         }
+        // A rebuild refreshes the preview later, or never if it fails. Do not keep one made from the old settings.
+        if (rebuildsGrid && plan.Effects.HasFlag(SettingsChangeEffects.RefreshNotchCanvasPreview)) sink.ClearNotchPreview();
         ApplyEffects(sink, rebuildsGrid ? plan.Effects & ~SettingsChangeEffects.RefreshNotchCanvasPreview : plan.Effects,
         [
             SettingsChangeEffects.NotifyNotchOverlayVisibility,
