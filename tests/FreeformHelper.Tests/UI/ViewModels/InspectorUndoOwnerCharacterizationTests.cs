@@ -364,7 +364,7 @@ public sealed class InspectorUndoOwnerCharacterizationTests
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]
-    public async Task LoadingProjectPreservesHistoryAndDoesNotRecordSettingsApplicationAsync()
+    public async Task LoadingProjectDropsHistoryAndDoesNotRecordSettingsApplicationAsync()
     {
         using var scope = new ProjectLoadCharacterizationScope();
         var saved = await scope.CreateSavedCadAsync("inspector-undo.json");
@@ -381,9 +381,8 @@ public sealed class InspectorUndoOwnerCharacterizationTests
         vm.Undo();
 
         Assert.Single(vm.CadPads);
-        Assert.Equal(1, restored);
+        Assert.Equal(0, restored);
         Assert.False(vm.CanUndo);
-        Assert.Equal("Undo: Before load", vm.StatusText);
         Assert.Same(command, vm.UndoCommand);
     }
 

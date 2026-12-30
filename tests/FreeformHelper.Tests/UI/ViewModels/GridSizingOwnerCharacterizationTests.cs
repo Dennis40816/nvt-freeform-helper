@@ -525,7 +525,7 @@ public sealed class GridSizingOwnerCharacterizationTests
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]
-    public async Task ManualWidthUndoCapturedBeforeReloadStillUpdatesCurrentInputsAsync()
+    public async Task ReloadDropsTheManualWidthUndoOfThePreviousProjectAsync()
     {
         using var fixture = new WorkspaceFixture();
         var vm = await OpenGlobalGridAsync(fixture);
@@ -540,10 +540,7 @@ public sealed class GridSizingOwnerCharacterizationTests
 
         Assert.Same(undo, vm.UndoCommand);
         Assert.Equal(0m, vm.PendingColumnWidth);
-        undo.Execute(null);
-        await WaitForGridRebuildAsync(vm);
-        Assert.Equal(3m, vm.PendingColumnWidth);
-        Assert.Equal("Undo: Manual width", vm.StatusText);
+        Assert.False(undo.CanExecute(null));
     }
 
     private static async Task<FreeformHelperViewModel> OpenGlobalGridAsync(WorkspaceFixture fixture)

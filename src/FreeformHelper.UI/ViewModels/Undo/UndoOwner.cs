@@ -43,13 +43,18 @@ internal sealed class UndoOwner
 
     public static Action ForDrawing(Action undo) => new DrawingUndo(undo).Invoke;
 
-    public void DiscardDrawingEdits()
+    public void DiscardDrawingEdits() => Discard(static entry => entry.Undo.Target is DrawingUndo);
+
+    // Every entry holds values of the document that made it, so none may run on another project.
+    public void Clear() => Discard(static _ => true);
+
+    private void Discard(Func<UndoAction, bool> isDiscarded)
     {
         var retained = new Stack<UndoAction>();
         var removed = false;
         while (_history.TryPop(out var entry))
         {
-            if (entry.Undo.Target is DrawingUndo) removed = true;
+            if (isDiscarded(entry)) removed = true;
             else retained.Push(entry);
         }
 

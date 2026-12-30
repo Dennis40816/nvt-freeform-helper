@@ -133,14 +133,12 @@ public sealed class LayerSourceSelectionPropertyTests
         Assert.True(result.IsLoaded, result.Message);
         AssertRestoredLayers(vm);
         Assert.False(vm.HasUnsavedChanges);
-        Assert.True(vm.CanUndo);
+        Assert.False(vm.CanUndo);
         Assert.True(await vm.SaveProjectAsync());
         Assert.Equal(first, await ReadWithoutSavedAtAsync(files.PathFor("project.json")));
         Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
         AssertRestoredLayers(vm);
-        vm.Undo();
-        await vm.WaitForGridRebuildIdleAsync();
-        Assert.Equal(110m, vm.ActiveAreaWidth);
+        Assert.False(vm.CanUndo);
     }
 
     [AvaloniaFact]

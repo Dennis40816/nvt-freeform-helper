@@ -39,11 +39,10 @@ public sealed class ProjectLoadingModeBehaviorTests
     }
 
     [AvaloniaFact]
-    public async Task LoadProjectCommand_EditsBeforeReload_PreservesExistingUndoEntries()
+    public async Task LoadProjectCommand_EditsBeforeReload_DropsTheUndoEntries()
     {
         using var files = new LoadingModeTestScope();
         var vm = files.CreateViewModel();
-        var original = vm.MatchThreshold;
         vm.MatchThreshold = 0.27m;
         Assert.True(await vm.SaveProjectAsync());
         vm.MatchThreshold = 0.44m;
@@ -52,12 +51,6 @@ public sealed class ProjectLoadingModeBehaviorTests
 
         Assert.Equal(0.27m, vm.MatchThreshold);
         Assert.False(vm.HasUnsavedChanges);
-        Assert.True(vm.CanUndo); // Current load does not clear history from the previous state.
-        vm.UndoCommand.Execute(null);
-        Assert.Equal(0.27m, vm.MatchThreshold);
-        Assert.True(vm.CanUndo);
-        vm.UndoCommand.Execute(null);
-        Assert.Equal(original, vm.MatchThreshold);
         Assert.False(vm.CanUndo);
     }
 
@@ -222,7 +215,7 @@ public sealed class ProjectLoadingModeBehaviorTests
     }
 
     [AvaloniaFact]
-    public async Task UndoCommand_DuringProjectLoad_KeepsExistingHistoryAndSetting()
+    public async Task UndoCommand_DuringProjectLoad_DoesNothingAndTheLoadDropsTheHistory()
     {
         using var files = new LoadingModeTestScope();
         await files.SaveAsync(vm => vm.ShowCad = false);
@@ -230,18 +223,15 @@ public sealed class ProjectLoadingModeBehaviorTests
         vm.ShowCad = false;
         using var undo = OnNextChange(vm, nameof(vm.CadPads), () =>
         {
-            Assert.True(vm.CanUndo);
             Assert.False(vm.UndoCommand.CanExecute(null));
             vm.UndoCommand.Execute(null);
             Assert.False(vm.ShowCad);
-            Assert.True(vm.CanUndo);
         });
 
         await vm.LoadProjectCommand.ExecuteAsync(null);
 
         Assert.True(undo.WasInvoked);
-        vm.UndoCommand.Execute(null);
-        Assert.True(vm.ShowCad);
+        Assert.False(vm.ShowCad);
         Assert.False(vm.CanUndo);
     }
 }
