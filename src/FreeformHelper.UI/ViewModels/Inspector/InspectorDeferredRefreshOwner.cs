@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels.Inspector;
 
@@ -44,12 +45,12 @@ internal sealed class InspectorDeferredRefreshOwner
         var workflowSnapshot = _context.CaptureWorkflow();
         var anchorIcIndex = workflowSnapshot.GetIcIndex(cadPadId);
         var anchorDiffIndex = workflowSnapshot.GetOutputIndex(cadPadId);
-        var resolutionRequest = new InspectorDeferredCadRequest(
-            cad,
+        var resolutionRequest = new NotchComputationRequest(
             _context.ReadGrid()!,
-            _context.CaptureSettings(),
+            cad,
             allCadSnapshot,
             activeRegularSnapshot,
+            _context.CaptureSettings(),
             _context.ReadCompensationModel(),
             _context.ReadEnableToRegular(),
             _context.ReadEnableToFull(),
@@ -58,15 +59,15 @@ internal sealed class InspectorDeferredRefreshOwner
             strictOverlapRatio,
             anchorIcIndex,
             anchorDiffIndex,
-            NotchV22TargetAllocationPolicy.ResolveAreaMode(_context.ReadCompensationModel()));
+            NotchV22TargetAllocationPolicy.ResolveAreaMode(_context.ReadCompensationModel()),
+            NotchExportFingerprints.ComputeCadPoolFingerprint(allCadSnapshot),
+            NotchExportFingerprints.ComputeActiveRegularHash(activeRegularSnapshot),
+            _context.GetGridFingerprint(_context.ReadGrid()!));
 
         context = new DeferredCadInspectorContext(
             RequestId: requestId,
             SelectionRevision: selectionRevision,
             ResolutionRequest: resolutionRequest,
-            CadPoolFingerprint: NotchExportFingerprints.ComputeCadPoolFingerprint(allCadSnapshot),
-            ActiveRegularHash: NotchExportFingerprints.ComputeActiveRegularHash(activeRegularSnapshot),
-            GridFingerprint: _context.GetGridFingerprint(_context.ReadGrid()!),
             PrewarmedResolved: workflowSnapshot.GetCachedResolved(
                 cad,
                 allCadSnapshot,
@@ -166,7 +167,7 @@ internal sealed class InspectorDeferredRefreshOwner
             return false;
         }
 
-        if (_context.ReadGrid() is null || _context.GetGridFingerprint(_context.ReadGrid()!) != context.GridFingerprint)
+        if (_context.ReadGrid() is null || _context.GetGridFingerprint(_context.ReadGrid()!) != request.GridFingerprint)
         {
             return false;
         }
@@ -176,8 +177,8 @@ internal sealed class InspectorDeferredRefreshOwner
                 out var currentCadPad,
                 out var currentCadPads,
                 out var currentActiveRegularPadIds) ||
-            NotchExportFingerprints.ComputeCadPoolFingerprint(currentCadPads) != context.CadPoolFingerprint ||
-            NotchExportFingerprints.ComputeActiveRegularHash(currentActiveRegularPadIds) != context.ActiveRegularHash)
+            NotchExportFingerprints.ComputeCadPoolFingerprint(currentCadPads) != request.CadPoolFingerprint ||
+            NotchExportFingerprints.ComputeActiveRegularHash(currentActiveRegularPadIds) != request.ActiveRegularHash)
         {
             return false;
         }

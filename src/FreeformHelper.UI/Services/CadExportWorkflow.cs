@@ -91,7 +91,8 @@ internal sealed class CadExportWorkflow(
 
     public async Task ExportLayerImageAsync()
     {
-        if (document.Cad is null)
+        IReadOnlyList<CadPad>? pads = document.SelectActivePads();
+        if (pads is null)
         {
             await ReportMissingImageCadAsync();
             return;
@@ -105,8 +106,7 @@ internal sealed class CadExportWorkflow(
             return;
         }
 
-        var pads = document.BuildActiveCad()?.Pads;
-        if (pads is null || pads.Count == 0)
+        if (pads.Count == 0)
         {
             effects.SetStatus("Export DXF image: no CAD pads available.");
             return;
@@ -130,9 +130,10 @@ internal sealed class CadExportWorkflow(
         Func<string, string, Task<string?>> pickSavePathAsync,
         Func<LayerImageExportContext, Task<LayerImageExportRequest?>> openDialogAsync)
     {
+        object project = inputs.ProjectIdentity();
         try
         {
-            var context = BuildLayerImageExportContext(pads, pickSavePathAsync);
+            LayerImageExportContext context = await Task.Run(CaptureLayerImageExport(pads, pickSavePathAsync));
             if (context.Entries.Count == 0)
             {
                 effects.SetStatus("Export DXF image: no layer found.");
@@ -140,62 +141,77 @@ internal sealed class CadExportWorkflow(
             }
 
             var request = await openDialogAsync(context);
-            if (request is null || string.IsNullOrWhiteSpace(request.SavePath) || request.Layers.Count == 0)
+            var (status, remembered) = await CompleteLayerImageExportAsync(context, request);
+            if (ReferenceEquals(project, inputs.ProjectIdentity()))
             {
-                effects.SetStatus("Layer image export cancelled.");
-                return;
-            }
+                if (remembered is { } preferences)
+                {
+                    effects.RememberImagePreferences(preferences);
+                }
 
-            await CompleteLayerImageExportAsync(context, request);
+                effects.SetStatus(status);
+            }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            effects.SetStatusError("Export DXF image failed", ex);
+            if (ReferenceEquals(project, inputs.ProjectIdentity()))
+            {
+                effects.SetStatusError("Export DXF image failed", ex);
+            }
+
             logger.Error(ex, "Export DXF image failed.");
         }
     }
 
-    public LayerImageExportContext BuildLayerImageExportContext(
+    public Func<LayerImageExportContext> CaptureLayerImageExport(
         IReadOnlyList<CadPad> pads, Func<string, string, Task<string?>> pickSavePathAsync)
     {
         ArgumentNullException.ThrowIfNull(pickSavePathAsync);
         var pixels = inputs.ActiveAreaPixels();
-        var source = new LayerImageExportSource(pads, pixels.X, pixels.Y);
+        DxfLayerImageExportRequest preferences = inputs.ImagePreferences();
+        return () => CreateContext(new LayerImageExportSource(pads, pixels.X, pixels.Y), preferences, pickSavePathAsync);
+    }
+
+    private static LayerImageExportContext CreateContext(
+        LayerImageExportSource source, DxfLayerImageExportRequest preferences, Func<string, string, Task<string?>> pickSavePathAsync)
+    {
         var allNames = Array.AsReadOnly(source.Entries.Select(entry => entry.Name).ToArray());
-        var preferences = inputs.ImagePreferences();
         IReadOnlyList<string> checkedNames = allNames.Contains(preferences.LayerName, StringComparer.Ordinal)
             ? new List<string> { preferences.LayerName }.AsReadOnly()
             : allNames;
         return new LayerImageExportContext(source.Entries, checkedNames, source.CreateDefaultSize(checkedNames),
             preferences.LineWidthPixels, preferences.UseDarkTheme, preferences.Format,
-            source.PadsOfLayer, source.CreateDefaultSize,
+            source.ReadLayer, source.CreateDefaultSize,
             (name, extension) => pickSavePathAsync(LayerImageFileName.SanitizeToken(name), extension),
             static (_, _, _) => Task.FromResult<byte[]?>(null));
     }
 
-    private async Task CompleteLayerImageExportAsync(LayerImageExportContext context, LayerImageExportRequest request)
+    private async Task<(string Status, DxfLayerImageExportRequest? Preferences)> CompleteLayerImageExportAsync(
+        LayerImageExportContext context, LayerImageExportRequest? request)
     {
+        if (request is null || string.IsNullOrWhiteSpace(request.SavePath) || request.Layers.Count == 0)
+        {
+            return ("Layer image export cancelled.", null);
+        }
+
         var writeAsync = context.WriteLayerImagesAsync;
         if (writeAsync is null)
         {
-            effects.SetStatus("Export layer image: writer not wired.");
-            return;
+            return ("Export layer image: writer not wired.", null);
         }
 
         var mode = request.OneFilePerLayer ? LayerImageOutputMode.OnePerLayer : LayerImageOutputMode.OneImage;
         var jobs = LayerImageOutputPlanner.Plan(request.Layers, mode, Path.GetFileNameWithoutExtension(request.SavePath));
         var remembered = request.ToRememberedRequest();
-        var writeRequest = new LayerImageWriteRequest(jobs, context.PadsOfLayer, request.Size,
+        var writeRequest = new LayerImageWriteRequest(jobs, context.ReadLayer, request.Size,
             request.LineWidthPixels, request.UseDarkTheme, request.Format, request.SavePath);
         var paths = await writeAsync(writeRequest);
-        // Preserve writeback to the current preference owner even if the project changed during either await.
-        effects.RememberImagePreferences(remembered);
-        string format = request.Format.ToString().ToUpperInvariant();
-        effects.SetStatus(string.Create(CultureInfo.InvariantCulture,
-            $"Layer image exported ({paths.Count} {(paths.Count == 1 ? "file" : "files")}, {format})."));
         logger.Info(CultureInfo.InvariantCulture,
             "Layer image exported to {0}. files={1}, layers={2}, size={3}x{4}, lineWidth={5}, paddingX={6}, paddingY={7}, format={8}, dark={9}.",
             request.SavePath, paths.Count, request.Layers.Count, request.Size.PixelsX, request.Size.PixelsY,
             request.LineWidthPixels, request.Size.PaddingX, request.Size.PaddingY, request.Format, request.UseDarkTheme);
+        string format = request.Format.ToString().ToUpperInvariant();
+        return (string.Create(CultureInfo.InvariantCulture,
+            $"Layer image exported ({paths.Count} {(paths.Count == 1 ? "file" : "files")}, {format})."), remembered);
     }
 }

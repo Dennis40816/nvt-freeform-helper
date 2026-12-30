@@ -94,7 +94,7 @@ internal sealed class LayerImageExportViewTestSession : IDisposable
         var size = LayerImageSize.CreateDefault(915.52, 119.59, 6480, 848);
         var pads = CreatePreviewPads();
         return new LayerImageExportContext(entries, checkedNames, size, 1m, true, DxfLayerImageFormat.Bmp,
-            name => pads.GetValueOrDefault(name) ?? Array.Empty<CadPad>(), _ => size,
+            name => new LayerImageLayer(name, pads.GetValueOrDefault(name) ?? Array.Empty<CadPad>()), _ => size,
             static (_, _) => Task.FromResult<string?>(null), LayerImagePreviewService.RenderPngAsync);
     }
 
@@ -107,7 +107,7 @@ internal sealed class LayerImageExportViewTestSession : IDisposable
         {
             Entries = entries,
             InitialCheckedLayers = entries.Select(static entry => entry.Name).ToList().AsReadOnly(),
-            PadsOfLayer = static _ => Array.Empty<CadPad>(),
+            ReadLayer = static name => new LayerImageLayer(name, Array.Empty<CadPad>()),
         };
     }
 

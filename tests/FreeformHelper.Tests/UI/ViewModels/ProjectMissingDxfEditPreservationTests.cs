@@ -1,9 +1,13 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Text;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
 
@@ -56,6 +60,173 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.Empty(withCad.VisibleDuplicateCadPadIds);
         Assert.Empty(withCad.DxfCadLayerOverrides);
         Assert.Empty(withCad.DxfCadGeometryOverrides);
+        Assert.Empty(withCad.DxfCombinedCadGroups);
+    }
+
+    /// <summary>Saving without the drawing and opening it again both retain its edits and layer choices.</summary>
+    [AvaloniaFact]
+    public async Task OpeningRecoveredDxfReplaysSavedEditsBeforePublishingItsLayersAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 20), ("signal", 8, 0, 18, 20), ("sensor", 22, 0, 30, 20), ("reference", 30, 0, 40, 20));
+        await SelectCadPadsAsync(original, original.CadPads.Where(pad => pad.Layer == "signal").Select(pad => pad.Id).ToArray());
+        original.CombineSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(original);
+        int outputId = Assert.Single(original.CadPads, pad => pad.Layer == "signal").Id;
+        original.SelectedBoundLayerOption = Assert.Single(original.BoundLayerOptions, option => option.Name == "sensor");
+        original.SelectedRegularSourceLayerOption = Assert.Single(original.RegularSourceLayerOptions, option => option.Name == "reference");
+        Assert.Single(original.LayerToggles, layer => layer.Name == "sensor").IsSelected = false;
+        await WaitForGridRebuildAsync(original);
+        Assert.True(await original.SaveProjectAsync());
+        string path = files.PathFor("project.json");
+        ProjectFile project = JsonProjectStore.Load(path);
+        project.DxfRegularMappingOverrides[outputId] = 1;
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+        string drawing = files.PathFor("input.dxf");
+        byte[] content = TestFiles.ReadBytes(drawing);
+        File.Delete(drawing);
+
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        Assert.Empty(vm.CadPads);
+        Assert.True(await vm.SaveProjectAsync());
+        ProjectFile missing = JsonProjectStore.Load(path);
+        Assert.Equal("sensor", missing.Settings.Grid.BoundLayerName);
+        Assert.Equal("reference", missing.Settings.Grid.RegularSourceLayerName);
+        Assert.False(Assert.Single(missing.UiSnapshot.View.LayerSelections, layer => layer.Name == "sensor").IsSelected);
+
+        TestFiles.WriteBytes(drawing, content);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(drawing);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(1, vm.CombinedCadPadCount);
+        Assert.Equal(outputId, Assert.Single(vm.CadPads, pad => pad.Layer == "signal").Id);
+        Assert.Equal("sensor", vm.SelectedBoundLayerOption.Name);
+        Assert.Equal("reference", vm.SelectedRegularSourceLayerOption.Name);
+        Assert.False(Assert.Single(vm.LayerToggles, layer => layer.Name == "sensor").IsSelected);
+        Assert.True(await vm.SaveProjectAsync());
+        ProjectFile recovered = JsonProjectStore.Load(path);
+        Assert.Equal(1, recovered.DxfRegularMappingOverrides[outputId]);
+        Assert.Equal(outputId, Assert.Single(Assert.Single(recovered.DxfCombinedCadGroups).OutputPads).Id);
+    }
+
+    /// <summary>Replacement pads keep their own geometry even when the old merge used the same IDs.</summary>
+    [AvaloniaFact]
+    public async Task ReplacingMissingDxfDropsUnrestoredMergesBeforeSavingAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("signal", 0, 0, 10, 20), ("signal", 8, 0, 18, 20));
+        int[] ids = original.CadPads.Select(static pad => pad.Id).ToArray();
+        await SelectCadPadsAsync(original, ids);
+        original.CombineSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(original);
+        Assert.Equal(1, original.CombinedCadPadCount);
+        Assert.True(await original.SaveProjectAsync());
+        File.Delete(files.PathFor("input.dxf"));
+        string path = files.PathFor("project.json");
+        ProjectFile project = JsonProjectStore.Load(path);
+        project.DxfRegularMappingOverrides[ids[0]] = 1;
+        project.Settings.Grid.BoundLayerName = "signal";
+        project.Settings.Grid.RegularSourceLayerName = "signal";
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        Assert.Empty(vm.CadPads);
+        string replacement = CreateTempDxfFile(("signal", 0, 0, 5, 10), ("signal", 20, 0, 25, 10));
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(replacement);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(ids, vm.CadPads.Select(static pad => pad.Id));
+        Assert.True(await vm.SaveProjectAsync());
+        ProjectFile saved = JsonProjectStore.Load(path);
+        Assert.Empty(saved.DxfCombinedCadGroups);
+        Assert.Empty(saved.DxfRegularMappingOverrides);
+        Assert.Null(saved.Settings.Grid.BoundLayerName);
+        Assert.Null(saved.Settings.Grid.RegularSourceLayerName);
+
+        FreeformHelperViewModel reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(reopened);
+        Assert.Equal(0, reopened.CombinedCadPadCount);
+        Assert.Equal(vm.CadPads.Select(static pad => pad.Bounds), reopened.CadPads.Select(static pad => pad.Bounds));
+    }
+
+    /// <summary>A changed import option must not renumber the pads that the saved edits point at.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RecoveringMissingDxfParsesItWithTheSavedImportOptionsAsync(bool saveWhileMissing)
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files);
+        string drawing = files.PathFor("input.dxf");
+        // An open polyline ahead of the pads is skipped only while "Only closed polylines" is on.
+        string openPolyline = string.Join(Environment.NewLine,
+            "0", "LWPOLYLINE", "8", "alpha", "70", "0", "90", "3", "10", "12", "20", "0", "10", "14", "20", "0", "10", "14", "20", "5", "");
+        TestFiles.WriteText(drawing, TestFiles.ReadContent(drawing)
+            .Replace("ENTITIES" + Environment.NewLine, "ENTITIES" + Environment.NewLine + openPolyline, StringComparison.Ordinal), Encoding.UTF8);
+        original.PickOpenDxfPathAsync = () => Task.FromResult<string?>(drawing);
+        await original.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(original);
+        await SelectCadPadsAsync(original, [Assert.Single(original.CadPads, static pad => pad.Layer == "beta").Id]);
+        original.DeleteSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(original);
+        Assert.True(await original.SaveProjectAsync(), original.StatusText);
+        var expected = original.CadPads.Select(static pad => (pad.Id, pad.Bounds)).ToArray();
+        byte[] content = TestFiles.ReadBytes(drawing);
+        File.Delete(drawing);
+
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        await WaitForGridRebuildAsync(vm);
+        vm.ImportOnlyClosedPolylines = false;
+        if (saveWhileMissing)
+        {
+            Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+            Assert.True(JsonProjectStore.Load(files.PathFor("project.json")).UiSnapshot.Import.OnlyClosedPolylines);
+        }
+
+        TestFiles.WriteBytes(drawing, content);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(drawing);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Equal(expected, vm.CadPads.Select(static pad => (pad.Id, pad.Bounds)));
+        Assert.True(vm.ImportOnlyClosedPolylines);
+    }
+
+    /// <summary>Recovering the drawing restores the project like a load does, so manual Freeform marks stay.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RecoveringMissingDxfKeepsManualFreeformMarksAsync(bool replayStep2)
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files);
+        original.AutoReplayStep2AfterProjectLoad = replayStep2;
+        int index = original.RegularPads[0].Index;
+        original.ApplyCanvasSelection([], [original.RegularPads[0].RegularPadId]);
+        original.SetFreeformXCommand.Execute(null);
+        Assert.Equal(FreeformType.XWay, original.RegularPads[0].Freeform);
+        Assert.True(await original.SaveProjectAsync(), original.StatusText);
+        string drawing = files.PathFor("input.dxf");
+        byte[] content = TestFiles.ReadBytes(drawing);
+        File.Delete(drawing);
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        await WaitForGridRebuildAsync(vm);
+
+        TestFiles.WriteBytes(drawing, content);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(drawing);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Equal(FreeformType.XWay, Assert.Single(vm.RegularPads, pad => pad.Index == index).Freeform);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        Assert.Equal(FreeformType.XWay, JsonProjectStore.Load(files.PathFor("project.json")).FreeformOverrides[index]);
     }
 
     private static ProjectFile CreateProjectWithDxfEdits(string missingPath)

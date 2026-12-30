@@ -466,9 +466,8 @@ public sealed partial class NotchTableGenerator
         var selectedIdentity = isSelectedResult
             ? NotchV22ResolvedResultService.CreateIdentity(
                 cadPad,
-                context.Grid,
-                candidateCadPool,
-                context.ActiveRegularPadIds,
+                NotchV22ResolvedResultService.BuildPanelSignatures(context.Grid, context.ActiveRegularPadIds),
+                NotchV22ResolvedResultService.BuildPoolSignature(candidateCadPool),
                 context.ResolutionSettings.CompensationModel,
                 context.ResolutionSettings.EnableToRegular,
                 context.ResolutionSettings.EnableToFull,

@@ -140,6 +140,36 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Assert.Equal("alpha", vm.SelectedRegularSourceLayerOption.Name);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LoadingAutomaticLayerSettingsClearsBothSelectionsInOneRebuildAsync(bool reset)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        Assert.True(await vm.SaveProjectAsync());
+        vm.SelectedBoundLayerOption = vm.BoundLayerOptions[1];
+        vm.SelectedRegularSourceLayerOption = vm.RegularSourceLayerOptions[2];
+        await WaitForGridRebuildAsync(vm);
+        Assert.NotNull(vm.SelectedBoundLayerOption.Name);
+        Assert.NotNull(vm.SelectedRegularSourceLayerOption.Name);
+        var builds = RecordNotifications(vm, nameof(vm.RegularPads));
+
+        if (reset)
+        {
+            vm.ResetAllSettingsToDefaults();
+        }
+        else
+        {
+            Assert.True((await vm.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
+        }
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Null(vm.SelectedBoundLayerOption.Name);
+        Assert.Null(vm.SelectedRegularSourceLayerOption.Name);
+        Assert.Single(builds);
+    }
+
     [AvaloniaFact]
     public async Task LoadedLayerNamesAreConsumedBeforeTheNextExplicitLoadAsync()
     {

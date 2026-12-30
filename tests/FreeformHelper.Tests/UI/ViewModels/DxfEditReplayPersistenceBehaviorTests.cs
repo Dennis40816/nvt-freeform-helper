@@ -4,7 +4,6 @@ using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -12,6 +11,31 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class DxfEditReplayPersistenceBehaviorTests
 {
+    [AvaloniaFact]
+    public async Task LoadProject_KeepsEditorCreatedLayerSwitchedOffAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var moved = vm.CadPads[0].Id;
+        vm.ApplyCanvasSelection([moved], []);
+        vm.DxfEditNewLayerName = "review";
+        vm.CreateLayerAndMoveSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Single(vm.LayerToggles, static row => row.Name == "review").IsSelected = false;
+        await vm.WaitForGridRebuildIdleAsync();
+        var visible = Assert.Single(vm.CadPads).Id;
+        Assert.NotEqual(moved, visible);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+
+        var loaded = files.CreateViewModel();
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+        await loaded.WaitForGridRebuildIdleAsync();
+
+        Assert.False(Assert.Single(loaded.LayerToggles, static row => row.Name == "review").IsSelected);
+        Assert.Equal(visible, Assert.Single(loaded.CadPads).Id);
+        Assert.Equal(1, loaded.RelayeredCadPadCount);
+    }
+
     [AvaloniaFact]
     public async Task LoadProject_PartiallyConflictingGroup_ReleasesOutputIdsForTheNextGroupAsync()
     {
@@ -112,7 +136,7 @@ public sealed class DxfEditReplayPersistenceBehaviorTests
     }
 
     private static CadPad ReadSource(ProjectFile project) =>
-        Assert.Single(new DxfImportService().ImportFromPath(project.LastDxfPath!, new DxfImportOptions()).Pads);
+        Assert.Single(DxfPadImporter.ImportForCadLoad(project.LastDxfPath!, new DxfImportOptions()).Cad.Pads);
 
     private static ProjectDxfCombinedCadGroup CreateGroup(CadPad source, int groupId, int outputId, string name) => new()
     {

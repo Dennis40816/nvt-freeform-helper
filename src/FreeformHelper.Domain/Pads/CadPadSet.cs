@@ -32,18 +32,15 @@ public sealed class CadPadSet
     /// </summary>
     /// <param name="pads">The list of CAD pads.</param>
     /// <returns>A <see cref="Rect2"/> representing the overall bounding box, or an empty rect if no pads.</returns>
-    private static Rect2 ComputeBounds(IReadOnlyList<CadPad> pads)
+    public static Rect2 ComputeBounds(IReadOnlyList<CadPad> pads)
     {
-        Rect2 b = default; // Initialize with default (empty) Rect2
-        var has = false; // Flag to track if any pads have been processed
-        foreach (var p in pads)
+        ArgumentNullException.ThrowIfNull(pads);
+        Rect2 bounds = default;
+        foreach (CadPad pad in pads)
         {
-            // If this is the first pad, initialize 'b' with its bounds.
-            // Otherwise, union 'b' with the current pad's bounds.
-            b = has ? Rect2.Union(b, p.Bounds) : p.Bounds;
-            has = true;
+            bounds = Rect2.Union(bounds, pad.Bounds);
         }
-        // If no pads were present, return a zero-sized rectangle.
-        return has ? b : new Rect2(0, 0, 0, 0);
+
+        return bounds;
     }
 }

@@ -116,7 +116,13 @@ public sealed partial class DxfWorkspaceViewModel
     /// <summary>Gets or sets the available DXF regular source layers.</summary>
     [ObservableProperty] private ObservableCollection<RegularSourceLayerOption> _regularSourceLayerOptions = new();
 
-    internal void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot)
+    internal void ApplyCadLayerUiSnapshot(CadLayerUiSnapshot snapshot, bool rebuildBounds)
+    {
+        PublishCadLayerOptions(snapshot);
+        FilterCadPads(rebuildBounds);
+    }
+
+    internal void PublishCadLayerOptions(CadLayerUiSnapshot snapshot)
     {
         PublishLayerToggles(snapshot.ToggleStates);
         HasCadLayers = snapshot.HasCadLayers;
@@ -146,7 +152,6 @@ public sealed partial class DxfWorkspaceViewModel
         DxfEdit.NotifyDxfEditPanelActionStateChanged();
         RefreshDxfRegularSourceHint();
         NotifyCadLayerAggregateStateChanged();
-        FilterCadPadsByLayer();
     }
 
     private void PublishLayerToggles(IEnumerable<CadLayerToggleState> states)

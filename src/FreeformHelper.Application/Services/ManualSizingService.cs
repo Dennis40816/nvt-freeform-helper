@@ -58,20 +58,17 @@ public static partial class ManualSizingService
     /// <param name="grid">The <see cref="GridSettings"/> to update.</param>
     public static void EnsureSizingLists(GridSettings grid)
     {
-        var cols = Math.Max(1, grid.XChannels);
-        var rows = Math.Max(1, grid.YChannels);
-
-        // Ensure main column widths/overrides and row heights/overrides lists are correctly sized.
-        // Also ensure jagged lists for row-local width overrides and column-local height overrides are correctly sized.
-        grid.ReplaceSizingCollections(
-            RegularGridBuilder.Resize(grid.ColumnWidths, cols, 0.0),
-            RegularGridBuilder.Resize(grid.RowHeights, rows, 0.0),
-            RegularGridBuilder.Resize(grid.ColumnOverrides, cols, false),
-            RegularGridBuilder.Resize(grid.RowOverrides, rows, false),
-            EnsureJagged(grid.RowWidthOverrides, rows, cols, 0.0),
-            EnsureJagged(grid.RowWidthOverrideFlags, rows, cols, false),
-            EnsureJagged(grid.ColumnHeightOverrides, cols, rows, 0.0),
-            EnsureJagged(grid.ColumnHeightOverrideFlags, cols, rows, false));
+        ArgumentNullException.ThrowIfNull(grid);
+        int cols = Math.Max(1, grid.XChannels);
+        int rows = Math.Max(1, grid.YChannels);
+        EnsureSize(grid.ColumnWidths, cols);
+        EnsureSize(grid.RowHeights, rows);
+        EnsureSize(grid.ColumnOverrides, cols);
+        EnsureSize(grid.RowOverrides, rows);
+        EnsureJagged(grid, grid.RowWidthOverrides, rows, cols);
+        EnsureJagged(grid, grid.RowWidthOverrideFlags, rows, cols);
+        EnsureJagged(grid, grid.ColumnHeightOverrides, cols, rows);
+        EnsureJagged(grid, grid.ColumnHeightOverrideFlags, cols, rows);
     }
 }
 

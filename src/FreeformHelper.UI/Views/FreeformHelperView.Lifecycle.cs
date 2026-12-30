@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -170,30 +169,6 @@ public sealed partial class FreeformHelperView
         _initialFitHandler = Handler;
         window.LayoutUpdated += Handler;
         Dispatcher.Post(() => Handler(null, EventArgs.Empty), DispatcherPriority.Loaded);
-    }
-
-    private void OnLayerTogglePointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (sender is not ToggleButton control)
-        {
-            return;
-        }
-
-        if (control.DataContext is not LayerToggle toggle)
-        {
-            return;
-        }
-
-        if (DataContext is not FreeformHelperViewModel viewModel)
-        {
-            return;
-        }
-
-        if (LayerTogglePointerPolicy.IsSoloRequest(e.GetCurrentPoint(this).Properties.IsLeftButtonPressed, e.KeyModifiers))
-        {
-            viewModel.ApplyLayerSelection(toggle, soloSelect: true);
-            e.Handled = true;
-        }
     }
 
     private void ScheduleDeferredUiHooks()

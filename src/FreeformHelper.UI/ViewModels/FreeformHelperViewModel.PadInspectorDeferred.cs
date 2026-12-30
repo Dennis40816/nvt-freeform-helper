@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Threading;
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels.Inspector;
 using Nvt.Core.Avalonia.Threading;
@@ -76,14 +77,9 @@ public sealed partial class FreeformHelperViewModel
     }
 
     private static Task<NotchV22ResolvedResult> BuildDeferredInspectorResolvedAsync(
-        InspectorDeferredCadRequest request, CancellationToken cancellationToken)
+        NotchComputationRequest request, CancellationToken cancellationToken)
     {
-        var resolutionRequest = new NotchResolvedResultRequest(
-            request.CadPad, request.Grid, request.Settings, request.AllCadPads, request.ActiveRegularPadIds,
-            request.CompensationModel, request.EnableToRegular, request.EnableToFull,
-            request.EnableToFullRuleEngine, request.EnableToFullRuleTrace, request.StrictOverlapRatio,
-            request.AnchorIcIndex, request.AnchorDiffIndex, request.AllocationAreaMode);
-        return Task.Run(() => NotchDetailUseCase.BuildResolvedResult(resolutionRequest), cancellationToken);
+        return Task.Run(() => NotchDetailUseCase.BuildResolvedResult(request), cancellationToken);
     }
 
     public void QueueDeferredCadInspectorSnapshotRefresh(int cadPadId) =>

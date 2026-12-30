@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using FreeformHelper.Application.Services;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
 using Xunit;
@@ -11,20 +12,20 @@ public sealed class NotchDisplayProjectorDiagnosticBehaviorTests
     public void Build_WithoutEmittedMembership_ExcludesAnchorAndBelowGateTargetsFromEffectiveList()
     {
         using var culture = TestCulture.UseEnUs();
-        NotchDisplayTargetInput[] targets =
+        NotchV22TargetAllocation[] targets =
         [
             new(IcIndex: 0, DiffIndex: 7, EffectiveArea: 50, Ratio: 0.5,
                 RatioPercentRounded: 50, PassesStrictThreshold: true, IsAnchorDiff: true,
                 ToFullAppliedRegularCount: 0, RegularCount: 1,
-                RegularAreas: [new NotchDisplayRegularAreaInput(42, 50)], RegularPadIds: [42]),
+                RegularAreas: [new NotchV22TargetRegularArea(42, 50)], RegularPadIds: [42]),
             new(IcIndex: 0, DiffIndex: 8, EffectiveArea: 30, Ratio: 0.3,
                 RatioPercentRounded: 30, PassesStrictThreshold: true, IsAnchorDiff: false,
                 ToFullAppliedRegularCount: 0, RegularCount: 1,
-                RegularAreas: [new NotchDisplayRegularAreaInput(43, 30)], RegularPadIds: [43]),
+                RegularAreas: [new NotchV22TargetRegularArea(43, 30)], RegularPadIds: [43]),
             new(IcIndex: 0, DiffIndex: 9, EffectiveArea: 20, Ratio: 0.2,
                 RatioPercentRounded: 20, PassesStrictThreshold: false, IsAnchorDiff: false,
                 ToFullAppliedRegularCount: 0, RegularCount: 1,
-                RegularAreas: [new NotchDisplayRegularAreaInput(44, 20)], RegularPadIds: [44]),
+                RegularAreas: [new NotchV22TargetRegularArea(44, 20)], RegularPadIds: [44]),
         ];
 
         var display = NotchDisplayProjector.Build(

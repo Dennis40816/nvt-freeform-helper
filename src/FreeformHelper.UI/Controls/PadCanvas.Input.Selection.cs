@@ -173,7 +173,7 @@ public sealed partial class PadCanvas
     private HitResult HitTest(Point point, bool regularOnly = false, Point? previousClick = null)
     {
         Point2 world = ScreenToWorld(point);
-        EnsureSelectionIndexes(regularOnly: false, showRegular: ShowRegular);
+        EnsureSelectionIndexes(regularOnly, ShowRegular);
         HitResult hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
         if (regularOnly || !ShowCad || ReferencePads is not { Count: > 0 } pads) return hit;
 
@@ -244,22 +244,24 @@ public sealed partial class PadCanvas
             notifySelectionChanged: true);
     }
 
-    private void ApplyExtendSelection(HitResult anchorHit, HitResult currentHit)
+    private bool TryExtendSelection(HitResult hit)
     {
-        SelectPadsInWorldRect(PadSelectionPolicy.ExtendBounds(GetPadCenter(anchorHit), GetPadCenter(currentHit)), additive: false);
+        if (_selectionState.LastSingleSelectedPad is not { } anchor ||
+            GetPadBounds(anchor) is not { } start || GetPadBounds(hit) is not { } end) return false;
+        SelectPadsInWorldRect(PadSelectionPolicy.ExtendBounds(GetBoundsCenter(start), GetBoundsCenter(end)), additive: false);
         InvalidateVisual();
         RaiseSelectionChanged();
+        return true;
     }
 
-    private Point2 GetPadCenter(HitResult hit)
+    private Rect2? GetPadBounds(HitResult hit)
     {
-        Rect2? bounds = hit.kind switch
+        return hit.kind switch
         {
             HitKind.Cad => CanvasCadPads.FirstOrDefault(pad => pad.Id == hit.idOrIndex)?.Bounds,
             HitKind.Regular => RegularPads?.FirstOrDefault(pad => pad.Index == hit.idOrIndex)?.Bounds,
             HitKind.None or _ => null,
         };
-        return bounds is { } value ? GetBoundsCenter(value) : default;
     }
 
     /// <summary>

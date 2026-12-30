@@ -115,13 +115,7 @@ public sealed partial class IndexMappingReportViewModel : ObservableObject
     public int VisibleDecisionCount => DecisionRows.Count;
     public int VisibleAggregateDecisionCount => AggregateDecisionRows.Count;
     public int TotalDecisionCount => _workspaceSnapshot.DecisionRows.Count;
-    public int OpenIssueCount => CountMismatchDecisionCount +
-                                 UnmappedDecisionCount +
-                                 LowConfidenceDecisionCount +
-                                 AmbiguousDecisionCount +
-                                 DuplicateDiffDecisionCount +
-                                 ChangedByMaskDecisionCount +
-                                 RemovedByMaskDecisionCount;
+    public int OpenIssueCount => _workspaceSnapshot.Metrics.TotalDecisionCount;
     public string OverallStatusText => !_presentation.IsCurrent ? _presentation.StatusText : OpenIssueCount == 0 ? "pass" : "warning";
     public string DecisionSummaryText => HasDecisionRows
         ? $"Showing {VisibleDecisionCount} entity rows under {SelectedFilterLabel}."

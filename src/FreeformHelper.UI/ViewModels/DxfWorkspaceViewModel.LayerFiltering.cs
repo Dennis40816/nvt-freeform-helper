@@ -49,7 +49,7 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal void FilterCadPadsByLayer() => FilterCadPads(RecalcBoundsOnLayerFilter);
 
-    private void FilterCadPads(bool rebuildBounds)
+    internal void FilterCadPads(bool rebuildBounds)
     {
         if (Document.Cad is null)
         {
@@ -60,7 +60,7 @@ public sealed partial class DxfWorkspaceViewModel
             maps.AssignmentConflicts = Array.Empty<CadOutputFwDiffConflict>();
             maps.DisplayIndexByCadId.Clear();
             IndexMapping.Assignment.SetLatestCadOutputFwDiffAssignmentDecisions(new Dictionary<int, CadOutputFwDiffAssignmentDecision>());
-            DxfEdit.RefreshDxfEditLayerOptions(Array.Empty<string>());
+            DxfEdit.ClearDxfEditLayerOptions();
             InvalidateMatchAfterFilter();
             return;
         }
@@ -74,6 +74,8 @@ public sealed partial class DxfWorkspaceViewModel
                 RefreshDxfRegularSourceHint();
             }
 
+            // The indices read the match, so drop the old match before they are rebuilt.
+            _layerOperations.ClearPadMatchResult();
             IndexMapping.Assignment.UpdateCadOutputFwDiffIndexing(visiblePads);
             InvalidateMatchAfterFilter();
 
@@ -160,28 +162,28 @@ public sealed partial class DxfWorkspaceViewModel
         return Document.BuildActiveCad();
     }
 
-    /// <summary>Explains why a pad move would break a correct reference layer, or returns null when it may go ahead.</summary>
-    internal string? DescribeBlockedPadMove(CadPadSet moved)
+    /// <summary>Explains why a pad edit would break a correct reference layer, or returns null when it may go ahead.</summary>
+    internal string? DescribeBlockedPadEdit(CadPadSet proposed, IReadOnlySet<int>? proposedHidden)
     {
         if (ReferenceLayerName is null || ValidateRegularSource(Document.Cad).Source.State != DxfRegularSourceState.Ready)
         {
             return null;
         }
 
-        var (after, x, y) = ValidateRegularSource(moved);
+        var (after, x, y) = ValidateRegularSource(proposed, proposedHidden);
         return after.State == DxfRegularSourceState.Ready
             ? null
             : $"DXF edit: nothing changed. Reference layer '{ReferenceLayerName}' needs {x * y} pads and would have {after.PadCount}.";
     }
 
-    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad)
+    private (DxfRegularSourceValidation Source, int X, int Y) ValidateRegularSource(CadPadSet? cad, IReadOnlySet<int>? proposedHidden = null)
     {
         var settings = _layerOperations.ReadRegularSource();
         var x = Math.Max(1, (int)Math.Round(settings.X));
         var y = Math.Max(1, (int)Math.Round(settings.Y));
         var cascade = Math.Max(1, (int)Math.Round(settings.Cascade));
         return (GridSourceRules.ValidateDxfLayer(
-            cad, SelectedRegularSourceLayerOption?.Name, Document.BuildEffectiveHiddenIds(), x, y, cascade), x, y);
+            cad, SelectedRegularSourceLayerOption?.Name, proposedHidden ?? Document.BuildEffectiveHiddenIds(), x, y, cascade), x, y);
     }
 
     internal void RefreshDxfRegularSourceHint()

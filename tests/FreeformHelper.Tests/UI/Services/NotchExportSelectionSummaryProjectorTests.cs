@@ -18,9 +18,11 @@ public sealed class NotchExportSelectionSummaryProjectorTests
 
         var snapshot = NotchExportSelectionSummaryProjector.Build(
             rows,
-            visibleRows,
-            NotchAlgorithmVersion.V22);
+            (visibleRows.Length, visibleRows.Count(static row => row.IsSelected)),
+            NotchAlgorithmVersion.V22,
+            out NotchExportRowItemViewModel[] selectedRows);
 
+        Assert.Same(rows[0], Assert.Single(selectedRows));
         Assert.Equal(2, snapshot.AllRowCount);
         Assert.Equal(2, snapshot.VisibleCount);
         Assert.Equal(1, snapshot.SelectedCount);
@@ -47,9 +49,11 @@ public sealed class NotchExportSelectionSummaryProjectorTests
 
         var snapshot = NotchExportSelectionSummaryProjector.Build(
             rows,
-            Array.Empty<NotchExportRowItemViewModel>(),
-            selectedVersion: null);
+            (0, 0),
+            selectedVersion: null,
+            out NotchExportRowItemViewModel[] selectedRows);
 
+        Assert.Empty(selectedRows);
         Assert.Equal("Export selected", snapshot.ExportButtonText);
         Assert.False(snapshot.HasRows);
         Assert.False(snapshot.HasSelection);

@@ -49,6 +49,7 @@ public sealed class ReferenceLayerTests
         vm.SetCadOutputFwDiffIndexOverride(pad.Id, 1);
         await vm.ShowNotchDetailCommand.ExecuteAsync(null);
 
+        Assert.Empty(vm.SelectedCadPadIds);
         Assert.Same(pad, vm.SelectionSummaryResult.ReferencePad);
         Assert.Equal("Selected: CAD 0 · Reference 1", vm.SelectionSummaryResult.HeaderText);
         Assert.False(vm.TryGetCadOutputFwDiffIndex(pad.Id, out _));
@@ -57,7 +58,10 @@ public sealed class ReferenceLayerTests
         Assert.Null(vm.NotchCacheForTests.LastGeneratedTable);
 
         vm.ApplyCanvasSelection([sensor.Id, pad.Id], []);
+        Assert.Equal(sensor.Id, Assert.Single(vm.SelectedCadPadIds));
         Assert.Equal("Selected: CAD 1 · Reference 1", vm.SelectionSummaryResult.HeaderText);
+        Assert.Null(vm.SelectionSummaryResult.ReferencePad);
+        Assert.Equal("2 pads selected", vm.PadInspectorSelectionSummaryText);
         vm.CombineSelectedCadPadsCommand.Execute(null);
         Assert.False(vm.HasCombinedCadPads);
         Assert.Equal(0, vm.DeletedCadPadCount);
@@ -124,6 +128,46 @@ public sealed class ReferenceLayerTests
         }
 
         Assert.Null(visible);
+    }
+
+    /// <summary>A blocked restore preserves the grid and the batches for a later valid restore.</summary>
+    [AvaloniaFact]
+    public async Task RestoringExtraReferencePad_PreservesReadyGridAndRestoreHistoryAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        FreeformHelperViewModel vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
+            ("cells", 0, 0, 20, 20), ("cells", 20, 0, 40, 20), ("cells", 40, 0, 60, 20), ("signal", 1, 1, 9, 9));
+        int extra = Assert.Single(vm.CadPads, static pad => pad.Bounds.MinX == 40).Id;
+        vm.UseAsReferenceLayer(vm.LayerToggles.Single(static row => row.Name == "cells"));
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Empty(vm.RegularPads);
+        vm.ApplyCanvasSelection([extra], []);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(2, vm.RegularPads.Count);
+        vm.ApplyCanvasSelection([Assert.Single(vm.CadPads).Id], []);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        vm.RestoreAllHiddenCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.Contains("needs 2 pads and would have 3", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal(2, vm.DeletedCadPadCount);
+        Assert.Equal(2, vm.RegularPads.Count);
+        vm.RestoreLastDeletedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal("signal", Assert.Single(vm.CadPads).Layer);
+        vm.RestoreLastDeletedCadPadsCommand.Execute(null);
+        Assert.Equal(1, vm.DeletedCadPadCount);
+        Assert.Equal(2, vm.RegularPads.Count);
+
+        vm.RegularSourceMode = RegularSourceMode.GeneratedGrid;
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.RestoreLastDeletedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(0, vm.DeletedCadPadCount);
+        Assert.Contains(vm.CadPads, pad => pad.Id == extra);
     }
 
     [AvaloniaFact]

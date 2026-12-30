@@ -18,6 +18,42 @@ namespace FreeformHelper.Tests;
 public sealed class ProjectSaveLoadUserWorkRoundTripTests
 {
     [AvaloniaFact]
+    public async Task SaveLoadKeepsEditsOnTheSamePadsAfterImportChoicesChangeAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        // An open polyline comes between the two closed pads in this drawing.
+        var path = DxfSinglePassImportTests.WriteTempDxf(0);
+        try
+        {
+            var vm = files.CreateViewModel();
+            vm.ImportOnlyClosedPolylines = true;
+            vm.ImportBlockPolylines = false;
+            vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(path);
+            await vm.OpenDxfCommand.ExecuteAsync(null);
+            await WaitForGridRebuildAsync(vm);
+            Assert.Equal(2, vm.CadPads.Count);
+            await SelectCadPadsAsync(vm, [vm.CadPads.Max(static pad => pad.Id)]);
+            vm.DeleteSelectedCadPadsCommand.Execute(null);
+            await WaitForGridRebuildAsync(vm);
+            var visible = CaptureVisibleCad(vm);
+            Assert.Single(visible);
+
+            vm.ImportOnlyClosedPolylines = false;
+            vm.ImportBlockPolylines = true;
+            Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+            var loaded = await LoadFreshAsync(files);
+
+            Assert.Equal(visible, CaptureVisibleCad(loaded));
+            Assert.True(loaded.ImportOnlyClosedPolylines);
+            Assert.False(loaded.ImportBlockPolylines);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task SaveLoadPreservesEditedDxfExportAndManualRegularWorkAsync()
     {
         using var files = new LoadingModeTestScope();

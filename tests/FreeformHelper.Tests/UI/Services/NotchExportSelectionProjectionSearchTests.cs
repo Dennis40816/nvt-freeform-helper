@@ -11,6 +11,106 @@ namespace FreeformHelper.Tests;
 public sealed class NotchExportSelectionProjectionSearchTests
 {
     [Fact]
+    public void FieldSearchParsesOnceAndBuildsTextOnlyForSurvivingMixedTerms()
+    {
+        NotchExportRowItemViewModel[] rows = Enumerable.Range(0, 30_000)
+            .Select(static id => new NotchExportRowItemViewModel(id,
+                NotchExportSelectionTestData.CreateLinkedRow(cadPadId: id, comment: "edge transfer"))).ToArray();
+
+        NotchExportSelectionProjectionSnapshot field = Build(rows, "cad=123");
+        NotchExportSelectionProjectionSnapshot mixed = Build(rows, "C=123 \"edge transfer\"");
+
+        Assert.Same(rows[123], Assert.Single(field.VisibleRows));
+        Assert.Equal(field.VisibleRows, mixed.VisibleRows);
+        Assert.Equal(1, field.Counts.Parses);
+        Assert.Equal(rows.Length, field.Counts.Candidates);
+        Assert.Equal(0, field.Counts.SearchTexts);
+        Assert.Equal(1, mixed.Counts.Parses);
+        Assert.Equal(rows.Length, mixed.Counts.Candidates);
+        Assert.Equal(1, mixed.Counts.SearchTexts);
+    }
+
+    [Fact]
+    public void PreviewPublishesOnceAndReusesVersionCountsWhenOnlySearchChanges()
+    {
+        var table = new NotchTable(Enumerable.Range(0, 30_000).Select(static id =>
+            new NotchTableRow(id / 10_000, id, id, id, new NotchV22Node(id, 95, id + 1, 5, 65535, 0, 0),
+                id % 2 == 0 ? "edge transfer" : "center transfer")).ToArray());
+        int callbacks = 0;
+        var vm = new NotchExportSelectionViewModel(table, _ => callbacks++);
+        vm.ApplyWorkspaceSelection([10_001, 1, 0], [20_001]);
+        Assert.Equal([0, 1, 10_001, 20_001], vm.WorkspaceLinkedRows.Select(static row => row.RowIndex));
+        Assert.Equal(30_000, vm.Rows.Count);
+        Assert.Equal(0, vm.ProjectionCounts.Sorts);
+        Assert.Equal(1, vm.RowPublications);
+        Assert.Equal(1, vm.SummaryBuilds);
+        Assert.Equal(3, vm.IcGroups.Count);
+        Assert.All(vm.IcGroups, static group => Assert.Equal(1, group.CountUpdates));
+        string distribution = vm.DistributionText;
+        int publications = 0;
+        var selectionChanges = new List<string>();
+        vm.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(vm.Rows))
+            {
+                publications++;
+            }
+            else if (change.PropertyName == nameof(vm.SelectedCount))
+            {
+                selectionChanges.Add("parent");
+            }
+        };
+        int assignments = vm.PreviewFlagWrites;
+
+        vm.SearchKeyword = "center";
+
+        Assert.Equal(1, publications);
+        Assert.Equal(2, vm.RowPublications);
+        Assert.Equal(0, vm.ProjectionCounts.Sorts);
+        Assert.Equal(1, vm.SummaryBuilds);
+        Assert.Equal(distribution, vm.DistributionText);
+        Assert.Equal(15_000, vm.Rows.Count);
+        Assert.Equal(15_000, vm.HiddenSelectedRowCount);
+        Assert.Equal([1, 10_001, 20_001], vm.WorkspaceLinkedRows.Select(static row => row.RowIndex));
+        Assert.Equal(3, vm.IcGroups.Count);
+        Assert.All(vm.IcGroups, static group => Assert.Equal(1, group.CountUpdates));
+        Assert.Same(vm.Rows[0], vm.SelectedRow);
+        Assert.Equal(assignments + 2, vm.PreviewFlagWrites);
+        Assert.Equal(0, callbacks);
+        Assert.Equal(table.Rows, vm.BuildSelectedTable().Rows);
+
+        NotchExportIcGroupViewModel group = vm.IcGroups[0];
+        group.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(group.SelectedCount))
+            {
+                selectionChanges.Add("group");
+                Assert.Equal(29_999, vm.SelectedCount);
+                Assert.Equal("Selected 29999/30000 rows · shown 15000.", vm.SummaryText);
+            }
+        };
+
+        vm.Rows[0].IsSelected = false;
+        Assert.Equal(["parent", "group"], selectionChanges);
+        Assert.Equal(15_000, vm.HiddenSelectedRowCount);
+        vm.SearchKeyword = string.Empty;
+        Assert.Equal(0, vm.HiddenSelectedRowCount);
+    }
+
+    [Fact]
+    public void DiffSortKeepsLinkedRowsInRowIdOrder()
+    {
+        NotchExportSelectionFilterState filter = CreateFilter("transfer") with { SortMode = NotchExportSortMode.DiffAscending };
+        NotchExportSelectionProjectionSnapshot snapshot = NotchExportSelectionProjectionBuilder.Build(
+            CreateRows(), filter, [210, 211], []);
+
+        Assert.Equal([1, 0], snapshot.VisibleRows.Where(static row => row.Row.CadPadId is 210 or 211)
+            .Select(static row => row.RowIndex));
+        Assert.Equal([0, 1], snapshot.WorkspaceLinkedRows.Select(static row => row.RowIndex));
+        Assert.Equal(2, snapshot.Counts.Sorts);
+    }
+
+    [Fact]
     public void Build_EmptyQuotedSearchKeepsVersionModeAndSelectionScope()
     {
         using var culture = TestCulture.UseEnUs();

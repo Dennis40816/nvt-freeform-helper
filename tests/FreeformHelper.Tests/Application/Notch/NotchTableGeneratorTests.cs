@@ -39,7 +39,8 @@ public sealed partial class NotchTableGeneratorTests
         var switches = settings.Notch.ResolveStep3Switches();
         var areaMode = NotchV22TargetAllocationPolicy.ResolveAreaMode(model);
         var identity = NotchV22ResolvedResultService.CreateIdentity(
-            cad.Pads[0], grid, cad.Pads, null, model,
+            cad.Pads[0], NotchV22ResolvedResultService.BuildPanelSignatures(grid, null),
+            NotchV22ResolvedResultService.BuildPoolSignature(cad.Pads), model,
             switches.EnableToRegular, switches.EnableToFull,
             settings.Notch.EnableToFullRuleEngine, settings.Notch.EnableToFullRuleTrace,
             false, settings.Notch.BoundaryVirtualAreaCapRatio, 0.001, anchorIc, sourceDiff, areaMode);

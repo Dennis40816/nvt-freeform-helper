@@ -52,7 +52,7 @@ public sealed partial class FreeformHelperViewModel
         ResetWorkflowFromMatch: () => ResetWorkflowFromStep(WorkflowStepId.Step1Match, showStatus: false),
         RebuildGridWithoutFit: () => _ = TriggerGridRebuildAsync(requestFit: false),
         SetStatusError,
-        PushUndo,
+        PushDrawingUndo,
         _logger);
 
     /// <inheritdoc cref="DxfWorkspaceViewModel.RecalcBoundsOnLayerFilter"/>
@@ -96,7 +96,8 @@ public sealed partial class FreeformHelperViewModel
         if (SelectedRegularSourceLayerOption?.Name == from) _pendingLayerSelection.RegularSourceLayerName = to;
         if (DxfEditTargetLayerName == from) DxfEditTargetLayerName = to;
         if (DxfEditRotationLayerName == from) DxfEditRotationLayerName = to;
-        DxfWorkspace.ApplyCadLayerUiSnapshot(BuildCadLayerUiSnapshot(_cad!, _projectUiSnapshotMapper.BuildLayerSelections()));
+        DxfWorkspace.ApplyCadLayerUiSnapshot(
+            BuildCadLayerUiSnapshot(_cad!, _projectUiSnapshotMapper.BuildLayerSelections()), rebuildBounds: false);
     }
 
     // Compatibility adapter for the protected settings sync callback; the child owns the state.

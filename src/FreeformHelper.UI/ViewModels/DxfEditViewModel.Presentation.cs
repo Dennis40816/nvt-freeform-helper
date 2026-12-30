@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.UI.CadEditing;
@@ -55,32 +54,11 @@ public sealed partial class DxfEditViewModel
     public string RotatedDxfEditBadgeTooltip =>
         FormattableString.Invariant($"Rotated pads: {RotatedCadPadCount}. Click to open geometry-rotation details.");
 
-    internal void RefreshDxfEditLayerOptions(IReadOnlyList<string> layerNames)
+    internal void ClearDxfEditLayerOptions()
     {
-        var ordered = layerNames
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        DxfEditLayerOptions = new ObservableCollection<string>(ordered);
-
-        if (ordered.Count == 0)
-        {
-            DxfEditTargetLayerName = string.Empty;
-            DxfEditRotationLayerName = string.Empty;
-            NotifyDxfEditPanelActionStateChanged();
-            return;
-        }
-
-        var selected = ordered.FirstOrDefault(name =>
-            string.Equals(name, DxfEditTargetLayerName, StringComparison.OrdinalIgnoreCase))
-            ?? ordered[0];
-        DxfEditTargetLayerName = selected;
-        var rotationSelected = ordered.FirstOrDefault(name =>
-            string.Equals(name, DxfEditRotationLayerName, StringComparison.OrdinalIgnoreCase))
-            ?? ordered[0];
-        DxfEditRotationLayerName = rotationSelected;
+        DxfEditLayerOptions = [];
+        DxfEditTargetLayerName = string.Empty;
+        DxfEditRotationLayerName = string.Empty;
         NotifyDxfEditPanelActionStateChanged();
     }
 

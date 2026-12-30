@@ -1,4 +1,5 @@
 using FreeformHelper.Application.Export;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.Application.Settings;
@@ -42,13 +43,14 @@ public sealed class NotchSettings
         _enabledVersions = NormalizeEnabledVersions(versions);
     }
 
-
+    /// <summary>The firmware placeholder for unused entries when the project has no override.</summary>
+    public const int DefaultNullValue = ushort.MaxValue;
 
     /// <summary>
     /// Gets or sets the integer value used to represent a "NULL" or undefined entry
     /// within the generated notch tables. The value must fit the firmware UINT16 domain.
     /// </summary>
-    public int NullValue { get; set; } = 65535;
+    public int NullValue { get; set; } = DefaultNullValue;
 
     internal static void ValidateNullValueOrThrow(int nullValue)
     {
@@ -56,6 +58,21 @@ public sealed class NotchSettings
         {
             throw new InvalidOperationException("NullValue must be in [0,65535].");
         }
+    }
+
+    /// <summary>Percentage represented by one linked Min share step.</summary>
+    public static decimal ThresholdPercentStep { get; } = 100m / NotchThresholdQ7Contract.Scale;
+
+    /// <summary>Converts a Q7 threshold to the percentage retained when a project unlinks its gates.</summary>
+    public static decimal ThresholdDisplayPercent(decimal q7)
+    {
+        return Math.Round(q7 * ThresholdPercentStep, 2);
+    }
+
+    /// <summary>Converts a percentage in the editor range to the nearest Q7 threshold.</summary>
+    public static int ThresholdQ7FromPercent(decimal percent)
+    {
+        return (int)Math.Round(percent / ThresholdPercentStep, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>
@@ -145,12 +162,18 @@ public sealed class NotchSettings
     /// </summary>
     public (bool EnableToRegular, bool EnableToFull) ResolveStep3Switches()
     {
-        return CompensationModel switch
+        return ResolveStep3Switches(CompensationModel, EnableToRegular, EnableToFull);
+    }
+
+    /// <summary>Applies the preset while retaining the supplied switches for Current Gain.</summary>
+    public static (bool EnableToRegular, bool EnableToFull) ResolveStep3Switches(
+        NotchCompensationModel model, bool currentGainEnableToRegular, bool currentGainEnableToFull)
+    {
+        return model switch
         {
-            NotchCompensationModel.CurrentGain => (EnableToRegular, EnableToFull),
             NotchCompensationModel.ConservativeNoGain => (true, true),
             NotchCompensationModel.Disabled => (false, false),
-            _ => (EnableToRegular, EnableToFull),
+            NotchCompensationModel.CurrentGain or _ => (currentGainEnableToRegular, currentGainEnableToFull),
         };
     }
 

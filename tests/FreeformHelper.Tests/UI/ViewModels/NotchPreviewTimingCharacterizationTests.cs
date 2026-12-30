@@ -3,6 +3,7 @@
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Controls;
 using FreeformHelper.UI.ViewModels;
 using Nvt.Core.TestSupport;
 using Xunit;
@@ -50,6 +51,49 @@ public sealed class NotchPreviewTimingCharacterizationTests
         await HeadlessUiPump.WaitUntilAsync(() => vm.NotchCanvasPreviewItems.Count == 2, "Multi-selection preview did not refresh.");
 
         Assert.Equal(cadIds, vm.NotchCanvasPreviewItems.Select(static item => item.CadPadId));
+    }
+
+    [AvaloniaFact]
+    public async Task RepeatedPreviewPreparesEachPanelInputOnceAndHitsEveryResolvedResultAsync()
+    {
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
+        FreeformHelperViewModel vm = await CreatePreviewViewModelAsync(files, dxf, clock);
+        int[] ids = vm.CadPads.Select(static pad => pad.Id).ToArray();
+        vm.ApplyCanvasSelection(ids, []);
+
+        NotchComputationInputs.Counts counts = vm.NotchInputCounts;
+        (int Sorts, int Queries, int Sets, int Hashes, int Pools) ReadCounts()
+        {
+            return (counts.Sorts, counts.MembershipQueries, counts.ActiveSets, counts.ActiveHashes, counts.PoolHashes);
+        }
+
+        (int Panel, int Pool, int Boundaries, int Queries) ReadBuilds()
+        {
+            return (counts.PanelSignatures, counts.PoolSignatures, counts.BoundarySets, counts.BoundaryQueries);
+        }
+
+        vm.NotchWorkspace.ClearStep3Result();
+        long misses = vm.GetNotchCompensationCacheMetrics().MissCount;
+        (int Panel, int Pool, int Boundaries, int Queries) cold = ReadBuilds();
+        (int Sorts, int Queries, int Sets, int Hashes, int Pools) before = ReadCounts();
+        vm.NotchWorkspace.RefreshNotchCanvasPreview(showStatus: false);
+        Assert.Equal((before.Sorts + 1, before.Queries + ids.Length, before.Sets + 1, before.Hashes + 1, before.Pools + 1), ReadCounts());
+        Assert.Equal(misses + ids.Length, vm.GetNotchCompensationCacheMetrics().MissCount);
+        Assert.Equal((cold.Panel + 1, cold.Pool + 1, cold.Boundaries + 1, cold.Queries + 1), ReadBuilds());
+        Assert.Equal(ids, vm.NotchCanvasPreviewItems.Select(static item => item.CadPadId));
+        NotchCanvasPreviewItem[] first = vm.NotchCanvasPreviewItems.ToArray();
+        long hits = vm.GetNotchCompensationCacheMetrics().HitCount;
+
+        before = ReadCounts();
+        vm.NotchWorkspace.RefreshNotchCanvasPreview(showStatus: false);
+        Assert.Equal((before.Sorts + 1, before.Queries + ids.Length, before.Sets + 1, before.Hashes + 1, before.Pools + 1), ReadCounts());
+        Assert.Equal(hits + ids.Length, vm.GetNotchCompensationCacheMetrics().HitCount);
+        Assert.Equal((cold.Panel + 1, cold.Pool + 1, cold.Boundaries + 1, cold.Queries + 1), ReadBuilds());
+        Assert.Equal(first.Select(static item => (item.CadPadId, item.ToFullRatio, item.ToFullPolygons)),
+            vm.NotchCanvasPreviewItems.Select(static item => (item.CadPadId, item.ToFullRatio, item.ToFullPolygons)));
+        vm.ApplyCanvasSelection([], []);
     }
 
     [AvaloniaFact]

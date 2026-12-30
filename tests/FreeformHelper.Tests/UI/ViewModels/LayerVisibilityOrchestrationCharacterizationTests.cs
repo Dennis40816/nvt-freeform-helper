@@ -125,13 +125,13 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         Assert.Equal(entry == "toggle" ? "dirty" : "guard", trace.Events[0]);
         AssertBefore(trace.Events, "dirty", "filter");
         AssertBefore(trace.Events, "filter", "assignment");
-        AssertBefore(trace.Events, "assignment", "match");
+        AssertBefore(trace.Events, "match", "assignment");
         AssertBefore(trace.Events, "match", "downstream");
         AssertBefore(trace.Events, "downstream", "rebuild");
         AssertBefore(trace.Events, "undo", "rebuild");
         Assert.True(trace.RebuildPendingAtUndo[0]);
-        if (entry != "category") AssertBefore(trace.Events, "undo", "aggregate");
-        Assert.Equal(entry == "category" ? [] : AggregateNames(), trace.AggregateEvents);
+        AssertBefore(trace.Events, "undo", "aggregate");
+        Assert.Equal(AggregateNames(), trace.AggregateEvents);
         Assert.True(vm.HasUnsavedChanges);
         Assert.True(vm.CanUndo);
         Assert.Empty(vm.MatchLinksForCanvas);

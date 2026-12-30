@@ -219,7 +219,7 @@ public sealed class FwAssignmentOwnerCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task UndoAnchor_CommitsThePreviousSelectionAgainAndTheSentinelClearsEveryIc()
+    public async Task UndoAnchor_RestoresEveryStoredAnchorAndTheSelectionAsync()
     {
         using var culture = TestCulture.UseEnUs();
         using var files = new OperationProgressLifecycleTestScope();
@@ -231,9 +231,9 @@ public sealed class FwAssignmentOwnerCharacterizationTests
 
         vm.Undo();
 
-        // Characterization: the undo restores the selected anchor only, so the anchor of the other IC stays.
+        // The undo removes the anchor that the last edit added to the other IC.
         Assert.Equal((decimal)right, vm.CadOutputFwDiffIndexAnchorCadId);
-        Assert.Equal([left, right], vm.CadOutputFwDiffIndexAnchorCadIdsForCanvas);
+        Assert.Equal([right], vm.CadOutputFwDiffIndexAnchorCadIdsForCanvas);
         Assert.Equal("Undo: CAD Output FW Diff anchor", vm.StatusText);
         vm.Undo();
         Assert.Equal(-1m, vm.CadOutputFwDiffIndexAnchorCadId);

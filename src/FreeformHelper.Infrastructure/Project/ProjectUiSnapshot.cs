@@ -209,9 +209,9 @@ public sealed class UiViewSnapshot
     /// </summary>
     public string RegularSelectedColor { get; set; } = string.Empty;
     /// <summary>
-    /// Gets or sets the selection fill opacity (0-1) for regular pads displayed in the UI.
+    /// Gets or sets the selection fill opacity (0-1). A negative value means the snapshot omitted it.
     /// </summary>
-    public double RegularSelectedFillOpacity { get; set; }
+    public double RegularSelectedFillOpacity { get; set; } = -1.0;
     /// <summary>
     /// Gets or sets the area bucket tolerance for coloring displayed in the UI.
     /// </summary>

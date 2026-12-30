@@ -3,6 +3,7 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels.Inspector;
 
@@ -36,30 +37,16 @@ internal readonly record struct InspectorDeferredContextPorts(
     Func<int> ReadCacheRevision);
 
 internal readonly record struct InspectorDeferredResultPorts(
-    Func<InspectorDeferredCadRequest, CancellationToken, Task<NotchV22ResolvedResult>> BuildResolvedAsync,
+    Func<NotchComputationRequest, CancellationToken, Task<NotchV22ResolvedResult>> BuildResolvedAsync,
     Func<NotchV22CompensationResult, string?> BuildDiagnostics,
     Func<int, string?, PadInspectorSnapshot?> BuildCadSnapshot,
     Func<PadInspectorSnapshot?> ReadSnapshot,
     Action<PadInspectorSnapshot> PublishSnapshot);
 
-// A captured request contains values only; the host adapts it to the existing Notch service request.
-internal sealed record InspectorDeferredCadRequest(
-    CadPad CadPad, RegularGrid Grid, ProjectSettings Settings,
-    IReadOnlyList<CadPad> AllCadPads,
-    IReadOnlySet<int>? ActiveRegularPadIds,
-    NotchCompensationModel CompensationModel,
-    bool EnableToRegular, bool EnableToFull,
-    bool EnableToFullRuleEngine, bool EnableToFullRuleTrace,
-    double StrictOverlapRatio, int? AnchorIcIndex, int? AnchorDiffIndex,
-    NotchV22TargetAllocationAreaMode AllocationAreaMode);
-
 internal sealed record DeferredCadInspectorContext(
     long RequestId,
     long SelectionRevision,
-    InspectorDeferredCadRequest ResolutionRequest,
-    ulong CadPoolFingerprint,
-    int ActiveRegularHash,
-    ulong GridFingerprint,
+    NotchComputationRequest ResolutionRequest,
     NotchV22ResolvedResult? PrewarmedResolved,
     object? Workflow,
     int CacheRevision);

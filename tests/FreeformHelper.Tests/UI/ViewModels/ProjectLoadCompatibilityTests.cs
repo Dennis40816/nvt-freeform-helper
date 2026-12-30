@@ -2,10 +2,10 @@
 
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 
@@ -36,7 +36,7 @@ public sealed class ProjectLoadCompatibilityTests : FreeformHelperViewModelTestB
         var directory = TestFiles.CreateTempDirectory();
         try
         {
-            var cad = new DxfImportService().ImportFromPath(dxfPath, new DxfImportOptions());
+            CadPadSet cad = DxfPadImporter.ImportForCadLoad(dxfPath, new DxfImportOptions()).Cad;
             var sourceCadIds = cad.Pads.Select(static pad => pad.Id).OrderBy(static id => id).ToList();
             var maxCadId = sourceCadIds.Max();
             var project = new ProjectFile { LastDxfPath = dxfPath };

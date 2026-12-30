@@ -59,12 +59,14 @@ public static class GridSourceRules
             : new(DxfRegularSourceState.CountMismatch, layerPads, BuildDxfRegularSourceMismatchHint(layerPads.Count, x, y, cascade), layerPads.Count);
     }
 
-    public static GridSourceSelection SelectGeneratedGrid(CadPadSet? cad, GridAlignmentMode alignmentMode)
+    /// <summary>Resolves generated bounds and explains how to recover an empty drawing.</summary>
+    public static GridSourceSelection SelectGeneratedGrid(CadPadSet? cad, GridAlignmentMode alignmentMode, bool hasHiddenPads)
     {
         if (alignmentMode == GridAlignmentMode.FromCadBounds && cad is not null && cad.Pads.Count == 0)
         {
-            return new(cad, alignmentMode,
-                "No visible DXF pads (all layers off).", "No visible DXF pads.\nTurn on a layer.", null);
+            return hasHiddenPads
+                ? new(cad, alignmentMode, "No visible DXF pads.", "No visible DXF pads.\nRestore hidden pads or turn on a layer.", null)
+                : new(cad, alignmentMode, "No visible DXF pads (all layers off).", "No visible DXF pads.\nTurn on a layer.", null);
         }
 
         if (alignmentMode == GridAlignmentMode.FromCadBounds && cad is null)

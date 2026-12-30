@@ -3,11 +3,11 @@
 using System.Globalization;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.CadExport;
-using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
@@ -158,6 +158,24 @@ public sealed class DxfExportContentEditsTests
         Assert.Single(loaded.CadPads);
     }
 
+    [AvaloniaFact]
+    public async Task ImportAfterLayerRenameDisablesUndoAndNotifiesTheCommandAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        await RenameAsync(vm, vm.LayerToggles[0].Name, "renamed");
+        Assert.True(vm.UndoCommand.CanExecute(null));
+        bool? available = null;
+        vm.UndoCommand.CanExecuteChanged += (_, _) => available = vm.UndoCommand.CanExecute(null);
+
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.False(available);
+        Assert.False(vm.CanUndo);
+        Assert.DoesNotContain(vm.LayerToggles, row => row.Name == "renamed");
+    }
+
     private static async Task RenameAsync(FreeformHelperViewModel vm, string from, string to)
     {
         var row = vm.LayerToggles.Single(layer => layer.Name == from);
@@ -301,7 +319,7 @@ public sealed class DxfExportContentEditsTests
         var path = files.PathFor("round-trip.dxf");
 
         var text = await ExportAsync(vm, path, visibleOnly: true);
-        var reloaded = new DxfImportService().ImportFromPath(path, new DxfImportOptions());
+        CadPadSet reloaded = DxfPadImporter.ImportForCadLoad(path, new DxfImportOptions()).Cad;
 
         Assert.Equal(expected.Length, ReadExportedPads(text).Count);
         Assert.Equal(expected.Length, reloaded.Pads.Count);
