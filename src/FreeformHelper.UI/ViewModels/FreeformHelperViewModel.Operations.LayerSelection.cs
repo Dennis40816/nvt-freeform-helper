@@ -32,7 +32,7 @@ public sealed partial class FreeformHelperViewModel
             return;
         }
 
-        HasUnsavedChanges = true;
+        _projectSession.RecordEdit();
     }
 
     private bool CanProceedWithPendingEdits()

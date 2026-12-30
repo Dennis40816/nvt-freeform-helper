@@ -21,7 +21,7 @@ public sealed partial class FreeformHelperViewModel
         => _projectCommands.TryStartSaveAsync();
 
     /// <summary>Saves settings, overrides, the UI snapshot, and optionally embedded DXF data.</summary>
-    /// <returns>True if the project was saved successfully, false otherwise.</returns>
+    /// <returns>True if the file holds the current project. False when cancelled, failed, or edited while saving.</returns>
     public Task<bool> SaveProjectAsync() => _projectPersistenceCoordinator.SaveProjectAsync();
 
     private Task LoadProjectAsync() => _projectPersistenceCoordinator.LoadProjectAsync();
@@ -64,19 +64,25 @@ public sealed partial class FreeformHelperViewModel
         setLastSavedPath: path => _projectSession.LastSavedPath = path,
         flushDeferredAppSettings: _appGeneralPersistenceCoordinator.FlushDeferredAppGeneralSettingsIfNeeded);
 
-    private async Task<(bool IsCancelled, string? Path, string? EmbedWarning)> SaveCurrentProjectStateAsync(
+    private async Task<(bool IsCancelled, string? Path, string? EmbedWarning, bool EditedSinceCapture)> SaveCurrentProjectStateAsync(
         ProjectPersistenceUseCase useCase, Func<Task<string?>> pickPathAsync, Func<Task<bool>>? confirmEmbedAsync)
     {
+        var editsAtCapture = 0L;
         var result = await useCase.SaveAsync(new ProjectSaveRequest(
             Project: _projectFile,
             Grid: _grid,
             CadPadCustomValues: ManualSizing.CadPadCustomValues,
             PickSaveProjectPathAsync: pickPathAsync,
             ConfirmEmbedDxfAsync: confirmEmbedAsync,
-            BuildUiSnapshot: () => _projectUiSnapshotMapper.Build(_cad is null ? MissingDxfImportOptions : CadDocument.ImportOptions),
+            BuildUiSnapshot: () =>
+            {
+                var snapshot = _projectUiSnapshotMapper.Build(_cad is null ? MissingDxfImportOptions : CadDocument.ImportOptions);
+                editsAtCapture = _projectSession.EditCount;
+                return snapshot;
+            },
             ApplyUiToSettings: ApplyUiToSettings,
             HasCadLoaded: _cad is not null));
-        return (result.IsCancelled, result.Path, result.EmbedWarning);
+        return (result.IsCancelled, result.Path, result.EmbedWarning, _projectSession.EditCount != editsAtCapture);
     }
 
     private async Task<(bool IsCancelled, ProjectFile? Project, string? Path)> LoadPersistedProjectAsync(string path)

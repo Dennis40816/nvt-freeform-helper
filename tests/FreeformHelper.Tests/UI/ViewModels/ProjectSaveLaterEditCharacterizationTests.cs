@@ -5,12 +5,8 @@ using Xunit;
 namespace FreeformHelper.Tests;
 
 /// <summary>
-/// Pins what a successful project save does with a setting that changes while the save is still
-/// waiting for its destination path (issue #64, inventory finding SETTINGS-D03). The save
-/// captures the settings first and clears the unsaved flag last, so the later edit is not in the
-/// file and the flag still reads clean. This test describes the current result, not the wanted
-/// one. A fix that clears the flag only for the revision it saved changes the expected values
-/// here and must say so in its pull request.
+/// A setting that changes while a save is still writing is not in the file, so the save keeps the
+/// project unsaved and reports that it did not finish (issue #64, inventory finding SETTINGS-D03).
 /// </summary>
 [Collection("HeadlessUiSerial")]
 public sealed class ProjectSaveLaterEditCharacterizationTests
@@ -18,7 +14,7 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
     private const decimal EditedThreshold = 0.43m;
 
     [AvaloniaFact]
-    public async Task SaveProject_SettingChangesWhileSavePending_ClearsTheUnsavedFlag()
+    public async Task SaveProject_SettingChangesWhileSavePending_StaysUnsavedAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = files.CreateViewModel();
@@ -42,14 +38,19 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
 
         var saved = await save;
 
-        Assert.True(saved);
+        Assert.False(saved);
         Assert.Equal(EditedThreshold, vm.MatchThreshold);
-        // The edit came after the settings were captured, but the save still reports a clean state.
-        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.ShouldPromptSaveOnExit());
+        Assert.Contains("Save again.", vm.StatusText, StringComparison.Ordinal);
         var reloaded = files.CreateViewModel();
         var result = await reloaded.LoadProjectFromPathAsync(path);
         Assert.True(result.IsLoaded);
         Assert.Equal(defaultThreshold, reloaded.MatchThreshold);
+
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.False(vm.HasUnsavedChanges);
     }
 
     private static async Task<string?> WaitForGateAsync(SemaphoreSlim gate, string path)
