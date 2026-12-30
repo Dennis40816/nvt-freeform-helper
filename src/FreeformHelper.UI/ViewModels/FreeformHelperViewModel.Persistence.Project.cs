@@ -126,6 +126,7 @@ public sealed partial class FreeformHelperViewModel
         {
             _projectFile = file;
             OnDrawingReplaced();
+            UndoCoordinator.Clear();
         },
         invalidateWorkflowSnapshot: InvalidateWorkflowDataSnapshot,
         setPath: path => _projectSession.LastSavedPath = path,
