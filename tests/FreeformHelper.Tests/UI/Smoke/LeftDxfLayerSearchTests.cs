@@ -24,6 +24,15 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class LeftDxfLayerSearchTests
 {
+    private static readonly string[] _layerMenuHeaders = ["Use as reference layer", "Rename", "Show only this layer"];
+
+    private static void RightClick(Window window, Point point)
+    {
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Right);
+        window.MouseUp(point, MouseButton.Right);
+    }
+
     [AvaloniaFact]
     public async Task TypingFiltersAndHighlightsWithoutChangingLayerSelectionAsync()
     {
@@ -164,6 +173,126 @@ public sealed class LeftDxfLayerSearchTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData("alpha")]
+    [InlineData("beta")]
+    public async Task RightClickLayerNameOpensItsActionsWithoutChangingVisibilityOrSelectionAsync(string name)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        vm.ApplyCanvasSelection([vm.CadPads[0].Id], [0]);
+        var view = new LeftDxfPanel { DataContext = vm };
+        var window = new Window { Width = 600, Height = 1000, Content = view };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var visibility = vm.LayerToggles.Select(static layer => (layer.Name, layer.IsSelected)).ToArray();
+            var cadSelection = vm.SelectedCadPadIds.ToArray();
+            var regularSelection = vm.SelectedRegularPadIndices.ToArray();
+            Assert.NotEmpty(cadSelection);
+            Assert.NotEmpty(regularSelection);
+            var eye = Row(view, name);
+            var row = eye.FindAncestorOfType<Border>()!;
+            var actions = Assert.Single(row.GetVisualDescendants().OfType<Button>(), button => button.Flyout is MenuFlyout);
+            var menu = Assert.IsType<MenuFlyout>(actions.Flyout);
+            Assert.Same(menu, row.ContextFlyout);
+            var label = Assert.Single(eye.GetVisualDescendants().OfType<HighlightedTextBlock>());
+            var point = label.TranslatePoint(new Rect(label.Bounds.Size).Center, window)!.Value;
+            RightClick(window, point);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.True(menu.IsOpen);
+            Assert.Equal(PlacementMode.Pointer, menu.Popup!.Placement);
+            var items = menu.Items.OfType<MenuItem>().ToArray();
+            Assert.Equal(_layerMenuHeaders,
+                items.Select(static item => item.Header));
+            Assert.All(items, item => Assert.Same(eye.DataContext, item.DataContext));
+            Assert.Equal(Assert.IsType<LayerToggle>(eye.DataContext).IsReference, items[0].IsChecked);
+            Assert.Equal(visibility, vm.LayerToggles.Select(static layer => (layer.Name, layer.IsSelected)).ToArray());
+            Assert.Equal(cadSelection, vm.SelectedCadPadIds.ToArray());
+            Assert.Equal(regularSelection, vm.SelectedRegularPadIndices.ToArray());
+
+            var popupRoot = Assert.IsAssignableFrom<TopLevel>(TopLevel.GetTopLevel(items[0]));
+            var assignPoint = items[0].TranslatePoint(new Rect(items[0].Bounds.Size).Center, popupRoot)!.Value;
+            popupRoot.MouseMove(assignPoint);
+            popupRoot.MouseDown(assignPoint, MouseButton.Left);
+            popupRoot.MouseUp(assignPoint, MouseButton.Left);
+            await vm.WaitForGridRebuildIdleAsync();
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(vm.IsDxfLayerRegularSource);
+            Assert.Equal(name, vm.SelectedRegularSourceLayerOption.Name);
+            Assert.True(Assert.IsType<LayerToggle>(eye.DataContext).IsReference);
+            Assert.False(menu.IsOpen);
+
+            eye.Focus();
+            await HeadlessUiPump.FlushQueueAsync();
+            var actionsPoint = actions.TranslatePoint(new Rect(actions.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(actionsPoint);
+            window.MouseDown(actionsPoint, MouseButton.Left);
+            window.MouseUp(actionsPoint, MouseButton.Left);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(menu.IsOpen);
+            Assert.Equal(PlacementMode.RightEdgeAlignedBottom, menu.Popup!.Placement);
+            Assert.True(items[0].IsChecked);
+            menu.Hide();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Reference")]
+    [InlineData("Empty")]
+    [InlineData("Actions")]
+    [InlineData("Keyboard")]
+    public async Task LayerRowContextMenuOpensAcrossTheRowAndFromTheKeyboardAsync(string target)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        vm.UseAsReferenceLayer(vm.LayerToggles.Last());
+        await vm.WaitForGridRebuildIdleAsync();
+        var view = new LeftDxfPanel { DataContext = vm };
+        var window = new Window { Width = 600, Height = 1000, Content = view };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var eye = Row(view, vm.LayerToggles.Last().Name);
+            var row = eye.FindAncestorOfType<Border>()!;
+            window.MouseMove(eye.TranslatePoint(new Rect(eye.Bounds.Size).Center, window)!.Value);
+            await HeadlessUiPump.FlushQueueAsync();
+            var actions = Assert.Single(row.GetVisualDescendants().OfType<Button>(), button => button.Flyout is MenuFlyout);
+            var menu = Assert.IsType<MenuFlyout>(actions.Flyout);
+            if (target == "Keyboard")
+            {
+                Assert.True(eye.Focus());
+                window.KeyPress(Key.Apps, RawInputModifiers.None, PhysicalKey.ContextMenu, null);
+                window.KeyRelease(Key.Apps, RawInputModifiers.None, PhysicalKey.ContextMenu, null);
+            }
+            else
+            {
+                var badge = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Reference");
+                var control = target == "Actions" ? (Control)actions : badge.FindAncestorOfType<Border>()!;
+                var local = target == "Empty" ? new Point(control.Bounds.Width / 2, -1) : new Rect(control.Bounds.Size).Center;
+                var point = control.TranslatePoint(local, window)!.Value;
+                Assert.True(new Rect(row.Bounds.Size).Contains(control.TranslatePoint(local, row)!.Value));
+                RightClick(window, point);
+            }
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(menu.IsOpen);
+            Assert.All(menu.Items.OfType<MenuItem>(), item => Assert.Same(eye.DataContext, item.DataContext));
+            Assert.True(Assert.IsType<MenuItem>(menu.Items[0]).IsChecked);
+            menu.Hide();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task RenameFromMenuAndKeyboardValidatesCancelsAndCommitsInPlaceAsync()
     {
@@ -265,9 +394,11 @@ public sealed class LeftDxfLayerSearchTests
     }
 
     [AvaloniaTheory]
-    [InlineData("Dark")]
-    [InlineData("Light")]
-    public async Task OpenLayerMenuKeepsTheWholeFirstLineFilledAndItsGestureReadableAsync(string theme)
+    [InlineData("Dark", false)]
+    [InlineData("Light", false)]
+    [InlineData("Dark", true)]
+    [InlineData("Light", true)]
+    public async Task OpenLayerMenuKeepsTheWholeFirstLineFilledAndItsGestureReadableAsync(string theme, bool rightClick)
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
@@ -303,7 +434,9 @@ public sealed class LeftDxfLayerSearchTests
             await HeadlessUiPump.FlushQueueAsync();
             Assert.True(Assert.IsAssignableFrom<ISolidColorBrush>(actions.Background).Color.A > 0);
 
-            menu.ShowAt(actions);
+            if (rightClick) RightClick(window, eye.TranslatePoint(new Rect(eye.Bounds.Size).Center, window)!.Value);
+            else menu.ShowAt(actions);
+            Assert.True(menu.IsOpen);
             window.MouseMove(new Point(window.Width - 1, window.Height - 1));
             ((IPseudoClasses)row.Classes).Set(":focus-within", false);
             await HeadlessUiPump.FlushQueueAsync();

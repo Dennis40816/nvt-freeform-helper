@@ -51,6 +51,7 @@
   </Style>
 
   <Style Selector="Border.layerRow">
+    <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}"/>
   </Style>
 
@@ -66,7 +67,7 @@
     <Setter Property="IsVisible" Value="False"/>
   </Style>
 
-  <Style Selector="Button.layerMenu MenuItem:not(:disabled) /template/ TextBlock#PART_InputGestureText">
+  <Style Selector="Button.layerMenu MenuItem:not(:disabled) /template/ TextBlock#PART_InputGestureText, Border.layerRow MenuItem:not(:disabled) /template/ TextBlock#PART_InputGestureText">
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}"/>
   </Style>
 

@@ -81,7 +81,7 @@
                         <Grid RowDefinitions="Auto,Auto"
                               IsVisible="{Binding !IsRenaming}">
                           <Border Classes="layerRow" Classes.menuOpen="{Binding #LayerActions.Flyout.IsOpen}"
-                                  Classes.layerVisible="{Binding IsSelected}">
+                                  Classes.layerVisible="{Binding IsSelected}" ContextFlyout="{Binding #LayerActions.Flyout}">
                             <Grid ColumnDefinitions="*,Auto,Auto">
                               <ToggleButton x:Name="LayerEye" Classes="layerToggle actionGhost flat"
                                             IsChecked="{Binding IsSelected, Mode=TwoWay}"
