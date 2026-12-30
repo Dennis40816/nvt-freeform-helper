@@ -17,7 +17,7 @@ public sealed class CadLoadUseCaseFallbackWarningTests
     [Fact]
     public void TryLoadFromProject_PathMissing_UsesEmbeddedAndWarnsWithThePath()
     {
-        var useCase = new CadLoadUseCase(new DxfImportService());
+        var useCase = new CadLoadUseCase();
         var missing = TestFiles.NewTempFilePath("missing-", ".dxf");
 
         var outcome = useCase.TryLoadFromProject(missing, _squareDxf, new DxfImportOptions());
@@ -33,7 +33,7 @@ public sealed class CadLoadUseCaseFallbackWarningTests
     [Fact]
     public void TryLoadFromProject_PathUnreadable_UsesEmbeddedAndWarnsWithTheReason()
     {
-        var useCase = new CadLoadUseCase(new DxfImportService());
+        var useCase = new CadLoadUseCase();
         var broken = TestFiles.NewTempFilePath("broken-", ".dxf");
         try
         {
@@ -57,7 +57,7 @@ public sealed class CadLoadUseCaseFallbackWarningTests
     [InlineData("")]
     public void TryLoadFromProject_NoPathInTheProject_UsesEmbeddedWithoutWarning(string? path)
     {
-        var useCase = new CadLoadUseCase(new DxfImportService());
+        var useCase = new CadLoadUseCase();
 
         var outcome = useCase.TryLoadFromProject(path, _squareDxf, new DxfImportOptions());
 
@@ -69,7 +69,7 @@ public sealed class CadLoadUseCaseFallbackWarningTests
     [Fact]
     public void TryLoadFromProject_PathReadable_UsesThePathWithoutWarning()
     {
-        var useCase = new CadLoadUseCase(new DxfImportService());
+        var useCase = new CadLoadUseCase();
         var path = TestFiles.NewTempFilePath("good-", ".dxf");
         try
         {

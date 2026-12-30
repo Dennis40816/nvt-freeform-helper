@@ -53,7 +53,7 @@
                       HorizontalScrollBarVisibility="Disabled">
           <Border Classes="viewportBoundContent"
                   Padding="{StaticResource InsetRight12Bottom20}">
-            <views:LeftDxfPanel x:Name="LeftSections" LayerTogglePointerPressed="OnLayerTogglePointerPressed"/>
+            <views:LeftDxfPanel x:Name="LeftSections"/>
           </Border>
         </ScrollViewer>
       </Grid>
@@ -81,6 +81,7 @@
         <Grid Grid.Row="0">
           <controls:PadCanvas x:Name="PadCanvas"
                               CadPads="{Binding CadPads}"
+                              ReferencePads="{Binding DxfWorkspace.VisibleReferencePads}"
                               RegularPads="{Binding RegularPads}"
                               ShowCad="{Binding ShowCad}"
                               ShowRegular="{Binding ShowRegular}"

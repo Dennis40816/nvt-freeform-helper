@@ -45,6 +45,38 @@ public sealed class NotchExportPreviewBehaviorTests
     }
 
     [AvaloniaFact]
+    public async Task ExportNotchCommand_CustomNullValue_ShowsAndFindsTheUnusedTargetAsNoneAsync()
+    {
+        using TestCulture culture = TestCulture.UseEnUs();
+        using var files = new CurrentNotchGenerationTestScope();
+        FreeformHelperViewModel vm = await files.CreateAsync();
+        vm.NullValue = 54321m;
+        NotchExportSelectionViewModel? preview = null;
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(null);
+        vm.OpenNotchExportSelectionAsync = selection =>
+        {
+            selection.SelectPreviewRowCommand.Execute(Assert.Single(selection.Rows));
+            preview = selection;
+            return Task.FromResult<NotchTable?>(null);
+        };
+
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+
+        Assert.NotNull(preview);
+        Assert.Equal("none (0%)", preview.SelectedRowPayloadTarget2Text);
+        Assert.Contains("target2 none (0%)", preview.SelectedRowOutcomeText, StringComparison.Ordinal);
+        Assert.Contains("target2_diff=none", preview.SelectedRowColumnBreakdownText, StringComparison.Ordinal);
+
+        preview.SearchKeyword = "target2=none";
+        NotchExportRowItemViewModel row = Assert.Single(preview.Rows);
+        Assert.Same(preview.SelectedRow, row);
+        Assert.Same(row.Row, Assert.Single(preview.BuildSelectedTable().Rows));
+        NotchV22Node node = Assert.IsType<NotchV22Node>(row.Row.V22Node);
+        Assert.NotEqual(54321, node.TargetDiffIndex1);
+        Assert.Equal(54321, node.TargetDiffIndex2);
+    }
+
+    [AvaloniaFact]
     public async Task ExportNotchCommand_CrossIcOwner_ReportsCadAndRegularCountsBeforeSelection()
     {
         using var culture = TestCulture.UseEnUs();

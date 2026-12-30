@@ -5,7 +5,6 @@ using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -107,7 +106,7 @@ public sealed class CombinedCadGroupLoadWarningTests
         await files.SaveWithCadAsync();
         var path = files.PathFor("project.json");
         var project = JsonProjectStore.Load(path);
-        var source = new DxfImportService().ImportFromPath(project.LastDxfPath!, new DxfImportOptions()).Pads.Single();
+        CadPad source = DxfPadImporter.ImportForCadLoad(project.LastDxfPath!, new DxfImportOptions()).Cad.Pads.Single();
         project.DxfCombinedCadGroups = Enumerable.Range(101, groupCount)
             .Select(id => CreateGroup(source, id, damage)).ToList();
         await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);

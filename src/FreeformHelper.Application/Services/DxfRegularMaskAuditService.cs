@@ -119,54 +119,19 @@ public static partial class DxfRegularMaskAuditService
         IReadOnlyDictionary<int, int> cadIcIndexByCadId,
         IReadOnlySet<int>? activeRegularPadIds)
     {
-        var cadPadId = cadPad.Id;
-        if (!cadToRegular.TryGetValue(cadPadId, out var links) || links.Count == 0)
+        DxfRegularMaskAuditCandidate[] geometry = CadBestMatchSeedService.EnumerateEligibleCandidates(
+            cadPad, cadToRegular, regularPadById, cadIcIndexByCadId, null).ToArray();
+        CadBestMatchSeed rawSeed = CadBestMatchSeedService.FirstSeed(geometry);
+        if (activeRegularPadIds is null)
         {
-            return CandidateSet.Empty;
+            return new CandidateSet(geometry, geometry, rawSeed, rawSeed);
         }
 
-        var hasCadIcIndex = cadIcIndexByCadId.TryGetValue(cadPadId, out var cadIcIndex);
-        var geometryCandidates = new List<DxfRegularMaskAuditCandidate>(links.Count);
-        var csvConfirmedCandidates = activeRegularPadIds is null
-            ? null
-            : new List<DxfRegularMaskAuditCandidate>(links.Count);
-        foreach (var link in links)
-        {
-            if (!regularPadById.TryGetValue(link.RegularPadId, out var regularPad))
-            {
-                continue;
-            }
-
-            if (hasCadIcIndex && regularPad.IcIndex != cadIcIndex)
-            {
-                continue;
-            }
-
-            var candidate = new DxfRegularMaskAuditCandidate(
-                regularPad.RegularPadId,
-                regularPad.IcIndex,
-                regularPad.DiffIndex,
-                link.RegularCoverage,
-                link.CadCoverage);
-            geometryCandidates.Add(candidate);
-            if (activeRegularPadIds is null || activeRegularPadIds.Contains(link.RegularPadId))
-            {
-                csvConfirmedCandidates?.Add(candidate);
-            }
-        }
-
-        var effectiveCsvCandidates = csvConfirmedCandidates ?? geometryCandidates;
-        return new CandidateSet(
-            NormalizeCandidates(geometryCandidates),
-            NormalizeCandidates(effectiveCsvCandidates),
-            CadBestMatchSeedService.ResolveBestMatchSeed(cadPad, cadToRegular, regularPadById, cadIcIndexByCadId, null),
-            CadBestMatchSeedService.ResolveBestMatchSeed(cadPad, cadToRegular, regularPadById, cadIcIndexByCadId, activeRegularPadIds));
+        DxfRegularMaskAuditCandidate[] confirmed = geometry
+            .Where(candidate => activeRegularPadIds.Contains(candidate.RegularPadIndex))
+            .ToArray();
+        return new CandidateSet(geometry, confirmed, rawSeed, CadBestMatchSeedService.FirstSeed(confirmed));
     }
-
-    private static IReadOnlyList<DxfRegularMaskAuditCandidate> NormalizeCandidates(List<DxfRegularMaskAuditCandidate> candidates) =>
-        candidates.Count == 0
-            ? Array.Empty<DxfRegularMaskAuditCandidate>()
-            : candidates;
 
     private static HashSet<(IcIndex IcIndex, DiffIndex DiffIndex)> BuildDuplicateDiffKeySet(
         IReadOnlyList<CadPad> orderedCadPads,
@@ -334,14 +299,7 @@ public static partial class DxfRegularMaskAuditService
         IReadOnlyList<DxfRegularMaskAuditCandidate> GeometryCandidates,
         IReadOnlyList<DxfRegularMaskAuditCandidate> CsvConfirmedCandidates,
         CadBestMatchSeed RawSeed,
-        CadBestMatchSeed MaskedSeed)
-    {
-        public static CandidateSet Empty { get; } = new(
-            Array.Empty<DxfRegularMaskAuditCandidate>(),
-            Array.Empty<DxfRegularMaskAuditCandidate>(),
-            CadBestMatchSeed.Empty,
-            CadBestMatchSeed.Empty);
-    }
+        CadBestMatchSeed MaskedSeed);
 }
 
 public enum DxfRegularMaskAuditStatus

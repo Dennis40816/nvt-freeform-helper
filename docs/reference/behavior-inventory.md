@@ -50,6 +50,11 @@ Current document baseline: FreeformHelper g1 current-state audit, production evi
 - Layer search contract:
   - The `Search layers` box above the layer list filters the rows by name (every term, case-insensitive) and highlights the matches. It is the same control as in the layer image export window.
   - It only filters the list. Layer visibility and the bounds source layer do not change, and `Layers On / Off` still applies to all layers.
+- Layer rename contract:
+  - The row menu and F2 open the same editor. Enter or the check mark accepts a trimmed, nonempty name unique among the other rows regardless of case. Escape or the cross cancels.
+  - A rename marks the project dirty and adds one undo entry. Like a layer move it closes pad info, clears selection, refilters CAD, resets Match and rebuilds without fitting the view.
+  - The project maps original DXF names to current names in `dxfLayerRenames`. Restoring an original name removes its entry. Both DXF sources apply the map before pad edit replay. The source file stays untouched.
+  - Export, reference and bounds use current names. Layer categories, saved visibility and shared image and Coordinate preferences use original names. A renamed row shows its original name in the tooltip.
   - `Esc` in the box and the clear button remove the query.
 - `Export Notch Rows` hide / restore contract:
   - The panel can temporarily `Hide panel (inspect AA)`, while AA remains usable in the main view.
@@ -493,12 +498,18 @@ anchor commit and the settings load/write. Appearance setters remain on
     indexing, clears the match result with the Regular assignments and resets the workflow from Step1.
     The grid is rebuilt only when `RecalcBoundsOnLayerFilter` is on. Loading settings skips the reset
     and the rebuild.
-  - Two exceptions. A change made while layer toggle suppression is active returns at once. In
-    `FromDxfLayer` mode, a selection change that leaves the Regular source layer visible hides that
-    layer again, marks dirty (unless loading settings), filters the pads and pushes no Undo.
-  - `DxfWorkspaceViewModel.IsReferenceLayer` is the one test for that layer. Its pads never reach the
-    visible CAD pads, and bulk, category and solo selection skip it. A pad move or layer restore that
-    would break a correct pad count is blocked with a status text.
+  - Suppressed toggle events return immediately. A change to the reference eye alone (including
+    undo, solo or bulk changes) updates the drawing and visibility state without clearing Match,
+    indexing or the grid. Category rows count sensor layers. All on and solo include the reference eye.
+  - Settings and the layer menu use the same source mode and layer option. Changing the effective
+    reference layer refilters CAD before the settings rebuild. GridSourceRules supplies the reference
+    geometry and the count warning even when the grid cannot be built.
+  - Reference pads remain available to DXF edits. Selection excludes them from sensor counts, index
+    assignment and Notch. A mixed merge is refused. Moving or restoring pads cannot break a correct
+    source count. Visible DXF export still appends active reference pads when sensor output exists.
+  - A click picks the sensor or regular grid pad first. Click the same position again to select the
+    visible reference pad under it. A reference pad outside the grid is picked on the first click.
+    Alt+click still picks only regular grid pads.
 - OnPropertyChanged（_dirtySettingNames）
   - `SettingsStateViewModel.IsDirtySetting` -> MarkUnsaved and scheduled app settings
     persistence, unless loading settings. Deferred writes still flush only after successful Save.

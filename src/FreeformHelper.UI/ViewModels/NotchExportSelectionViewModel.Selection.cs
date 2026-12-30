@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.UI.Services;
@@ -6,7 +7,7 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class NotchExportSelectionViewModel
 {
-    private void RebuildVisibleRows()
+    private void RebuildVisibleRows(bool searchOnly = false)
     {
         var selectedBefore = SelectedRow;
         var snapshot = NotchExportSelectionProjectionBuilder.Build(
@@ -15,13 +16,20 @@ public sealed partial class NotchExportSelectionViewModel
             _workspaceCadIds,
             _workspaceRegularIndices);
 
-        ApplyVisibleRows(snapshot.VisibleRows);
+        ProjectionCounts = snapshot.Counts;
+        using var suppression = _suppressPreviewCallback.Enter();
+        Rows = new ReadOnlyObservableCollection<NotchExportRowItemViewModel>(
+            new ObservableCollection<NotchExportRowItemViewModel>(snapshot.VisibleRows));
+        RowPublications++;
+        OnPropertyChanged(nameof(Rows));
         ApplyIcGroups(snapshot.IcGroups);
         ApplyWorkspaceLinkedRows(snapshot.WorkspaceLinkedRows);
-        ApplyProjectedSelectedRow(selectedBefore, snapshot);
+        SelectedRow = NotchExportSelectionSelectedRowService.ResolveProjectedSelectedRow(
+            selectedBefore, snapshot.VisibleRows, snapshot.WorkspaceLinkedRows);
         _filterViewState = snapshot.FilterViewState;
 
-        UpdateCounts();
+        UpdateCounts(IcGroups.Sum(static group => group.SelectedCount), searchOnly);
+        NotifyCountsChanged();
         OnPropertyChanged(nameof(SelectedRowPositionText));
         NotifyProjectionViewStateChanged();
     }
@@ -113,7 +121,13 @@ public sealed partial class NotchExportSelectionViewModel
         }
         else
         {
-            UpdateCounts();
+            UpdateCounts(Rows.Count(static row => row.IsSelected));
+            foreach (NotchExportIcGroupViewModel group in IcGroups)
+            {
+                group.UpdateCounts();
+            }
+
+            NotifyCountsChanged();
         }
     }
 
@@ -144,23 +158,30 @@ public sealed partial class NotchExportSelectionViewModel
         }
     }
 
-    private void UpdateCounts()
+    private void UpdateCounts(int visibleSelected, bool searchOnly = false)
     {
+        if (searchOnly)
+        {
+            _summarySnapshot = _summarySnapshot with { VisibleCount = Rows.Count, VisibleSelectedCount = visibleSelected };
+            return;
+        }
+
+        SummaryBuilds++;
         _summarySnapshot = NotchExportSelectionSummaryProjector.Build(
             _allRows,
-            Rows,
-            SelectedVersionOption.Value);
+            (Rows.Count, visibleSelected),
+            SelectedVersionOption.Value,
+            out NotchExportRowItemViewModel[] selectedRows);
         var source = _sourceTable.ToFullCoverageAudit;
         _coverage = _summarySnapshot.SelectedCount == _allRows.Count || source.ExpectedTargets.Count == 0
             ? source
             : NotchExportRowSelectionPolicy.EvaluateCoverage(
-                source.BucketCount, source.ExpectedTargets, BuildSelectedTable().Rows);
+                source.BucketCount, source.ExpectedTargets, selectedRows.Select(static row => row.Row));
         SelectedCount = _summarySnapshot.SelectedCount;
-        foreach (var group in IcGroups)
-        {
-            group.UpdateCounts();
-        }
+    }
 
+    private void NotifyCountsChanged()
+    {
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(V22RowCount));
@@ -200,23 +221,16 @@ public sealed partial class NotchExportSelectionViewModel
         OnPropertyChanged(nameof(HasResettableViewFilters));
     }
 
-    private void ApplyVisibleRows(IReadOnlyList<NotchExportRowItemViewModel> visibleRows)
-    {
-        _rows.Clear();
-        foreach (var row in visibleRows)
-        {
-            _rows.Add(row);
-        }
-    }
-
     private void ApplyIcGroups(IReadOnlyList<NotchExportSelectionIcGroupProjection> groups)
     {
         _icGroups.Clear();
         _groupByIcIndex.Clear();
-        foreach (var row in _allRows)
+        foreach (NotchExportRowItemViewModel row in _groupHeaders)
         {
             row.VisibleGroup = null;
         }
+
+        _groupHeaders.Clear();
         foreach (var group in groups)
         {
             var viewModel = CreateGroup(group.IcIndex, group.Rows);
@@ -229,22 +243,10 @@ public sealed partial class NotchExportSelectionViewModel
             if (previousIc != row.Row.IcIndex)
             {
                 row.VisibleGroup = _groupByIcIndex[row.Row.IcIndex];
+                _groupHeaders.Add(row);
             }
 
             previousIc = row.Row.IcIndex;
-        }
-    }
-
-    private void ApplyProjectedSelectedRow(
-        NotchExportRowItemViewModel? selectedBefore,
-        NotchExportSelectionProjectionSnapshot snapshot)
-    {
-        using (_suppressPreviewCallback.Enter())
-        {
-            SelectedRow = NotchExportSelectionSelectedRowService.ResolveProjectedSelectedRow(
-                selectedBefore,
-                snapshot.VisibleRows,
-                snapshot.WorkspaceLinkedRows);
         }
     }
 }

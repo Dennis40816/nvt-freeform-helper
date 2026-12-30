@@ -181,7 +181,7 @@ public sealed class GridSettings
     public List<List<double>> RowWidthOverrides
     {
         get => _rowWidthOverrides;
-        set => _rowWidthOverrides = NormalizeJaggedDoubleList(value);
+        set => _rowWidthOverrides = NormalizeJagged(value);
     }
 
     /// <summary>
@@ -192,7 +192,7 @@ public sealed class GridSettings
     public List<List<bool>> RowWidthOverrideFlags
     {
         get => _rowWidthOverrideFlags;
-        set => _rowWidthOverrideFlags = NormalizeJaggedBoolList(value);
+        set => _rowWidthOverrideFlags = NormalizeJagged(value);
     }
 
     /// <summary>
@@ -203,7 +203,7 @@ public sealed class GridSettings
     public List<List<double>> ColumnHeightOverrides
     {
         get => _columnHeightOverrides;
-        set => _columnHeightOverrides = NormalizeJaggedDoubleList(value);
+        set => _columnHeightOverrides = NormalizeJagged(value);
     }
 
     /// <summary>
@@ -214,7 +214,7 @@ public sealed class GridSettings
     public List<List<bool>> ColumnHeightOverrideFlags
     {
         get => _columnHeightOverrideFlags;
-        set => _columnHeightOverrideFlags = NormalizeJaggedBoolList(value);
+        set => _columnHeightOverrideFlags = NormalizeJagged(value);
     }
 
     public void ReplaceSizingCollections(
@@ -231,10 +231,10 @@ public sealed class GridSettings
         _rowHeights = NormalizeDoubleList(rowHeights);
         _columnOverrides = NormalizeBoolList(columnOverrides);
         _rowOverrides = NormalizeBoolList(rowOverrides);
-        _rowWidthOverrides = NormalizeJaggedDoubleList(rowWidthOverrides);
-        _rowWidthOverrideFlags = NormalizeJaggedBoolList(rowWidthOverrideFlags);
-        _columnHeightOverrides = NormalizeJaggedDoubleList(columnHeightOverrides);
-        _columnHeightOverrideFlags = NormalizeJaggedBoolList(columnHeightOverrideFlags);
+        _rowWidthOverrides = NormalizeJagged(rowWidthOverrides);
+        _rowWidthOverrideFlags = NormalizeJagged(rowWidthOverrideFlags);
+        _columnHeightOverrides = NormalizeJagged(columnHeightOverrides);
+        _columnHeightOverrideFlags = NormalizeJagged(columnHeightOverrideFlags);
     }
 
     /// <summary>
@@ -336,33 +336,19 @@ public sealed class GridSettings
             : new List<bool>(values);
     }
 
-    private static List<List<double>> NormalizeJaggedDoubleList(IEnumerable<IEnumerable<double>>? values)
+    internal int SizingMatrixResizes { get; set; }
+    internal int SizingRowsCopied { get; private set; }
+
+    private List<List<T>> NormalizeJagged<T>(IEnumerable<IEnumerable<T>>? values)
     {
-        if (values is null)
+        var normalized = new List<List<T>>();
+        if (values is not null)
         {
-            return new List<List<double>>();
-        }
-
-        var normalized = new List<List<double>>();
-        foreach (var inner in values)
-        {
-            normalized.Add(inner is null ? new List<double>() : new List<double>(inner));
-        }
-
-        return normalized;
-    }
-
-    private static List<List<bool>> NormalizeJaggedBoolList(IEnumerable<IEnumerable<bool>>? values)
-    {
-        if (values is null)
-        {
-            return new List<List<bool>>();
-        }
-
-        var normalized = new List<List<bool>>();
-        foreach (var inner in values)
-        {
-            normalized.Add(inner is null ? new List<bool>() : new List<bool>(inner));
+            foreach (IEnumerable<T> inner in values)
+            {
+                normalized.Add(inner is null ? [] : new List<T>(inner));
+                SizingRowsCopied++;
+            }
         }
 
         return normalized;

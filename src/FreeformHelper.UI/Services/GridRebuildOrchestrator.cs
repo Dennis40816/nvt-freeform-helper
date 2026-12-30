@@ -69,7 +69,8 @@ public sealed class GridRebuildOrchestrator
         var cadForBuild = request.GridAlignmentMode == GridAlignmentMode.FromCadBounds
             ? request.BuildCadPadSetForBounds()
             : request.Cad;
-        var source = GridSourceRules.SelectGeneratedGrid(cadForBuild, request.GridAlignmentMode);
+        GridSourceSelection source = GridSourceRules.SelectGeneratedGrid(
+            cadForBuild, request.GridAlignmentMode, request.HiddenCadPadIds.Count > 0);
         if (source.CanvasHint is { } canvasHint)
         {
             _logger.Info(CultureInfo.InvariantCulture, "Grid build skipped: no CAD output pads for bounds.");

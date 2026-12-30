@@ -75,7 +75,7 @@ public sealed partial class NumberScrubber
             return;
         }
 
-        SetCurrentValue(ValueProperty, Clamp(Value + delta));
+        SetCurrentValue(ValueProperty, Clamp(NormalizeToStep(Value + delta)));
         UpdateTextFromValue(force: true);
     }
 
@@ -92,7 +92,7 @@ public sealed partial class NumberScrubber
         }
 
         var newValue = _scrubStartValue + steps * SmallChange;
-        SetCurrentValue(ValueProperty, Clamp(newValue));
+        SetCurrentValue(ValueProperty, Clamp(NormalizeToStep(newValue)));
         UpdateTextFromValue(force: true);
     }
 }

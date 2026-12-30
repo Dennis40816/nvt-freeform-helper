@@ -15,8 +15,8 @@ public sealed class NotchComputationInputsTests
         var pads = new[] { CreateCadPad(30), CreateCadPad(10), CreateCadPad(20) };
         var indices = new Dictionary<int, int>();
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            pads, static id => id == 20, null, null, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            pads, static id => id == 20, null, indices.TryGetValue, new()).SelectPool(null).Pads;
 
         Assert.Equal([pads[1], pads[0]], selected);
     }
@@ -26,8 +26,8 @@ public sealed class NotchComputationInputsTests
     {
         var indices = new Dictionary<int, int> { [10] = 0 };
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            [CreateCadPad(10)], static _ => true, CreateGrid(), 10, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            [CreateCadPad(10)], static _ => true, CreateGrid(), indices.TryGetValue, new()).SelectPool(10).Pads;
 
         Assert.Empty(selected);
     }
@@ -42,8 +42,8 @@ public sealed class NotchComputationInputsTests
         int? target = useTarget ? 10 : null;
         var indices = new Dictionary<int, int> { [10] = 0 };
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            pads, static id => id == 20, grid, target, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            pads, static id => id == 20, grid, indices.TryGetValue, new()).SelectPool(target).Pads;
 
         Assert.Equal([pads[1], pads[0]], selected);
     }
@@ -54,8 +54,8 @@ public sealed class NotchComputationInputsTests
         var pads = new[] { CreateCadPad(20, 10, 20), CreateCadPad(10) };
         var indices = new Dictionary<int, int>();
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            pads, static _ => false, CreateGrid(), 10, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            pads, static _ => false, CreateGrid(), indices.TryGetValue, new()).SelectPool(10).Pads;
 
         Assert.Equal([pads[1], pads[0]], selected);
     }
@@ -66,8 +66,8 @@ public sealed class NotchComputationInputsTests
         var pads = new[] { CreateCadPad(30, 10, 20), CreateCadPad(20, 5, 15), CreateCadPad(10) };
         var indices = new Dictionary<int, int> { [10] = 0 };
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            pads, static _ => false, CreateGrid(), 10, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            pads, static _ => false, CreateGrid(), indices.TryGetValue, new()).SelectPool(10).Pads;
 
         Assert.Equal([pads[2], pads[1]], selected);
     }
@@ -78,8 +78,8 @@ public sealed class NotchComputationInputsTests
         var pads = new[] { CreateCadPad(30, 10, 20), CreateCadPad(20, 0, 2570), CreateCadPad(10, 10, 20) };
         var indices = new Dictionary<int, int> { [10] = 0 };
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            pads, static _ => false, CreateGrid(), 10, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            pads, static _ => false, CreateGrid(), indices.TryGetValue, new()).SelectPool(10).Pads;
 
         Assert.Equal([pads[2], pads[1], pads[0]], selected);
     }
@@ -90,8 +90,8 @@ public sealed class NotchComputationInputsTests
         var pads = new[] { CreateCadPad(30), CreateCadPad(20, 0, 2570), CreateCadPad(10), CreateCadPad(40, 10, 20) };
         var indices = new Dictionary<int, int> { [20] = 0 };
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            pads, static _ => false, CreateGrid(), 20, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            pads, static _ => false, CreateGrid(), indices.TryGetValue, new()).SelectPool(20).Pads;
 
         Assert.Equal([pads[2], pads[1], pads[0]], selected);
     }
@@ -104,8 +104,8 @@ public sealed class NotchComputationInputsTests
         var pads = new[] { CreateCadPad(30, 10, 20), CreateCadPad(20, 0, 2570), CreateCadPad(10) };
         var indices = new Dictionary<int, int> { [targetCadPadId] = 0 };
 
-        var selected = NotchComputationInputs.SelectCadPadsForComputation(
-            pads, static id => id == 20, CreateGrid(), targetCadPadId, indices.TryGetValue);
+        List<CadPad> selected = new NotchComputationInputs(
+            pads, static id => id == 20, CreateGrid(), indices.TryGetValue, new()).SelectPool(targetCadPadId).Pads;
 
         Assert.Same(pads[2], Assert.Single(selected));
     }

@@ -20,7 +20,8 @@ public sealed class NotchExportSelectionWorkspaceLinkServiceTests
             rows,
             workspaceCadIds: _linkedWorkspaceCadIds,
             workspaceRegularIndices: Array.Empty<int>(),
-            selectedRow: selectedBefore);
+            selectedRow: selectedBefore,
+            counts: new NotchExportProjectionCounts());
 
         Assert.Equal(2, snapshot.LinkedRows.Count);
         Assert.Same(rows[0], snapshot.LinkedRows[0]);
@@ -38,7 +39,8 @@ public sealed class NotchExportSelectionWorkspaceLinkServiceTests
             rows,
             workspaceCadIds: _missingWorkspaceCadIds,
             workspaceRegularIndices: Array.Empty<int>(),
-            selectedRow: selectedBefore);
+            selectedRow: selectedBefore,
+            counts: new NotchExportProjectionCounts());
 
         Assert.Empty(snapshot.LinkedRows);
         Assert.Same(selectedBefore, snapshot.PreferredSelectedRow);

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.Services;
 
@@ -53,7 +54,8 @@ internal sealed class NotchComputationSession
         }
 
         _counters.RecordMiss();
-        var resolved = BuildCadV22ResolvedResult(request, precomputedCompensation, precomputedResolved);
+        NotchV22ResolvedResult resolved = NotchDetailUseCase.BuildResolvedResult(
+            request, precomputedCompensation, precomputedResolved);
         _resolvedResultByCadId[request.CadPad.Id] = new NotchResolvedCacheEntry(
             Revision,
             request.CadPoolFingerprint,
@@ -84,31 +86,4 @@ internal sealed class NotchComputationSession
         cached.AnchorIcIndex == request.AnchorIcIndex &&
         cached.AnchorDiffIndex == request.AnchorDiffIndex &&
         cached.TargetAllocationAreaMode == request.AllocationAreaMode;
-
-    private static NotchV22ResolvedResult BuildCadV22ResolvedResult(
-        NotchComputationRequest request,
-        NotchV22CompensationResult? precomputedCompensation,
-        NotchV22ResolvedResult? precomputedResolved)
-    {
-        var resolutionRequest = new NotchResolvedResultRequest(
-            request.CadPad,
-            request.Grid,
-            request.Settings,
-            request.AllCadPads,
-            request.ActiveRegularPadIds,
-            request.CompensationModel,
-            request.EnableToRegular,
-            request.EnableToFull,
-            request.EnableToFullRuleEngine,
-            request.EnableToFullRuleTrace,
-            request.StrictOverlapRatio,
-            request.AnchorIcIndex,
-            request.AnchorDiffIndex,
-            request.AllocationAreaMode,
-            precomputedCompensation);
-        return precomputedResolved is not null &&
-               NotchDetailUseCase.MatchesRequest(precomputedResolved, resolutionRequest)
-            ? precomputedResolved
-            : NotchDetailUseCase.BuildResolvedResult(resolutionRequest);
-    }
 }

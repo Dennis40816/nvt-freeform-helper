@@ -30,7 +30,7 @@ public sealed partial class FreeformHelperViewModel
         }
 
         var settingsSnapshot = CreateExportSettingsSnapshot(_projectFile.Settings);
-        ApplyUiToSettings(settingsSnapshot, markUnsaved: false);
+        ApplyUiToNotchSettings(settingsSnapshot.Notch);
         return _notchTableGenerator.EvaluateCadRowEligibility(cadPad, _grid, settingsSnapshot);
     }
 }

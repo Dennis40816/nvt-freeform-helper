@@ -3,6 +3,7 @@
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Dxf;
 
 namespace FreeformHelper.UI.CadEditing;
 
@@ -11,6 +12,7 @@ namespace FreeformHelper.UI.CadEditing;
 internal sealed class CadDocumentSession
 {
     internal CadPadSet? Cad;
+    internal DxfImportOptions? ImportOptions { get; set; }
 
     internal CadEditState Edit { get; } = new();
 
@@ -35,6 +37,7 @@ internal sealed class CadDocumentSession
     {
         Edit.HiddenCadPadIds.Clear();
         Edit.HiddenUndoStack.Clear();
+        Edit.UnrestoredCombinedGroups.Clear();
         Combined.Clear();
     }
 
@@ -51,21 +54,29 @@ internal sealed class CadDocumentSession
         return Combined.GroupIdBySourceCadId.TryGetValue(cadPadId, out groupId);
     }
 
-    internal HashSet<int> BuildEffectiveHiddenIds()
+    internal HashSet<int> BuildEffectiveHiddenIds(IEnumerable<int>? restoredIds = null, HashSet<int>? autoHidden = null)
     {
         var hidden = Edit.HiddenCadPadIds.ToHashSet();
-        hidden.UnionWith(Edit.AutoHiddenDuplicateCadPadIds);
+        if (restoredIds is not null)
+        {
+            hidden.ExceptWith(restoredIds);
+        }
+
+        hidden.UnionWith(autoHidden ?? Edit.AutoHiddenDuplicateCadPadIds);
         return hidden;
+    }
+
+    internal IReadOnlyList<CadPad>? SelectActivePads()
+    {
+        return Cad is null || (Edit.HiddenCadPadIds.Count == 0 && Edit.AutoHiddenDuplicateCadPadIds.Count == 0)
+            ? Cad?.Pads
+            : DxfVisibilityRules.SelectAllExportPads(Cad, IsEffectivelyHidden);
     }
 
     internal CadPadSet? BuildActiveCad()
     {
-        if (Cad is null || (Edit.HiddenCadPadIds.Count == 0 && Edit.AutoHiddenDuplicateCadPadIds.Count == 0))
-        {
-            return Cad;
-        }
-
-        return new CadPadSet(Cad.Pads.Where(pad => !IsEffectivelyHidden(pad.Id)).ToList());
+        IReadOnlyList<CadPad>? pads = SelectActivePads();
+        return pads is null || ReferenceEquals(pads, Cad?.Pads) ? Cad : new CadPadSet(pads);
     }
 
     internal void ClearAutoHiddenDuplicates()
@@ -155,19 +166,19 @@ internal sealed class CadDocumentSession
         InvalidateFilteredCad();
     }
 
-    internal void RemoveHiddenIdFromUndoBatches(int cadPadId)
+    internal void RemoveHiddenIdsFromUndoBatches(HashSet<int> ids)
     {
         if (Edit.HiddenUndoStack.Count == 0)
         {
             return;
         }
 
-        var batches = Edit.HiddenUndoStack.Select(static batch => batch.ToList()).ToList();
+        List<List<int>> batches = Edit.HiddenUndoStack.ToList();
         Edit.HiddenUndoStack.Clear();
         for (var index = batches.Count - 1; index >= 0; index--)
         {
             var batch = batches[index];
-            batch.RemoveAll(id => id == cadPadId);
+            batch.RemoveAll(ids.Contains);
             if (batch.Count > 0)
             {
                 Edit.HiddenUndoStack.Push(batch);

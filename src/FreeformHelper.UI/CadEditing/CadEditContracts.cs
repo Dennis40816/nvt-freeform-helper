@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.CadEditing;
+using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 
@@ -34,6 +35,8 @@ internal sealed class CadEditNotificationSnapshot(int deleted, int duplicate, in
     public bool HasAny => Deleted > 0 || Combined > 0 || Relayered > 0 || Rotated > 0;
 }
 
+internal sealed record CadLayerEditSelection(Dictionary<string, bool> Visibility, string? Bounds, string? RegularSource);
+
 // Stable workflow ports. They carry no document state and expose no ViewModel types.
 internal sealed record CadEditPublication(
     Func<CadEditNotificationSnapshot> Capture,
@@ -44,19 +47,22 @@ internal sealed record CadEditPublication(
     Action<CadEditNotificationSnapshot?, bool> Duplicate);
 
 internal sealed record CadEditLayers(
-    Func<Dictionary<string, bool>> CaptureSelection,
-    Action PreserveDependentSelections,
-    Action<CadPadSet> Update,
-    Action<Dictionary<string, bool>, string> RestoreSelection,
+    Func<CadLayerEditSelection> CaptureSelection,
+    Action<CadPadSet, CadLayerEditSelection> Update,
+    Func<Dictionary<string, string>> Renames,
+    Action<string, string> PublishRename,
+    Action<Dictionary<string, bool>, HashSet<string>> RestoreSelection,
     Func<CadPadSet, bool> MatchesCurrentLayers,
     Action<string> SelectTargetLayer,
-    Func<CadPadSet, string?> DescribeBlockedMove);
+    Func<CadPadSet, IReadOnlySet<int>?, string?> DescribeBlockedEdit,
+    Func<string, bool> IsReferenceLayer,
+    Func<IEnumerable<(int Id, Polygon2 Polygon)>> GridLayerPads);
 
 internal sealed record CadEditEffects(
     Action ClosePadInfo,
     Action ClearSelection,
-    Action Filter,
-    Action RebuildUnlessLayerFilterDoes,
+    Action FilterAndRebuild,
+    Action Rebuild,
     Action<string> SetStatus,
     Action MarkUnsaved,
     Action<Action, string> PushUndo);

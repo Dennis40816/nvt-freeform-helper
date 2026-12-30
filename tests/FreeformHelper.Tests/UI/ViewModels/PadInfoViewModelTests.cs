@@ -597,7 +597,7 @@ public sealed class PadInfoViewModelTests
                     IsToFullEnabled: true,
                     Stage3Area: 12.3,
                     StrictAreaThreshold: 0.1,
-                    Targets: Array.Empty<PadInspectorNotchTargetSnapshot>(),
+                    Targets: Array.Empty<NotchV22TargetAllocation>(),
                     Diagnostics: notchDiagnostics ??
                         "IC3/diff112 reg4808: ov=10, src=10, blk=0, reach=10, blocker=0, owners=-, " +
                         "ownerShare=-, boundary=N, candidate=Y, tofull=Y (GATE_NOT_BOUNDARY)"),

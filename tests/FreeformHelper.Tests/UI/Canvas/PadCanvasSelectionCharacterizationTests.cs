@@ -194,15 +194,22 @@ public sealed class PadCanvasSelectionCharacterizationTests
     [Avalonia.Headless.XUnit.AvaloniaFact]
     public void ExtendSelectionAtTheSameCenterStillUsesATwoByTwoWorldRectangle()
     {
-        var canvas = CreateCanvas(CreateBoundaryProbes(6));
-        var changes = CollectChanges(canvas);
-        var hit = new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 30);
+        PadCanvas canvas = CreateCanvas(CreateBoundaryProbes(6));
+        List<PadCanvasSelectionChangedEventArgs> changes = CollectChanges(canvas);
+        PadCanvasPrivateAccess.LastSingleSelectedPad(canvas) = new PadCanvas.HitResult(PadCanvas.HitKind.Regular, 30);
+        Avalonia.Controls.Window window = OpenWindow(canvas);
+        try
+        {
+            Click(window, canvas, new Point2(5, 5), Avalonia.Input.RawInputModifiers.Shift);
 
-        PadCanvasPrivateAccess.ApplyExtendSelection(canvas, hit, hit);
-
-        var change = Assert.Single(changes);
-        Assert.Equal([51, 52, 53, 54], change.SelectedCadPadIds);
-        Assert.Equal([30], change.SelectedRegularPadIndices);
+            PadCanvasSelectionChangedEventArgs change = Assert.Single(changes);
+            Assert.Equal([51, 52, 53, 54], change.SelectedCadPadIds);
+            Assert.Equal([30], change.SelectedRegularPadIndices);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static List<PadCanvasSelectionChangedEventArgs> CollectChanges(PadCanvas canvas)

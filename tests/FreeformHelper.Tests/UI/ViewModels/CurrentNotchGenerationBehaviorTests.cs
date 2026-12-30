@@ -2,6 +2,8 @@
 
 using System.Collections.Concurrent;
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
@@ -13,6 +15,73 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class CurrentNotchGenerationBehaviorTests
 {
+    [AvaloniaFact]
+    public async Task PreviewSaveAndRebuildKeepSizedMatricesAndCopyOnlyTheWorkerInputsAsync()
+    {
+        using var files = new CurrentNotchGenerationTestScope();
+        FreeformHelperViewModel vm = await files.CreateAsync();
+        using var destination = new LoadingModeTestScope();
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(destination.PathFor("project.json"));
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(destination.PathFor("notch.csv"));
+        vm.ConfirmEmbedDxfAsync = () => Task.FromResult(false);
+        GridSettings grid = vm.ProjectSession.Document.Settings.Grid;
+        int resizes = grid.SizingMatrixResizes;
+        int copies = grid.SizingRowsCopied;
+        int previews = 0;
+        vm.OpenNotchExportSelectionAsync = _ =>
+        {
+            previews++;
+            return Task.FromResult<NotchTable?>(null);
+        };
+
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+        Assert.Equal(1, previews);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        GridSettings worker = FreeformHelperViewModelPrivateAccess.CreateGridRebuildBuildRequestSnapshot(vm).Settings;
+
+        Assert.Equal(resizes, grid.SizingMatrixResizes);
+        Assert.Equal(copies, grid.SizingRowsCopied);
+        Assert.Equal(0, worker.SizingMatrixResizes);
+        Assert.Equal(2 * (grid.XChannels + grid.YChannels), worker.SizingRowsCopied);
+        Assert.NotSame(grid.RowWidthOverrides[0], worker.RowWidthOverrides[0]);
+        Assert.NotSame(grid.ColumnHeightOverrides[0], worker.ColumnHeightOverrides[0]);
+        Assert.NotSame(grid.RowWidthOverrideFlags[0], worker.RowWidthOverrideFlags[0]);
+        Assert.NotSame(grid.ColumnHeightOverrideFlags[0], worker.ColumnHeightOverrideFlags[0]);
+
+        grid.RowWidthOverrides[0][0] = 7;
+        grid.RowWidthOverrideFlags[0][0] = true;
+        grid.XChannels++;
+        ManualSizingService.EnsureSizingLists(grid);
+        Assert.Equal(resizes + 4, grid.SizingMatrixResizes);
+        Assert.Equal(7d, grid.RowWidthOverrides[0][0]);
+        Assert.True(grid.RowWidthOverrideFlags[0][0]);
+        Assert.Equal(0d, grid.RowWidthOverrides[0][^1]);
+        Assert.False(grid.RowWidthOverrideFlags[0][^1]);
+        Assert.Equal(grid.YChannels, grid.ColumnHeightOverrides[^1].Count);
+        Assert.All(grid.ColumnHeightOverrides[^1], static height => Assert.Equal(0d, height));
+        Assert.All(grid.ColumnHeightOverrideFlags[^1], static flag => Assert.False(flag));
+    }
+
+    [AvaloniaFact]
+    public async Task SizedGridRebuildAllocatesLessThanTwoCopiesOfTheMatricesAsync()
+    {
+        using var files = new CurrentNotchGenerationTestScope();
+        FreeformHelperViewModel vm = await files.CreateAsync();
+        GridSettings grid = vm.ProjectSession.Document.Settings.Grid;
+        grid.XChannels = 192;
+        grid.YChannels = 128;
+        ManualSizingService.EnsureSizingLists(grid);
+        _ = FreeformHelperViewModelPrivateAccess.CreateGridRebuildBuildRequestSnapshot(vm);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        GridSettings worker = FreeformHelperViewModelPrivateAccess.CreateGridRebuildBuildRequestSnapshot(vm).Settings;
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        long matrixBytes = 2L * grid.XChannels * grid.YChannels * (sizeof(double) + sizeof(bool));
+        Assert.Equal(2 * (grid.XChannels + grid.YChannels), worker.SizingRowsCopied);
+        Assert.True(allocated < 2 * matrixBytes, $"Snapshot allocated {allocated} bytes for {matrixBytes} bytes of sizing data.");
+    }
+
     [AvaloniaFact]
     public async Task Simulation_CurrentRepeatedRequest_ReusesGeneratedRowsAndKeepsPayload()
     {

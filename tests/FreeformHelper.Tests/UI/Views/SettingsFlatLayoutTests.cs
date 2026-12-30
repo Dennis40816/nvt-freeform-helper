@@ -28,7 +28,7 @@ public sealed class SettingsFlatLayoutTests
         (SettingsWindowSection.General, "AA pixels Y", "ActiveAreaPixels.PixelsY"),
         (SettingsWindowSection.General, "Scan order", "SelectedScanOrderOption"),
         (SettingsWindowSection.General, "Regular source", "SelectedRegularSourceModeOption"),
-        (SettingsWindowSection.General, "Regular layer", "SelectedRegularSourceLayerOption"),
+        (SettingsWindowSection.General, "Reference layer", "SelectedRegularSourceLayerOption"),
         (SettingsWindowSection.General, "Grid padding (%)", "GridPaddingPercent"),
         (SettingsWindowSection.General, "Panel bias X", "PanelBiasX"),
         (SettingsWindowSection.General, "Panel bias Y", "PanelBiasY"),
@@ -396,7 +396,10 @@ public sealed class SettingsFlatLayoutTests
         {
             var before = Assert.IsType<decimal>(Read(draft, property));
             Assert.Equal(before, scrubber.Value);
-            scrubber.SetCurrentValue(NumberScrubber.ValueProperty, OtherValue(scrubber));
+            decimal next = property == nameof(draft.NotchThresholdPercent) && draft.LinkNotchThresholds
+                ? 25m
+                : OtherValue(scrubber);
+            scrubber.SetCurrentValue(NumberScrubber.ValueProperty, next);
             await HeadlessUiPump.FlushQueueAsync();
             Assert.NotEqual(before, Read(draft, property));
             Assert.Equal(Read(draft, property), scrubber.Value);
@@ -460,7 +463,7 @@ public sealed class SettingsFlatLayoutTests
         {
             SettingsGeneralSectionView => new[]
             {
-                ("Regular layer", draft.IsDxfLayerRegularSource),
+                ("Reference layer", draft.IsDxfLayerRegularSource),
                 ("Panel bias X", draft.IsPanelAlignment),
                 ("Panel bias Y", draft.IsPanelAlignment),
             },

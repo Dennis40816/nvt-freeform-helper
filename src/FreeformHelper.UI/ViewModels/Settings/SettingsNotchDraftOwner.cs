@@ -296,9 +296,7 @@ internal sealed class SettingsNotchDraftOwner
 
         using (_compensationModelSync.Enter())
         {
-            var (enableToRegular, enableToFull) = value.Value == NotchCompensationModel.Disabled
-                ? (false, false)
-                : (true, true);
+            (bool enableToRegular, bool enableToFull) = NotchSettings.ResolveStep3Switches(value.Value, true, true);
             EnableToRegular = enableToRegular;
             EnableToFull = enableToFull;
         }
@@ -323,7 +321,7 @@ internal sealed class SettingsNotchDraftOwner
 
         // Release only after the nested setter succeeds, matching the original callback.
         var sync = _thresholdSync.Enter();
-        NotchThresholdPercent = Math.Round(clamped * 100m / 128m, 2);
+        NotchThresholdPercent = NotchSettings.ThresholdDisplayPercent(clamped);
         sync.Dispose();
     }
 
@@ -343,8 +341,7 @@ internal sealed class SettingsNotchDraftOwner
 
         // Release only after the nested setter succeeds, matching the original callback.
         var sync = _thresholdSync.Enter();
-        var q7 = Math.Clamp((int)Math.Round(clamped * 128m / 100m, MidpointRounding.AwayFromZero), 0, 128);
-        NotchThresholdQ7 = q7;
+        NotchThresholdQ7 = NotchSettings.ThresholdQ7FromPercent(clamped);
         sync.Dispose();
     }
 
@@ -357,7 +354,7 @@ internal sealed class SettingsNotchDraftOwner
 
         // Release only after the nested setter succeeds, matching the original callback.
         var sync = _thresholdSync.Enter();
-        NotchThresholdPercent = Math.Round(NotchThresholdQ7 * 100m / 128m, 2);
+        NotchThresholdPercent = NotchSettings.ThresholdDisplayPercent(NotchThresholdQ7);
         sync.Dispose();
     }
 

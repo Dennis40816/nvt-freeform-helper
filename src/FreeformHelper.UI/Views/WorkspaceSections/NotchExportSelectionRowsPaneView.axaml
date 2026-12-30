@@ -122,8 +122,8 @@
     <Border Grid.Row="1" IsVisible="{Binding HasNoRows}" VerticalAlignment="Top"
             Background="{DynamicResource NfcSurfaceSubtleBrush}" Padding="{StaticResource Inset12}">
       <StackPanel Spacing="{StaticResource Space4}">
-        <TextBlock Text="No rows match the view filters."/>
-        <TextBlock Classes="stepNote" Text="Use Reset filters above to show every row."/>
+        <TextBlock Text="{Binding EmptyRowsTitleText}"/>
+        <TextBlock Classes="stepNote" Text="{Binding EmptyRowsHintText}"/>
       </StackPanel>
     </Border>
     <Button Grid.Row="2" Classes="actionNeutral" Content="Select only shown rows"

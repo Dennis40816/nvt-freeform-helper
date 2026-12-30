@@ -53,8 +53,8 @@ public sealed partial class FreeformHelperViewModel
             onlyClosedPolylines: () => ImportOnlyClosedPolylines, includeBlockPolylines: () => ImportBlockPolylines,
             logLevel: () => SelectedLogLevelOption.Value, maskSourcePath: () => RegularMask.Workflow.SourcePath,
             useMask: () => RegularMask.IsEnabled),
-        imagePreferences: () => _dxfLayerImageExportPreferences,
-        layers: () => LayerToggles.Select(t => (t.Name, t.IsSelected)));
+        imagePreferences: () => _dxfLayerImagePreferenceState.Value,
+        layers: () => LayerToggles.Select(t => (t.OriginalName, t.IsSelected)));
 
     /// <summary>
     /// Applies persisted UI view settings from a <see cref="UiViewSnapshot"/>.
@@ -98,7 +98,7 @@ public sealed partial class FreeformHelperViewModel
             {
                 RegularSelectedColorHex = snapshot.RegularSelectedColor;
             }
-            if (snapshot.RegularSelectedFillOpacity > 0)
+            if (snapshot.RegularSelectedFillOpacity >= 0)
             {
                 RegularSelectedFillOpacity = (decimal)Math.Clamp(snapshot.RegularSelectedFillOpacity, 0.0, 1.0);
             }

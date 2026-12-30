@@ -4,6 +4,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
 using Xunit;
 

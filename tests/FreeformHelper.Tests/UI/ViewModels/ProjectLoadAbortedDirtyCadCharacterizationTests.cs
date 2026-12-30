@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using FreeformHelper.Application.Settings;
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
@@ -45,6 +46,8 @@ public sealed class ProjectLoadAbortedDirtyCadCharacterizationTests
         using var culture = TestCulture.UseEnUs();
         using var files = new ProjectLoadCharacterizationScope();
         var vm = await files.CreateSavedCadAsync("current.json");
+        // The grid must stay after its only pad is hidden, so that a regular pad can be selected.
+        vm.GridAlignmentMode = GridAlignmentMode.FromPanelAa;
         await ProjectLoadCharacterizationScope.HideOnlyPadAsync(vm);
         vm.MatchThreshold = 0.61m;
         var selectedIndex = vm.RegularPads[0].Index;

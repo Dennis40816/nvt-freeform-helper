@@ -23,7 +23,7 @@ internal static class LayerImageExportTestData
         }, pixelsX, pixelsY);
         var names = source.Entries.Select(entry => entry.Name).ToList().AsReadOnly();
         return new LayerImageExportContext(source.Entries, names, source.CreateDefaultSize(names), 1m, false,
-            DxfLayerImageFormat.Png, source.PadsOfLayer, source.CreateDefaultSize,
+            DxfLayerImageFormat.Png, source.ReadLayer, source.CreateDefaultSize,
             static (_, _) => Task.FromResult<string?>(null),
             static (_, _, _) => Task.FromResult<byte[]?>(null));
     }

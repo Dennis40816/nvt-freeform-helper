@@ -20,11 +20,11 @@ public static class GridSourceRules
         {
             DxfRegularSourceState.MissingDxf => new(null, GridAlignmentMode.FromPanelAa,
                 "DXF not loaded; unable to use DXF layer regular source.",
-                "Load DXF first.\nThen select a regular source layer.", null),
+                "Load DXF first.\nThen select a reference layer.", null),
             DxfRegularSourceState.MissingLayer => new(null, GridAlignmentMode.FromPanelAa,
-                "Select a regular source layer.", "Select a DXF layer for regular source.", null),
+                "Select a reference layer.", "Select a DXF reference layer.", null),
             DxfRegularSourceState.NoVisiblePads => new(null, GridAlignmentMode.FromPanelAa,
-                "Selected regular source layer has no visible pads.", "Selected regular layer has no pads.", null),
+                "Selected reference layer has no visible pads.", "Selected reference layer has no pads.", null),
             DxfRegularSourceState.CountMismatch => new(null, GridAlignmentMode.FromPanelAa,
                 $"DXF regular source mismatch. {source.MismatchHint}",
                 $"Regular source count mismatch.\n{source.MismatchHint}", source.MismatchHint),
@@ -56,15 +56,17 @@ public static class GridSourceRules
 
         return layerPads.Count == x * y
             ? new(DxfRegularSourceState.Ready, layerPads, null, layerPads.Count)
-            : new(DxfRegularSourceState.CountMismatch, null, BuildDxfRegularSourceMismatchHint(layerPads.Count, x, y, cascade), layerPads.Count);
+            : new(DxfRegularSourceState.CountMismatch, layerPads, BuildDxfRegularSourceMismatchHint(layerPads.Count, x, y, cascade), layerPads.Count);
     }
 
-    public static GridSourceSelection SelectGeneratedGrid(CadPadSet? cad, GridAlignmentMode alignmentMode)
+    /// <summary>Resolves generated bounds and explains how to recover an empty drawing.</summary>
+    public static GridSourceSelection SelectGeneratedGrid(CadPadSet? cad, GridAlignmentMode alignmentMode, bool hasHiddenPads)
     {
         if (alignmentMode == GridAlignmentMode.FromCadBounds && cad is not null && cad.Pads.Count == 0)
         {
-            return new(cad, alignmentMode,
-                "No visible DXF pads (all layers off).", "No visible DXF pads.\nTurn on a layer.", null);
+            return hasHiddenPads
+                ? new(cad, alignmentMode, "No visible DXF pads.", "No visible DXF pads.\nRestore hidden pads or turn on a layer.", null)
+                : new(cad, alignmentMode, "No visible DXF pads (all layers off).", "No visible DXF pads.\nTurn on a layer.", null);
         }
 
         if (alignmentMode == GridAlignmentMode.FromCadBounds && cad is null)
@@ -81,7 +83,7 @@ public static class GridSourceRules
         var expected = x * y;
         var hints = new List<string>
         {
-            $"Regular layer pads={padCount}, current X*Y={x}*{y}={expected}.",
+            $"Reference layer pads={padCount}, current X*Y={x}*{y}={expected}.",
         };
 
         int? keepYSuggestedX = null;
@@ -196,6 +198,6 @@ public enum DxfRegularSourceState
     Ready,
 }
 
-/// <summary>The facts both callers turn into their own messages. Pads are set only when ready.</summary>
+/// <summary>Keep the source geometry available for inspection even when its count prevents grid construction.</summary>
 public sealed record DxfRegularSourceValidation(
     DxfRegularSourceState State, IReadOnlyList<CadPad>? Pads, string? MismatchHint, int PadCount = 0);

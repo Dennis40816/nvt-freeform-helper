@@ -76,7 +76,7 @@ internal sealed class GridMatchingOwner
 
         _ports.State.SetMatch(result);
         _ports.Effects.BumpGridFingerprint();
-        _ports.Match.RebuildIndexes(_ports.State.VisibleCad().ToList());
+        _ports.Match.RebuildIndexes(_ports.State.VisibleCad());
         _ports.Match.SetCanvasLinks(result.Links);
         var telemetry = result.Telemetry;
         _ports.Effects.Debug("PERF PADMATCH: cad={0}, candidateCells={1}, boundsIntersections={2}, polygonIntersections={3}, avgCandidatePerCad={4:0.##}, p95CandidatePerCad={5}.",

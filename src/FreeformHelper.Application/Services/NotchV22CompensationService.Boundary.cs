@@ -7,54 +7,20 @@ namespace FreeformHelper.Application.Services;
 
 public sealed partial class NotchV22CompensationService
 {
-    internal static FrozenSet<int> BuildBoundaryRegularIndices(
+    /// <summary>Collects boundary regulars once for a grid and its active selection.</summary>
+    public static FrozenSet<int> BuildBoundaryRegularIndices(
         RegularGrid grid,
-        IReadOnlySet<int>? activeRegularPadIds)
+        IReadOnlySet<int>? activeRegularPadIds,
+        IEnumerable<RegularPad>? candidates = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
 
-        var padsByRowCol = grid.Pads.ToDictionary(pad => (pad.Row, pad.Col));
-        var activeRegularPadIdSet = NormalizeActiveRegularPadIdSet(grid, activeRegularPadIds);
-        return grid.Pads
+        Dictionary<(int Row, int Col), RegularPad> padsByRowCol = grid.Pads.ToDictionary(pad => (pad.Row, pad.Col));
+        HashSet<int>? activeRegularPadIdSet = NormalizeActiveRegularPadIdSet(grid, activeRegularPadIds);
+        return (candidates ?? grid.Pads)
             .Where(regularPad => IsBoundarySeed(regularPad, grid, padsByRowCol, activeRegularPadIdSet))
             .Select(static regularPad => regularPad.Index)
             .ToFrozenSet();
-    }
-
-    private static HashSet<int> BuildBoundaryRegularIndicesForOverlaps(
-        IEnumerable<RegularPad> overlappedPads,
-        RegularGrid grid,
-        IReadOnlySet<int>? activeRegularPadIds)
-    {
-        var padsByRowCol = grid.Pads.ToDictionary(pad => (pad.Row, pad.Col));
-        var activeRegularPadIdSet = NormalizeActiveRegularPadIdSet(grid, activeRegularPadIds);
-        return FilterBoundaryRegularIndices(
-            overlappedPads,
-            grid,
-            padsByRowCol,
-            activeRegularPadIdSet);
-    }
-
-    private static HashSet<int> FilterBoundaryRegularIndices(
-        IEnumerable<RegularPad> overlappedPads,
-        IReadOnlySet<int> boundaryRegularIndices)
-    {
-        return overlappedPads
-            .Where(regularPad => boundaryRegularIndices.Contains(regularPad.Index))
-            .Select(static regularPad => regularPad.Index)
-            .ToHashSet();
-    }
-
-    private static HashSet<int> FilterBoundaryRegularIndices(
-        IEnumerable<RegularPad> overlappedPads,
-        RegularGrid grid,
-        IReadOnlyDictionary<(int Row, int Col), RegularPad> padsByRowCol,
-        IReadOnlySet<int>? activeRegularPadIdSet)
-    {
-        return overlappedPads
-            .Where(regularPad => IsBoundarySeed(regularPad, grid, padsByRowCol, activeRegularPadIdSet))
-            .Select(static regularPad => regularPad.Index)
-            .ToHashSet();
     }
 
     private static bool IsBoundarySeed(

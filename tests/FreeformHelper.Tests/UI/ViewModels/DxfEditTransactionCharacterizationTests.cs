@@ -2,8 +2,10 @@
 
 using Avalonia.Headless.XUnit;
 using CommunityToolkit.Mvvm.Input;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.DxfEditTraceNames;
@@ -111,7 +113,7 @@ public sealed class DxfEditTransactionCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task OldDialogRestoresMatchingHiddenIdInReplacementProjectAsync()
+    public async Task OldDialogCannotRestoreMatchingHiddenIdInReplacementProjectAsync()
     {
         using var files = new LoadingModeTestScope();
         using var replacementFiles = new LoadingModeTestScope();
@@ -137,22 +139,40 @@ public sealed class DxfEditTransactionCharacterizationTests
         await vm.LoadProjectCommand.ExecuteAsync(null);
         await WaitForGridRebuildAsync(vm);
         Assert.True(duringLoad.WasInvoked);
-        Assert.Same(oldRow, dialog.SelectedEntry);
-        Assert.True(dialog.ApplySelectedEntryCommand.CanExecute(null));
+        Assert.False(dialog.ApplySelectedEntryCommand.CanExecute(null));
         Assert.False(vm.CanUndo);
-        // KNOWN DEFECT: an old dialog can edit a replacement project when CAD IDs collide.
         dialog.ApplySelectedEntryCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
 
-        Assert.Empty(dialog.Rows);
-        AssertPadEqual(newPad, Assert.Single(vm.CadPads, pad => pad.Id == newPad.Id));
-        Assert.Equal(0, vm.DeletedCadPadCount);
-        Assert.True(vm.HasUnsavedChanges);
-        vm.UndoCommand.Execute(null);
-        await WaitForGridRebuildAsync(vm);
         Assert.DoesNotContain(vm.CadPads, pad => pad.Id == newPad.Id);
         Assert.Equal(1, vm.DeletedCadPadCount);
+        Assert.False(vm.HasUnsavedChanges);
         Assert.False(vm.CanUndo);
+    }
+
+    [AvaloniaFact]
+    public async Task OldDialogCannotApplyCheckedRowsAfterDxfImportAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var id = vm.CadPads[0].Id;
+        await HideWithoutUndoAsync(vm, id);
+        var dialog = await OpenChangesAsync(vm, DxfEditChangeKind.Hidden);
+        dialog.AreAllVisibleRowsSelected = true;
+        Assert.True(dialog.ApplySelectedEntriesCommand.CanExecute(null));
+
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Contains(vm.CadPads, pad => pad.Id == id);
+        await HideWithoutUndoAsync(vm, id);
+        dialog.RefreshCommand.Execute(null);
+        Assert.False(dialog.ApplySelectedEntriesCommand.CanExecute(null));
+        dialog.ApplySelectedEntriesCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.DoesNotContain(vm.CadPads, pad => pad.Id == id);
+        var current = await OpenChangesAsync(vm, DxfEditChangeKind.Hidden);
+        Assert.True(current.ApplySelectedEntryCommand.CanExecute(null));
     }
 
     [AvaloniaTheory]
@@ -198,6 +218,12 @@ public sealed class DxfEditTransactionCharacterizationTests
         Assert.Equal(RequiresRebuild(action), !ReferenceEquals(regular, vm.RegularPads));
         Assert.Equal(0, canvas.FitToContentCount);
         Assert.Equal(0, canvas.ResetViewCount);
+        if (!RequiresRebuild(action))
+        {
+            await SelectMovedPadBoundsForUndoAsync(vm);
+            regular = vm.RegularPads;
+        }
+
         trace.Events.Clear();
 
         vm.UndoCommand.Execute(null);
@@ -284,8 +310,13 @@ public sealed class DxfEditTransactionCharacterizationTests
         var selection = vm.SelectedCadPadIds.ToArray();
         using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
         {
+            vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
             vm.RecalcBoundsOnLayerFilter = recalc;
+            string target = action == EditAction.Move ? "beta" : "alpha";
+            vm.LayerToggles.Single(row => row.Name == target).IsSelected = false;
         }
+
+        await WaitForGridRebuildAsync(vm);
         await SelectCadPadsAsync(vm, selection);
         var regular = vm.RegularPads;
         var canvas = new SelectionLayerCanvasProbe();
@@ -297,11 +328,32 @@ public sealed class DxfEditTransactionCharacterizationTests
         Assert.Equal(recalc, !ReferenceEquals(regular, vm.RegularPads));
         Assert.Empty(vm.SelectedCadPadIds);
         Assert.Equal(0, canvas.FitToContentCount);
+        if (!recalc)
+        {
+            await SelectMovedPadBoundsForUndoAsync(vm);
+        }
+
+        regular = vm.RegularPads;
         vm.UndoCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.False(vm.CanUndo);
         Assert.NotSame(regular, vm.RegularPads);
         Assert.Equal(0, canvas.FitToContentCount);
+    }
+
+    private static async Task SelectMovedPadBoundsForUndoAsync(FreeformHelperViewModel vm)
+    {
+        // Measure the undo rebuild separately from the fit requested by changing the source.
+        ICanvasHost? canvas = vm.CanvasHost;
+        vm.CanvasHost = null;
+        using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
+        {
+            vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+            vm.SelectedBoundLayerOption = vm.BoundLayerOptions.Single(static option => option.Name == "alpha");
+        }
+
+        await WaitForGridRebuildAsync(vm);
+        vm.CanvasHost = canvas;
     }
 
     [AvaloniaFact]
@@ -336,7 +388,7 @@ public sealed class DxfEditTransactionCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task RestoreLastUndoRehidesPadButLosesItsBatchBeforeRestoringOlderBatchAsync()
+    public async Task RestoreLastUndoRehidesPadAndPreservesBatchOrderAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
@@ -352,14 +404,19 @@ public sealed class DxfEditTransactionCharacterizationTests
         await WaitForGridRebuildAsync(vm);
         Assert.Empty(vm.CadPads);
         Assert.False(vm.CanUndo);
-        // KNOWN DEFECT: restore-last pops its batch before the undo snapshot, so undo cannot restore that batch.
+
         vm.RestoreLastDeletedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
 
-        Assert.Equal(first.Id, Assert.Single(vm.CadPads).Id);
+        Assert.Equal(last.Id, Assert.Single(vm.CadPads).Id);
         Assert.Equal(1, vm.DeletedCadPadCount);
         vm.RestoreLastDeletedCadPadsCommand.Execute(null);
-        Assert.Equal(first.Id, Assert.Single(vm.CadPads).Id);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Contains(vm.CadPads, pad => pad.Id == first.Id);
+        Assert.Equal(0, vm.DeletedCadPadCount);
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(last.Id, Assert.Single(vm.CadPads).Id);
         vm.UndoCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.Empty(vm.CadPads);
@@ -398,16 +455,16 @@ public sealed class DxfEditTransactionCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task UndoAfterProjectReplacementRestoresPreviousProjectsCadSnapshotAsync()
+    public async Task UndoAfterProjectReplacementKeepsTheLoadedCadAndCleanStateAsync()
     {
         using var files = new LoadingModeTestScope();
         using var replacementFiles = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
-        var original = Capture(vm);
         await SelectCadPadsAsync(vm, [vm.CadPads[0].Id]);
         vm.DeleteSelectedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.True(await vm.SaveProjectAsync());
+        Assert.True(vm.UndoCommand.CanExecute(null));
         var replacement = await DxfCharacterizationWorkspace.OpenAsync(replacementFiles, false,
             ("replacement", 100, 0, 110, 20));
         Assert.True(await replacement.SaveProjectAsync());
@@ -415,18 +472,17 @@ public sealed class DxfEditTransactionCharacterizationTests
         await vm.LoadProjectCommand.ExecuteAsync(null);
         await WaitForGridRebuildAsync(vm);
         Assert.Equal("replacement", Assert.Single(vm.CadPads).Layer);
-        Assert.True(vm.CanUndo);
+        Assert.False(vm.UndoCommand.CanExecute(null));
 
-        // KNOWN DEFECT: project replacement retains old CAD undo closures but keeps the replacement project's baseline.
         vm.UndoCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
 
-        AssertPadsEqual(original.Pads, vm.CadPads);
+        AssertPadsEqual(replacement.CadPads, vm.CadPads);
         Assert.Equal(0, vm.DeletedCadPadCount);
-        Assert.Equal(1, vm.RelayeredCadPadCount);
-        Assert.Equal(1, vm.RotatedCadPadCount);
+        Assert.Equal(0, vm.RelayeredCadPadCount);
+        Assert.Equal(0, vm.RotatedCadPadCount);
         Assert.False(vm.CanUndo);
-        Assert.True(vm.HasUnsavedChanges);
+        Assert.False(vm.HasUnsavedChanges);
     }
 
     [AvaloniaFact]
@@ -554,6 +610,12 @@ public sealed class DxfEditTransactionCharacterizationTests
         var otherId = Assert.Single(vm.CadPads, static pad => pad.Layer == "beta").Id;
         using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
         {
+            if (action == EditAction.Reset)
+            {
+                vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+                await WaitForGridRebuildAsync(vm);
+            }
+
             await PreparePriorEditAsync(vm, action, sourceIds, otherId);
         }
         await SelectCadPadsAsync(vm, action switch
@@ -707,7 +769,7 @@ public sealed class DxfEditTransactionCharacterizationTests
             EditAction.Combine => [Moved, Combined, Aggregate, Hidden, Selection, Pads, Status, Dirty, Undo],
             EditAction.ClearCombined or EditAction.ClearCombinedRow or EditAction.ClearCombinedSourceRow =>
                 [Moved, Rotated, Combined, Hidden, Aggregate, Selection, Pads, Status, Dirty, Undo],
-            // Reset delegates selection clearing to the rebuild, after the counter/layer phases.
+            // Reset clears selection after the counter and layer phases.
             EditAction.Reset => [Moved, Rotated, Hidden, Combined, Aggregate, Duplicate, Pads, Status, Dirty, Undo],
             EditAction.Move or EditAction.CreateLayer or EditAction.RestoreMovedRow =>
                 [Pads, Hidden, Moved, Aggregate, Selection, Status, Dirty, Undo],

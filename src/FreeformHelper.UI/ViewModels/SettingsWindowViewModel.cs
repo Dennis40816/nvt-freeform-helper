@@ -13,6 +13,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     private SettingsDraftSnapshot? _openingSnapshot;
     internal SettingsDraftSnapshot OpeningSnapshot => _openingSnapshot ??= new(this);
     private readonly SettingsNotchDraftOwner _notch;
+    private NotchMinShareEditor? _minShare;
     private readonly SettingsMappingExportDraftOwner _mappingExport;
     private readonly SettingsWindowOptionSet _options;
     private readonly SettingsGeneralDraftOwner _general;
@@ -224,6 +225,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
     public decimal NotchThresholdQ7 { get => _notch.NotchThresholdQ7; set => _notch.NotchThresholdQ7 = value; }
     public decimal NotchThresholdPercent { get => _notch.NotchThresholdPercent; set => _notch.NotchThresholdPercent = value; }
     public bool LinkNotchThresholds { get => _notch.LinkNotchThresholds; set => _notch.LinkNotchThresholds = value; }
+    public NotchMinShareEditor MinShare => _minShare ??= new(this);
     public bool IsPanelAlignment => _grid.IsPanelAlignment;
     public bool IsDxfLayerRegularSource => _grid.IsDxfLayerRegularSource;
     public bool IsGeneralSectionSelected

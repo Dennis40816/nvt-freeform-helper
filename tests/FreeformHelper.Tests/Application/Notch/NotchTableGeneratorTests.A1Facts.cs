@@ -299,7 +299,8 @@ public sealed partial class NotchTableGeneratorTests
             anchorDiffIndex: anchor.DiffIndex,
             allocationAreaMode: NotchV22TargetAllocationAreaMode.TargetRegularSourceCoverage,
             identity: NotchV22ResolvedResultService.CreateIdentity(
-                target, grid, cad.Pads, activeRegularPadIds: null,
+                target, NotchV22ResolvedResultService.BuildPanelSignatures(grid, null),
+                NotchV22ResolvedResultService.BuildPoolSignature(cad.Pads),
                 compensationModel: settings.Notch.CompensationModel,
                 enableToRegular: true, enableToFull: true,
                 enableToFullRuleEngine: settings.Notch.EnableToFullRuleEngine,

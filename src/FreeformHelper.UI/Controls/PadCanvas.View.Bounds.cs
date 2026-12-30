@@ -45,7 +45,7 @@ public sealed partial class PadCanvas
             return _cachedWorldBounds;
         }
 
-        var bounds = (CadPads?.Select(static pad => pad.Bounds) ?? [])
+        var bounds = CanvasCadPads.Select(static pad => pad.Bounds)
             .Concat(RegularPads?.Select(static pad => pad.Bounds) ?? [])
             .Aggregate(default(Rect2), Rect2.Union);
         _cachedWorldBounds = bounds.IsEmpty ? null : bounds;
@@ -54,9 +54,9 @@ public sealed partial class PadCanvas
 
     private Rect2? GetSelectionBounds()
     {
-        var bounds = (CadPads?
-                .Where(pad => _selectionState.SelectedCadIds.Contains(pad.Id))
-                .Select(static pad => pad.Bounds) ?? [])
+        var bounds = CanvasCadPads
+            .Where(pad => _selectionState.SelectedCadIds.Contains(pad.Id))
+            .Select(static pad => pad.Bounds)
             .Concat(RegularPads?
                 .Where(pad => _selectionState.SelectedRegularIndices.Contains(pad.Index))
                 .Select(static pad => pad.Bounds) ?? [])

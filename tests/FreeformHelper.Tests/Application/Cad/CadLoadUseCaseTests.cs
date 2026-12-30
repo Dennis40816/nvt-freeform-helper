@@ -11,7 +11,7 @@ public sealed class CadLoadUseCaseTests
     [Fact]
     public void TryLoadFromProject_PathInvalid_FallsBackToEmbedded()
     {
-        var useCase = new CadLoadUseCase(new DxfImportService());
+        var useCase = new CadLoadUseCase();
         var options = new DxfImportOptions();
         var brokenPath = TestFiles.NewTempFilePath("broken-", ".dxf");
 
@@ -37,7 +37,7 @@ public sealed class CadLoadUseCaseTests
     [Fact]
     public void TryLoadFromProject_PathInvalid_AndNoEmbedded_Throws()
     {
-        var useCase = new CadLoadUseCase(new DxfImportService());
+        var useCase = new CadLoadUseCase();
         var options = new DxfImportOptions();
         var brokenPath = TestFiles.NewTempFilePath("broken-", ".dxf");
 
@@ -59,7 +59,7 @@ public sealed class CadLoadUseCaseTests
     [Fact]
     public void TryLoadFromEmbedded_DetectsSameLayerExactDuplicates_ButKeepsRawCadSet()
     {
-        var useCase = new CadLoadUseCase(new DxfImportService());
+        var useCase = new CadLoadUseCase();
         var options = new DxfImportOptions();
         var bytes = _sameLayerDuplicateDxfBytes;
 

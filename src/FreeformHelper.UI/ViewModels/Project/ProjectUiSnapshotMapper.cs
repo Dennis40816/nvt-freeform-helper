@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 
 namespace FreeformHelper.UI.ViewModels.Project;
@@ -9,7 +10,7 @@ internal sealed class ProjectUiSnapshotMapper(ProjectSnapshotReaders readers)
 {
     private readonly ProjectSnapshotReaders _readers = readers;
 
-    public ProjectUiSnapshot Build()
+    public ProjectUiSnapshot Build(DxfImportOptions? importedWith = null)
     {
         var snapshot = new ProjectUiSnapshot
         {
@@ -31,8 +32,8 @@ internal sealed class ProjectUiSnapshotMapper(ProjectSnapshotReaders readers)
             // --- Import UI Snapshot ---
             Import = new UiImportSnapshot
             {
-                OnlyClosedPolylines = _readers.Import.OnlyClosedPolylines(),
-                IncludeBlockPolylines = _readers.Import.IncludeBlockPolylines(),
+                OnlyClosedPolylines = importedWith?.OnlyClosedPolylines ?? _readers.Import.OnlyClosedPolylines(),
+                IncludeBlockPolylines = importedWith?.IncludeBlockPolylines ?? _readers.Import.IncludeBlockPolylines(),
                 LogLevel = _readers.Import.LogLevel(),
                 RegularVisibilityMaskSourcePath = _readers.Import.MaskSourcePath(),
                 UseRegularVisibilityMask = _readers.Import.UseMask()
@@ -101,7 +102,9 @@ internal sealed class ProjectUiSnapshotMapper(ProjectSnapshotReaders readers)
             CoordinatePixelWidth = (double)_readers.ViewOptions.CoordinatePixelWidth(),
             CoordinatePixelHeight = (double)_readers.ViewOptions.CoordinatePixelHeight(),
             CoordinatePreferredAaOutlineLayerName = _readers.ViewOptions.CoordinatePreferredAaOutlineLayerName(),
-            // Capture the selection state of each layer toggle.
-            LayerSelections = _readers.Layers().Select(t => new LayerSelectionSnapshot { Name = t.Name, IsSelected = t.IsSelected }).ToList()
+            LayerSelections = BuildLayerSelections()
         };
+
+    public List<LayerSelectionSnapshot> BuildLayerSelections() =>
+        _readers.Layers().Select(t => new LayerSelectionSnapshot { Name = t.Name, IsSelected = t.IsSelected }).ToList();
 }

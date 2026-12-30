@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.Services;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -34,7 +34,7 @@ public sealed class DxfWorkspaceCompatibilityCharacterizationTests
         var output = files.PathFor("current.dxf");
         vm.PickSaveExportPathAsync = (_, _) => Task.FromResult<string?>(output);
         await export.ExecuteAsync(null);
-        var exported = new DxfImportService().ImportFromPath(output, new DxfImportOptions());
+        CadPadSet exported = DxfPadImporter.ImportForCadLoad(output, new DxfImportOptions()).Cad;
         Assert.Equal(2, exported.Pads.Count);
         var edited = Assert.Single(exported.Pads, static pad => pad.Layer == "B-edited");
         Assert.Equal(before[0].Polygon.Vertices, edited.Polygon.Vertices);

@@ -18,6 +18,9 @@ public sealed partial class PadCanvas
     public static readonly StyledProperty<IReadOnlyList<CadPad>?> CadPadsProperty =
         AvaloniaProperty.Register<PadCanvas, IReadOnlyList<CadPad>?>(nameof(CadPads));
 
+    public static readonly StyledProperty<IReadOnlyDictionary<int, CadPad>?> ReferencePadsProperty =
+        AvaloniaProperty.Register<PadCanvas, IReadOnlyDictionary<int, CadPad>?>(nameof(ReferencePads));
+
     /// <summary>
     /// Defines the <see cref="RegularPads"/> AvaloniaProperty.
     /// The collection of regular grid pads to be displayed on the canvas.
@@ -340,6 +343,14 @@ public sealed partial class PadCanvas
         get => GetValue(CadPadsProperty);
         set => SetValue(CadPadsProperty, value);
     }
+
+    public IReadOnlyDictionary<int, CadPad>? ReferencePads
+    {
+        get => GetValue(ReferencePadsProperty);
+        set => SetValue(ReferencePadsProperty, value);
+    }
+
+    private IEnumerable<CadPad> CanvasCadPads => (CadPads ?? []).Concat(ReferencePads?.Values ?? []);
 
     public IReadOnlyList<RegularPad>? RegularPads
     {

@@ -3,7 +3,6 @@
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
-using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 using FreeformHelper.UI.ViewModels;
 
@@ -16,21 +15,18 @@ internal sealed record DxfCadLoadOperations(
     Action<CadPadSet> ResetBaseline,
     Action SyncHidden,
     Action SyncCombined,
-    Action SyncDuplicates,
-    Func<Func<DxfLayerCatalog>, Task> PublishLayersAsync);
+    Action SyncDuplicates);
 
 internal sealed record DxfProjectCadOperations(
     Func<DxfImportOptions, DxfProjectCad?> TryLoad,
     Action ClearVisibleIndexMap,
-    Func<DxfCombinedGroupReplayResult> KeepEditsWithoutCad,
-    Action ApplyImportSnapshot,
-    Func<PersistedDxfEditProjectState, string?, DxfCombinedGroupReplayResult> ReplayEdits);
+    Func<DxfCombinedGroupReplayResult> KeepEditsWithoutCad);
 
 /// <summary>CAD found for a project. <c>CatalogPath</c> is null when the layer catalog comes from the embedded DXF.</summary>
 internal sealed record DxfProjectCad(
+    DxfLayerCatalog Catalog,
     string? CatalogPath,
-    string? FallbackWarning,
-    Func<Task> ApplyAsync,
+    Func<Task<DxfCombinedGroupReplayResult>> InstallAndReplayAsync,
     Func<string> BuildStatus,
     Action LogOutcome);
 
@@ -48,4 +44,4 @@ public sealed record CadLayerUiSnapshot(
     string SelectedDxfEditRotationLayerName);
 
 /// <summary>A layer visibility value prepared by the snapshot builder.</summary>
-public readonly record struct CadLayerToggleState(string Name, bool IsSelected);
+public readonly record struct CadLayerToggleState(string Name, bool IsSelected, string OriginalName);
