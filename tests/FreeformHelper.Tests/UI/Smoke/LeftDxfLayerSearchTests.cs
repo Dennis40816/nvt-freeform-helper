@@ -285,6 +285,12 @@ public sealed class LeftDxfLayerSearchTests
             Assert.True(menu.IsOpen);
             Assert.All(menu.Items.OfType<MenuItem>(), item => Assert.Same(eye.DataContext, item.DataContext));
             Assert.True(Assert.IsType<MenuItem>(menu.Items[0]).IsChecked);
+            // The pointer moves into the menu: the row keeps its actions button.
+            window.MouseMove(new Point(window.Width - 1, window.Height - 1));
+            ((IPseudoClasses)row.Classes).Set(":focus-within", false);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(actions.IsVisible);
+            AssertGestureReadable(window, menu);
             menu.Hide();
         }
         finally
@@ -394,11 +400,9 @@ public sealed class LeftDxfLayerSearchTests
     }
 
     [AvaloniaTheory]
-    [InlineData("Dark", false)]
-    [InlineData("Light", false)]
-    [InlineData("Dark", true)]
-    [InlineData("Light", true)]
-    public async Task OpenLayerMenuKeepsTheWholeFirstLineFilledAndItsGestureReadableAsync(string theme, bool rightClick)
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public async Task OpenLayerMenuKeepsTheWholeFirstLineFilledAndItsGestureReadableAsync(string theme)
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
@@ -434,9 +438,7 @@ public sealed class LeftDxfLayerSearchTests
             await HeadlessUiPump.FlushQueueAsync();
             Assert.True(Assert.IsAssignableFrom<ISolidColorBrush>(actions.Background).Color.A > 0);
 
-            if (rightClick) RightClick(window, eye.TranslatePoint(new Rect(eye.Bounds.Size).Center, window)!.Value);
-            else menu.ShowAt(actions);
-            Assert.True(menu.IsOpen);
+            menu.ShowAt(actions);
             window.MouseMove(new Point(window.Width - 1, window.Height - 1));
             ((IPseudoClasses)row.Classes).Set(":focus-within", false);
             await HeadlessUiPump.FlushQueueAsync();

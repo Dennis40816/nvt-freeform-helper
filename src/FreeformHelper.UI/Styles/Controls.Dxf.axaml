@@ -63,7 +63,7 @@
     <Setter Property="Background" Value="{DynamicResource NfcSelectionSurfaceBrush}"/>
   </Style>
 
-  <Style Selector="Border.layerRow:not(:pointerover):not(:focus-within) > Grid > Button.layerMenu:not(:flyout-open)">
+  <Style Selector="Border.layerRow:not(:pointerover):not(:focus-within):not(.menuOpen) > Grid > Button.layerMenu">
     <Setter Property="IsVisible" Value="False"/>
   </Style>
 
