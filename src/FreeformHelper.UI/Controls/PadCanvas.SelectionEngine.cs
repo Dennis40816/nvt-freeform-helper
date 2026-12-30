@@ -54,7 +54,7 @@ internal static class PadCanvasSelectionEngine
         return new HitResult(HitKind.None, 0);
     }
 
-    private static HitResult TryHitCadByCandidates(Point2 world, IEnumerable<CadPad> candidates)
+    internal static HitResult TryHitCadByCandidates(Point2 world, IEnumerable<CadPad> candidates)
     {
         CadPad? best = null;
         foreach (var pad in candidates)
@@ -141,6 +141,9 @@ internal static class PadCanvasSelectionEngine
             : new HitResult(HitKind.Regular, best.Index);
     }
 
+    internal static IEnumerable<int> IntersectingCadIds(IEnumerable<CadPad> pads, Rect2 bounds) =>
+        pads.Where(pad => pad.Bounds.Intersects(bounds)).Select(static pad => pad.Id);
+
     public static (
         IReadOnlyCollection<int> CadIds,
         IReadOnlyCollection<int> RegularIndices,
@@ -170,13 +173,7 @@ internal static class PadCanvasSelectionEngine
             else
             {
                 cadCandidates = state.CadPads.Count;
-                foreach (var pad in state.CadPads)
-                {
-                    if (pad.Bounds.Intersects(wRect))
-                    {
-                        selectedCadIds.Add(pad.Id);
-                    }
-                }
+                selectedCadIds.UnionWith(IntersectingCadIds(state.CadPads, wRect));
             }
         }
 

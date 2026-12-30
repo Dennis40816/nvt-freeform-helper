@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.UI.ViewModels.Undo;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -58,6 +59,9 @@ internal sealed class IndexAssignmentOwner
             : null;
     }
 
+    private void PushOverrideUndo(Action undo, string description) =>
+        _effects.PushUndo(UndoOwner.ForDrawing(undo), description);
+
     public void SetCadOutputFwDiffIndexOverride(int cadPadId, int targetIndex)
     {
         var overrides = _inputs.Project().CadOutputFwDiffIndexOverrides;
@@ -67,7 +71,7 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        _effects.PushUndo(() =>
+        PushOverrideUndo(() =>
         {
             if (result.HadPrevious)
             {
@@ -83,13 +87,10 @@ internal sealed class IndexAssignmentOwner
                 overrides[pair.Key] = pair.Value;
             }
 
-            UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
+            RefreshAfterIndexEdit();
         }, "CAD Output FW Diff override");
 
-        UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
-        _effects.InvalidateDownstream();
-        _effects.NotifySourceChanged();
-        _effects.MarkUnsaved();
+        RefreshAfterIndexEdit();
         _effects.Status(result.Message);
     }
 
@@ -103,16 +104,13 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        _effects.PushUndo(() =>
+        PushOverrideUndo(() =>
         {
             overrides[cadPadId] = result.PreviousIndex;
-            UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
+            RefreshAfterIndexEdit();
         }, "CAD Output FW Diff override clear");
 
-        UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
-        _effects.InvalidateDownstream();
-        _effects.NotifySourceChanged();
-        _effects.MarkUnsaved();
+        RefreshAfterIndexEdit();
         _effects.Status($"CAD Output FW Diff override cleared: CAD {cadPadId}.");
     }
 
@@ -158,11 +156,16 @@ internal sealed class IndexAssignmentOwner
             Settings.ResetAnchorSelection();
         }
 
+        RefreshAfterIndexEdit();
+        _effects.Status($"CAD Output FW Diff anchor cleared: IC {icIndex + 1} uses scan-order first CAD.");
+    }
+
+    private void RefreshAfterIndexEdit()
+    {
         UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
         _effects.InvalidateDownstream();
         _effects.NotifySourceChanged();
         _effects.MarkUnsaved();
-        _effects.Status($"CAD Output FW Diff anchor cleared: IC {icIndex + 1} uses scan-order first CAD.");
     }
 
     public bool TryGetCadOutputFwDiffIndex(int cadPadId, out int dxfIndex)
@@ -515,7 +518,7 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        _effects.PushUndo(() =>
+        PushOverrideUndo(() =>
         {
             overrides.Clear();
             foreach (var pair in previousOverrides)
@@ -523,13 +526,10 @@ internal sealed class IndexAssignmentOwner
                 overrides[pair.Key] = pair.Value;
             }
 
-            UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
+            RefreshAfterIndexEdit();
         }, "CAD Output FW Diff offset");
 
-        UpdateCadOutputFwDiffIndexing(_inputs.CadPads().ToList());
-        _effects.InvalidateDownstream();
-        _effects.NotifySourceChanged();
-        _effects.MarkUnsaved();
+        RefreshAfterIndexEdit();
         _effects.Status(plan.Message);
         _effects.Info(
             "Diff idx batch shift applied. selected={0}, delta={1}, missing={2}.",

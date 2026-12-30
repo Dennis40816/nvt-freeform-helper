@@ -110,6 +110,15 @@ public sealed partial class PadCanvas
             return null;
         }
 
+        // A selected reference pad can lie under another pad. Naming that pad would contradict the selection.
+        if (!_hoverDebugRegularOnlyMode && ReferencePads is { } references &&
+            PadCanvasSelectionEngine.TryHitCadByCandidates(ScreenToWorld(_hoverDebugPendingPointer), references.Values) is
+            { kind: HitKind.Cad } reference &&
+            IsHitSelected(reference))
+        {
+            return null;
+        }
+
         if (_hoverDebugHit.kind == HitKind.Regular)
         {
             var regular = TryGetRegularPadById(_hoverDebugHit.idOrIndex);

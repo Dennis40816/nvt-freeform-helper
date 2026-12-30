@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Collections.ObjectModel;
 using System.Globalization;
+using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
@@ -121,7 +122,11 @@ public sealed partial class FreeformHelperViewModel
     private ProjectApplyPorts CreateProjectApplyPorts() => new(
         getSuppressPersistence: () => _appGeneralPersistenceCoordinator.SuppressPersistence,
         setSuppressPersistence: value => _appGeneralPersistenceCoordinator.SuppressPersistence = value,
-        installDocument: file => _projectFile = file,
+        installDocument: file =>
+        {
+            _projectFile = file;
+            OnDrawingReplaced();
+        },
         invalidateWorkflowSnapshot: InvalidateWorkflowDataSnapshot,
         setPath: path => _projectSession.LastSavedPath = path,
         beginSourceChangeBatch: () => _simulationSessionBuilder.SourceChanges.Begin(),
@@ -188,16 +193,17 @@ public sealed partial class FreeformHelperViewModel
     private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
     {
         var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options);
-        return outcome is null
-            ? null
-            : new DxfProjectCad(
-                CatalogPath: outcome.Source == CadLoadSource.Path && !string.IsNullOrWhiteSpace(outcome.SourcePath)
-                    ? outcome.SourcePath
-                    : null,
-                FallbackWarning: outcome.FallbackWarning,
-                ApplyAsync: () => ApplyCadLoadOutcomeAsync(outcome, file.UiSnapshot.View),
-                BuildStatus: () => BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path),
-                LogOutcome: () => LogCadLoadOutcome(outcome, CadLoadContext.LoadProject));
+        if (outcome is null) return null;
+
+        outcome = outcome with { Cad = CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames) };
+        return new DxfProjectCad(
+            CatalogPath: outcome.Source == CadLoadSource.Path && !string.IsNullOrWhiteSpace(outcome.SourcePath)
+                ? outcome.SourcePath
+                : null,
+            FallbackWarning: outcome.FallbackWarning,
+            ApplyAsync: () => ApplyCadLoadOutcomeAsync(outcome, file.UiSnapshot.View),
+            BuildStatus: () => BuildCadLoadStatus(outcome, CadLoadContext.LoadProject, path),
+            LogOutcome: () => LogCadLoadOutcome(outcome, CadLoadContext.LoadProject));
     }
 
     private void DetachAndClearLayerToggles()

@@ -174,7 +174,8 @@ public sealed class GridSizingOwnerCharacterizationTests
         Assert.Equal(0m, vm.PendingRowHeight);
         Assert.False(vm.IsPendingColumnWidthMixed);
         Assert.False(vm.IsPendingRowHeightMixed);
-        Assert.Equal(0, undoEvents);
+        // Loading a project drops the sizing undo of the replaced one, which announces the change once.
+        Assert.Equal(1, undoEvents);
         Assert.False(vm.HasUnsavedChanges);
     }
 

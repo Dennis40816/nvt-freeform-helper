@@ -99,7 +99,7 @@ public sealed class LayerSelectionCallerBehaviorTests
     }
 
     [AvaloniaFact]
-    public async Task RegularSourceLayerToggle_RevertsVisibilityWithoutAddingUndoAsync()
+    public async Task RegularSourceLayerToggle_UndoesVisibilitySeparatelyFromSensorFilteringAsync()
     {
         using var culture = TestCulture.UseEnUs();
         using var fixture = new WorkspaceFixture();
@@ -113,21 +113,23 @@ public sealed class LayerSelectionCallerBehaviorTests
         await WaitForGridRebuildAsync(vm);
         var source = vm.LayerToggles.Single(static toggle => toggle.Name == "alpha");
         var beta = vm.LayerToggles.Single(static toggle => toggle.Name == "beta");
-        Assert.False(source.IsSelected);
+        Assert.True(source.IsSelected);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
         var regular = Assert.Single(vm.RegularPads);
         beta.IsSelected = false;
         Assert.Empty(vm.CadPads);
 
-        source.IsSelected = true;
+        source.IsSelected = false;
 
-        Assert.False(source.IsSelected);
         Assert.True(vm.AreNoCadLayersSelected);
         Assert.Empty(vm.CadPads);
         Assert.Same(regular, Assert.Single(vm.RegularPads));
         vm.Undo();
+        Assert.True(source.IsSelected);
+        Assert.False(beta.IsSelected);
+        Assert.Same(regular, Assert.Single(vm.RegularPads));
+        vm.Undo();
         await WaitForGridRebuildAsync(vm);
-        Assert.False(source.IsSelected);
         Assert.True(beta.IsSelected);
         Assert.Equal("beta", Assert.Single(vm.CadPads).Layer);
         Assert.Equal("alpha", vm.SelectedRegularSourceLayerOption.Name);
