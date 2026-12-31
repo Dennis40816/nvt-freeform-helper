@@ -1,4 +1,3 @@
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -129,7 +128,7 @@ public sealed class PadMatcher
 
                 counters.BoundsIntersections++;
 
-                var overlapArea = Polygon2.IntersectionAreaWithRect(cadPad.Polygon, regularPad.Bounds);
+                var overlapArea = PolygonOverlap.Area(cadPad.Polygon, regularPad.Polygon);
                 var overlapFloor = Math.Max(
                     OverlapAreaFloorAbsolute,
                     regularPad.Area * OverlapAreaFloorRegularRatio);

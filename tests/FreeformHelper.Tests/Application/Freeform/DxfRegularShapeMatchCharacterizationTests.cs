@@ -8,20 +8,10 @@ using Xunit;
 namespace FreeformHelper.Tests;
 
 /// <summary>
-/// Pins how a DXF regular layer pad that is not a rectangle takes part in the matcher
-/// (issue #64). The layer builder accepts any polygon as a regular pad. The matcher then clips the
-/// CAD polygon against the bounding rectangle of the regular pad, so a CAD pad that lies in the
-/// empty corner of a triangle still gets a link with a positive overlap. These tests describe the
-/// current result, not the wanted one. A fix that rejects the shape or that clips against the
-/// polygon changes the expected values here and must say so in its pull request.
+/// DXF reference pads keep their outlines through matching, allocation and owner lookup (#64).
 /// </summary>
 public sealed class DxfRegularShapeMatchCharacterizationTests
 {
-    // Regular pad: right triangle (0,0), (2,0), (0,2). Its bounding rectangle is (0,0)..(2,2).
-    // CAD pad: square (1.5,1.5)..(1.8,1.8). Every corner has x + y > 2, so the square is outside
-    // the triangle, and inside the bounding rectangle.
-    private const double ExpectedRectangleOverlapArea = 0.09;
-
     [Fact]
     public void BuildFromLayer_TriangleLayerPad_IsAcceptedAsARegularPad()
     {
@@ -34,18 +24,115 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
     }
 
     [Fact]
-    public void Match_CadSquareOutsideTheTriangleButInsideItsBounds_ProducesALink()
+    public void Overlap_SquareBisectedByTriangleEdge_CountsOnlyTheInsideHalf()
     {
         var grid = BuildTriangleGrid();
-        var square = CreateCadSquare();
+        var square = TestGeometryFactory.CreateCadPad(1, "CAD", 0.5, 0.5, 1.5, 1.5);
+
+        var link = Assert.Single(PadMatcher.Match(new CadPadSet([square]), grid).Links);
+        var allocation = Assert.Single(NotchAllocationService.BuildAllocations(square, grid));
+        var owner = Assert.Single(RegularPadOwnerShares.ComputeOwnerInfosForRegular(grid.Pads[0], [square], 0));
+
+        Assert.Equal(0.5, link.OverlapArea);
+        Assert.Equal(0.5, link.CadCoverage);
+        Assert.Equal(0.25, link.RegularCoverage);
+        Assert.Equal(0.5, allocation.Ratio);
+        Assert.Equal(64, allocation.Q7);
+        Assert.Equal(25, owner.RatioPercent);
+    }
+
+    [Fact]
+    public void Overlap_SquareInEmptyCornerOfTriangleBounds_HasNoMatchAllocationOrOwner()
+    {
+        var grid = BuildTriangleGrid();
+        var regular = grid.Pads[0];
+        var square = TestGeometryFactory.CreateCadPad(1, "CAD", 1.5, 1.5, 1.8, 1.8);
         Assert.All(square.Polygon.Vertices, static vertex => Assert.True(vertex.X + vertex.Y > 2.0));
+        Assert.Equal(0.09, Polygon2.IntersectionAreaWithRect(square.Polygon, regular.Bounds), 9);
 
-        var result = PadMatcher.Match(new CadPadSet(new[] { square }), grid);
+        var result = PadMatcher.Match(new CadPadSet([square]), grid);
 
-        var link = Assert.Single(result.Links);
-        Assert.Equal(square.Id, link.CadPadId);
-        Assert.Equal(ExpectedRectangleOverlapArea, link.OverlapArea, 9);
-        Assert.Equal(1.0, link.CadCoverage, 9);
+        Assert.Empty(result.Links);
+        Assert.Null(regular.MatchedCadPadId);
+        Assert.Empty(NotchAllocationService.BuildAllocations(square, grid));
+        Assert.False(NotchAllocationService.HasQ7PositiveAllocationInIc(square, grid, regular.IcIndex));
+        Assert.Empty(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [square], 0));
+    }
+
+    [Fact]
+    public void Analyze_SquareBisectedByTriangleEdge_UsesPolygonIntersectionOverUnion()
+    {
+        var square = TestGeometryFactory.CreateCadPad(1, "CAD", 0.5, 0.5, 1.5, 1.5);
+        var settings = new IndexMappingSettings { WeightCentroidDistance = 0, WeightAreaRatio = 0 };
+
+        var result = DxfRegularMappingAnalyzer.Analyze(new CadPadSet([square]), BuildTriangleGrid(), settings);
+
+        // The intersection is half the square. The union is the triangle plus the other half.
+        Assert.Equal(0.5 / 2.5, Assert.Single(result.Pairs).Score);
+    }
+
+    [Fact]
+    public void BoundaryQuery_PadInEmptyCorner_IsNeitherOwnerNorBlocker()
+    {
+        var regular = BuildTriangleGrid().Pads[0];
+        var inside = TestGeometryFactory.CreateCadPad(1, "CAD", 0, 0, 1, 1);
+        var outside = TestGeometryFactory.CreateCadPad(2, "CAD", 1.5, 1.5, 1.8, 1.8);
+        var query = NotchV22CompensationService.CreateBoundaryQueryContext([inside, outside], 0.001);
+
+        Assert.Same(inside, Assert.Single(query.GetStrictOwnerCadPads(regular)));
+        Assert.Empty(query.GetBlockingCadPads(regular, inside.Id));
+    }
+
+    [Fact]
+    public void Compute_UnobstructedTriangle_ExpandsFromTheClippedSeedToTheReferenceOutline()
+    {
+        var grid = BuildTriangleGrid();
+        var square = TestGeometryFactory.CreateCadPad(1, "CAD", 0.5, 0.5, 1.5, 1.5);
+
+        var result = NotchV22CompensationService.Compute(square, grid, enableToRegular: true, enableToFull: true);
+
+        Assert.Equal(0.5, Assert.Single(result.ToFullSeedPolygons).Area());
+        Assert.Equal(2, Assert.Single(result.ToFullCandidatePolygons).Area());
+        Assert.Equal(2, Assert.Single(result.ToFullPolygons).Area());
+        Assert.Equal(2, Assert.Single(result.RegularDebugInfos).ReachableArea);
+    }
+
+    [Fact]
+    public void Compute_SymmetricOwnersOnSlantedPad_SplitOnlyTheReferenceArea()
+    {
+        var grid = BuildGrid(new Polygon2(
+            [new Point2(0, 0), new Point2(2, 0), new Point2(1.5, 2), new Point2(0.5, 2)]));
+        var left = TestGeometryFactory.CreateCadPad(1, "CAD", 0.25, 0, 0.75, 0.5);
+        var right = TestGeometryFactory.CreateCadPad(2, "CAD", 1.25, 0, 1.75, 0.5);
+
+        var result = NotchV22CompensationService.Compute(left, grid,
+            enableToRegular: true, enableToFull: true, allCadPads: [left, right]);
+
+        // The trapezoid has area 3 and the two owners mirror each other across its center.
+        Assert.Equal(1.5, Assert.Single(result.RegularDebugInfos).ReachableArea, 9);
+        Assert.Equal(1.5, result.ToFullPolygons.Sum(static polygon => polygon.Area()), 9);
+    }
+
+    [Fact]
+    public void RectangleWithStraightCadOutline_PreservesRectangleClippingBits()
+    {
+        var grid = BuildGrid(TestGeometryFactory.CreateRect(0, 0, 1, 1));
+        var regular = grid.Pads[0];
+        // The sloped edge crosses the rectangle at a precision finer than Clipper's six digits.
+        var cad = new CadPad(1, "CAD", "P", new Polygon2(
+            [new Point2(0, 0), new Point2(2, 0), new Point2(0, 0.87654321)]));
+        var area = Polygon2.IntersectionAreaWithRect(cad.Polygon, regular.Bounds);
+
+        var link = Assert.Single(PadMatcher.Match(new CadPadSet([cad]), grid).Links);
+        var allocation = Assert.Single(NotchAllocationService.BuildAllocations(cad, grid));
+        var owner = Assert.Single(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad], 0));
+
+        Assert.Equal(BitConverter.GetBytes(area), BitConverter.GetBytes(link.OverlapArea));
+        Assert.Equal(BitConverter.GetBytes(area), BitConverter.GetBytes(link.RegularCoverage));
+        Assert.Equal(BitConverter.GetBytes(area / cad.Area), BitConverter.GetBytes(link.CadCoverage));
+        Assert.Equal(BitConverter.GetBytes(area / cad.Area), BitConverter.GetBytes(allocation.Ratio));
+        Assert.Equal(BitConverter.GetBytes(area * 100), BitConverter.GetBytes(owner.RatioPercent));
+        Assert.Equal(96, allocation.Q7);
     }
 
     private static RegularGrid BuildTriangleGrid()
@@ -56,14 +143,13 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
             new Point2(2, 0),
             new Point2(0, 2),
         });
-        var layer = new CadPadSet(new[] { new CadPad(10, "L", "REG", triangle) });
-        var settings = new GridSettings { XChannels = 1, YChannels = 1 };
-        return DxfRegularLayerGridBuilder.BuildFromLayer(layer, settings);
+        return BuildGrid(triangle);
     }
 
-    private static CadPad CreateCadSquare()
+    private static RegularGrid BuildGrid(Polygon2 reference)
     {
-        var polygon = TestGeometryFactory.CreateRect(1.5, 1.5, 1.8, 1.8);
-        return new CadPad(1, "CAD", "P", polygon);
+        var layer = new CadPadSet(new[] { new CadPad(10, "L", "REG", reference) });
+        var settings = new GridSettings { XChannels = 1, YChannels = 1 };
+        return DxfRegularLayerGridBuilder.BuildFromLayer(layer, settings);
     }
 }

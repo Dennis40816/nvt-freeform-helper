@@ -1,6 +1,5 @@
 using System.Collections;
 using FreeformHelper.Application.Settings;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -11,7 +10,7 @@ public sealed partial class DxfRegularMappingAnalyzer
     {
         public static double Compute(CadPad cad, RegularPad reg, IndexMappingSettings settings)
         {
-            var inter = Polygon2.IntersectionAreaWithRect(cad.Polygon, reg.Bounds);
+            var inter = PolygonOverlap.Area(cad.Polygon, reg.Polygon);
             var union = cad.Area + reg.Area - inter;
             var iou = union > 1e-12 ? inter / union : 0.0;
 

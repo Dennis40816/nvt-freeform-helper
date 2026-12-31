@@ -1,4 +1,3 @@
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -59,7 +58,7 @@ public sealed class NotchAllocationService
         out double ratio,
         out int q7)
     {
-        var overlap = Polygon2.IntersectionAreaWithRect(cad.Polygon, regular.Bounds);
+        var overlap = PolygonOverlap.Area(cad.Polygon, regular.Polygon);
         ratio = overlap / cadArea;
         q7 = overlap > 0 ? NotchThresholdQ7Contract.EncodeFraction(ratio) : 0;
         return q7 > 0;

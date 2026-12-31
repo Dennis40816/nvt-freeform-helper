@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -8,7 +7,7 @@ namespace FreeformHelper.Application.Services;
 /// <summary>Calculates the visible CAD owners' overlap percentages of a regular pad.</summary>
 public static class RegularPadOwnerShares
 {
-    /// <summary>Clips CAD pads to the regular bounds and orders shares by percentage, then CAD id.</summary>
+    /// <summary>Clips CAD pads to the regular polygon and orders shares by percentage, then CAD id.</summary>
     /// <param name="regular">The regular pad whose area is the percentage denominator.</param>
     /// <param name="visibleCadPads">The visible CAD pads to examine.</param>
     /// <param name="strictOverlapRatio">The strict overlap threshold as a fraction of regular area.</param>
@@ -29,7 +28,7 @@ public static class RegularPadOwnerShares
             .Select(cad => new
             {
                 CadId = cad.Id,
-                Area = Polygon2.IntersectionAreaWithRect(cad.Polygon, regular.Bounds),
+                Area = PolygonOverlap.Area(cad.Polygon, regular.Polygon),
             })
             .Where(x => x.Area > threshold)
             .Select(x => (x.CadId, RatioPercent: (x.Area / Math.Max(regular.Area, 1e-12)) * 100.0))

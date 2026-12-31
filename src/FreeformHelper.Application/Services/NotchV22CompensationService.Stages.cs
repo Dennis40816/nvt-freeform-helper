@@ -322,9 +322,9 @@ public sealed partial class NotchV22CompensationService
     {
         if (isToFullBoundaryCandidate)
         {
-            toFullCandidateRegionPolygons.Add(ToRectPolygon(regularPad.Bounds));
+            toFullCandidateRegionPolygons.Add(RegularPreviewPolygon(regularPad));
 
-            var overlapPolygons = BuildCadOverlapPolygons(cad.Polygon, regularPad.Bounds);
+            var overlapPolygons = BuildCadOverlapPolygons(cad.Polygon, regularPad.Polygon);
             if (overlapPolygons.Length > 0)
             {
                 toFullSeedRegionPolygons.AddRange(overlapPolygons);

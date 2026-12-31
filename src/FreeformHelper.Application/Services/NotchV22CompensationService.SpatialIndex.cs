@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -55,7 +54,7 @@ public sealed partial class NotchV22CompensationService
             var seenPadIds = new HashSet<int>();
             foreach (var pad in candidates)
             {
-                if (Polygon2.IntersectionAreaWithRect(pad.Polygon, regular.Bounds) <= areaThreshold)
+                if (PolygonOverlap.Area(pad.Polygon, regular.Polygon) <= areaThreshold)
                 {
                     continue;
                 }
