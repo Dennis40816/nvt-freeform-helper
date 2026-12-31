@@ -1,21 +1,20 @@
 using System.Globalization;
 using System.Text;
+using FreeformHelper.Application.Export;
+using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
+using FreeformHelper.Domain.Geometry;
+using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
+using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
+using static FreeformHelper.Tests.DxfPadImporterMalformedInputTests;
 
 namespace FreeformHelper.Tests;
 
 /// <summary>
-/// Pins what the DXF importer does today with LWPOLYLINE geometry that a straight, planar polygon
-/// cannot hold: arc segments (group code 42, "bulge") and a non-default extrusion direction (group
-/// codes 210, 220 and 230). The importer reads only the layer, the closed flag and the vertex
-/// coordinates, so both are dropped without a diagnostic. These tests describe the current result,
-/// not the wanted one (issue #64, inventory finding D03). A fix must either represent the arcs and
-/// convert the object coordinates to the world through the extrusion direction, or report a
-/// diagnostic. It then changes the expected values here and must show the new numbers in its pull
-/// request. Only the LWPOLYLINE path is pinned. The legacy POLYLINE and VERTEX path and block
-/// polylines expanded through INSERT drop bulge and extrusion in the same way and are not pinned.
+/// Checks polyline arcs and characterizes the unchanged extrusion behavior (issue #64, finding D03).
 /// The class joins the serial collection because the importer keeps a process-wide tokenization
 /// counter that other tests read.
 /// </summary>
@@ -25,40 +24,68 @@ public sealed class DxfLwPolylineGeometryCharacterizationTests
     private const double SquareSide = 10d;
     private const double HalfCircleArea = Math.PI * 5d * 5d / 2d;
 
-    [Fact]
-    public void Import_OutwardBulgeOnOneSide_ImportsTheStraightSquare()
+    [Theory]
+    [InlineData(1d)]
+    [InlineData(-1d)]
+    public void Import_SemicircleOnOneSide_AddsOrSubtractsItsArea(double bulge)
     {
-        // The square runs counter-clockwise. Bulge +1 on the first segment (0,0) to (10,0) is a
-        // counter-clockwise half circle of radius 5. It bulges to the right of the travel direction,
-        // so it leaves the square: the true area is 100 + 39.27 = 139.27, 39.3 percent more.
-        var set = Import(SquareLines(firstSegmentBulge: 1d, extrusionZ: null));
+        // On a counterclockwise square a positive semicircle extends outwards.
+        var set = ImportWithFirstBulge(
+            [.. SectionHeader("ENTITIES"), .. ClosedSquare("PAD", 0, 0, SquareSide), .. SectionEnd(), "0", "EOF"],
+            bulge);
 
-        var polygon = Assert.Single(set.Pads).Polygon;
-        Assert.Equal(4, polygon.Vertices.Length);
-        Assert.Equal(SquareSide * SquareSide, polygon.Area(), 6);
-        Assert.True((SquareSide * SquareSide) + HalfCircleArea > polygon.Area());
+        Assert.Equal((SquareSide * SquareSide) + (bulge * HalfCircleArea), Assert.Single(set.Pads).Area, 2);
     }
 
     [Fact]
-    public void Import_InwardBulgeOnOneSide_ImportsTheStraightSquare()
+    public void Import_TwoSemicirclesIncludingClosingEdge_FormsCircularPad()
     {
-        // Bulge -1 is a clockwise half circle. It bulges to the left of the travel direction, so it
-        // cuts into the square: the true area is 100 - 39.27 = 60.73, 39.3 percent less.
-        var set = Import(SquareLines(firstSegmentBulge: -1d, extrusionZ: null));
+        var set = Import(
+        [
+            .. SectionHeader("ENTITIES"), "0", "LWPOLYLINE", "70", "1", "90", "2",
+            "10", "0", "20", "0", "42", "1",
+            "10", "10", "20", "0", "42", "1",
+            .. SectionEnd(), "0", "EOF",
+        ]);
 
-        var polygon = Assert.Single(set.Pads).Polygon;
-        Assert.Equal(4, polygon.Vertices.Length);
-        Assert.Equal(SquareSide * SquareSide, polygon.Area(), 6);
-        Assert.True((SquareSide * SquareSide) - HalfCircleArea < polygon.Area());
+        Assert.Equal(2 * HalfCircleArea, Assert.Single(set.Pads).Area, 2);
     }
 
     [Fact]
-    public void Import_BulgeZeroAndBulgeOne_GiveTheSameVertices()
+    public void Import_LegacyQuarterCircleInBlock_AppliesInsertScaleToArc()
     {
-        var straight = Assert.Single(Import(SquareLines(firstSegmentBulge: 0d, extrusionZ: null)).Pads).Polygon;
-        var arc = Assert.Single(Import(SquareLines(firstSegmentBulge: 1d, extrusionZ: null)).Pads).Polygon;
+        var set = Import(
+        [
+            .. SectionHeader("BLOCKS"), "0", "BLOCK", "2", "SECTOR",
+            "0", "POLYLINE", "70", "1",
+            "0", "VERTEX", "10", "0", "20", "0",
+            "0", "VERTEX", "10", "5", "20", "0", "42", Number(Math.Tan(Math.PI / 8)),
+            "0", "VERTEX", "10", "0", "20", "5",
+            "0", "SEQEND", "0", "ENDBLK", .. SectionEnd(),
+            .. SectionHeader("ENTITIES"), "0", "INSERT", "2", "SECTOR", "42", "2",
+            .. SectionEnd(), "0", "EOF",
+        ]);
 
-        Assert.Equal(straight.Vertices.ToArray(), arc.Vertices.ToArray());
+        // Doubling the height doubles the area of the quarter disk.
+        Assert.Equal(HalfCircleArea, Assert.Single(set.Pads).Area, 2);
+    }
+
+    [Fact]
+    public void Import_StraightRectangleAndTriangle_PreservesExportBytes()
+    {
+        var straight = new CadPadSet(
+        [
+            TestGeometryFactory.CreateCadPad(0, "PAD", 0, 0, 8, 2),
+            new CadPad(1, "", "PAD", new Polygon2([new(9, 0), new(12, 0), new(10.5, 3)])),
+        ]);
+        var original = DxfExportWriter.ExportAscii(straight.Pads);
+        var lines = original.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).ToList();
+        // Explicit zero on one edge, omitted on the rest.
+        var imported = ImportWithFirstBulge(lines, 0);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(original), Encoding.UTF8.GetBytes(DxfExportWriter.ExportAscii(imported.Pads)));
+        Assert.Equal(FirmwareBytes(straight, NotchAlgorithmVersion.V21), FirmwareBytes(imported, NotchAlgorithmVersion.V21));
+        Assert.Equal(FirmwareBytes(straight, NotchAlgorithmVersion.V22), FirmwareBytes(imported, NotchAlgorithmVersion.V22));
     }
 
     [Fact]
@@ -66,47 +93,45 @@ public sealed class DxfLwPolylineGeometryCharacterizationTests
     {
         // With extrusion (0, 0, -1) the object coordinates are mirrored in x. The square at
         // x = 100..110 is at x = -110..-100 in the world. The importer keeps 100..110.
-        var set = Import(SquareLines(firstSegmentBulge: 0d, extrusionZ: -1d, originX: 100d));
+        var set = Import(
+        [
+            .. SectionHeader("ENTITIES"), .. ClosedSquare("PAD", 100, 0, SquareSide),
+            "210", "0", "220", "0", "230", "-1", .. SectionEnd(), "0", "EOF",
+        ]);
 
         var bounds = Assert.Single(set.Pads).Polygon.Bounds;
         Assert.Equal(100d, bounds.MinX, 6);
         Assert.Equal(110d, bounds.MaxX, 6);
     }
 
+    private static byte[] FirmwareBytes(CadPadSet cad, NotchAlgorithmVersion version)
+    {
+        var grid = TestGeometryFactory.CreateLinearRegularGrid([0, 1, 2], cellWidth: 4, cellHeight: 10);
+        var settings = new ProjectSettings();
+        settings.Notch.EnabledVersions = [version];
+        settings.Notch.EnableToFull = false;
+        _ = PadMatcher.Match(cad, grid);
+        foreach (var pad in grid.Pads)
+        {
+            pad.Freeform = FreeformType.XWay;
+        }
+
+        var table = new NotchTableGenerator().Generate(cad, grid, settings);
+        Assert.NotEmpty(table.Rows);
+        return Encoding.UTF8.GetBytes(NotchTableExporter.ExportAsCInitializer(table, cad, grid, settings));
+    }
+
+    private static CadPadSet ImportWithFirstBulge(List<string> lines, double bulge)
+    {
+        lines.InsertRange(lines.IndexOf("20") + 2, ["42", Number(bulge)]);
+        return Import(lines);
+    }
+
     private static CadPadSet Import(IReadOnlyList<string> lines)
     {
-        var bytes = Encoding.ASCII.GetBytes(string.Join("\n", lines));
-        using var stream = new MemoryStream(bytes);
-        return DxfPadImporter.Import(stream, new DxfImportOptions { OnlyClosedPolylines = true });
+        using var stream = new MemoryStream(ToBytes(lines));
+        return DxfPadImporter.Import(stream);
     }
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static List<string> SquareLines(double firstSegmentBulge, double? extrusionZ, double originX = 0d)
-    {
-        var lines = new List<string> { "0", "SECTION", "2", "ENTITIES", "0", "LWPOLYLINE", "8", "PAD", "70", "1" };
-        var corners = new[]
-        {
-            (originX, 0d),
-            (originX + SquareSide, 0d),
-            (originX + SquareSide, SquareSide),
-            (originX, SquareSide),
-        };
-        for (var index = 0; index < corners.Length; index++)
-        {
-            lines.AddRange(["10", Number(corners[index].Item1), "20", Number(corners[index].Item2)]);
-            if (index == 0 && firstSegmentBulge != 0d)
-            {
-                lines.AddRange(["42", Number(firstSegmentBulge)]);
-            }
-        }
-
-        if (extrusionZ is not null)
-        {
-            lines.AddRange(["210", "0", "220", "0", "230", Number(extrusionZ.Value)]);
-        }
-
-        lines.AddRange(["0", "ENDSEC", "0", "EOF"]);
-        return lines;
-    }
 }

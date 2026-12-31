@@ -52,15 +52,61 @@ public sealed partial class DxfPadImporter
         pads.Add(new CadPad(nextId++, $"PAD_{nextId}", layer, poly));
     }
 
-    private static List<Point2> NormalizeVertices(IEnumerable<Point2> vertices)
+    private static ParsedPolyline BuildPolyline(string layer, bool isClosed, List<(double X, double Y, double Bulge)> vertices)
     {
-        var vs = vertices.Where(HasFiniteCoordinates).ToList();
-        if (vs.Count >= 2 && vs[0].DistanceTo(vs[^1]) < 1e-9)
+        var points = new List<Point2>(vertices.Count);
+        var previousBulge = 0d;
+        foreach (var (x, y, bulge) in vertices)
         {
-            vs.RemoveAt(vs.Count - 1);
+            var point = new Point2(x, y);
+            if (!HasFiniteCoordinates(point))
+            {
+                continue;
+            }
+
+            // Group 42 belongs to the start of the segment, including the last-to-first arc.
+            if (previousBulge != 0)
+            {
+                AppendArcInterior(points, point, previousBulge);
+            }
+
+            points.Add(point);
+            previousBulge = bulge;
         }
 
-        return vs;
+        if (points.Count >= 2)
+        {
+            if (points[0].DistanceTo(points[^1]) < 1e-9)
+            {
+                points.RemoveAt(points.Count - 1);
+            }
+            else if (isClosed && previousBulge != 0)
+            {
+                AppendArcInterior(points, points[0], previousBulge);
+            }
+        }
+
+        return new ParsedPolyline(layer, isClosed, points);
+    }
+
+    private static void AppendArcInterior(List<Point2> points, Point2 end, double bulge)
+    {
+        // Bulge = tan(signed sweep / 4). A one-degree chord deviates by at most 0.00381% of the radius.
+        const double MaxStepDegrees = 1;
+        var sweep = double.RadiansToDegrees(4 * Math.Atan(bulge));
+        var segments = Math.Max(2, (int)Math.Ceiling(Math.Abs(sweep) / MaxStepDegrees));
+        var rotation = Transform2.RotationDegrees(sweep / segments);
+
+        var start = points[^1];
+        var chord = end - start;
+        // The signed distance from the chord midpoint to the center is half the chord times cot(sweep / 2).
+        var center = (start + end) / 2 + new Point2(-chord.Y, chord.X) * ((1 / bulge - bulge) / 4);
+        var radius = start - center;
+        for (var i = 1; i < segments; i++)
+        {
+            radius = rotation.Apply(radius);
+            points.Add(center + radius);
+        }
     }
 
     private static bool HasFiniteCoordinates(Point2 point)

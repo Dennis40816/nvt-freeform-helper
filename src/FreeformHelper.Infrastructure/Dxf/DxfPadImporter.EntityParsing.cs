@@ -167,7 +167,7 @@ public sealed partial class DxfPadImporter
     {
         var layer = "0";
         var isClosed = false;
-        var vertices = new List<Point2>();
+        var vertices = new List<(double X, double Y, double Bulge)>();
 
         var index = startIndex + 1;
         while (index < limit && tokens[index].code != 0)
@@ -184,21 +184,21 @@ public sealed partial class DxfPadImporter
             }
             else if (code == 10)
             {
-                vertices.Add(new Point2(ParseDouble(value, code), double.NaN));
+                vertices.Add((ParseDouble(value, code), double.NaN, 0));
             }
-            else if (code == 20 && vertices.Count > 0)
+            else if (code == 20 && vertices.Count > 0 && double.IsNaN(vertices[^1].Y))
             {
-                var last = vertices[^1];
-                if (double.IsNaN(last.Y))
-                {
-                    vertices[^1] = last with { Y = ParseDouble(value, code) };
-                }
+                vertices[^1] = vertices[^1] with { Y = ParseDouble(value, code) };
+            }
+            else if (code == 42 && vertices.Count > 0)
+            {
+                vertices[^1] = vertices[^1] with { Bulge = ParseDouble(value, code) };
             }
 
             index++;
         }
 
-        addPolyline(new ParsedPolyline(layer, isClosed, NormalizeVertices(vertices)));
+        addPolyline(BuildPolyline(layer, isClosed, vertices));
         return index;
     }
 
@@ -210,7 +210,7 @@ public sealed partial class DxfPadImporter
     {
         var layer = "0";
         var isClosed = false;
-        var vertices = new List<Point2>();
+        var vertices = new List<(double X, double Y, double Bulge)>();
 
         var index = startIndex + 1;
         while (index < limit)
@@ -246,7 +246,7 @@ public sealed partial class DxfPadImporter
             index++;
         }
 
-        addPolyline(new ParsedPolyline(layer, isClosed, NormalizeVertices(vertices)));
+        addPolyline(BuildPolyline(layer, isClosed, vertices));
         return index;
     }
 
@@ -254,10 +254,11 @@ public sealed partial class DxfPadImporter
         List<(int code, string value)> tokens,
         int startIndex,
         int limit,
-        List<Point2> vertices)
+        List<(double X, double Y, double Bulge)> vertices)
     {
         double? x = null;
         double? y = null;
+        var bulge = 0d;
 
         var index = startIndex + 1;
         while (index < limit && tokens[index].code != 0)
@@ -271,13 +272,17 @@ public sealed partial class DxfPadImporter
             {
                 y = ParseDouble(value, code);
             }
+            else if (code == 42)
+            {
+                bulge = ParseDouble(value, code);
+            }
 
             index++;
         }
 
         if (x.HasValue && y.HasValue)
         {
-            vertices.Add(new Point2(x.Value, y.Value));
+            vertices.Add((x.Value, y.Value, bulge));
         }
 
         return index;
