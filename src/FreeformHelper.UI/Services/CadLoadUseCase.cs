@@ -109,8 +109,13 @@ public sealed class CadLoadUseCase
         {
             fallback = embeddedFirst ? TryLoadFromPath(lastPath, options) : TryLoadFromEmbedded(embedded, options);
         }
-        catch (Exception ex) when (failure is not null && ExceptionPolicy.IsRecoverable(ex))
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
+            if (failure is null)
+            {
+                throw;
+            }
+
             throw new AggregateException("Failed to load CAD from both path and embedded DXF.", failure, ex);
         }
 
