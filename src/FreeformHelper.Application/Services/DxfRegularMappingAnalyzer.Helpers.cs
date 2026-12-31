@@ -10,13 +10,14 @@ public sealed partial class DxfRegularMappingAnalyzer
     {
         public static double Compute(CadPad cad, RegularPad reg, IndexMappingSettings settings)
         {
-            var inter = PolygonOverlap.Area(cad.Polygon, reg.Polygon);
+            var bounds = reg.Bounds;
+            var inter = cad.Bounds.Intersects(bounds) ? PolygonOverlap.Area(cad.Polygon, reg.Polygon) : 0d;
             var union = cad.Area + reg.Area - inter;
             var iou = union > 1e-12 ? inter / union : 0.0;
 
             var dist = cad.Centroid.DistanceTo(reg.Centroid);
-            var dx = reg.Bounds.Width;
-            var dy = reg.Bounds.Height;
+            var dx = bounds.Width;
+            var dy = bounds.Height;
             var diag = Math.Sqrt(dx * dx + dy * dy);
             if (diag <= 1e-12)
             {

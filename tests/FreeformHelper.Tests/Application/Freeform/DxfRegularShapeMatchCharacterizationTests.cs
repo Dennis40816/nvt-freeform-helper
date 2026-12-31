@@ -72,6 +72,20 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
     }
 
     [Fact]
+    public void Analyze_DisjointBoundsKeepDistanceAndAreaScores()
+    {
+        var reference = new Polygon2([new Point2(0, 0), new Point2(3, 0), new Point2(0, 4)]);
+        var shifted = new Polygon2(reference.Vertices.Select(static p => p + new Point2(4, 0)));
+        var cad = new CadPadSet([new CadPad(1, "CAD", "P", shifted)]);
+        var settings = new IndexMappingSettings { WeightIou = 1, WeightCentroidDistance = 1, WeightAreaRatio = 1 };
+
+        var result = DxfRegularMappingAnalyzer.Analyze(cad, BuildGrid(reference), settings);
+
+        // Equal weights average zero IoU, a distance score of 1 - 4/5 and equal areas.
+        Assert.Equal(0.4, Assert.Single(result.Pairs).Score, 12);
+    }
+
+    [Fact]
     public void BoundaryQuery_PadInEmptyCorner_IsNeitherOwnerNorBlocker()
     {
         var regular = BuildTriangleGrid().Pads[0];
