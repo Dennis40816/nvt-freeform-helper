@@ -114,6 +114,22 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
     }
 
     [Fact]
+    public void BuildAllocations_QuarterTurnReferenceKeepsRectangleQ7()
+    {
+        // A DXF block rotation retains the small cosine of a quarter turn.
+        var cos = Math.Cos(Math.PI / 2);
+        var grid = BuildGrid(new Polygon2(
+            [new Point2(0, 0), new Point2(cos, 1), new Point2(cos - 1, cos + 1), new Point2(-1, cos)]));
+        var cad = new CadPad(1, "CAD", "P", new Polygon2(
+            [new Point2(-0.3125, 0), new Point2(0.6875, 0), new Point2(-0.3125, 0.1875)]));
+
+        var allocation = Assert.Single(NotchAllocationService.BuildAllocations(cad, grid));
+
+        // The uncovered triangle is 11/16 of the original in each dimension, leaving 67.5 Q7 units.
+        Assert.Equal(68, allocation.Q7);
+    }
+
+    [Fact]
     public void RectangleWithStraightCadOutline_PreservesRectangleClippingBits()
     {
         var grid = BuildGrid(TestGeometryFactory.CreateRect(0, 0, 1, 1));

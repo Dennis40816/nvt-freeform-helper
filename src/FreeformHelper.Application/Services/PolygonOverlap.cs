@@ -8,6 +8,7 @@ namespace FreeformHelper.Application.Services;
 internal static class PolygonOverlap
 {
     private const int GeometryPrecisionDigits = 6;
+    private const double EdgeTolerance = 1e-12;
 
     internal static bool IsAxisAlignedRectangle(Polygon2 polygon, Rect2 bounds)
     {
@@ -15,8 +16,8 @@ internal static class PolygonOverlap
         {
             var a = polygon.Vertices[i];
             var b = polygon.Vertices[(i + 1) % polygon.Vertices.Length];
-            var horizontal = a.Y == b.Y && (a.Y == bounds.MinY || a.Y == bounds.MaxY);
-            var vertical = a.X == b.X && (a.X == bounds.MinX || a.X == bounds.MaxX);
+            var horizontal = OnEdge(a.Y, b.Y, bounds.MinY) || OnEdge(a.Y, b.Y, bounds.MaxY);
+            var vertical = OnEdge(a.X, b.X, bounds.MinX) || OnEdge(a.X, b.X, bounds.MaxX);
             if (!horizontal && !vertical)
             {
                 return false;
@@ -24,6 +25,10 @@ internal static class PolygonOverlap
         }
 
         return true;
+
+        // A quarter-turn DXF transform can leave a small residual at either endpoint.
+        static bool OnEdge(double start, double end, double edge) =>
+            Math.Abs(start - edge) <= EdgeTolerance && Math.Abs(end - edge) <= EdgeTolerance;
     }
 
     internal static double Area(Polygon2 subject, Polygon2 clip)
