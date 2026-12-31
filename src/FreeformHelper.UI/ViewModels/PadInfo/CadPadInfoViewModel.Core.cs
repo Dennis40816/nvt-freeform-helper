@@ -32,7 +32,6 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     // Internal flags for change tracking.
     private bool _isLoading; // Prevents change tracking during initial loading.
     private decimal _customValueInitial; // The value of CustomValue when the ViewModel was loaded.
-    private readonly IReadOnlyList<int> _allNotchOwnerCadIds = Array.Empty<int>();
 
     /// <summary>
     /// Gets a value indicating whether multiple CAD pads are being displayed/edited.
