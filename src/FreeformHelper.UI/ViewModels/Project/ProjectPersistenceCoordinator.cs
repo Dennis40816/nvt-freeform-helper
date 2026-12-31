@@ -60,13 +60,13 @@ internal sealed class ProjectPersistenceCoordinator(
                     _operations.Warn(result.EmbedWarning);
                 }
 
+                _session.SetDirty(!isComplete);
+                _session.SetLastSavedPath(result.Path);
                 if (isComplete)
                 {
-                    _session.SetDirty(false);
+                    _session.FlushDeferredAppSettings();
                 }
 
-                _session.SetLastSavedPath(result.Path);
-                _session.FlushDeferredAppSettings();
                 return isComplete;
             },
             onError: ex =>

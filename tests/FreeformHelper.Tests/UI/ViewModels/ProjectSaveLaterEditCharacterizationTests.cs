@@ -2,6 +2,7 @@
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -19,25 +20,16 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
     {
         using var files = new LoadingModeTestScope();
         var vm = files.CreateViewModel();
-        using var gate = new SemaphoreSlim(0, 1);
         var path = files.PathFor("project.json");
-        vm.PickSaveProjectPathAsync = () => WaitForGateAsync(gate, path);
         var defaultThreshold = vm.MatchThreshold;
         Assert.NotEqual(EditedThreshold, defaultThreshold);
         Assert.False(vm.HasUnsavedChanges);
 
-        var save = vm.SaveProjectAsync();
-        try
+        var saved = await SaveWithLaterEditAsync(vm, path, () =>
         {
             vm.MatchThreshold = EditedThreshold;
             Assert.True(vm.HasUnsavedChanges);
-        }
-        finally
-        {
-            gate.Release();
-        }
-
-        var saved = await save;
+        });
 
         Assert.False(saved);
         Assert.Equal(EditedThreshold, vm.MatchThreshold);
@@ -49,7 +41,6 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
         Assert.True(result.IsLoaded);
         Assert.Equal(defaultThreshold, reloaded.MatchThreshold);
 
-        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
         Assert.True(await vm.SaveProjectAsync());
         Assert.False(vm.HasUnsavedChanges);
     }
@@ -65,28 +56,57 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
         Assert.Equal(FreeformType.XWay, pad.Freeform);
 
         var path = files.PathFor("project.json");
-        using var gate = new SemaphoreSlim(0, 1);
-        vm.PickSaveProjectPathAsync = () => WaitForGateAsync(gate, path);
-        var save = vm.SaveProjectAsync();
-        vm.ClearStep2ResultCommand.Execute(null);
-        gate.Release();
+        var saved = await SaveWithLaterEditAsync(vm, path, () => vm.ClearStep2ResultCommand.Execute(null));
 
-        Assert.False(await save);
+        Assert.False(saved);
         Assert.Equal(FreeformType.None, pad.Freeform);
         Assert.True(vm.HasUnsavedChanges);
         Assert.True(vm.ShouldPromptSaveOnExit());
         Assert.Contains("Save again.", vm.StatusText, StringComparison.Ordinal);
 
-        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
         Assert.True(await vm.SaveProjectAsync());
         Assert.Empty(JsonProjectStore.Load(path).FreeformOverrides);
         vm.ClearStep2ResultCommand.Execute(null);
         Assert.False(vm.HasUnsavedChanges);
     }
 
-    private static async Task<string?> WaitForGateAsync(SemaphoreSlim gate, string path)
+    [AvaloniaFact]
+    public async Task SaveProject_OpacityChangesWhileSavePending_DefersAppSettingsUntilCompleteSaveAsync()
     {
-        await gate.WaitAsync();
-        return path;
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("project.json");
+        files.AppStore.Save(new() { View = new() { CadFillOpacity = 0.25 } });
+        var vm = files.CreateViewModel();
+        var path = files.PathFor("project.json");
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        var originalOpacity = vm.CadFillOpacity;
+
+        var saved = await SaveWithLaterEditAsync(vm, path, () => vm.CadFillOpacity = 0.75m);
+
+        Assert.False(saved);
+        Assert.Equal((double)originalOpacity, JsonProjectStore.Load(path).UiSnapshot.View.CadFillOpacity);
+        Assert.Equal(0.25, files.AppStore.TryLoad()!.View.CadFillOpacity);
+
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.Equal(0.75, JsonProjectStore.Load(path).UiSnapshot.View.CadFillOpacity);
+        Assert.Equal(0.75, files.AppStore.TryLoad()!.View.CadFillOpacity);
+    }
+
+    private static Task<bool> SaveWithLaterEditAsync(FreeformHelperViewModel vm, string path, Action edit)
+    {
+        // The picker runs after capture. Its completed task also supplies the path for the next save.
+        var picker = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.PickSaveProjectPathAsync = () => picker.Task.WaitAsync(TestContext.Current.CancellationToken);
+        var save = vm.SaveProjectAsync();
+        try
+        {
+            edit();
+        }
+        finally
+        {
+            picker.SetResult(path);
+        }
+
+        return save;
     }
 }
