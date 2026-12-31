@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.UI.ViewModels;
 
@@ -104,12 +103,6 @@ public sealed partial class FreeformHelperView
                 "Export panel hidden. Use Restore Export Notch Rows in the action bar or Ctrl+Shift+E.",
                 Avalonia.Controls.Notifications.NotificationType.Information);
         }
-    }
-
-    private SimulationSafetyAuditResult? ResolveCurrentSimulationSafetyAudit()
-    {
-        EnsureShellViewModel();
-        return _shellViewModel?.Simulation.CurrentWorkspace?.GetSimulationSafetyAuditSnapshot();
     }
 
     private bool RestoreNotchExportSelectionWindowIfHidden()

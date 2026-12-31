@@ -33,7 +33,6 @@ public sealed partial class FreeformHelperView
         viewModel.EnsureNoPendingEdits = EnsureNoPendingEdits;
         viewModel.OpenNotchDetailAsync = ShowNotchDetailWindowAsync;
         viewModel.OpenNotchExportSelectionAsync = ShowNotchExportSelectionWindowAsync;
-        viewModel.GetCurrentSimulationSafetyAudit = ResolveCurrentSimulationSafetyAudit;
         viewModel.DxfEdit.OpenDxfEditChangeListAsync = ShowDxfEditChangeListWindowAsync;
         viewModel.OpenIndexMappingReportAsync = ShowIndexMappingReportWindowAsync;
         viewModel.OpenDxfOverlapReportAsync = ShowDxfOverlapReportWindowAsync;
@@ -77,7 +76,6 @@ public sealed partial class FreeformHelperView
         viewModel.EnsureNoPendingEdits = null;
         viewModel.OpenNotchDetailAsync = null;
         viewModel.OpenNotchExportSelectionAsync = null;
-        viewModel.GetCurrentSimulationSafetyAudit = null;
         viewModel.DxfEdit.OpenDxfEditChangeListAsync = null;
         viewModel.OpenIndexMappingReportAsync = null;
         viewModel.OpenDxfOverlapReportAsync = null;

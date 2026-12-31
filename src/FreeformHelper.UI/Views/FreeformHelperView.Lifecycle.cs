@@ -202,21 +202,6 @@ public sealed partial class FreeformHelperView
         }
     }
 
-    private void EnsureShellViewModel()
-    {
-        if (_shellViewModel is not null)
-        {
-            return;
-        }
-
-        _shellViewModel = _topLevel?.DataContext as ViewModels.ShellViewModel
-            ?? DataContext as ViewModels.ShellViewModel;
-        if (_shellViewModel is not null)
-        {
-            _shellViewModel.PropertyChanged += OnShellPropertyChanged;
-        }
-    }
-
     private void SyncConsoleRowHeight(bool isExpanded)
     {
         WorkspaceLayoutResourcePolicy.ApplyConsoleRowHeight(this, _consoleRow, isExpanded);
