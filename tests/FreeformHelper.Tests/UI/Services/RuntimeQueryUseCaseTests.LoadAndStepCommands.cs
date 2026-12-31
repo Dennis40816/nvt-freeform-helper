@@ -65,6 +65,36 @@ public sealed partial class RuntimeQueryUseCaseTests
         Assert.True(vm.HasUnsavedChanges);
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExecuteAsync_QueryLoadProject_AllowsReloadAfterDiagnosticsOrCancelledSave(bool runDiagnostics)
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("current.json");
+        var vm = files.CreateViewModel();
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = true };
+        var project = ("path", files.PathFor("current.json"));
+        var loaded = await ExecuteQueryAsync(shell, "load-project", project);
+        Assert.True(loaded.Ok, loaded.Error?.Message);
+        Assert.False(vm.HasUnsavedChanges);
+
+        if (runDiagnostics)
+        {
+            var diagnostics = await ExecuteQueryAsync(shell, "run-step", ("step", "4"));
+            Assert.True(diagnostics.Ok, diagnostics.Error?.Message);
+        }
+        else
+        {
+            vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(null);
+            Assert.False(await vm.SaveProjectAsync());
+        }
+
+        var reload = await ExecuteQueryAsync(shell, "load-project", project);
+
+        Assert.True(reload.Ok, $"{reload.Error?.Code} {reload.Error?.Message}");
+    }
+
     [Fact]
     public async Task ExecuteAsync_QueryLoadProject_WithUnreadableProjectFile_ReturnsLoadFailedAndLeavesTheShellEmpty()
     {

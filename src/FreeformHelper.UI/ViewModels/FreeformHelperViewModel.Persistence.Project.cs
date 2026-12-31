@@ -73,7 +73,7 @@ public sealed partial class FreeformHelperViewModel
             PickSaveProjectPathAsync: pickPathAsync,
             ConfirmEmbedDxfAsync: confirmEmbedAsync,
             BuildUiSnapshot: () => _projectUiSnapshotMapper.Build(_cad is null ? MissingDxfImportOptions : CadDocument.ImportOptions),
-            ApplyUiToSettings: ApplyUiToSettings,
+            ApplyUiToSettings: settings => ApplyUiToSettings(settings, markUnsaved: false),
             HasCadLoaded: _cad is not null));
         return (result.IsCancelled, result.Path, result.EmbedWarning);
     }
