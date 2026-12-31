@@ -5,7 +5,6 @@ using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Presentation;
-using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -214,7 +213,7 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         int stage)
     {
         var audit = exportOperations.ReadSafetyAudit().Audit;
-        if (!SimulationSafetyTextProjector.TryGetExportBlockMessage(audit, out var title, out var message))
+        if (!NotchExportSelectionViewModel.TryGetExportBlockMessage(audit, out var title, out var message))
         {
             return false;
         }
