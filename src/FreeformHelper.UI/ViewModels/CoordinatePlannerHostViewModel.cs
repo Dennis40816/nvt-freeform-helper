@@ -50,7 +50,7 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
             return;
         }
 
-        if (CurrentWorkspace is not null && !IsWorkspaceStale)
+        if (CurrentWorkspace is not null && (!IsWorkspaceStale || CurrentWorkspace.HasCustomArtifacts))
         {
             return;
         }
