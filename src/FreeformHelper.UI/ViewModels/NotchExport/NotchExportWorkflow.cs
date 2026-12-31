@@ -49,6 +49,7 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         _operations.BeginBusy();
         try
         {
+            var target = (ExportKind: exportKind, Extension: extension, Serialize: serialize);
             await _operations.RunAsync(
                 operationName: operationName,
                 showModalSpinner: false,
@@ -63,12 +64,14 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
                         return;
                     }
 
-                    var target = allowSelectionExportTypeOverride
-                        ? ResolveDynamicNotchExportTarget()
-                        : (exportKind, extension, serialize);
+                    if (allowSelectionExportTypeOverride)
+                    {
+                        target = ResolveDynamicNotchExportTarget();
+                    }
+
                     await SaveNotchTableAsync(table, cad, grid, status, baseName, target);
                 },
-                onError: ex => ReportNotchExportFailed(status, exportKind, ex),
+                onError: ex => ReportNotchExportFailed(status, target.ExportKind, ex),
                 onStart: () => ReportNotchExportStarting(exportKind));
         }
         finally
@@ -92,6 +95,12 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         }
 
         if (!TryReadNotchExportSource(target.ExportKind, status, isCurrent)) return;
+        var suffix = Path.GetExtension(path).ToLowerInvariant();
+        if (suffix is ".c" or ".csv" && suffix != $".{target.Extension}")
+        {
+            throw new InvalidOperationException($"Use '.{target.Extension}' instead of '{suffix}' for the selected format.");
+        }
+
         ReportExportStage(target.ExportKind, 5, $"Writing file to '{path}'");
         var payload = await Task.Run(() => target.Serialize(table, cad, grid));
         if (!TryReadNotchExportSource(target.ExportKind, status, isCurrent)) return;

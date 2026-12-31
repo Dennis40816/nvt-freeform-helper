@@ -147,6 +147,34 @@ public sealed class NexNotchExportWorkflowCharacterizationTests
         changes.AssertReleased();
     }
 
+    [Avalonia.Headless.XUnit.AvaloniaTheory]
+    [InlineData(FreeformHelperViewModel.NotchExportFileType.Csv, ".C", "CSV review", ".csv")]
+    [InlineData(FreeformHelperViewModel.NotchExportFileType.Cv22, ".csv", "C v2.2", ".c")]
+    public async Task ExportConflictingExtensionPreservesFileAndReportsSelectedFormatAsync(
+        FreeformHelperViewModel.NotchExportFileType format, string suffix, string kind, string expectedSuffix)
+    {
+        using var files = new NexExportFiles();
+        var vm = await files.CreateReadyAsync();
+        var path = Path.ChangeExtension(files.ExportPath, suffix);
+        TestFiles.WriteText(path, "previous export");
+        vm.OpenNotchExportSelectionAsync = selection =>
+        {
+            selection.SelectedExportTypeOption = Assert.Single(selection.ExportTypeOptions, option => option.Value == format);
+            return Task.FromResult<NotchTable?>(selection.BuildSelectedTable());
+        };
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(path);
+        using var changes = new NexExportChanges(vm);
+
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+
+        Assert.Equal("previous export", await TestFiles.ReadContentAsync(path, TestContext.Current.CancellationToken));
+        Assert.StartsWith($"{kind} export failed:", vm.StatusText, StringComparison.Ordinal);
+        Assert.Contains($"'{expectedSuffix}'", vm.StatusText, StringComparison.Ordinal);
+        Assert.Equal(vm.StatusText, vm.NotchExportSummary);
+        Assert.Equal(vm.StatusText, vm.NotchExportProgressText);
+        changes.AssertReleased();
+    }
+
     [Avalonia.Headless.XUnit.AvaloniaFact]
     public async Task ExportWriterRejectsMissingDirectoryReportsFailureAndReleasesBusyAsync()
     {
@@ -171,9 +199,10 @@ public sealed class NexNotchExportWorkflowCharacterizationTests
     {
         using var files = new NexExportFiles();
         var vm = await files.CreateReadyAsync();
+        var path = files.PathFor("notch.c");
         vm.OpenNotchExportSelectionAsync = _ => Task.FromResult<NotchTable?>(new NotchTable(
             [new NotchTableRow(NotchAlgorithmVersion.V21, 0, 0, 0, null, [], "Invalid selected row")]));
-        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(path);
         using var changes = new NexExportChanges(vm);
 
         await vm.ExportNotchCommand.ExecuteAsync(null);
@@ -182,7 +211,7 @@ public sealed class NexNotchExportWorkflowCharacterizationTests
         Assert.Equal(vm.StatusText, vm.NotchExportSummary);
         Assert.Equal(vm.StatusText, vm.NotchExportProgressText);
         Assert.Equal(1.0, vm.NotchExportProgress);
-        Assert.False(File.Exists(files.ExportPath));
+        Assert.False(File.Exists(path));
         changes.AssertReleased();
     }
 
