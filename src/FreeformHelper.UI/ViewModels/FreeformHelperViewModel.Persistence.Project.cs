@@ -76,7 +76,8 @@ public sealed partial class FreeformHelperViewModel
             BuildUiSnapshot: () => _projectUiSnapshotMapper.Build(_cad is null ? MissingDxfImportOptions : CadDocument.ImportOptions),
             ApplyUiToSettings: ApplyUiToSettings,
             HasCadLoaded: _cad is not null,
-            LoadedEmbeddedDxf: CadDocument.LoadedEmbeddedDxf));
+            LoadedEmbeddedDxf: CadDocument.LoadedEmbeddedDxf,
+            HasLoadedEmbeddedMask: RegularMask.Workflow.EmbeddedMask is not null));
         return (result.IsCancelled, result.Path, result.EmbedWarning);
     }
 

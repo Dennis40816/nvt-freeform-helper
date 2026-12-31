@@ -43,7 +43,7 @@ public sealed class ProjectPersistenceUseCase
             : null;
         var embedWarning = ProjectOverrideSavePolicy.CombineWarnings(
             TryEmbedDxf(request, embed),
-            TryEmbedRegularVisibilityMask(request.Project, embed));
+            request.HasLoadedEmbeddedMask ? null : TryEmbedRegularVisibilityMask(request.Project, embed));
 
         await _store.SaveAsync(path, request.Project, CancellationToken.None);
         return ProjectSaveResult.Saved(path, embedWarning);
@@ -109,7 +109,8 @@ public sealed record ProjectSaveRequest(
     Func<ProjectUiSnapshot> BuildUiSnapshot,
     Action<ProjectSettings> ApplyUiToSettings,
     bool HasCadLoaded,
-    (byte[]? Content, string? Name) LoadedEmbeddedDxf = default);
+    (byte[]? Content, string? Name) LoadedEmbeddedDxf = default,
+    bool HasLoadedEmbeddedMask = false);
 
 public sealed record ProjectSaveResult(bool IsSaved, bool IsCancelled, string? Path, string? EmbedWarning)
 {

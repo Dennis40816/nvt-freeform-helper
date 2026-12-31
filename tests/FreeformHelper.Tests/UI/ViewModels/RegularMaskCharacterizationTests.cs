@@ -148,6 +148,41 @@ public sealed class RegularMaskCharacterizationTests
         Assert.Equal(1, ReadDiff(reloaded));
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResavingWithEitherDxfChoiceKeepsTheLoadedMaskAndMappingAsync(bool embed)
+    {
+        using var files = new IoFailureScope();
+        var original = await CreateWorkspaceAsync(files);
+        var maskPath = WriteMask(files, "mask.csv", "0,10");
+        var originalMask = TestFiles.ReadBytes(maskPath);
+        await ImportMaskAsync(original, maskPath);
+        var path = await SaveProjectAsync(original, files.PathFor("saved.json"), embed: true);
+        var loaded = files.CreateViewModel();
+        Assert.True((await loaded.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(loaded);
+        Assert.Equal(1, ReadDiff(loaded));
+
+        if (embed) WriteMask(files, "mask.csv", "10,0");
+        else File.Delete(maskPath);
+        await SaveProjectAsync(loaded, path, embed);
+
+        var reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(reopened);
+        Assert.Equal(1, ReadDiff(reopened));
+        Assert.Equal("mask.csv", reopened.RegularMask.Workflow.EmbeddedName);
+        Assert.Equal(originalMask, JsonProjectStore.Load(path).EmbeddedRegularVisibilityMask);
+
+        if (embed)
+        {
+            await ImportMaskAsync(reopened, maskPath);
+            await SaveProjectAsync(reopened, path, embed: true);
+            Assert.Equal(TestFiles.ReadBytes(maskPath), JsonProjectStore.Load(path).EmbeddedRegularVisibilityMask);
+        }
+    }
+
     [AvaloniaFact]
     public async Task LoadProjectRestoresEmbeddedMaskAfterCadResetAndPublishesOnceAsync()
     {
