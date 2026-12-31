@@ -30,7 +30,8 @@ internal sealed class CadEditReplay(
         var replay = ReplayGroups(state.CombinedCadGroups);
         replay.CadFallbackWarning = cadFallbackWarning;
         document.Edit.UnrestoredCombinedGroups = [.. replay.SkippedGroups];
-        workflow.SetHiddenPads(state.HiddenCadPadIds.Concat(replay.CombinedSourceCadIds), previous);
+        var skippedSources = replay.SkippedGroups.SelectMany(static group => group.SourceCadIds);
+        workflow.SetHiddenPads(state.HiddenCadPadIds.Except(skippedSources).Concat(replay.CombinedSourceCadIds), previous);
         workflow.ApplyVisibleDuplicates(state.VisibleDuplicateCadPadIds);
         document.Edit.HiddenUndoStack.Clear();
         document.InvalidateFilteredCad();

@@ -161,7 +161,7 @@ public sealed class ProjectMissingDxfEditPreservationTests
         return ids;
     }
 
-    /// <summary>The final status identifies a skipped merge after reopening a revised drawing at its original path.</summary>
+    /// <summary>A skipped merge leaves its surviving source visible and the warning in the final status.</summary>
     [AvaloniaFact]
     public async Task RecoveringMissingDxfWarnsWhenAMergeSourceIsGoneAsync()
     {
@@ -180,7 +180,7 @@ public sealed class ProjectMissingDxfEditPreservationTests
         await vm.OpenDxfCommand.ExecuteAsync(null);
         await WaitForGridRebuildAsync(vm);
 
-        Assert.Equal(ids[0], Assert.Single(vm.CadDocument.Cad!.Pads).Id);
+        Assert.Equal(ids[0], Assert.Single(vm.CadPads).Id);
         Assert.Equal(0, vm.CombinedCadPadCount);
         Assert.StartsWith($"Warning: Merged DXF groups could not be restored: {groupId}.", vm.StatusText, StringComparison.Ordinal);
     }
