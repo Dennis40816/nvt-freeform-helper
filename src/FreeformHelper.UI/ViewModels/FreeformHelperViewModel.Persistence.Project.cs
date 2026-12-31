@@ -210,6 +210,13 @@ public sealed partial class FreeformHelperViewModel
 
     private async Task<DxfCombinedGroupReplayResult> InstallProjectCadAsync(ProjectFile file, CadLoadOutcome outcome)
     {
+        // Project load and reopening a missing DXF both replay IDs through this entry.
+        if (file.DxfSourceSha256 is { } expected && expected != outcome.SourceSha256 && file.HasCadPadEdits())
+        {
+            ClearDxfLayerCatalog();
+            return _cadEditReplay.KeepWithoutCad(file, "The DXF file has changed");
+        }
+
         PersistedDxfEditProjectState edits = DxfEditStateCapture.CaptureProjectState(file);
         CadPadSet cad = await Task.Run(() => CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames));
         InstallCadLoadOutcome(outcome with { Cad = cad }, null);

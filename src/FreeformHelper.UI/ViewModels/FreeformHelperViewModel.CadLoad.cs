@@ -33,6 +33,7 @@ public sealed partial class FreeformHelperViewModel
                 SyncHidden: () => SyncHiddenCadIdsToProject(previous),
                 SyncCombined: () => SyncCombinedCadState(previous),
                 SyncDuplicates: () => SyncDuplicateCadState(previous)));
+        _projectFile.DxfSourceSha256 = outcome.SourceSha256;
         CadDocument.ImportOptions = outcome.ImportOptions;
         CadDocument.LoadedDxf = (outcome.Content, Path.GetFileName(outcome.SourcePath) ?? _projectFile.EmbeddedDxfName);
     }

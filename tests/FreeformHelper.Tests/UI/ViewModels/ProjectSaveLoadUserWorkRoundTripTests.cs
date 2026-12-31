@@ -73,6 +73,40 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         Assert.Single(vm.CadPads);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DxfChangedAfterSkipKeepsEditsUntilTheOriginalReturnsAsync(bool unusableCopy)
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var path = files.PathFor("input.dxf");
+        var original = TestFiles.ReadBytes(path);
+        var reordered = CreateTempDxfFile(ReversedPads(vm));
+        await HideFirstPadAsync(vm);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        if (unusableCopy)
+        {
+            await StoreUnusableDxfAsync(files, legacy: false);
+        }
+
+        TestFiles.CopyOverwriting(reordered, path);
+
+        var loaded = await LoadFreshAsync(files);
+
+        Assert.Empty(loaded.CadPads);
+        Assert.Contains("changed", loaded.StatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("kept", loaded.StatusText, StringComparison.Ordinal);
+        loaded.PickOpenDxfPathAsync = () => Task.FromResult<string?>(path);
+        await loaded.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(loaded);
+        Assert.Empty(loaded.CadPads);
+        Assert.True(await loaded.SaveProjectAsync(), loaded.StatusText);
+        Assert.Empty((await LoadFreshAsync(files)).CadPads);
+        TestFiles.WriteBytes(path, original);
+        Assert.Equal(CaptureVisibleCad(vm), CaptureVisibleCad(await LoadFreshAsync(files)));
+    }
+
     [AvaloniaFact]
     public async Task UnusableEmbeddedDxfFallsBackToTheOriginalFileForPadEditsAsync()
     {
@@ -80,15 +114,25 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
         await HideFirstPadAsync(vm);
         Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
-        var path = files.PathFor("project.json");
-        var project = JsonProjectStore.Load(path);
-        project.EmbeddedDxf = TestFiles.ReadBytes(CreateTempDxfFile());
-        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+        await StoreUnusableDxfAsync(files, legacy: true);
 
         var loaded = await LoadFreshAsync(files);
 
         Assert.Equal(CaptureVisibleCad(vm), CaptureVisibleCad(loaded));
         Assert.Contains("external DXF", loaded.StatusText, StringComparison.Ordinal);
+    }
+
+    private static async Task StoreUnusableDxfAsync(LoadingModeTestScope files, bool legacy)
+    {
+        var path = files.PathFor("project.json");
+        var project = JsonProjectStore.Load(path);
+        if (legacy)
+        {
+            project.DxfSourceSha256 = null;
+        }
+
+        project.EmbeddedDxf = TestFiles.ReadBytes(CreateTempDxfFile());
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
     }
 
     [AvaloniaTheory]

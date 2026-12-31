@@ -37,6 +37,10 @@ public sealed class ProjectFile
     /// <summary>The DXF source path, preferred unless saved pad IDs depend on an embedded drawing.</summary>
     public string? LastDxfPath { get; set; }
 
+    /// <summary>SHA-256 of the imported DXF bytes. Older projects omit it and replay edits as before.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DxfSourceSha256 { get; set; }
+
     /// <summary>The file name saved with embedded DXF bytes. Null means no name was saved.</summary>
     public string? EmbeddedDxfName { get; set; }
 

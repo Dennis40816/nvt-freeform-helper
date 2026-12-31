@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
@@ -54,7 +55,11 @@ public sealed class CadLoadUseCase
         var source = sourcePath is null ? CadLoadSource.Embedded : CadLoadSource.Path;
         return new CadLoadOutcome(imported.Cad, imported.Catalog, source, sourcePath,
             CadPadExactDuplicateSanitizer.Sanitize(imported.Cad))
-        { ImportOptions = options, Content = content };
+        {
+            ImportOptions = options,
+            Content = content,
+            SourceSha256 = Convert.ToHexString(SHA256.HashData(content)),
+        };
     }
 
     public CadLoadOutcome? TryLoadFromProject(
@@ -131,5 +136,6 @@ public sealed record CadLoadOutcome(
     string? FallbackWarning = null)
 {
     internal byte[]? Content { get; init; }
+    internal string? SourceSha256 { get; init; }
     internal DxfImportOptions? ImportOptions { get; init; }
 }
