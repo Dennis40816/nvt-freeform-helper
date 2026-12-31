@@ -120,8 +120,7 @@ public sealed partial class NotchWorkspaceViewModel
         NotchExportSelectionViewModel selectionViewModel = CreateNotchExportSelectionViewModel(
             table, allowExportTypeSelection, generation.ExportSettings.Notch.NullValue);
         selectionViewModel.ReadSafetyAudit = _exportOperations.ReadSafetyAudit;
-        var (safetyAudit, refreshMessage) = _exportOperations.ReadSafetyAudit();
-        selectionViewModel.AttachSimulationSafetyAudit(safetyAudit, refreshMessage);
+        selectionViewModel.RefreshSimulationSafetyAudit();
         var selectedTable = await _exportOperations.GetSelectionDialog()!(selectionViewModel);
         if (selectedTable is null)
         {

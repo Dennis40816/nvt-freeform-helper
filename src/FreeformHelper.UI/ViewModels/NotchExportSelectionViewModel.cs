@@ -304,13 +304,17 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         NotifySimulationSafetyExportChanged();
     }
 
-    public bool TryGetExportBlockMessage(out string title, out string message)
+    internal void RefreshSimulationSafetyAudit()
     {
         if (ReadSafetyAudit?.Invoke() is { } current)
         {
             AttachSimulationSafetyAudit(current.Audit, current.RefreshMessage);
         }
+    }
 
+    public bool TryGetExportBlockMessage(out string title, out string message)
+    {
+        RefreshSimulationSafetyAudit();
         return SimulationSafetyTextProjector.TryGetExportBlockMessage(_simulationSafetyAudit, out title, out message);
     }
 

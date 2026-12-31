@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using FreeformHelper.Application.Services;
@@ -34,12 +35,21 @@ public sealed partial class FreeformHelperView
         EventHandler<bool>? completionHandler = null;
         EventHandler<FreeformHelper.UI.Interaction.SelectionChangedEventArgs>? selectionHandler = null;
 
+        void OnSafetyOverviewChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(SimulationSafetyOverviewViewModel.Current))
+            {
+                viewModel.RefreshSimulationSafetyAudit();
+            }
+        }
+
         void Cleanup()
         {
             window.CompletionRequested -= completionHandler;
             if (helperViewModel is not null)
             {
                 helperViewModel.InteractionState.SelectionChanged -= selectionHandler;
+                helperViewModel.SimulationSafetyOverview.PropertyChanged -= OnSafetyOverviewChanged;
             }
 
             viewModel.AttachWindowActions(null);
@@ -70,6 +80,7 @@ public sealed partial class FreeformHelperView
 
             selectionHandler = (_, _) => SyncSelection();
             helperViewModel.InteractionState.SelectionChanged += selectionHandler;
+            helperViewModel.SimulationSafetyOverview.PropertyChanged += OnSafetyOverviewChanged;
             SyncSelection();
         }
 
