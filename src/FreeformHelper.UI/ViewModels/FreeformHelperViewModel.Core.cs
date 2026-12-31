@@ -163,8 +163,12 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         return child;
     }
 
-    private void FocusDxfEditCadPad(int cadPadId) =>
+    private void FocusDxfEditCadPad(int cadPadId)
+    {
+        if (!CanProceedWithPendingEdits()) return;
+
         Selection.Locator.FocusDxfEditCadPad(cadPadId, DxfWorkspace.VisibleReferencePads);
+    }
 
     private CadExportViewModel CreateCadExport()
     {
