@@ -94,7 +94,30 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
         Assert.Equal(0.5, Assert.Single(result.ToFullSeedPolygons).Area());
         Assert.Equal(2, Assert.Single(result.ToFullCandidatePolygons).Area());
         Assert.Equal(2, Assert.Single(result.ToFullPolygons).Area());
-        Assert.Equal(2, Assert.Single(result.RegularDebugInfos).ReachableArea);
+        var debug = Assert.Single(result.RegularDebugInfos);
+        Assert.Equal(2, debug.ReachableArea);
+        // Each row includes the cell cut by the diagonal, giving 40 + 39 + ... + 1.
+        Assert.Equal(820, debug.TotalCellCount);
+    }
+
+    [Fact]
+    public void Compute_FullyCoveredLShapeCountsOnlyCellsInsideTheReference()
+    {
+        var grid = BuildGrid(new Polygon2(
+        [
+            new Point2(0, 0), new Point2(2, 0), new Point2(2, 1),
+            new Point2(1, 1), new Point2(1, 2), new Point2(0, 2),
+        ]));
+        var square = TestGeometryFactory.CreateCadPad(1, "CAD", 0, 0, 2, 2);
+
+        var result = NotchV22CompensationService.Compute(square, grid, enableToRegular: true, enableToFull: true);
+
+        // The missing quadrant removes 20 by 20 cells from the 40 by 40 grid.
+        var debug = Assert.Single(result.RegularDebugInfos);
+        Assert.Equal(1200, debug.TotalCellCount);
+        Assert.Equal(1200, debug.SourceCellCount);
+        Assert.Equal(1200, debug.ReachableCellCount);
+        Assert.Equal(0, debug.BlockedCellCount);
     }
 
     [Fact]

@@ -12,21 +12,17 @@ public sealed partial class NotchV22CompensationService
         double overlapArea)
     {
         var blockerCandidateCount = blockerCandidates.Length;
-        var bounds = regularPad.Bounds;
-        var resolution = Math.Max(8, ReachabilityResolution);
-        var cellWidth = bounds.Width / resolution;
-        var cellHeight = bounds.Height / resolution;
+        var grid = ReachabilityGridSpec.Create(regularPad.Bounds);
+        var (bounds, resolution, cellWidth, cellHeight, cellArea) = grid;
         if (cellWidth <= AreaEpsilon || cellHeight <= AreaEpsilon)
         {
             return BuildDegenerateCellReachability(overlapArea, blockerCandidateCount);
         }
 
-        var cellArea = cellWidth * cellHeight;
         var outline = PolygonOverlap.IsAxisAlignedRectangle(regularPad.Polygon, bounds) ? null : regularPad.Polygon;
         var allPads = blockerCandidates.Prepend(targetCad)
             .Select(pad => outline is null ? [pad.Polygon] : PolygonOverlap.IntersectPolygons(pad.Polygon, outline))
             .ToArray();
-        var grid = new ReachabilityGridSpec(bounds, resolution, cellWidth, cellHeight, cellArea);
         var ownership = ClassifyCellOwners(allPads, grid, outline);
         var sourceCount = ownership.SourceCount;
         var foreignOccupiedCount = ownership.ForeignOccupiedCount;
@@ -114,7 +110,7 @@ public sealed partial class NotchV22CompensationService
     {
         return new ToFullReachabilityResult(
             ReachableArea: Math.Max(overlapArea, regularPad.Area),
-            ReachablePolygons: new[] { RegularPreviewPolygon(regularPad) },
+            ReachablePolygons: new[] { RegularPreviewPolygon(regularPad, out _) },
             SourcePolygons: sourcePolygons,
             SourceCellCount: ownership.SourceCount,
             BlockedCellCount: 0,
@@ -133,48 +129,36 @@ public sealed partial class NotchV22CompensationService
         var sourceCount = 0;
         var foreignOccupiedCount = 0;
         var foreignOccupiedWeight = 0d;
-        var totalCount = cellOwners.Length;
+        var totalCount = 0;
         // Rectangles keep whole-cell counts. A sloped edge can cover only part of a cell.
-        var fractions = outline is null ? null : new double[totalCount];
-        var areaTieEpsilon = Math.Max(AreaEpsilon, grid.CellArea * 1e-6);
-        for (var row = 0; row < resolution; row++)
+        var fractions = outline is null ? null : new double[cellOwners.Length];
+        if (outline is not null)
         {
-            var y0 = grid.Bounds.MinY + (row * grid.CellHeight);
-            var y1 = y0 + grid.CellHeight;
-            for (var col = 0; col < resolution; col++)
+            Array.Fill(cellOwners, ReachabilityOutsideCell);
+        }
+
+        var areaTieEpsilon = Math.Max(AreaEpsilon, grid.CellArea * 1e-6);
+        foreach (var (idx, cell, fraction) in grid.CoveredCells(outline))
+        {
+            totalCount++;
+            if (fractions is not null)
             {
-                var idx = (row * resolution) + col;
-                var x0 = grid.Bounds.MinX + (col * grid.CellWidth);
-                var x1 = x0 + grid.CellWidth;
-                var cell = new Rect2(x0, y0, x1, y1);
-                if (outline is not null)
-                {
-                    var area = Polygon2.IntersectionAreaWithRect(outline, cell);
-                    if (area <= AreaEpsilon)
-                    {
-                        cellOwners[idx] = ReachabilityOutsideCell;
-                        totalCount--;
-                        continue;
-                    }
+                fractions[idx] = fraction;
+            }
 
-                    fractions![idx] = area / grid.CellArea;
-                }
+            var cellOwner = ResolveCellOwner(allPads, cell, areaTieEpsilon);
+            cellOwners[idx] = cellOwner;
+            if (cellOwner == ReachabilityTargetOwnerIndex)
+            {
+                source[idx] = true;
+                sourceCount++;
+                continue;
+            }
 
-                var cellOwner = ResolveCellOwner(allPads, cell, areaTieEpsilon);
-                cellOwners[idx] = cellOwner;
-
-                if (cellOwner == ReachabilityTargetOwnerIndex)
-                {
-                    source[idx] = true;
-                    sourceCount++;
-                    continue;
-                }
-
-                if (cellOwner != ReachabilityFreeCell)
-                {
-                    foreignOccupiedCount++;
-                    foreignOccupiedWeight += fractions?[idx] ?? 1;
-                }
+            if (cellOwner != ReachabilityFreeCell)
+            {
+                foreignOccupiedCount++;
+                foreignOccupiedWeight += fraction;
             }
         }
 
@@ -367,15 +351,18 @@ public sealed partial class NotchV22CompensationService
 
         if (normalizedOverlapArea >= regularPad.Area - AreaEpsilon)
         {
-            var polygon = RegularPreviewPolygon(regularPad);
+            var polygon = RegularPreviewPolygon(regularPad, out var isRectangle);
+            var cellCount = isRectangle
+                ? ReachabilityResolution * ReachabilityResolution
+                : ReachabilityGridSpec.Create(regularPad.Bounds).CoveredCells(polygon).Count();
             return new ToFullReachabilityResult(
                 ReachableArea: normalizedOverlapArea,
                 ReachablePolygons: new[] { polygon },
                 SourcePolygons: new[] { polygon },
-                SourceCellCount: ReachabilityResolution * ReachabilityResolution,
+                SourceCellCount: cellCount,
                 BlockedCellCount: 0,
-                ReachableCellCount: ReachabilityResolution * ReachabilityResolution,
-                TotalCellCount: ReachabilityResolution * ReachabilityResolution,
+                ReachableCellCount: cellCount,
+                TotalCellCount: cellCount,
                 SourceArea: normalizedOverlapArea,
                 BlockedArea: 0.0,
                 BlockerCandidateCount: 0);
@@ -405,10 +392,8 @@ public sealed partial class NotchV22CompensationService
         RegularPad regularPad,
         double overlapArea)
     {
-        var bounds = regularPad.Bounds;
-        var resolution = Math.Max(8, ReachabilityResolution);
-        var cellWidth = bounds.Width / resolution;
-        var cellHeight = bounds.Height / resolution;
+        var grid = ReachabilityGridSpec.Create(regularPad.Bounds);
+        var (bounds, resolution, cellWidth, cellHeight, _) = grid;
         if (cellWidth <= AreaEpsilon || cellHeight <= AreaEpsilon)
         {
             return ToFullReachabilityResult.Disabled(overlapArea);
@@ -416,23 +401,10 @@ public sealed partial class NotchV22CompensationService
 
         var source = new bool[resolution * resolution];
         var sourceCount = 0;
-        for (var row = 0; row < resolution; row++)
+        foreach (var cell in grid.CoveredCells(targetCad.Polygon))
         {
-            var y0 = bounds.MinY + (row * cellHeight);
-            var y1 = y0 + cellHeight;
-            for (var col = 0; col < resolution; col++)
-            {
-                var x0 = bounds.MinX + (col * cellWidth);
-                var x1 = x0 + cellWidth;
-                var cellRect = new Rect2(x0, y0, x1, y1);
-                if (Polygon2.IntersectionAreaWithRect(targetCad.Polygon, cellRect) <= AreaEpsilon)
-                {
-                    continue;
-                }
-
-                source[(row * resolution) + col] = true;
-                sourceCount++;
-            }
+            source[cell.Index] = true;
+            sourceCount++;
         }
 
         var sourcePolygons = sourceCount > 0
@@ -451,10 +423,11 @@ public sealed partial class NotchV22CompensationService
             BlockerCandidateCount: 0);
     }
 
-    private static Polygon2 RegularPreviewPolygon(RegularPad pad)
+    private static Polygon2 RegularPreviewPolygon(RegularPad pad, out bool isRectangle)
     {
         var rect = pad.Bounds;
-        if (!PolygonOverlap.IsAxisAlignedRectangle(pad.Polygon, rect))
+        isRectangle = PolygonOverlap.IsAxisAlignedRectangle(pad.Polygon, rect);
+        if (!isRectangle)
         {
             return pad.Polygon;
         }
@@ -539,7 +512,42 @@ public sealed partial class NotchV22CompensationService
         int Resolution,
         double CellWidth,
         double CellHeight,
-        double CellArea);
+        double CellArea)
+    {
+        public static ReachabilityGridSpec Create(Rect2 bounds)
+        {
+            var resolution = Math.Max(8, ReachabilityResolution);
+            var width = bounds.Width / resolution;
+            var height = bounds.Height / resolution;
+            return new ReachabilityGridSpec(bounds, resolution, width, height, width * height);
+        }
+
+        public IEnumerable<(int Index, Rect2 Cell, double Fraction)> CoveredCells(Polygon2? outline)
+        {
+            for (var row = 0; row < Resolution; row++)
+            {
+                var y = Bounds.MinY + (row * CellHeight);
+                for (var col = 0; col < Resolution; col++)
+                {
+                    var x = Bounds.MinX + (col * CellWidth);
+                    var cell = new Rect2(x, y, x + CellWidth, y + CellHeight);
+                    var fraction = 1d;
+                    if (outline is not null)
+                    {
+                        var area = Polygon2.IntersectionAreaWithRect(outline, cell);
+                        if (area <= AreaEpsilon)
+                        {
+                            continue;
+                        }
+
+                        fraction = area / CellArea;
+                    }
+
+                    yield return ((row * Resolution) + col, cell, fraction);
+                }
+            }
+        }
+    }
 
     private readonly record struct ReachabilityCellOwnership(
         bool[] Source,
