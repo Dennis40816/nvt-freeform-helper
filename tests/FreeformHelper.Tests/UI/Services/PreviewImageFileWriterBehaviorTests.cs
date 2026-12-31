@@ -22,9 +22,29 @@ public sealed class PreviewImageFileWriterBehaviorTests
         await PreviewImageWriter.SaveToFileAsync(bitmap, path);
 
         var bytes = await TestFiles.ReadBytesAsync(path, TestContext.Current.CancellationToken);
-        Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, bytes[..8]);
-        Assert.Equal(new byte[] { 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130 }, bytes[^12..]);
+        using var expected = new MemoryStream();
+        bitmap.Save(expected, PngBitmapEncoderOptions.Default);
+        Assert.Equal(expected.ToArray(), bytes);
         AssertSamplePixels(bytes);
+    }
+
+    [AvaloniaFact]
+    public async Task SavePreview_WhenReplacementIsBlocked_PreservesPreviousImageAsync()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows enforces file sharing on replacement.");
+        using var bitmap = CreateBitmap();
+        var path = TestFiles.NewTempFilePath("preview-", ".png");
+        using var previous = new RenderTargetBitmap(bitmap.PixelSize);
+        previous.Save(path, PngBitmapEncoderOptions.Default);
+        byte[] original = TestFiles.ReadBytes(path);
+
+        await using (var locked = File.OpenRead(path))
+        {
+            var error = await Record.ExceptionAsync(() => PreviewImageWriter.SaveToFileAsync(bitmap, path));
+            Assert.True(error is IOException or UnauthorizedAccessException);
+        }
+
+        Assert.Equal(original, TestFiles.ReadBytes(path));
     }
 
     [AvaloniaFact]

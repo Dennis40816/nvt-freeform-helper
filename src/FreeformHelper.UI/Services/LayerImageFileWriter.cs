@@ -2,6 +2,7 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Geometry;
+using Nvt.Core.IO;
 
 namespace FreeformHelper.UI.Services;
 
@@ -10,7 +11,7 @@ public static class LayerImageFileWriter
 {
     /// <summary>Writes the chosen path for one job, or sibling stem files for several jobs.</summary>
     /// <remarks>Failures propagate unchanged; files written by earlier jobs remain on disk.</remarks>
-    public static IReadOnlyList<string> Write(
+    public static async Task<IReadOnlyList<string>> WriteAsync(
         IReadOnlyList<LayerImageOutputJob> jobs,
         Func<string, LayerImageLayer> readLayer,
         LayerImageSize size,
@@ -35,37 +36,36 @@ public static class LayerImageFileWriter
         var writtenPaths = new List<string>(jobs.Count);
         for (int index = 0; index < jobs.Count; index++)
         {
-            var job = jobs[index];
             string path = destinations[index];
             var request = LayerImageRenderRequest.FromSize(layersByJob[index], size, lineWidthPixels, useDarkTheme);
             using var bitmap = LayerImageRenderer.RenderCore(request, bounds, CancellationToken.None);
-            Directory.CreateDirectory(folder);
             using var encoded = new MemoryStream();
             encoding.Encode(bitmap, encoded);
-            using var stream = OpenDestination(jobs.Count == 1, ref path, job.FileStem, folder, extension, reserved);
-            encoded.Position = 0;
-            encoded.CopyTo(stream);
+            if (jobs.Count == 1)
+            {
+                await AtomicOutput.WriteBytesAsync(path, encoded.GetBuffer().AsMemory(0, (int)encoded.Length)).ConfigureAwait(false);
+            }
+            else
+            {
+                Directory.CreateDirectory(folder);
+                using var stream = OpenSibling(ref path, jobs[index].FileStem, folder, extension, reserved);
+                encoded.WriteTo(stream);
+            }
+
             writtenPaths.Add(path);
         }
 
         return writtenPaths.AsReadOnly();
     }
 
-    // The path the user confirmed may be replaced. A generated sibling is created exclusively, and a file that
-    // appeared after the names were chosen moves the job to the next free numbered name.
-    private static FileStream OpenDestination(
-        bool replaceChosenPath,
+    // If a file appeared after the names were chosen, try the next free numbered name.
+    private static FileStream OpenSibling(
         ref string path,
         string stem,
         string folder,
         string extension,
         HashSet<string> reserved)
     {
-        if (replaceChosenPath)
-        {
-            return File.Open(path, FileMode.Create, FileAccess.Write, FileShare.None);
-        }
-
         while (true)
         {
             try

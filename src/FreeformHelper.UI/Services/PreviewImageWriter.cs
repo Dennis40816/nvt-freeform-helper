@@ -1,4 +1,5 @@
 using Avalonia.Media.Imaging;
+using Nvt.Core.IO;
 using SkiaSharp;
 
 namespace FreeformHelper.UI.Services;
@@ -18,8 +19,7 @@ public static class PreviewImageWriter
     }
 
     /// <summary>
-    /// Encodes the bitmap, then writes the file. The file is created only after encoding succeeded, so a failed
-    /// conversion leaves no empty or partial file behind.
+    /// Replaces the destination only after the bitmap has been encoded and written successfully.
     /// </summary>
     public static async Task SaveToFileAsync(Bitmap bitmap, string path)
     {
@@ -27,9 +27,7 @@ public static class PreviewImageWriter
         using var encoded = new MemoryStream();
         Encode(png => bitmap.Save(png, PngBitmapEncoderOptions.Default), encoded, path);
 
-        encoded.Position = 0;
-        await using var stream = File.Open(path, FileMode.Create, FileAccess.Write, FileShare.None);
-        await encoded.CopyToAsync(stream);
+        await AtomicOutput.WriteBytesAsync(path, encoded.GetBuffer().AsMemory(0, (int)encoded.Length)).ConfigureAwait(false);
     }
 
     /// <summary>
