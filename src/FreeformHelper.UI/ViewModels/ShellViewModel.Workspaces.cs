@@ -104,7 +104,8 @@ public sealed partial class ShellViewModel
             }
 
             var viewModel = new CoordinatePlannerWorkspaceViewModel(
-                _coordinatePlannerWorkspaceUseCase, session, CoordinatePlanner.CustomInputs) { UiEvents = UiEvents };
+                _coordinatePlannerWorkspaceUseCase, session, CoordinatePlanner.CustomInputs)
+            { UiEvents = UiEvents };
             if (silent)
             {
                 BindCoordinateWorkspace(viewModel);
