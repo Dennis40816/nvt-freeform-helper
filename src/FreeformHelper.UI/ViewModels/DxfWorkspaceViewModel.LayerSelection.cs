@@ -145,6 +145,7 @@ public sealed partial class DxfWorkspaceViewModel
     private void ApplyVisibilityChange(bool sensorsChanged, Dictionary<string, bool>? undoSnapshot, string? undoLabel)
     {
         _layerOperations.MarkUnsaved();
+        if (VisibleReferencePads is null) _layerOperations.DeselectReferencePads();
         OnPropertyChanged(nameof(VisibleReferencePads));
         if (sensorsChanged) FilterCadPadsByLayer();
         if (undoSnapshot is { Count: > 0 } && undoLabel is not null)

@@ -15,6 +15,7 @@ internal sealed record DxfLayerOperations(
     Func<bool> CanProceedWithPendingEdits,
     Func<bool> IsUndoSnapshotSuppressed,
     Action MarkUnsaved,
+    Action DeselectReferencePads,
     Action ClearCadPads,
     Action ClearPadMatchResult,
     Action ResetWorkflowFromMatch,
