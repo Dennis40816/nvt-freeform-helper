@@ -34,17 +34,25 @@ public sealed class ProjectFile
     /// <summary>The UTC save timestamp, refreshed by <see cref="JsonProjectStore.SaveAsync"/> before writing.</summary>
     public DateTimeOffset SavedAt { get; set; } = TimeProvider.System.GetUtcNow();
 
-    /// <summary>The DXF source path tried before embedded data on load. Null or blank skips the path attempt.</summary>
+    /// <summary>The DXF source path, preferred unless saved pad IDs depend on an embedded drawing.</summary>
     public string? LastDxfPath { get; set; }
 
     /// <summary>The file name saved with embedded DXF bytes. Null means no name was saved.</summary>
     public string? EmbeddedDxfName { get; set; }
 
     /// <summary>
-    /// DXF file bytes used when the source path cannot be loaded.
+    /// DXF file bytes used for saved pad IDs or when the source path cannot be loaded.
     /// Null or empty means no embedded DXF can be loaded.
     /// </summary>
     public byte[]? EmbeddedDxf { get; set; }
+
+    /// <summary>Whether saved edits refer to CAD pad IDs assigned in drawing order.</summary>
+    public bool HasCadPadEdits() =>
+        HiddenCadPadIds.Count > 0 || VisibleDuplicateCadPadIds.Count > 0 ||
+        DxfCadLayerOverrides.Count > 0 || DxfCadGeometryOverrides.Count > 0 || DxfCombinedCadGroups.Count > 0 ||
+        CadPadCustomValues.Count > 0 || DxfRegularMappingOverrides.Count > 0 ||
+        CadOutputFwDiffIndexOverrides.Count > 0 || CadOutputFwDiffIndexAnchorCadPadId.HasValue ||
+        CadOutputFwDiffIndexAnchorCadPadByIc.Count > 0;
 
     /// <summary>
     /// The source label for embedded visibility-mask bytes.

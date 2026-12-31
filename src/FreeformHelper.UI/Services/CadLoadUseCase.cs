@@ -55,12 +55,19 @@ public sealed class CadLoadUseCase
         { ImportOptions = options };
     }
 
-    public CadLoadOutcome? TryLoadFromProject(string? lastPath, byte[]? embedded, DxfImportOptions options)
+    public CadLoadOutcome? TryLoadFromProject(
+        string? lastPath, byte[]? embedded, DxfImportOptions options, bool hasSavedPadEdits = false)
     {
         Exception? pathLoadException = null;
         string? pathProblem = null;
         if (!string.IsNullOrWhiteSpace(lastPath) && File.Exists(lastPath))
         {
+            // A revised file can assign the same IDs to different pads.
+            if (hasSavedPadEdits && TryLoadFromEmbedded(embedded, options) is { } original)
+            {
+                return original;
+            }
+
             try
             {
                 return TryLoadFromPath(lastPath, options);

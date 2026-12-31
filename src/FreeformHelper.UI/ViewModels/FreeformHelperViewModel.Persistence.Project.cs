@@ -190,7 +190,7 @@ public sealed partial class FreeformHelperViewModel
 
     private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
     {
-        var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options);
+        var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options, file.HasCadPadEdits());
         if (outcome is null) return null;
 
         return new DxfProjectCad(

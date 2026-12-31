@@ -17,6 +17,34 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class ProjectSaveLoadUserWorkRoundTripTests
 {
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReopeningAfterDxfReorderUsesEmbeddedDrawingOnlyForPadEditsAsync(bool hidePad)
+    {
+        using var files = new LoadingModeTestScope();
+        var original = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var reversed = original.CadPads.Reverse().Select(static pad =>
+            (pad.Layer, pad.Bounds.MinX, pad.Bounds.MinY, pad.Bounds.MaxX, pad.Bounds.MaxY)).ToArray();
+        if (hidePad)
+        {
+            await SelectCadPadsAsync(original, [original.CadPads[0].Id]);
+            original.DeleteSelectedCadPadsCommand.Execute(null);
+            await WaitForGridRebuildAsync(original);
+            Assert.Single(original.CadPads);
+        }
+
+        original.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        Assert.True(await original.SaveProjectAsync(), original.StatusText);
+        var revised = await DxfCharacterizationWorkspace.OpenAsync(files, pads: reversed);
+        var loaded = await LoadFreshAsync(files);
+
+        var expected = hidePad ? original : revised;
+        Assert.Equal(CaptureVisibleCad(expected), CaptureVisibleCad(loaded));
+        Assert.Equal(await ExportDxfAsync(expected, files.PathFor("before.dxf")),
+            await ExportDxfAsync(loaded, files.PathFor("after.dxf")));
+    }
+
     [AvaloniaFact]
     public async Task SaveLoadKeepsEditsOnTheSamePadsAfterImportChoicesChangeAsync()
     {
