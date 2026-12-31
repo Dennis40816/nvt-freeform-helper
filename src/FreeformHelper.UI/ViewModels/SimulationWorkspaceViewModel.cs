@@ -469,13 +469,15 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
     public string CsvProjectionContractText => IsCsvSource
         ? "CSV row origin: imported top row maps to AA visual top row. Use CSV only for FW/tool rectangular diff frames."
         : string.Empty;
-    public bool HasCsvInspectorData => IsCsvSource && HasCsvFiles;
+    public bool HasCsvInspectorData => _source.UsesCsvFiles;
     public string CsvInspectorSummaryText => HasCsvFiles
         ? $"Files {CsvFiles.Count} · Compatible frames {_csvDataset.CompatibleFrameCount}/{_csvDataset.Frames.Count} · Expected grid {_session.FwDiffGrid.Cols} x {_session.FwDiffGrid.Rows}"
         : "No CSV loaded.";
     public string CsvInspectorShapeSummaryText => BuildCsvShapeSummaryText();
-    public string FrameSummaryText => IsCsvSource && FrameOptions.Count > 0
-        ? $"Frame {SelectedFrameSliderIndex + 1}/{FrameOptions.Count}"
+    public string FrameSummaryText => _source.UsesCsvFiles
+        ? FrameOptions.Count > 0
+            ? $"Frame {SelectedFrameSliderIndex + 1}/{FrameOptions.Count}"
+            : "No compatible frames"
         : IsCopperSource
             ? "Copper frame"
             : "Manual frame";
@@ -490,8 +492,10 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
     public int SelectedFrameSliderMaximum => Math.Max(FrameOptions.Count - 1, 0);
     public bool HasSimulationData => _canvas.HasSimulationData;
     public string PlaybackLoopText => IsPlaybackLoopEnabled ? "Loop on" : "Loop off";
-    public string SelectedFrameDisplayText => IsCsvSource && FrameOptions.Count > 0 && SelectedFrameSliderIndex >= 0 && SelectedFrameSliderIndex < FrameOptions.Count
-        ? FrameOptions[SelectedFrameSliderIndex].Display
+    public string SelectedFrameDisplayText => _source.UsesCsvFiles
+        ? SelectedFrameSliderIndex >= 0 && SelectedFrameSliderIndex < FrameOptions.Count
+            ? FrameOptions[SelectedFrameSliderIndex].Display
+            : FrameSummaryText
         : IsCopperSource
             ? CopperSummaryText
             : "Manual baseline";

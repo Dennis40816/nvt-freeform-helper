@@ -132,6 +132,7 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
     public IRelayCommand ClearAllManualOverridesCommand { get; }
     public bool CanImportCsv => PickOpenDiffCsvPathsAsync is not null;
     public bool HasCsvFiles => CsvFiles.Count > 0;
+    public bool UsesCsvFiles => IsCsvSource && HasCsvFiles;
     public bool HasCsvData => _hasCsvData(_csvDataset);
     public bool IsCsvSource => SelectedInputSourceOption.Value == SimulationInputSourceMode.Csv;
     public bool IsCopperSource => SelectedInputSourceOption.Value == SimulationInputSourceMode.Copper;
@@ -212,7 +213,7 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
     public void RefreshSnapshot()
     {
         TSnapshot snapshot;
-        if (IsCsvSource && HasCsvData)
+        if (UsesCsvFiles)
         {
             var sliderIndex = Math.Clamp(_readFrameIndex(), 0, Math.Max(FrameOptions.Count - 1, 0));
             var frameIndex = FrameOptions.Count > 0 ? FrameOptions[sliderIndex].Value : sliderIndex;
