@@ -315,7 +315,21 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
     public bool TryGetExportBlockMessage(out string title, out string message)
     {
         RefreshSimulationSafetyAudit();
-        return SimulationSafetyTextProjector.TryGetExportBlockMessage(_simulationSafetyAudit, out title, out message);
+        return TryGetExportBlockMessage(_simulationSafetyAudit, out title, out message);
+    }
+
+    internal static bool TryGetExportBlockMessage(SimulationSafetyAuditResult? audit, out string title, out string message)
+    {
+        if (audit is { HasViolations: true })
+        {
+            title = SimulationSafetyTextProjector.ExportBlockTitle;
+            message = SimulationSafetyTextProjector.BuildExportBlockMessage(audit);
+            return true;
+        }
+
+        title = string.Empty;
+        message = string.Empty;
+        return false;
     }
 
     partial void OnSelectedRowChanged(NotchExportRowItemViewModel? oldValue, NotchExportRowItemViewModel? newValue)
