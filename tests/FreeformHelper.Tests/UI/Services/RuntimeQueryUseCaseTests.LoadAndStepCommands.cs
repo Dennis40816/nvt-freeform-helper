@@ -42,6 +42,29 @@ public sealed partial class RuntimeQueryUseCaseTests
         Assert.Single(vm.CadPads);
     }
 
+    [AvaloniaFact]
+    public async Task ExecuteAsync_QueryLoadProject_KeepsMaskImportedBeforeFirstDxf()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("replacement.json");
+        var vm = files.CreateViewModel();
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = true };
+        var cascade = Assert.Single(vm.CascadeIcSettings);
+        cascade.XChannels = 2;
+        cascade.YChannels = 1;
+        await vm.WaitForGridRebuildIdleAsync();
+        var mask = SimulationWorkspaceTestData.WriteSingleFrameCsv();
+        vm.PickOpenRegularVisibilityMaskPathAsync = () => Task.FromResult<string?>(mask);
+        await vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
+        Assert.True(vm.RegularMask.Workflow.Mask.HasLoadedMask, vm.StatusText);
+
+        var response = await ExecuteQueryAsync(shell, "load-project", ("path", files.PathFor("replacement.json")));
+
+        Assert.Equal("NOT_READY", response.Error?.Code);
+        Assert.Equal(mask, vm.RegularMask.Workflow.SourcePath);
+        Assert.True(vm.HasUnsavedChanges);
+    }
+
     [Fact]
     public async Task ExecuteAsync_QueryLoadProject_WithUnreadableProjectFile_ReturnsLoadFailedAndLeavesTheShellEmpty()
     {

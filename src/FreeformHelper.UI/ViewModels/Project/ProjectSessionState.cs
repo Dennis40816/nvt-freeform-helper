@@ -9,12 +9,14 @@ namespace FreeformHelper.UI.ViewModels.Project;
 internal sealed class ProjectSessionState(
     ProjectFile document,
     Func<bool> hasCad,
+    Func<bool> hasImportedMask,
     Func<bool> isEditingEnabled,
     Func<Func<Task<ProjectLoadCommandResult>>, Task<ProjectLoadCommandResult>> runLoadAsync,
     Action<string> changing,
     Action<string> changed)
 {
     private readonly Func<bool> _hasCad = hasCad;
+    private readonly Func<bool> _hasImportedMask = hasImportedMask;
     private readonly Func<bool> _isEditingEnabled = isEditingEnabled;
     private readonly Func<Func<Task<ProjectLoadCommandResult>>, Task<ProjectLoadCommandResult>> _runLoadAsync = runLoadAsync;
     private readonly Action<string> _changing = changing;
@@ -53,8 +55,12 @@ internal sealed class ProjectSessionState(
     // A fresh session can be dirty after the View applies settings. Replacement also needs session content.
     public bool HasUnsavedProjectWork()
     {
+        var grid = Document.Settings.Grid;
         return ShouldPromptSaveOnExit() &&
-            (_hasCad() || !string.IsNullOrWhiteSpace(LastSavedPath) || Document.FreeformOverrides.Count > 0);
+            (_hasCad() || !string.IsNullOrWhiteSpace(LastSavedPath) || Document.FreeformOverrides.Count > 0 ||
+             _hasImportedMask() || grid.ColumnOverrides.Contains(true) || grid.RowOverrides.Contains(true) ||
+             grid.RowWidthOverrideFlags.Exists(static row => row.Contains(true)) ||
+             grid.ColumnHeightOverrideFlags.Exists(static column => column.Contains(true)));
     }
 
     public void PublishEditingAvailabilityChange(Action changeMode)

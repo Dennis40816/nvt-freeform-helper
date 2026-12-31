@@ -220,8 +220,9 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         _workflowPanelState = new WorkflowPanelState(SelectWorkspaceWorkStep, OnPropertyChanging, OnPropertyChanged);
         _projectEditingSession = new ProjectEditingSession(PublishProjectEditingAvailabilityChange);
         _projectSession = new ProjectSessionState(
-            new ProjectFile(), () => _cad is not null, () => _projectEditingSession.IsProjectEditingEnabled,
-            load => _projectEditingSession.RunLoadAsync(load), OnPropertyChanging, OnPropertyChanged);
+            new ProjectFile(), () => _cad is not null, () => RegularMask.Workflow.SourcePath is not null,
+            () => _projectEditingSession.IsProjectEditingEnabled, load => _projectEditingSession.RunLoadAsync(load),
+            OnPropertyChanging, OnPropertyChanged);
         DxfWorkspace.DxfEdit = CreateDxfEditChild(editEngine.Actions, editEngine.Interaction);
         _dxfLayerImagePreferenceState = new DxfLayerImagePreferenceState(MarkUnsaved, SchedulePersistAppGeneralSettings);
         _projectUiSnapshotMapper = new ProjectUiSnapshotMapper(CreateProjectSnapshotReaders());

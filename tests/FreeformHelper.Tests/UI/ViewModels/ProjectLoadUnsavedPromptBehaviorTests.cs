@@ -253,6 +253,44 @@ public sealed class ProjectLoadUnsavedPromptBehaviorTests
         var index = vm.RegularPads[0].Index;
         vm.ApplyCanvasSelection([], [index]);
         vm.SetFreeformXCommand.Execute(null);
+
+        var backup = await CancelLoadAndGetBackupAsync(vm);
+
+        Assert.Equal(FreeformType.XWay, JsonProjectStore.Load(backup).FreeformOverrides[index]);
+        Assert.Equal(FreeformType.XWay, vm.RegularPads[0].Freeform);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task LoadCommand_ManualSizeBeforeFirstDxf_BacksUpAndKeepsTheSizeOnCancelAsync(bool local, bool width)
+    {
+        using var files = new LoadingModeTestScope();
+        await files.SaveWithCadAsync();
+        var vm = files.CreateViewModel();
+        vm.UseLocalSizing = local;
+        var cascade = Assert.Single(vm.CascadeIcSettings);
+        cascade.XChannels = 2;
+        cascade.YChannels = 2;
+        await vm.WaitForGridRebuildIdleAsync();
+        var pad = vm.RegularPads[0];
+        vm.ApplySizingToCells([pad.Row], [pad.Col], width ? 1m : null, width ? null : 1m);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        var backup = await CancelLoadAndGetBackupAsync(vm);
+
+        var kept = vm.RegularPads[0].Bounds;
+        Assert.Equal(1d, width ? kept.Width : kept.Height, 6);
+        var reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(backup)).IsLoaded);
+        var restored = reopened.RegularPads[0].Bounds;
+        Assert.Equal(kept, restored);
+    }
+
+    private static async Task<string> CancelLoadAndGetBackupAsync(FreeformHelperViewModel vm)
+    {
         Assert.True(vm.HasUnsavedChanges);
         string? backup = null;
         vm.ProjectDialogs.ConfirmSaveBeforeLoadAsync = path =>
@@ -264,10 +302,9 @@ public sealed class ProjectLoadUnsavedPromptBehaviorTests
         await vm.LoadProjectCommand.ExecuteAsync(null);
 
         Assert.NotNull(backup);
-        Assert.Equal(FreeformType.XWay, JsonProjectStore.Load(backup).FreeformOverrides[index]);
         Assert.Empty(vm.CadPads);
-        Assert.Equal(FreeformType.XWay, vm.RegularPads[0].Freeform);
         Assert.True(vm.HasUnsavedChanges);
+        return backup;
     }
 
     [AvaloniaFact]
