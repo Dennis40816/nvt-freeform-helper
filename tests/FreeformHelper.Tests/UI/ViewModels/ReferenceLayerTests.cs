@@ -67,6 +67,34 @@ public sealed class ReferenceLayerTests
         Assert.Equal(0, vm.DeletedCadPadCount);
     }
 
+    /// <summary>Focus follows the visible reference geometry without adding a sensor selection.</summary>
+    [AvaloniaFact]
+    public async Task RotatedEditFocus_SelectsAndZoomsToVisibleReferencePadAsync()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        FreeformHelperViewModel vm = await OpenAsync(files);
+        int id = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        vm.ApplyCanvasSelection([id], []);
+        vm.DxfEditRotationDegrees = 90;
+        vm.RotateSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.ApplyCanvasSelection([], []);
+        var canvas = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = canvas;
+        vm.OpenDxfEditChangeListAsync = list =>
+        {
+            list.FocusSelectedEntryCommand.Execute(null);
+            return Task.CompletedTask;
+        };
+
+        await vm.OpenRotatedDxfEditChangeListCommand.ExecuteAsync(null);
+
+        Assert.Equal(id, Assert.Single(canvas.SelectedCadIds));
+        Assert.Equal(1, canvas.FocusWithMinZoomCount);
+        Assert.Equal(id, vm.SelectionSummaryResult.ReferencePad?.Id);
+        Assert.Empty(vm.SelectedCadPadIds);
+    }
+
     [AvaloniaFact]
     public async Task RotatingThenDeletingAReferencePad_RebuildsTheGridAndUpdatesTheCountWarning()
     {

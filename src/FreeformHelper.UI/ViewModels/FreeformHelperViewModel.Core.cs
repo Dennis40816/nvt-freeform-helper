@@ -163,13 +163,8 @@ public sealed partial class FreeformHelperViewModel : ObservableObject, IProject
         return child;
     }
 
-    private void FocusDxfEditCadPad(int cadPadId)
-    {
-        TryLocateSelection(
-            new[] { cadPadId }, Array.Empty<int>(), focusSelection: true,
-            notVisibleStatus: $"CAD {cadPadId} is not visible.",
-            successStatusBuilder: (cadCount, _) => $"DXF edit focused: CAD {cadPadId} (CAD output={cadCount}).");
-    }
+    private void FocusDxfEditCadPad(int cadPadId) =>
+        Selection.Locator.FocusDxfEditCadPad(cadPadId, DxfWorkspace.VisibleReferencePads);
 
     private CadExportViewModel CreateCadExport()
     {
