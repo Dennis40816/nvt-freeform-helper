@@ -11,12 +11,12 @@ public sealed partial class DxfPadImporter
     /// </summary>
     private static void TryCommitPolyline(
         List<CadPad> pads,
-        ref int nextId,
-        string layer,
-        bool closed,
-        List<Point2> vertices,
+        List<(string Layer, Polygon2 Polygon)> deferred,
+        ParsedPolyline polyline,
         DxfImportOptions options)
     {
+        const int MinimumVertices = 3;
+        var vertices = polyline.Vertices;
         // A ring with any non-finite vertex (for example after an INSERT transform overflows) is damaged.
         // Reject the whole ring instead of dropping corners and importing a smaller polygon.
         foreach (var vertex in vertices)
@@ -27,34 +27,37 @@ public sealed partial class DxfPadImporter
             }
         }
 
-        var vs = vertices.ToList();
         // Some DXF writers might repeat the first vertex at the end. Remove it if present.
-        if (vs.Count >= 2 && vs[0].DistanceTo(vs[^1]) < 1e-9) // Using a small epsilon for double comparison
+        if (vertices.Count >= 2 && vertices[0].DistanceTo(vertices[^1]) < 1e-9)
         {
-            vs.RemoveAt(vs.Count - 1);
+            vertices.RemoveAt(vertices.Count - 1);
         }
 
-        // A polygon must have at least 3 vertices after removing the closing vertex.
-        if (vs.Count < 3)
-        {
-            return;
-        }
-
-        var isClosed = closed;
-        // If option is set to only closed polylines and this one isn't, then skip.
-        if (!isClosed && options.OnlyClosedPolylines)
+        if (vertices.Count < MinimumVertices || (!polyline.IsClosed && options.OnlyClosedPolylines))
         {
             return;
         }
 
-        var poly = new Polygon2(vs);
-        // Add the new CAD pad with a unique ID and a descriptive name.
-        pads.Add(new CadPad(nextId++, $"PAD_{nextId}", layer, poly));
+        var polygon = new Polygon2(vertices);
+        // Before bulge support, outlines with too few source vertices consumed no ID.
+        if (polyline.SourceVertexCount < MinimumVertices)
+        {
+            deferred.Add((polyline.Layer, polygon));
+            return;
+        }
+
+        AddPad(pads, polyline.Layer, polygon);
+    }
+
+    private static void AddPad(List<CadPad> pads, string layer, Polygon2 polygon)
+    {
+        pads.Add(new CadPad(pads.Count, $"PAD_{pads.Count + 1}", layer, polygon));
     }
 
     private static ParsedPolyline BuildPolyline(string layer, bool isClosed, List<(double X, double Y, double Bulge)> vertices)
     {
         var points = new List<Point2>(vertices.Count);
+        var sourceVertexCount = 0;
         var previousBulge = 0d;
         foreach (var (x, y, bulge) in vertices)
         {
@@ -71,6 +74,7 @@ public sealed partial class DxfPadImporter
             }
 
             points.Add(point);
+            sourceVertexCount++;
             previousBulge = bulge;
         }
 
@@ -79,6 +83,7 @@ public sealed partial class DxfPadImporter
             if (points[0].DistanceTo(points[^1]) < 1e-9)
             {
                 points.RemoveAt(points.Count - 1);
+                sourceVertexCount--;
             }
             else if (isClosed && previousBulge != 0)
             {
@@ -86,7 +91,7 @@ public sealed partial class DxfPadImporter
             }
         }
 
-        return new ParsedPolyline(layer, isClosed, points);
+        return new ParsedPolyline(layer, isClosed, points, sourceVertexCount);
     }
 
     private static void AppendArcInterior(List<Point2> points, Point2 end, double bulge)

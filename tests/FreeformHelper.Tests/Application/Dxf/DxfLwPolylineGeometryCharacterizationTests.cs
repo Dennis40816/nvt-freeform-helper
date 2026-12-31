@@ -40,15 +40,35 @@ public sealed class DxfLwPolylineGeometryCharacterizationTests
     [Fact]
     public void Import_TwoSemicirclesIncludingClosingEdge_FormsCircularPad()
     {
+        var set = Import([.. SectionHeader("ENTITIES"), .. TwoSemicircles(), .. SectionEnd(), "0", "EOF"]);
+
+        Assert.Equal(2 * HalfCircleArea, Assert.Single(set.Pads).Area, 2);
+    }
+
+    [Fact]
+    public void Import_ArcOnlyOutlines_PreservesSavedPadIdsAcrossNestedInserts()
+    {
         var set = Import(
         [
-            .. SectionHeader("ENTITIES"), "0", "LWPOLYLINE", "70", "1", "90", "2",
-            "10", "0", "20", "0", "42", "1",
-            "10", "10", "20", "0", "42", "1",
+            .. SectionHeader("BLOCKS"), "0", "BLOCK", "2", "CELL",
+            // A repeated closing vertex still leaves only two original vertices.
+            "0", "POLYLINE", "70", "1",
+            "0", "VERTEX", "10", "0", "20", "0", "42", "1",
+            "0", "VERTEX", "10", "10", "20", "0", "42", "1",
+            "0", "VERTEX", "10", "0", "20", "0", "0", "SEQEND",
+            // The old importer kept this square even though it ignored its curved side.
+            .. ClosedSquare("PAD", 12, 0, 2), "42", "1", "0", "ENDBLK",
+            "0", "BLOCK", "2", "ROW", "0", "INSERT", "2", "CELL", "0", "ENDBLK", .. SectionEnd(),
+            .. SectionHeader("ENTITIES"), .. TwoSemicircles(),
+            .. ClosedSquare("PAD", 12, 0, 2), .. ClosedSquare("PAD", 16, 0, 2),
+            "0", "INSERT", "2", "ROW", "10", "20", "70", "2", "44", "20",
             .. SectionEnd(), "0", "EOF",
         ]);
 
-        Assert.Equal(2 * HalfCircleArea, Assert.Single(set.Pads).Area, 2);
+        // Saved edits address the four original pads by id. Identify each outline by its right edge.
+        Assert.Equal(
+            [(0, 14d), (1, 18d), (2, 34d), (3, 54d), (4, 10d), (5, 30d), (6, 50d)],
+            set.Pads.Select(static pad => (pad.Id, Math.Round(pad.Bounds.MaxX, 6))));
     }
 
     [Fact]
@@ -103,6 +123,13 @@ public sealed class DxfLwPolylineGeometryCharacterizationTests
         Assert.Equal(100d, bounds.MinX, 6);
         Assert.Equal(110d, bounds.MaxX, 6);
     }
+
+    private static string[] TwoSemicircles() =>
+    [
+        "0", "LWPOLYLINE", "70", "1", "90", "2",
+        "10", "0", "20", "0", "42", "1",
+        "10", "10", "20", "0", "42", "1",
+    ];
 
     private static byte[] FirmwareBytes(CadPadSet cad, NotchAlgorithmVersion version)
     {

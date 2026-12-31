@@ -11,7 +11,7 @@ public sealed partial class DxfPadImporter
         Transform2 parentTransform,
         IReadOnlyDictionary<string, BlockDefinition> blocks,
         List<CadPad> pads,
-        ref int nextId,
+        List<(string Layer, Polygon2 Polygon)> deferred,
         DxfImportOptions options,
         HashSet<string> recursionStack)
     {
@@ -45,9 +45,12 @@ public sealed partial class DxfPadImporter
 
                     foreach (var poly in block.Polylines)
                     {
-                        var effectiveLayer = ResolveLayer(poly.Layer, insertLayer);
-                        var transformed = poly.Vertices.Select(cellTransform.Apply).ToList();
-                        TryCommitPolyline(pads, ref nextId, effectiveLayer, poly.IsClosed, transformed, options);
+                        var transformed = poly with
+                        {
+                            Layer = ResolveLayer(poly.Layer, insertLayer),
+                            Vertices = poly.Vertices.Select(cellTransform.Apply).ToList(),
+                        };
+                        TryCommitPolyline(pads, deferred, transformed, options);
                     }
 
                     foreach (var nestedInsert in block.Inserts)
@@ -58,7 +61,7 @@ public sealed partial class DxfPadImporter
                             cellTransform,
                             blocks,
                             pads,
-                            ref nextId,
+                            deferred,
                             options,
                             recursionStack);
                     }
