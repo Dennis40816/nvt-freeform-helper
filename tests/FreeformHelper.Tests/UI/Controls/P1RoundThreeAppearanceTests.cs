@@ -81,7 +81,7 @@ public sealed class P1RoundThreeAppearanceTests
 
             Assert.Equal(0, ColorOf(area.Background).A);
             Assert.NotEqual(enabledFill, ColorOf(field.Background));
-            Assert.Equal(ColorOf((IBrush)scrubber.FindResource(scrubber.ActualThemeVariant, "FormTextBrush")!), ColorOf(scrubber.FindControl<TextBox>("InputBox")!.Foreground));
+            Assert.Equal(ColorOf((IBrush)scrubber.FindResource(scrubber.ActualThemeVariant, "NfcTextMutedBrush")!), ColorOf(scrubber.FindControl<TextBox>("InputBox")!.Foreground));
         }
         finally
         {
@@ -104,6 +104,11 @@ public sealed class P1RoundThreeAppearanceTests
             window.Show();
             await HeadlessUiPump.FlushQueueAsync();
             var input = Assert.Single(search.GetVisualDescendants().OfType<TextBox>());
+            var placeholder = Assert.Single(input.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.IsEffectivelyVisible && block.Text == input.PlaceholderText);
+            Assert.Equal(FontStyle.Normal, placeholder.FontStyle);
+            Assert.Equal(1, placeholder.Opacity);
+            Assert.Equal(ColorOf((IBrush)window.FindResource(window.ActualThemeVariant, "NfcTextMutedBrush")!), ColorOf(placeholder.Foreground));
             var number = Assert.Single(scrubber.GetVisualDescendants().OfType<TextBox>());
             var fill = ColorOf((IBrush)window.FindResource(window.ActualThemeVariant, "FormFillBrush")!);
             var focus = ColorOf((IBrush)window.FindResource(window.ActualThemeVariant, "FormFocusBrush")!);

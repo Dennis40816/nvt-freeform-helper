@@ -14,6 +14,8 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed partial class UiLayoutGuardTests
 {
+    private static readonly Regex _inlineHexColor = new(@"#[0-9A-Fa-f]{3,8}\b", RegexOptions.Compiled);
+
     [Fact]
     public void ViewsAndViewModels_DoNotIntroduceLiteralEmsCapOrRiskWording()
     {
@@ -275,7 +277,7 @@ public sealed partial class UiLayoutGuardTests
         foreach (var fill in new[] { "FormFillBrush", "FormHoverBrush", "FormPressedBrush", "FormDisabledBrush" })
         {
             AssertMinimumContrast(fill, "FormTextBrush", 4.5);
-            AssertMinimumContrast(fill, "NfcSelectionSurfaceBrush", 3);
+            AssertMinimumContrast(fill, "NfcTextMutedBrush", 4.5);
             AssertMinimumContrast(fill, "FormFocusBrush", 3);
             AssertMinimumContrast(fill, "FormErrorBrush", 3);
         }
@@ -391,7 +393,6 @@ public sealed partial class UiLayoutGuardTests
     {
         var repoRoot = TestPaths.RepoRoot;
         var uiRoot = Path.Combine(repoRoot, "src", "FreeformHelper.UI");
-        var hexPattern = new Regex(@"#[0-9A-Fa-f]{3,8}", RegexOptions.Compiled);
         var offenders = new List<string>();
 
         foreach (var relative in new[] { "Views", "Controls" })
@@ -402,7 +403,7 @@ public sealed partial class UiLayoutGuardTests
                 var lines = TestFiles.ReadContentLines(file);
                 for (var lineNumber = 0; lineNumber < lines.Length; lineNumber++)
                 {
-                    if (!hexPattern.IsMatch(lines[lineNumber]))
+                    if (!_inlineHexColor.IsMatch(lines[lineNumber]))
                     {
                         continue;
                     }
@@ -422,7 +423,6 @@ public sealed partial class UiLayoutGuardTests
     {
         var repoRoot = TestPaths.RepoRoot;
         var stylesRoot = Path.Combine(repoRoot, "src", "FreeformHelper.UI", "Styles");
-        var hexPattern = new Regex(@"#[0-9A-Fa-f]{3,8}", RegexOptions.Compiled);
         var offenders = new List<string>();
 
         foreach (var file in Directory.EnumerateFiles(stylesRoot, "*.axaml", SearchOption.AllDirectories))
@@ -435,7 +435,7 @@ public sealed partial class UiLayoutGuardTests
             var lines = TestFiles.ReadContentLines(file);
             for (var lineNumber = 0; lineNumber < lines.Length; lineNumber++)
             {
-                if (!hexPattern.IsMatch(lines[lineNumber]))
+                if (!_inlineHexColor.IsMatch(lines[lineNumber]))
                 {
                     continue;
                 }

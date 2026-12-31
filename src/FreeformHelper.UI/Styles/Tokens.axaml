@@ -8,10 +8,10 @@
   <Color x:Key="ColorAccentLight">#2967A9</Color>
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Dark">
-      <SolidColorBrush x:Key="FormFillBrush" Color="#65768A"/>
-      <SolidColorBrush x:Key="FormHoverBrush" Color="#5079A7"/>
-      <SolidColorBrush x:Key="FormPressedBrush" Color="#1E7BBA"/>
-      <SolidColorBrush x:Key="FormDisabledBrush" Color="#757575"/>
+      <SolidColorBrush x:Key="FormFillBrush" Color="#1E293B"/>
+      <SolidColorBrush x:Key="FormHoverBrush" Color="#26364C"/>
+      <SolidColorBrush x:Key="FormPressedBrush" Color="#2A3B57"/>
+      <SolidColorBrush x:Key="FormDisabledBrush" Color="#343537"/>
       <SolidColorBrush x:Key="FormTextBrush" Color="#FFFFFF"/>
       <SolidColorBrush x:Key="FormFocusBrush" Color="#BFE1FF"/>
       <SolidColorBrush x:Key="FormErrorBrush" Color="#FFC7C7"/>
@@ -127,10 +127,10 @@
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Light">
-      <SolidColorBrush x:Key="FormFillBrush" Color="#70849D"/>
-      <SolidColorBrush x:Key="FormHoverBrush" Color="#547FB1"/>
-      <SolidColorBrush x:Key="FormPressedBrush" Color="#3882BE"/>
-      <SolidColorBrush x:Key="FormDisabledBrush" Color="#808184"/>
+      <SolidColorBrush x:Key="FormFillBrush" Color="#EEF2F7"/>
+      <SolidColorBrush x:Key="FormHoverBrush" Color="#E1EBF6"/>
+      <SolidColorBrush x:Key="FormPressedBrush" Color="#D1E3F6"/>
+      <SolidColorBrush x:Key="FormDisabledBrush" Color="#DBDEE3"/>
       <SolidColorBrush x:Key="FormTextBrush" Color="#080F1C"/>
       <SolidColorBrush x:Key="FormFocusBrush" Color="#002950"/>
       <SolidColorBrush x:Key="FormErrorBrush" Color="#690016"/>
