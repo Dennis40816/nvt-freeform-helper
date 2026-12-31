@@ -237,6 +237,21 @@ public sealed class WorkspaceContractsCharacterizationTests
     }
 
     [AvaloniaFact]
+    public async Task LayerRefilterClearsFreeformOverridesWithoutMarkingProjectUnsavedAsync()
+    {
+        using var project = new SyntheticWorkflowProjectScope();
+        var vm = await PrepareResultsAsync(project);
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(project.PathFor("saved.json"));
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.NotEmpty(vm.ProjectSession.Document.FreeformOverrides);
+
+        vm.DxfWorkspace.FilterCadPads(rebuildBounds: false);
+
+        Assert.Empty(vm.ProjectSession.Document.FreeformOverrides);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
     public async Task MatchingTaggingPreviewAndClearPreserveSelectionDirtyAndFitEffectsAsync()
     {
         using var culture = TestCulture.UseEnUs();
@@ -277,7 +292,7 @@ public sealed class WorkspaceContractsCharacterizationTests
         AssertSelectionAndFit();
         vm.ClearStep1ResultCommand.Execute(null);
         Assert.Empty(vm.NotchCanvasPreviewItems);
-        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(vm.HasUnsavedChanges);
         AssertSelectionAndFit();
         vm.CanvasHost = null;
 

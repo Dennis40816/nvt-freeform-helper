@@ -45,8 +45,10 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
         Assert.False(vm.HasUnsavedChanges);
     }
 
-    [AvaloniaFact]
-    public async Task SaveProject_ClearStep2RemovesManualTagWhileSavePending_StaysUnsavedAsync()
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveProject_ClearRemovesManualTagWhileSavePending_StaysUnsavedAsync(bool clearStep1)
     {
         using var files = new ProjectLoadCharacterizationScope();
         var vm = await files.CreateSavedCadAsync("project.json");
@@ -56,7 +58,8 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
         Assert.Equal(FreeformType.XWay, pad.Freeform);
 
         var path = files.PathFor("project.json");
-        var saved = await SaveWithLaterEditAsync(vm, path, () => vm.ClearStep2ResultCommand.Execute(null));
+        var clear = clearStep1 ? vm.ClearStep1ResultCommand : vm.ClearStep2ResultCommand;
+        var saved = await SaveWithLaterEditAsync(vm, path, () => clear.Execute(null));
 
         Assert.False(saved);
         Assert.Equal(FreeformType.None, pad.Freeform);
@@ -66,7 +69,7 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
 
         Assert.True(await vm.SaveProjectAsync());
         Assert.Empty(JsonProjectStore.Load(path).FreeformOverrides);
-        vm.ClearStep2ResultCommand.Execute(null);
+        clear.Execute(null);
         Assert.False(vm.HasUnsavedChanges);
     }
 
