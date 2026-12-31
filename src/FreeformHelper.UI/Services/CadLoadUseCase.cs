@@ -60,58 +60,59 @@ public sealed class CadLoadUseCase
     public CadLoadOutcome? TryLoadFromProject(
         string? lastPath, byte[]? embedded, DxfImportOptions options, bool hasSavedPadEdits = false)
     {
-        Exception? pathLoadException = null;
-        string? pathProblem = null;
-        if (!string.IsNullOrWhiteSpace(lastPath) && File.Exists(lastPath))
-        {
-            // A revised file can assign the same IDs to different pads.
-            if (hasSavedPadEdits && TryLoadFromEmbedded(embedded, options) is { } original)
-            {
-                return original;
-            }
-
-            try
-            {
-                return TryLoadFromPath(lastPath, options);
-            }
-            catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
-            {
-                pathLoadException = ex;
-                pathProblem = $"The DXF file could not be read ({ex.Message}): {lastPath}";
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(lastPath))
-        {
-            pathProblem = $"The DXF file was not found: {lastPath}";
-        }
-
+        // A revised file can assign the same IDs to different pads.
+        bool embeddedFirst = hasSavedPadEdits && File.Exists(lastPath);
+        Exception? failure = null;
         try
         {
-            var embeddedOutcome = TryLoadFromEmbedded(embedded, options);
-            if (embeddedOutcome is not null)
+            var preferred = embeddedFirst ? TryLoadFromEmbedded(embedded, options) : TryLoadFromPath(lastPath, options);
+            if (preferred is not null)
             {
-                // The project names a DXF path that did not work. Say so, so the stored copy is never a quiet substitute.
-                return pathProblem is null
-                    ? embeddedOutcome
-                    : embeddedOutcome with { FallbackWarning = $"Warning: {pathProblem}. Using the DXF copy stored in the project." };
+                return preferred;
             }
         }
         catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
         {
-            if (pathLoadException is not null)
+            failure = ex;
+        }
+
+        CadLoadOutcome? fallback;
+        try
+        {
+            fallback = embeddedFirst ? TryLoadFromPath(lastPath, options) : TryLoadFromEmbedded(embedded, options);
+        }
+        catch (Exception ex) when (failure is not null && ExceptionPolicy.IsRecoverable(ex))
+        {
+            throw new AggregateException("Failed to load CAD from both path and embedded DXF.", failure, ex);
+        }
+
+        if (fallback is null)
+        {
+            if (failure is not null)
             {
-                throw new AggregateException("Failed to load CAD from both path and embedded DXF.", pathLoadException, ex);
+                throw failure;
             }
 
-            throw;
+            return null;
         }
 
-        if (pathLoadException is not null)
+        if (embeddedFirst)
         {
-            throw pathLoadException;
+            return failure is null ? fallback : fallback with
+            {
+                FallbackWarning = $"Warning: The stored DXF could not be read ({failure.Message}). Using the external DXF file."
+            };
         }
 
-        return null;
+        if (string.IsNullOrWhiteSpace(lastPath))
+        {
+            return fallback;
+        }
+
+        var problem = failure is null
+            ? $"The DXF file was not found: {lastPath}"
+            : $"The DXF file could not be read ({failure.Message}): {lastPath}";
+        return fallback with { FallbackWarning = $"Warning: {problem}. Using the DXF copy stored in the project." };
     }
 }
 

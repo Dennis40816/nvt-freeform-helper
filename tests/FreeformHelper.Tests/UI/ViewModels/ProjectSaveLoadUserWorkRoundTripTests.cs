@@ -73,6 +73,24 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         Assert.Single(vm.CadPads);
     }
 
+    [AvaloniaFact]
+    public async Task UnusableEmbeddedDxfFallsBackToTheOriginalFileForPadEditsAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        await HideFirstPadAsync(vm);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        var path = files.PathFor("project.json");
+        var project = JsonProjectStore.Load(path);
+        project.EmbeddedDxf = TestFiles.ReadBytes(CreateTempDxfFile());
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+
+        var loaded = await LoadFreshAsync(files);
+
+        Assert.Equal(CaptureVisibleCad(vm), CaptureVisibleCad(loaded));
+        Assert.Contains("external DXF", loaded.StatusText, StringComparison.Ordinal);
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
