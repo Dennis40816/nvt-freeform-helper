@@ -102,7 +102,7 @@ public static class NotchApplySimulationReviewService
             new NotchApplySimulationRequest(
                 grid,
                 activeRegularPadIds,
-                dataset.Frames.Select(static frame => frame.Projection).ToList(),
+                dataset.FrameProjections,
                 filteredTable,
                 version,
                 nullDiffValue,

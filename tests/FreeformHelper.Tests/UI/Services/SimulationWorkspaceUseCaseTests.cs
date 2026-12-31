@@ -72,6 +72,29 @@ public sealed class SimulationWorkspaceUseCaseTests
     }
 
     [Fact]
+    public void SingleFramePlaybackDoesNotRescanImportedFrames()
+    {
+        var session = BuildSession();
+        var imported = SimulationWorkspaceTestData.CreateUseCase().ImportCsvSources(
+            [SimulationWorkspaceTestData.WriteIncompatibleFrameCsv(), SimulationWorkspaceTestData.WriteTwoFrameCsv()],
+            session.FwDiffGrid);
+        var frames = new TrackedFrames(imported.Frames);
+        var dataset = new NotchApplySimulationImportedDataset(imported.Files, frames, imported.Diagnostics);
+        var scenario = SimulationWorkspaceUseCase.BuildCsvScenario(
+            dataset, NotchAlgorithmVersion.V22, NotchApplySimulationAggregationMode.SingleFrame, selectedFrameIndex: 1);
+
+        var first = SimulationWorkspaceUseCase.BuildScenarioSnapshot(session, scenario);
+        Assert.Equal(2, first.Dataset.CompatibleFrameCount);
+        Assert.Equal(100d, first.SimulationResult.Cells[0].BeforeValue);
+        var scans = frames.Scans;
+
+        var next = SimulationWorkspaceUseCase.BuildScenarioSnapshot(session, scenario with { SelectedFrameIndex = 2 });
+        Assert.Equal(2, next.Dataset.CompatibleFrameCount);
+        Assert.Equal(200d, next.SimulationResult.Cells[0].BeforeValue);
+        Assert.Equal(scans, frames.Scans);
+    }
+
+    [Fact]
     public void ReplayCopperPath_ProjectsEachStepThroughScenarioSnapshotAudit()
     {
         var session = BuildSession();
@@ -133,4 +156,20 @@ public sealed class SimulationWorkspaceUseCaseTests
 
     private static SimulationWorkspaceSession BuildSession() =>
         SimulationWorkspaceTestData.CreateSampleSession();
+
+    private sealed class TrackedFrames(IReadOnlyList<NotchApplySimulationImportedFrame> frames)
+        : IReadOnlyList<NotchApplySimulationImportedFrame>
+    {
+        public int Scans { get; private set; }
+        public int Count => frames.Count;
+        public NotchApplySimulationImportedFrame this[int index] => frames[index];
+
+        public IEnumerator<NotchApplySimulationImportedFrame> GetEnumerator()
+        {
+            Scans++;
+            return frames.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }
