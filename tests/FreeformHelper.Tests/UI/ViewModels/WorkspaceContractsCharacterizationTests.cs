@@ -252,9 +252,13 @@ public sealed class WorkspaceContractsCharacterizationTests
         Assert.False(vm.HasUnsavedChanges);
 
         await vm.MatchCommand.ExecuteAsync(null);
+        Assert.Equal(FreeformType.None, regular.Freeform);
         Assert.True(vm.HasUnsavedChanges);
         Assert.Equal(cadIds[0], Assert.Single(vm.NotchCanvasPreviewItems).CadPadId);
         AssertSelectionAndFit();
+
+        await vm.MatchCommand.ExecuteAsync(null);
+        Assert.True(vm.HasUnsavedChanges);
         await vm.SaveProjectCommand.ExecuteAsync(null);
         Assert.False(vm.HasUnsavedChanges);
         await vm.AutoDetectFreeformsCommand.ExecuteAsync(null);

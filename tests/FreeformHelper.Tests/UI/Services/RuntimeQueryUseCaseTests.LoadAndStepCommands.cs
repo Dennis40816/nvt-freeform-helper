@@ -66,9 +66,10 @@ public sealed partial class RuntimeQueryUseCaseTests
     }
 
     [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ExecuteAsync_QueryLoadProject_AllowsReloadAfterDiagnosticsOrCancelledSave(bool runDiagnostics)
+    [InlineData("1")]
+    [InlineData("4")]
+    [InlineData(null)]
+    public async Task ExecuteAsync_QueryLoadProject_AllowsReloadWhenProjectIsUnchanged(string? step)
     {
         using var files = new ProjectLoadCharacterizationScope();
         await files.CreateSavedCadAsync("current.json");
@@ -79,10 +80,10 @@ public sealed partial class RuntimeQueryUseCaseTests
         Assert.True(loaded.Ok, loaded.Error?.Message);
         Assert.False(vm.HasUnsavedChanges);
 
-        if (runDiagnostics)
+        if (step is not null)
         {
-            var diagnostics = await ExecuteQueryAsync(shell, "run-step", ("step", "4"));
-            Assert.True(diagnostics.Ok, diagnostics.Error?.Message);
+            var result = await ExecuteQueryAsync(shell, "run-step", ("step", step));
+            Assert.True(result.Ok, result.Error?.Message);
         }
         else
         {
