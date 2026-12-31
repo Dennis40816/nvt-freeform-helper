@@ -102,7 +102,7 @@ public sealed class CadLoadUseCaseFailureTests
         Assert.Same(memory, thrown);
     }
 
-    private static (CadPadSet Cad, DxfLayerCatalog Catalog) ThrowInvalidOperation(string path, DxfImportOptions options)
+    private static (CadPadSet Cad, DxfLayerCatalog Catalog, byte[] Content) ThrowInvalidOperation(string path, DxfImportOptions options)
     {
         throw new InvalidOperationException("path import failed");
     }

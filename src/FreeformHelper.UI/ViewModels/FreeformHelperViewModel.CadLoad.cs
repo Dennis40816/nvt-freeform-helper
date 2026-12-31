@@ -34,6 +34,7 @@ public sealed partial class FreeformHelperViewModel
                 SyncCombined: () => SyncCombinedCadState(previous),
                 SyncDuplicates: () => SyncDuplicateCadState(previous)));
         CadDocument.ImportOptions = outcome.ImportOptions;
+        CadDocument.LoadedDxf = (outcome.Content, Path.GetFileName(outcome.SourcePath) ?? _projectFile.EmbeddedDxfName);
     }
 
     private async Task PublishLoadedLayersAsync(UiViewSnapshot? snapshot)
@@ -128,7 +129,7 @@ public sealed partial class FreeformHelperViewModel
 
     private void OnDrawingReplaced()
     {
-        CadDocument.LoadedEmbeddedDxf = default;
+        CadDocument.LoadedDxf = default;
         DxfEdit.CloseChangeList();
         UndoCoordinator.DiscardDrawingEdits();
     }

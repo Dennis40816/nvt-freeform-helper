@@ -76,7 +76,7 @@ public sealed partial class FreeformHelperViewModel
             BuildUiSnapshot: () => _projectUiSnapshotMapper.Build(_cad is null ? MissingDxfImportOptions : CadDocument.ImportOptions),
             ApplyUiToSettings: ApplyUiToSettings,
             HasCadLoaded: _cad is not null,
-            LoadedEmbeddedDxf: CadDocument.LoadedEmbeddedDxf,
+            LoadedDxf: CadDocument.LoadedDxf,
             HasLoadedEmbeddedMask: RegularMask.Workflow.EmbeddedMask is not null));
         return (result.IsCancelled, result.Path, result.EmbedWarning);
     }
@@ -208,10 +208,6 @@ public sealed partial class FreeformHelperViewModel
         PersistedDxfEditProjectState edits = DxfEditStateCapture.CaptureProjectState(file);
         CadPadSet cad = await Task.Run(() => CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames));
         InstallCadLoadOutcome(outcome with { Cad = cad }, null);
-        if (outcome.Source == CadLoadSource.Embedded)
-        {
-            CadDocument.LoadedEmbeddedDxf = (file.EmbeddedDxf, file.EmbeddedDxfName);
-        }
 
         ApplyImportSnapshot(file.UiSnapshot.Import, file);
         DxfCombinedGroupReplayResult replay = _cadEditReplay.Apply(edits, outcome.FallbackWarning);

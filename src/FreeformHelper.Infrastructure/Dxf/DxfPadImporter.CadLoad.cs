@@ -9,10 +9,15 @@ public sealed partial class DxfPadImporter
     /// <summary>
     /// Imports a DXF for CAD replacement, rejecting empty or incomplete input before returning any state.
     /// </summary>
-    public static (CadPadSet Cad, DxfLayerCatalog Catalog) ImportForCadLoad(string path, DxfImportOptions options)
+    public static (CadPadSet Cad, DxfLayerCatalog Catalog, byte[] Content) ImportForCadLoad(
+        string path, DxfImportOptions options)
     {
-        using var reader = new StreamReader(path);
-        return ImportForCadLoad(reader, Path.GetFileName(path), options);
+        using var file = File.OpenRead(path);
+        var content = new byte[file.Length];
+        file.ReadExactly(content);
+        using var reader = new StreamReader(new MemoryStream(content, writable: false));
+        var (cad, catalog) = ImportForCadLoad(reader, Path.GetFileName(path), options);
+        return (cad, catalog, content);
     }
 
     /// <summary>

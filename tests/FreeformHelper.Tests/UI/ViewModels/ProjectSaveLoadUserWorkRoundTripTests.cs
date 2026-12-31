@@ -8,6 +8,7 @@ using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
 using static FreeformHelper.Tests.FreeformHelperViewModelTests;
@@ -17,6 +18,61 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class ProjectSaveLoadUserWorkRoundTripTests
 {
+    [AvaloniaFact]
+    public async Task BackupKeepsImportedDxfWithTheEditsAfterAnExternalRevisionAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var original = await DxfCharacterizationWorkspace.OpenAsync(files);
+        original.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        Assert.True(await original.SaveProjectAsync(), original.StatusText);
+        var path = files.PathFor("input.dxf");
+        TestFiles.CopyOverwriting(CreateTempDxfFile(ReversedPads(original)), path);
+        var loaded = await LoadFreshAsync(files);
+        await HideFirstPadAsync(loaded);
+        var expected = Assert.Single(loaded.CadPads).Layer;
+        var next = files.PathFor("next.json");
+        await new JsonProjectStore().SaveAsync(next, new ProjectFile(), TestContext.Current.CancellationToken);
+        loaded.PickLoadProjectPathAsync = () => Task.FromResult<string?>(next);
+        loaded.ProjectDialogs.ConfirmSaveBeforeLoadAsync = _ => Task.FromResult<bool?>(false);
+
+        await loaded.LoadProjectCommand.ExecuteAsync(null);
+
+        var backup = UnsavedProjectBackup.PathFor(files.AppStore.SettingsPath);
+        Assert.NotNull(JsonProjectStore.Load(backup).EmbeddedDxf);
+        var recovered = files.CreateViewModel(backup);
+        await recovered.LoadProjectCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(recovered);
+        Assert.Equal(expected, Assert.Single(recovered.CadPads).Layer);
+    }
+
+    [AvaloniaFact]
+    public async Task EmbedKeepsImportedDxfWhenTheFileChangesDuringEditingAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        var reordered = CreateTempDxfFile(ReversedPads(vm));
+        await HideFirstPadAsync(vm);
+        TestFiles.CopyOverwriting(reordered, files.PathFor("input.dxf"));
+        vm.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+
+        var loaded = await LoadFreshAsync(files);
+        Assert.Equal(Assert.Single(vm.CadPads).Layer, Assert.Single(loaded.CadPads).Layer);
+    }
+
+    private static (string Layer, double MinX, double MinY, double MaxX, double MaxY)[] ReversedPads(FreeformHelperViewModel vm) =>
+        vm.CadPads.Reverse().Select(static pad =>
+            (pad.Layer, pad.Bounds.MinX, pad.Bounds.MinY, pad.Bounds.MaxX, pad.Bounds.MaxY)).ToArray();
+
+    private static async Task HideFirstPadAsync(FreeformHelperViewModel vm)
+    {
+        await SelectCadPadsAsync(vm, [vm.CadPads[0].Id]);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Single(vm.CadPads);
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
@@ -24,14 +80,10 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
     {
         using var files = new LoadingModeTestScope();
         var original = await DxfCharacterizationWorkspace.OpenAsync(files);
-        var reversed = original.CadPads.Reverse().Select(static pad =>
-            (pad.Layer, pad.Bounds.MinX, pad.Bounds.MinY, pad.Bounds.MaxX, pad.Bounds.MaxY)).ToArray();
+        var reversed = ReversedPads(original);
         if (hidePad)
         {
-            await SelectCadPadsAsync(original, [original.CadPads[0].Id]);
-            original.DeleteSelectedCadPadsCommand.Execute(null);
-            await WaitForGridRebuildAsync(original);
-            Assert.Single(original.CadPads);
+            await HideFirstPadAsync(original);
         }
 
         original.ConfirmEmbedDxfAsync = () => Task.FromResult(true);

@@ -70,7 +70,8 @@ public sealed class ProjectPersistenceUseCase
     private static string? TryEmbedDxf(ProjectSaveRequest request, bool? embed)
     {
         var file = request.Project;
-        var loaded = embed is true ? request.LoadedEmbeddedDxf : default;
+        // A backup keeps the project's embedding choice, but its drawing must match the current edits.
+        var loaded = embed is true || file.EmbeddedDxf is not null ? request.LoadedDxf : default;
         var sourcePath = loaded.Content is null ? file.LastDxfPath : null;
         var plan = ProjectOverrideSavePolicy.PlanDxfEmbedding(
             embed, embed is true && !string.IsNullOrWhiteSpace(sourcePath) && File.Exists(sourcePath),
@@ -109,7 +110,7 @@ public sealed record ProjectSaveRequest(
     Func<ProjectUiSnapshot> BuildUiSnapshot,
     Action<ProjectSettings> ApplyUiToSettings,
     bool HasCadLoaded,
-    (byte[]? Content, string? Name) LoadedEmbeddedDxf = default,
+    (byte[]? Content, string? Name) LoadedDxf = default,
     bool HasLoadedEmbeddedMask = false);
 
 public sealed record ProjectSaveResult(bool IsSaved, bool IsCancelled, string? Path, string? EmbedWarning)
