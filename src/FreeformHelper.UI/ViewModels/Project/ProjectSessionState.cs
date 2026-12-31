@@ -53,7 +53,8 @@ internal sealed class ProjectSessionState(
     // A fresh session can be dirty after the View applies settings. Replacement also needs session content.
     public bool HasUnsavedProjectWork()
     {
-        return ShouldPromptSaveOnExit() && (_hasCad() || !string.IsNullOrWhiteSpace(LastSavedPath));
+        return ShouldPromptSaveOnExit() &&
+            (_hasCad() || !string.IsNullOrWhiteSpace(LastSavedPath) || Document.FreeformOverrides.Count > 0);
     }
 
     public void PublishEditingAvailabilityChange(Action changeMode)

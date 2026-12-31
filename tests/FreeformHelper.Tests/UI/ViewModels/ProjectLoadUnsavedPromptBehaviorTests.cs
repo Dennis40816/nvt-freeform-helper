@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -237,6 +238,35 @@ public sealed class ProjectLoadUnsavedPromptBehaviorTests
         Assert.Null(promptedBackup);
         Assert.False(File.Exists(UnsavedProjectBackup.PathFor(files.AppStore.SettingsPath)));
         Assert.Empty(vm.CadPads);
+        Assert.True(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task LoadCommand_FreeformTagBeforeFirstDxf_BacksUpAndKeepsTheTagOnCancelAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        await files.SaveWithCadAsync();
+        var vm = files.CreateViewModel();
+        vm.EnsureInitialGrid();
+        await HeadlessUiPump.WaitUntilAsync(() => vm.RegularPads.Count > 0, "Initial grid did not appear.");
+        await vm.WaitForGridRebuildIdleAsync();
+        var index = vm.RegularPads[0].Index;
+        vm.ApplyCanvasSelection([], [index]);
+        vm.SetFreeformXCommand.Execute(null);
+        Assert.True(vm.HasUnsavedChanges);
+        string? backup = null;
+        vm.ProjectDialogs.ConfirmSaveBeforeLoadAsync = path =>
+        {
+            backup = path;
+            return Task.FromResult<bool?>(null);
+        };
+
+        await vm.LoadProjectCommand.ExecuteAsync(null);
+
+        Assert.NotNull(backup);
+        Assert.Equal(FreeformType.XWay, JsonProjectStore.Load(backup).FreeformOverrides[index]);
+        Assert.Empty(vm.CadPads);
+        Assert.Equal(FreeformType.XWay, vm.RegularPads[0].Freeform);
         Assert.True(vm.HasUnsavedChanges);
     }
 
