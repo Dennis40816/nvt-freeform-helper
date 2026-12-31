@@ -167,19 +167,22 @@ public sealed class NotchExportCurrencyBehaviorTests
         using var shell = new ShellViewModel(vm) { IsDevPageAvailable = false };
         var simulation = await ImportPlaybackAsync(shell);
 
-        vm.OpenNotchExportSelectionAsync = async selection =>
+        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
         {
             Assert.True(selection.HasSimulationSafetyAudit);
             Assert.False(selection.IsExportBlockedBySimulationSafety);
             if (!saveDialog) await PlayToEndAsync(simulation);
             return selection.BuildSelectedTable();
-        };
+        }
 
-        vm.PickSaveNotchPathAsync = async (_, _) =>
+        async Task<string?> PickAsync(string _, string __)
         {
             if (saveDialog) await PlayToEndAsync(simulation);
             return files.ExportPath;
-        };
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAsync;
+        vm.PickSaveNotchPathAsync = PickAsync;
         await vm.ExportNotchCommand.ExecuteAsync(null);
 
         Assert.True(simulation.HasSimulationSafetyViolations);
