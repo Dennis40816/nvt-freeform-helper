@@ -176,6 +176,20 @@ public static class SimulationSafetyTextProjector
     public static string BuildExportButtonText(bool isBlocked, string readyText) =>
         isBlocked ? "Export blocked (EMS risk)" : readyText;
 
+    internal static bool TryGetExportBlockMessage(SimulationSafetyAuditResult? audit, out string title, out string message)
+    {
+        if (audit is { HasViolations: true })
+        {
+            title = ExportBlockTitle;
+            message = BuildExportBlockMessage(audit);
+            return true;
+        }
+
+        title = string.Empty;
+        message = string.Empty;
+        return false;
+    }
+
     public static string BuildExportBlockMessage(SimulationSafetyAuditResult audit) =>
         BuildExportSummaryText(audit) + Environment.NewLine + Environment.NewLine +
         BuildExportHighRiskText(audit);

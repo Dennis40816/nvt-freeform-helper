@@ -152,8 +152,10 @@ public sealed class NotchExportCurrencyBehaviorTests
         }
     }
 
-    [AvaloniaFact]
-    public async Task ExportNotchCommand_PlaybackExceedsEmsCapDuringReview_DoesNotWriteFile()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExportNotchCommand_PlaybackExceedsEmsCapDuringDialog_DoesNotWriteFile(bool saveDialog)
     {
         using var culture = TestCulture.UseEnUs();
         using var files = new OperationProgressLifecycleTestScope();
@@ -175,22 +177,31 @@ public sealed class NotchExportCurrencyBehaviorTests
         simulation.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>([csv]);
         await simulation.ImportCsvAsync();
         simulation.IsPlaybackLoopEnabled = false;
-        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
+        async Task PlayToEndAsync()
+        {
+            simulation.TogglePlaybackCommand.Execute(null);
+            await HeadlessUiPump.WaitUntilAsync(() => !simulation.IsPlaybackRunning, "Playback did not finish.");
+        }
+
+        vm.OpenNotchExportSelectionAsync = async selection =>
         {
             Assert.True(selection.HasSimulationSafetyAudit);
             Assert.False(selection.IsExportBlockedBySimulationSafety);
-            simulation.TogglePlaybackCommand.Execute(null);
-            await HeadlessUiPump.WaitUntilAsync(() => !simulation.IsPlaybackRunning, "Playback did not finish.");
+            if (!saveDialog) await PlayToEndAsync();
             return selection.BuildSelectedTable();
-        }
+        };
 
-        vm.OpenNotchExportSelectionAsync = ReviewAsync;
-        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        vm.PickSaveNotchPathAsync = async (_, _) =>
+        {
+            if (saveDialog) await PlayToEndAsync();
+            return files.ExportPath;
+        };
         await vm.ExportNotchCommand.ExecuteAsync(null);
 
         Assert.True(simulation.HasSimulationSafetyViolations);
         Assert.False(File.Exists(files.ExportPath), "The current frame exceeds the EMS cap.");
-        Assert.Contains("Export blocked by EMS safety", vm.NotchExportSummary, StringComparison.Ordinal);
+        var stage = saveDialog ? 5 : 3;
+        Assert.Contains($"blocked at stage {stage}: Export blocked by EMS safety", vm.NotchExportSummary, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

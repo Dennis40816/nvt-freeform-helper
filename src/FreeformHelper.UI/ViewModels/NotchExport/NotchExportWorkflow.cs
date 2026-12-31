@@ -5,15 +5,16 @@ using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Presentation;
+using FreeformHelper.UI.Services;
 
 namespace FreeformHelper.UI.ViewModels;
 
 /// <summary>Sequences Notch export through live host ports without storing operation or document state.</summary>
-internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOperationPorts operations)
+internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOperations exportOperations)
 {
     private const int NotchExportStageCount = 5;
     private readonly NotchExportPorts _ports = ports;
-    private readonly NotchExportOperationPorts _operations = operations;
+    private readonly NotchExportOperationPorts _operations = exportOperations.WorkflowOperations;
 
     public async Task ExportNotchTableAsync(
         string exportKind,
@@ -94,6 +95,7 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
         ReportExportStage(target.ExportKind, 5, $"Writing file to '{path}'");
         var payload = await Task.Run(() => target.Serialize(table, cad, grid));
         if (!TryReadNotchExportSource(target.ExportKind, status, isCurrent)) return;
+        if (TryBlockNotchExportBySimulationSafety(target.ExportKind, status, stage: 5)) return;
         await _ports.WriteAsync(path, payload);
         ReportNotchExportSucceeded(status, target.ExportKind, path, table);
     }
@@ -195,12 +197,9 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
     public NotchTable? ResolveNotchExportTableWithoutSelectionDialog(
         NotchExportStatus status,
         string exportKind,
-        NotchTable table,
-        SimulationSafetyAuditResult? safetyAudit)
+        NotchTable table)
     {
-        var directSelectionViewModel = new NotchExportSelectionViewModel(table);
-        directSelectionViewModel.AttachSimulationSafetyAudit(safetyAudit);
-        if (TryBlockNotchExportBySimulationSafety(exportKind, status, directSelectionViewModel))
+        if (TryBlockNotchExportBySimulationSafety(exportKind, status, stage: 3))
         {
             return null;
         }
@@ -212,14 +211,15 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
     public bool TryBlockNotchExportBySimulationSafety(
         string exportKind,
         NotchExportStatus status,
-        NotchExportSelectionViewModel selectionViewModel)
+        int stage)
     {
-        if (!selectionViewModel.TryGetExportBlockMessage(out var title, out var message))
+        var audit = exportOperations.ReadSafetyAudit().Audit;
+        if (!SimulationSafetyTextProjector.TryGetExportBlockMessage(audit, out var title, out var message))
         {
             return false;
         }
 
-        var blockedMessage = $"{exportKind} export blocked at stage 3: {title}.";
+        var blockedMessage = $"{exportKind} export blocked at stage {stage}: {title}.";
         _operations.SetSummary(blockedMessage);
         _operations.SetProgressText(message);
         status.ReportBlocked(blockedMessage);

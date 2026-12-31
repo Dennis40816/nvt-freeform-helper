@@ -311,16 +311,7 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
             AttachSimulationSafetyAudit(current.Audit, current.RefreshMessage);
         }
 
-        if (_simulationSafetyAudit is { HasViolations: true } audit)
-        {
-            title = SimulationSafetyTextProjector.ExportBlockTitle;
-            message = SimulationSafetyTextProjector.BuildExportBlockMessage(audit);
-            return true;
-        }
-
-        title = string.Empty;
-        message = string.Empty;
-        return false;
+        return SimulationSafetyTextProjector.TryGetExportBlockMessage(_simulationSafetyAudit, out title, out message);
     }
 
     partial void OnSelectedRowChanged(NotchExportRowItemViewModel? oldValue, NotchExportRowItemViewModel? newValue)
