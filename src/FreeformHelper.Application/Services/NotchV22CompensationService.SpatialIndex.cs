@@ -28,33 +28,29 @@ public sealed partial class NotchV22CompensationService
 
         public IReadOnlyList<CadPad> GetStrictOwnerCadPads(RegularPad regular)
         {
-            return _ownerCadPadsByRegularIndex.GetOrAdd(regular.Index, _ =>
-            {
-                var threshold = Math.Max(AreaEpsilon, regular.Area * StrictOverlapRatio);
-                return BuildIntersectingCadPads(regular, threshold);
-            });
+            return _ownerCadPadsByRegularIndex.GetOrAdd(regular.Index,
+                _ => BuildIntersectingCadPads(regular, StrictOverlapRatio));
         }
 
         public CadPad[] GetBlockingCadPads(RegularPad regular, int currentCadPadId)
         {
-            var cached = _blockingCadPadsByRegularIndex.GetOrAdd(regular.Index, _ =>
-            {
-                return BuildIntersectingCadPads(regular, AreaEpsilon);
-            });
+            var cached = _blockingCadPadsByRegularIndex.GetOrAdd(regular.Index,
+                _ => BuildIntersectingCadPads(regular, 0));
 
             return cached
                 .Where(pad => pad.Id != currentCadPadId)
                 .ToArray();
         }
 
-        private CadPad[] BuildIntersectingCadPads(RegularPad regular, double areaThreshold)
+        private CadPad[] BuildIntersectingCadPads(RegularPad regular, double overlapRatio)
         {
             var candidates = _cadBoundsIndex?.Query(regular.Bounds) ?? _allCadPads;
             var pads = new List<CadPad>();
             var seenPadIds = new HashSet<int>();
             foreach (var pad in candidates)
             {
-                if (PolygonOverlap.Area(pad.Polygon, regular.Polygon) <= areaThreshold)
+                var overlap = PolygonOverlap.Measure(pad.Polygon, regular.Polygon);
+                if (overlap.Intersection <= Math.Max(AreaEpsilon, overlap.ClipArea * overlapRatio))
                 {
                     continue;
                 }

@@ -78,7 +78,7 @@ public sealed partial class NotchV22CompensationService
         return mapped.Count > 0 ? mapped : null;
     }
 
-    private sealed record OverlappedRegularInfo(RegularPad Pad, double OverlapArea);
+    private sealed record OverlappedRegularInfo(RegularPad Pad, double OverlapArea, double RegularArea);
 
     private sealed record StageAOverlapResult(
         double RawToRegularRatio,

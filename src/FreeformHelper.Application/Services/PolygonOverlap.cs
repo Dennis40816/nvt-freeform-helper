@@ -7,7 +7,9 @@ namespace FreeformHelper.Application.Services;
 
 internal static class PolygonOverlap
 {
-    private const int GeometryPrecisionDigits = 6;
+    // Clipper's six-decimal grid applies to both inputs and the intersection.
+    private const double CoordinateScale = 1_000_000;
+    private const double AreaScale = CoordinateScale * CoordinateScale;
     private const double EdgeTolerance = 1e-12;
 
     internal static bool IsAxisAlignedRectangle(Polygon2 polygon, Rect2 bounds)
@@ -31,78 +33,56 @@ internal static class PolygonOverlap
             Math.Abs(start - edge) <= EdgeTolerance && Math.Abs(end - edge) <= EdgeTolerance;
     }
 
-    internal static double Area(Polygon2 subject, Polygon2 clip)
+    internal static (double Intersection, double SubjectArea, double ClipArea) Measure(Polygon2 subject, Polygon2 clip)
     {
         // Preserve the unrounded rectangle clip for grid cells and rectangular DXF pads.
         var bounds = clip.Bounds;
         if (IsAxisAlignedRectangle(clip, bounds))
         {
-            return Polygon2.IntersectionAreaWithRect(subject, bounds);
+            return (Polygon2.IntersectionAreaWithRect(subject, bounds), subject.Area(), clip.Area());
         }
 
-        var area = 0d;
-        foreach (PolyPathD child in Intersect(subject, clip))
-        {
-            area += SumArea(child);
-        }
-
-        return Math.Max(0d, area);
+        var subjectPath = ToClipperPath(subject);
+        var clipPath = ToClipperPath(clip);
+        var intersection = Intersect(subjectPath, clipPath);
+        return (intersection.Area() / AreaScale, Area(subjectPath), Area(clipPath));
     }
+
+    internal static double AreaAtClipPrecision(Polygon2 polygon) => Area(ToClipperPath(polygon));
+
+    private static double Area(Path64 path) => Math.Abs(Clipper.Area(path)) / AreaScale;
 
     internal static Polygon2[] IntersectPolygons(Polygon2 subject, Polygon2 clip)
     {
         // The intersection of two simple outlines can have multiple disconnected pieces.
         var pieces = new List<Polygon2>();
-        foreach (PolyPathD child in Intersect(subject, clip))
+        foreach (PolyPath64 child in Intersect(ToClipperPath(subject), ToClipperPath(clip)))
         {
-            pieces.Add(new Polygon2(child.Polygon!.Select(static point => new Point2(point.x, point.y))));
+            pieces.Add(new Polygon2(child.Polygon!.Select(static point =>
+                new Point2(point.X / CoordinateScale, point.Y / CoordinateScale))));
         }
 
         return pieces.ToArray();
     }
 
-    private static PolyTreeD Intersect(Polygon2 subject, Polygon2 clip)
+    private static PolyTree64 Intersect(Path64 subject, Path64 clip)
     {
-        var solutionTree = new PolyTreeD();
+        var solutionTree = new PolyTree64();
         Clipper.BooleanOp(
             ClipType.Intersection,
-            new PathsD { ToClipperPath(subject) },
-            new PathsD { ToClipperPath(clip) },
+            new Paths64 { subject },
+            new Paths64 { clip },
             solutionTree,
-            FillRule.NonZero,
-            GeometryPrecisionDigits);
+            FillRule.NonZero);
         return solutionTree;
     }
 
-    private static double SumArea(PolyPathD node)
+    private static Path64 ToClipperPath(Polygon2 polygon)
     {
-        var area = 0d;
-        var polygon = node.Polygon;
-        if (polygon is not null && polygon.Count >= 3)
-        {
-            var absolute = Math.Abs(Clipper.Area(polygon));
-            area += node.IsHole ? -absolute : absolute;
-        }
-
-        foreach (PolyPathD child in node)
-        {
-            area += SumArea(child);
-        }
-
-        return area;
-    }
-
-    private static PathD ToClipperPath(Polygon2 polygon)
-    {
-        var path = new PathD(polygon.Vertices.Length);
+        var path = new Path64(polygon.Vertices.Length);
         foreach (var vertex in polygon.Vertices)
         {
-            path.Add(new PointD(vertex.X, vertex.Y));
-        }
-
-        if (!Clipper.IsPositive(path))
-        {
-            path.Reverse();
+            path.Add(new Point64(vertex.X * CoordinateScale, vertex.Y * CoordinateScale));
         }
 
         return path;

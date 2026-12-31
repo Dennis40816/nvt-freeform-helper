@@ -128,17 +128,17 @@ public sealed class PadMatcher
 
                 counters.BoundsIntersections++;
 
-                var overlapArea = PolygonOverlap.Area(cadPad.Polygon, regularPad.Polygon);
+                var (overlapArea, cadArea, regularArea) = PolygonOverlap.Measure(cadPad.Polygon, regularPad.Polygon);
                 var overlapFloor = Math.Max(
                     OverlapAreaFloorAbsolute,
-                    regularPad.Area * OverlapAreaFloorRegularRatio);
+                    regularArea * OverlapAreaFloorRegularRatio);
                 if (overlapArea <= overlapFloor)
                 {
                     continue;
                 }
 
-                var regularCoverage = overlapArea / Math.Max(regularPad.Area, 1e-12);
-                var cadCoverage = overlapArea / Math.Max(cadPad.Area, 1e-12);
+                var regularCoverage = overlapArea / Math.Max(regularArea, 1e-12);
+                var cadCoverage = overlapArea / Math.Max(cadArea, 1e-12);
                 var link = new PadMatchLink(
                     CadPadId: cadPad.Id,
                     RegularPadId: regularPad.RegularPadId,

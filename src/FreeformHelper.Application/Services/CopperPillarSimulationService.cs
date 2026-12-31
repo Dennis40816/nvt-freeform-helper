@@ -69,7 +69,7 @@ public static class CopperPillarSimulationService
             // A contained circle has exact full coverage; clipping rounds coordinates to six digits.
             var overlapArea = ContainsCircle(cadPad.Polygon, circleCenter, circleRadius)
                 ? circleArea
-                : PolygonOverlap.Area(cadPad.Polygon, circle);
+                : PolygonOverlap.Measure(cadPad.Polygon, circle).Intersection;
             if (overlapArea <= AreaEpsilon)
             {
                 continue;

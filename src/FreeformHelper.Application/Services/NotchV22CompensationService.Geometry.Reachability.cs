@@ -7,10 +7,10 @@ public sealed partial class NotchV22CompensationService
 {
     private static ToFullReachabilityResult ComputeReachabilityInRegular(
         CadPad targetCad,
-        RegularPad regularPad,
-        CadPad[] blockerCandidates,
-        double overlapArea)
+        OverlappedRegularInfo overlap,
+        CadPad[] blockerCandidates)
     {
+        var (regularPad, overlapArea, _) = overlap;
         var blockerCandidateCount = blockerCandidates.Length;
         var grid = ReachabilityGridSpec.Create(regularPad.Bounds);
         var (bounds, resolution, cellWidth, cellHeight, cellArea) = grid;
@@ -40,7 +40,7 @@ public sealed partial class NotchV22CompensationService
         // No foreign-occupied cells in this regular: expand to its full outline.
         if (foreignOccupiedCount == 0)
         {
-            return BuildUnobstructedReachability(regularPad, overlapArea, blockerCandidateCount, ownership, sourcePolygons);
+            return BuildUnobstructedReachability(overlap, blockerCandidateCount, ownership, sourcePolygons);
         }
 
         var ownerDistances = ComputeOwnerDistances(allPads.Length, ownership, resolution);
@@ -102,14 +102,14 @@ public sealed partial class NotchV22CompensationService
     }
 
     private static ToFullReachabilityResult BuildUnobstructedReachability(
-        RegularPad regularPad,
-        double overlapArea,
+        OverlappedRegularInfo overlap,
         int blockerCandidateCount,
         ReachabilityCellOwnership ownership,
         IReadOnlyList<Polygon2> sourcePolygons)
     {
+        var (regularPad, overlapArea, regularArea) = overlap;
         return new ToFullReachabilityResult(
-            ReachableArea: Math.Max(overlapArea, regularPad.Area),
+            ReachableArea: Math.Max(overlapArea, regularArea),
             ReachablePolygons: new[] { RegularPreviewPolygon(regularPad, out _) },
             SourcePolygons: sourcePolygons,
             SourceCellCount: ownership.SourceCount,
@@ -340,16 +340,16 @@ public sealed partial class NotchV22CompensationService
 
     private static ToFullReachabilityResult ComputeSourceCoverageInRegular(
         CadPad targetCad,
-        RegularPad regularPad,
-        double overlapArea)
+        OverlappedRegularInfo overlap)
     {
+        var (regularPad, overlapArea, regularArea) = overlap;
         var normalizedOverlapArea = Math.Max(0.0, overlapArea);
         if (normalizedOverlapArea <= AreaEpsilon)
         {
             return ToFullReachabilityResult.Disabled(normalizedOverlapArea);
         }
 
-        if (normalizedOverlapArea >= regularPad.Area - AreaEpsilon)
+        if (normalizedOverlapArea >= regularArea - AreaEpsilon)
         {
             var polygon = RegularPreviewPolygon(regularPad, out var isRectangle);
             var cellCount = isRectangle

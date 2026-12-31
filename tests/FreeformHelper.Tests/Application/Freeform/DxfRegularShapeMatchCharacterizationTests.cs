@@ -2,6 +2,7 @@ using FreeformHelper.Application.Services;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Tests.TestInfrastructure;
 using Xunit;
 
@@ -135,6 +136,42 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
     }
 
     [Fact]
+    public void Compute_FullyCoveredTriangleBlockScaledToOneThird_CountsEveryCoveredCell()
+    {
+        var grid = BuildScaledTriangleGrid();
+        var square = TestGeometryFactory.CreateCadPad(1, "CAD", 0, 0, 4, 4);
+
+        var result = NotchV22CompensationService.Compute(square, grid, enableToRegular: true, enableToFull: true);
+
+        var debug = Assert.Single(result.RegularDebugInfos);
+        // Scaling preserves the 40 + 39 + ... + 1 cells along and below the diagonal.
+        Assert.Equal((820, 820, 820), (debug.SourceCellCount, debug.ReachableCellCount, debug.TotalCellCount));
+    }
+
+    [Fact]
+    public void Overlap_IdenticalScaledTriangles_HaveFullCoverageAndNoRoomToExpand()
+    {
+        var grid = BuildScaledTriangleGrid();
+        var regular = grid.Pads[0];
+        var cad = new CadPad(1, "CAD", "P", regular.Polygon);
+        var pads = new CadPadSet([cad]);
+
+        var link = Assert.Single(PadMatcher.Match(pads, grid).Links);
+        var allocation = Assert.Single(NotchAllocationService.BuildAllocations(cad, grid));
+        var owner = Assert.Single(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad], 0));
+        var mapping = DxfRegularMappingAnalyzer.Analyze(pads, grid, new IndexMappingSettings());
+        var result = NotchV22CompensationService.Compute(cad, grid,
+            enableToRegular: true, enableToFull: true, strictOverlapRatioOverride: 0);
+
+        Assert.Equal((1d, 1d), (link.RegularCoverage, link.CadCoverage));
+        Assert.Equal(1d, allocation.Ratio);
+        Assert.Equal(100d, owner.RatioPercent);
+        Assert.Equal(1d, Assert.Single(mapping.Pairs).Score);
+        Assert.Equal(1d, result.ToRegularRatio);
+        Assert.False(Assert.Single(result.RegularDebugInfos).IsToFullBoundaryCandidate);
+    }
+
+    [Fact]
     public void Compute_SymmetricOwnersOnSlantedPad_SplitOnlyTheReferenceArea()
     {
         var grid = BuildGrid(new Polygon2(
@@ -186,6 +223,18 @@ public sealed class DxfRegularShapeMatchCharacterizationTests
         Assert.Equal(BitConverter.GetBytes(area / cad.Area), BitConverter.GetBytes(allocation.Ratio));
         Assert.Equal(BitConverter.GetBytes(area * 100), BitConverter.GetBytes(owner.RatioPercent));
         Assert.Equal(96, allocation.Q7);
+    }
+
+    private static RegularGrid BuildScaledTriangleGrid()
+    {
+        const string dxf =
+            "0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n2\nTRI\n10\n0\n20\n0\n" +
+            "0\nLWPOLYLINE\n8\n0\n70\n1\n10\n0\n20\n0\n10\n10\n20\n0\n10\n0\n20\n10\n" +
+            "0\nENDBLK\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n" +
+            "0\nINSERT\n8\nREG\n2\nTRI\n10\n0\n20\n0\n41\n0.3333333333333333\n42\n0.3333333333333333\n" +
+            "0\nENDSEC\n0\nEOF\n";
+        using var stream = new MemoryStream(System.Text.Encoding.ASCII.GetBytes(dxf));
+        return BuildGrid(Assert.Single(DxfPadImporter.Import(stream).Pads).Polygon);
     }
 
     private static RegularGrid BuildTriangleGrid()

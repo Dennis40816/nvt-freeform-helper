@@ -30,14 +30,17 @@ public sealed partial class NotchV22CompensationService
         foreach (var allocation in allocations)
         {
             var regularPad = allocation.Pad;
-            var overlapArea = Math.Max(0.0, allocation.Ratio * cad.Area);
+            var isRectangle = PolygonOverlap.IsAxisAlignedRectangle(regularPad.Polygon, regularPad.Bounds);
+            var cadArea = isRectangle ? cad.Area : PolygonOverlap.AreaAtClipPrecision(cad.Polygon);
+            var overlapArea = Math.Max(0.0, allocation.Ratio * cadArea);
             if (overlapArea <= AreaEpsilon)
             {
                 continue;
             }
 
-            overlappedRegulars.Add(new OverlappedRegularInfo(regularPad, overlapArea));
-            var regularArea = Math.Max(regularPad.Area, AreaEpsilon);
+            var regularArea = Math.Max(
+                isRectangle ? regularPad.Area : PolygonOverlap.AreaAtClipPrecision(regularPad.Polygon), AreaEpsilon);
+            overlappedRegulars.Add(new OverlappedRegularInfo(regularPad, overlapArea, regularArea));
             rawToRegularRatio += overlapArea / regularArea;
             overlappedRegularArea += regularArea;
             overlapAreaTotal += overlapArea;
@@ -76,17 +79,16 @@ public sealed partial class NotchV22CompensationService
 
         foreach (var overlap in overlappedRegulars)
         {
-            var regularPad = overlap.Pad;
-            var overlapArea = overlap.OverlapArea;
+            var (regularPad, overlapArea, regularArea) = overlap;
             var (
-                regularArea, hasSourceArea, ownerCadIds, blockerCandidates, isBoundaryRegular,
+                hasSourceArea, ownerCadIds, blockerCandidates, isBoundaryRegular,
                 effectiveExpansionEpsilon, exactFreeArea, effectiveExpansionThreshold, hasEffectiveExpansion,
                 requiresReachability) = EvaluateToFullRegularExpansion(
-                    cad, regularPad, overlapArea, boundaryContext, enableToFull,
+                    cad, overlap, boundaryContext, enableToFull,
                     ref ownerAndBlockerLookupElapsedMs, ref exactOccupiedAreaElapsedMs);
             var isToFullBoundaryCandidate = requiresReachability;
             var (reachability, hasDirectionalBlocker, hasReachableExpansion) = EvaluateToFullRegularReachability(
-                cad, regularPad, blockerCandidates, overlapArea, regularArea, hasSourceArea,
+                cad, overlap, blockerCandidates, hasSourceArea,
                 effectiveExpansionEpsilon, exactFreeArea, effectiveExpansionThreshold, hasEffectiveExpansion,
                 requiresReachability, ref reachabilityElapsedMs, ref sourceCoverageElapsedMs);
             var stepStartedAt = TimeProvider.System.GetTimestamp();
@@ -222,19 +224,18 @@ public sealed partial class NotchV22CompensationService
     }
 
     private static (
-        double RegularArea, bool HasSourceArea, int[] OwnerCadIds, CadPad[] BlockerCandidates,
+        bool HasSourceArea, int[] OwnerCadIds, CadPad[] BlockerCandidates,
         bool IsBoundaryRegular, double EffectiveExpansionEpsilon, double ExactFreeArea,
         double EffectiveExpansionThreshold, bool HasEffectiveExpansion, bool RequiresReachability)
         EvaluateToFullRegularExpansion(
             CadPad cad,
-            RegularPad regularPad,
-            double overlapArea,
+            OverlappedRegularInfo overlap,
             StageBBoundaryContext boundaryContext,
             bool enableToFull,
             ref long ownerAndBlockerLookupElapsedMs,
             ref long exactOccupiedAreaElapsedMs)
     {
-        var regularArea = Math.Max(regularPad.Area, AreaEpsilon);
+        var (regularPad, overlapArea, regularArea) = overlap;
         double strictOverlapThreshold = Math.Max(AreaEpsilon, regularArea * boundaryContext.Query.StrictOverlapRatio);
         var hasSourceArea = overlapArea > strictOverlapThreshold;
         var stepStartedAt = TimeProvider.System.GetTimestamp();
@@ -262,7 +263,7 @@ public sealed partial class NotchV22CompensationService
         // It is diagnostic only. See docs/reference/notch-system-reference.md section 4.2.
         var requiresReachability = enableToFull && hasSourceArea && hasEffectiveExpansion;
         return (
-            regularArea, hasSourceArea, ownerCadIds, blockerCandidates, isBoundaryRegular,
+            hasSourceArea, ownerCadIds, blockerCandidates, isBoundaryRegular,
             effectiveExpansionEpsilon, exactFreeArea, effectiveExpansionThreshold, hasEffectiveExpansion,
             requiresReachability);
     }
@@ -270,10 +271,8 @@ public sealed partial class NotchV22CompensationService
     private static (ToFullReachabilityResult Reachability, bool HasDirectionalBlocker, bool HasReachableExpansion)
         EvaluateToFullRegularReachability(
             CadPad cad,
-            RegularPad regularPad,
+            OverlappedRegularInfo overlap,
             CadPad[] blockerCandidates,
-            double overlapArea,
-            double regularArea,
             bool hasSourceArea,
             double effectiveExpansionEpsilon,
             double exactFreeArea,
@@ -287,18 +286,19 @@ public sealed partial class NotchV22CompensationService
         var stepStartedAt = TimeProvider.System.GetTimestamp();
         if (requiresReachability)
         {
-            reachability = ComputeReachabilityInRegular(cad, regularPad, blockerCandidates, overlapArea);
+            reachability = ComputeReachabilityInRegular(cad, overlap, blockerCandidates);
             reachabilityElapsedMs += GetElapsedMilliseconds(stepStartedAt);
         }
         else
         {
-            reachability = ComputeSourceCoverageInRegular(cad, regularPad, overlapArea);
+            reachability = ComputeSourceCoverageInRegular(cad, overlap);
             sourceCoverageElapsedMs += GetElapsedMilliseconds(stepStartedAt);
         }
         var hasDirectionalBlocker = hasSourceArea && reachability.BlockedCellCount > 0;
+        var overlapArea = overlap.OverlapArea;
         var reachabilityAreaTolerance = Math.Max(
             effectiveExpansionEpsilon,
-            regularArea / (ReachabilityResolution * ReachabilityResolution));
+            overlap.RegularArea / (ReachabilityResolution * ReachabilityResolution));
         var maxAllowedReachableArea = overlapArea + exactFreeArea + reachabilityAreaTolerance;
         var hasReachableExpansion = hasEffectiveExpansion &&
                                     (

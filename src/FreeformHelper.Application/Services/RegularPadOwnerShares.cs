@@ -17,24 +17,22 @@ public static class RegularPadOwnerShares
         List<CadPad> visibleCadPads,
         double strictOverlapRatio)
     {
-        if (visibleCadPads.Count == 0)
+        if (visibleCadPads.Count == 0 || !double.IsFinite(regular.Area))
         {
             return Array.Empty<(int CadId, double RatioPercent)>();
         }
 
-        var threshold = Math.Max(1e-12, regular.Area * strictOverlapRatio);
-        var ratios = visibleCadPads
+        return visibleCadPads
             .Where(cad => cad.Bounds.Intersects(regular.Bounds))
-            .Select(cad => new
+            .Select(cad =>
             {
-                CadId = cad.Id,
-                Area = PolygonOverlap.Area(cad.Polygon, regular.Polygon),
+                var (area, _, regularArea) = PolygonOverlap.Measure(cad.Polygon, regular.Polygon);
+                return (CadId: cad.Id, Area: area, RegularArea: regularArea);
             })
-            .Where(x => x.Area > threshold)
-            .Select(x => (x.CadId, RatioPercent: (x.Area / Math.Max(regular.Area, 1e-12)) * 100.0))
+            .Where(x => x.Area > Math.Max(1e-12, x.RegularArea * strictOverlapRatio))
+            .Select(x => (x.CadId, RatioPercent: (x.Area / Math.Max(x.RegularArea, 1e-12)) * 100.0))
             .OrderByDescending(x => x.RatioPercent)
             .ThenBy(x => x.CadId)
             .ToList();
-        return ratios;
     }
 }

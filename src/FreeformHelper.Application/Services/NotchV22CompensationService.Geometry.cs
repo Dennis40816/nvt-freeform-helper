@@ -128,7 +128,9 @@ public sealed partial class NotchV22CompensationService
         }
 
         var union = CadPadUnionService.Union(overlapPolygons);
-        return union.OuterPolygons.Sum(static polygon => polygon.Area());
+        return PolygonOverlap.IsAxisAlignedRectangle(regularPad.Polygon, regularPad.Bounds)
+            ? union.OuterPolygons.Sum(static polygon => polygon.Area())
+            : union.OuterPolygons.Sum(PolygonOverlap.AreaAtClipPrecision);
     }
 
     private static List<Point2> NormalizePolygonVertices(List<Point2> points)
