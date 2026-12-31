@@ -128,6 +128,7 @@ public sealed partial class FreeformHelperViewModel
 
     private void OnDrawingReplaced()
     {
+        CadDocument.LoadedEmbeddedDxf = default;
         DxfEdit.CloseChangeList();
         UndoCoordinator.DiscardDrawingEdits();
     }

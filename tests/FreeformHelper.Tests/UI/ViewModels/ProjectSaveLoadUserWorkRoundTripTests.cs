@@ -43,6 +43,28 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         Assert.Equal(CaptureVisibleCad(expected), CaptureVisibleCad(loaded));
         Assert.Equal(await ExportDxfAsync(expected, files.PathFor("before.dxf")),
             await ExportDxfAsync(loaded, files.PathFor("after.dxf")));
+
+        loaded.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        Assert.True(await loaded.SaveProjectAsync(), loaded.StatusText);
+        File.Delete(files.PathFor("input.dxf"));
+        Assert.Equal(CaptureVisibleCad(expected), CaptureVisibleCad(await LoadFreshAsync(files)));
+    }
+
+    [AvaloniaFact]
+    public async Task EmbeddingAfterDxfFallbackKeepsTheUsableDrawingAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var original = await DxfCharacterizationWorkspace.OpenAsync(files);
+        original.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        Assert.True(await original.SaveProjectAsync(), original.StatusText);
+        TestFiles.CopyOverwriting(CreateTempDxfFile(), files.PathFor("input.dxf"));
+
+        var loaded = await LoadFreshAsync(files);
+        Assert.Contains("Using the DXF copy stored in the project", loaded.StatusText, StringComparison.Ordinal);
+        loaded.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
+        Assert.True(await loaded.SaveProjectAsync(), loaded.StatusText);
+
+        Assert.Equal(CaptureVisibleCad(original), CaptureVisibleCad(await LoadFreshAsync(files)));
     }
 
     [AvaloniaFact]
