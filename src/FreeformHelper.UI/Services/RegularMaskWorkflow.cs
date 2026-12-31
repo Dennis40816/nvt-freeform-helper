@@ -176,6 +176,9 @@ internal sealed class RegularMaskWorkflow(
         SetEnabled(isEnabled, shouldRefreshAssignment);
     }
 
+    public void AcceptEmbeddedMask(byte[] content, string? name) =>
+        _source = _source with { Embedded = content, Name = name };
+
     public void Clear()
     {
         var hadMask = !string.IsNullOrWhiteSpace(SourcePath) ||

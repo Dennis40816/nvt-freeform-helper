@@ -78,6 +78,11 @@ public sealed partial class FreeformHelperViewModel
             HasCadLoaded: _cad is not null,
             LoadedDxf: CadDocument.LoadedDxf,
             HasLoadedEmbeddedMask: RegularMask.Workflow.EmbeddedMask is not null));
+        if (result.IsSaved && _projectFile.EmbeddedRegularVisibilityMask is { } mask)
+        {
+            RegularMask.Workflow.AcceptEmbeddedMask(mask, _projectFile.EmbeddedRegularVisibilityMaskName);
+        }
+
         return (result.IsCancelled, result.Path, result.EmbedWarning);
     }
 

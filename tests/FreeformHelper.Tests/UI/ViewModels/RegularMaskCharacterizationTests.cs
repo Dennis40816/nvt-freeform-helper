@@ -148,6 +148,27 @@ public sealed class RegularMaskCharacterizationTests
         Assert.Equal(1, ReadDiff(reloaded));
     }
 
+    [AvaloniaFact]
+    public async Task SkipAfterMaskEmbedKeepsTheMaskWithoutReloadingAsync()
+    {
+        using var files = new IoFailureScope();
+        var vm = await CreateWorkspaceAsync(files);
+        var mask = WriteMask(files, "mask.csv", "0,10");
+        await ImportMaskAsync(vm, mask);
+        var path = await SaveProjectAsync(vm, files.PathFor("saved.json"), embed: true);
+        new FileInfo(mask).MoveTo(files.PathFor("moved.csv"));
+
+        await SaveProjectAsync(vm, path, embed: false);
+
+        var saved = JsonProjectStore.Load(path);
+        Assert.NotNull(saved.EmbeddedRegularVisibilityMask);
+        Assert.Equal(Path.GetFileName(mask), saved.EmbeddedRegularVisibilityMaskName);
+        var reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(reopened);
+        Assert.Equal(1, ReadDiff(reopened));
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
