@@ -3,6 +3,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
@@ -80,7 +81,50 @@ public sealed class P1RoundThreeAppearanceTests
 
             Assert.Equal(0, ColorOf(area.Background).A);
             Assert.NotEqual(enabledFill, ColorOf(field.Background));
-            Assert.Equal(ColorOf((IBrush)scrubber.FindResource(scrubber.ActualThemeVariant, "NfcTextMutedBrush")!), ColorOf(scrubber.FindControl<TextBox>("InputBox")!.Foreground));
+            Assert.Equal(ColorOf((IBrush)scrubber.FindResource(scrubber.ActualThemeVariant, "FormTextBrush")!), ColorOf(scrubber.FindControl<TextBox>("InputBox")!.Foreground));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public async Task FilledEditorsKeepOneKeyboardRingAndShowValidationAsync(string theme)
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var search = new LayerSearchBox();
+        var combo = new ComboBox { Items = { "Auto" }, SelectedIndex = 0 };
+        var scrubber = new NumberScrubber { Value = 5 };
+        var window = CreateWindow(new StackPanel { Children = { search, combo, scrubber } }, theme);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var input = Assert.Single(search.GetVisualDescendants().OfType<TextBox>());
+            var number = Assert.Single(scrubber.GetVisualDescendants().OfType<TextBox>());
+            var fill = ColorOf((IBrush)window.FindResource(window.ActualThemeVariant, "FormFillBrush")!);
+            var focus = ColorOf((IBrush)window.FindResource(window.ActualThemeVariant, "FormFocusBrush")!);
+            foreach (var editor in new Control[] { input, combo, scrubber })
+            {
+                var surface = Assert.Single(editor.GetVisualDescendants().OfType<Border>(),
+                    border => border.IsEffectivelyVisible && border.Background is ISolidColorBrush brush && brush.Color == fill);
+                Assert.Equal(0, ColorOf(surface.BorderBrush).A);
+                Assert.True((editor == scrubber ? number : editor).Focus(NavigationMethod.Tab));
+                await HeadlessUiPump.FlushQueueAsync();
+                var ring = Assert.Single(editor.GetVisualDescendants().OfType<Border>(), static border =>
+                    border.IsEffectivelyVisible && border.BorderThickness != default && border.BorderBrush is ISolidColorBrush { Color.A: > 0 });
+                Assert.Same(surface, ring);
+                Assert.Equal(focus, ColorOf(ring.BorderBrush));
+            }
+
+            DataValidationErrors.SetErrors(input, ["Invalid value"]);
+            await HeadlessUiPump.FlushQueueAsync();
+            var error = ColorOf((IBrush)window.FindResource(window.ActualThemeVariant, "FormErrorBrush")!);
+            Assert.Contains(input.GetVisualDescendants().OfType<Border>(), border =>
+                border.IsEffectivelyVisible && border.BorderThickness != default && border.BorderBrush is ISolidColorBrush brush && brush.Color == error);
         }
         finally
         {

@@ -15,7 +15,7 @@
     <Setter Property="MinHeight" Value="{StaticResource FormControlHeight}"/>
   </Style>
 
-  <Style Selector="TextBox">
+  <Style Selector="TextBox, ComboBox">
     <Setter Property="FontFamily" Value="{StaticResource FontFamilyUi}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusXs}"/>
     <Setter Property="Padding" Value="{StaticResource Inset8_6}"/>
@@ -34,22 +34,13 @@
     <Setter Property="Margin" Value="{StaticResource InsetFormColumnRight}"/>
   </Style>
 
-  <Style Selector="StackPanel.panelForm TextBox">
+  <Style Selector="StackPanel.panelForm TextBox, StackPanel.panelForm ComboBox">
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
     <Setter Property="MinHeight" Value="{StaticResource FormControlHeight}"/>
     <Setter Property="Height" Value="{StaticResource FormControlHeight}"/>
     <Setter Property="Padding" Value="{StaticResource Inset8_4}"/>
-    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="TextBox.VerticalContentAlignment" Value="Center"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}"/>
-    <Setter Property="BorderThickness" Value="{StaticResource BorderInput}"/>
-  </Style>
-
-  <Style Selector="ComboBox">
-    <Setter Property="FontFamily" Value="{StaticResource FontFamilyUi}"/>
-    <Setter Property="CornerRadius" Value="{StaticResource RadiusXs}"/>
-    <Setter Property="Padding" Value="{StaticResource Inset8_6}"/>
   </Style>
 
   <Style Selector="ToggleButton:not(.actionPrimary):not(.actionNeutral):not(.actionDanger):not(.actionGhost):not(.actionIconButton):not(.chipAction), MenuItem, NumericUpDown">
@@ -61,62 +52,93 @@
     <Setter Property="MinHeight" Value="{DynamicResource FormControlHeight}"/>
   </Style>
 
-  <Style Selector="StackPanel.panelForm ComboBox">
-    <Setter Property="HorizontalAlignment" Value="Stretch"/>
-    <Setter Property="MinHeight" Value="{StaticResource FormControlHeight}"/>
-    <Setter Property="Height" Value="{StaticResource FormControlHeight}"/>
-    <Setter Property="Padding" Value="{StaticResource Inset8_4}"/>
-    <Setter Property="VerticalContentAlignment" Value="Center"/>
-    <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}"/>
-    <Setter Property="BorderThickness" Value="{StaticResource BorderInput}"/>
-  </Style>
-
   <Style Selector="StackPanel.panelForm NumericUpDown">
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
     <Setter Property="Padding" Value="{StaticResource Inset6_4}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
     <Setter Property="MinHeight" Value="{StaticResource FormControlHeight}"/>
     <Setter Property="Height" Value="{StaticResource FormControlHeight}"/>
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}"/>
-    <Setter Property="BorderThickness" Value="{StaticResource BorderInput}"/>
   </Style>
 
   <Style Selector="StackPanel.panelForm NumericUpDown TextBox">
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="Background" Value="Transparent"/>
     <Setter Property="Padding" Value="{StaticResource Inset6_4}"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
   </Style>
 
-  <Style Selector="StackPanel.panelForm NumericUpDown /template/ RepeatButton">
+  <Style Selector="StackPanel.panelForm NumericUpDown /template/ ButtonSpinner /template/ RepeatButton">
     <Setter Property="Width" Value="{StaticResource Space16}"/>
     <Setter Property="MinHeight" Value="{StaticResource Space10}"/>
-    <Setter Property="Padding" Value="0"/>
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
-  </Style>
-
-  <Style Selector="StackPanel.panelForm TextBox:focus">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}"/>
-  </Style>
-
-  <Style Selector="StackPanel.panelForm ComboBox:focus">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}"/>
+    <Setter Property="Padding" Value="{StaticResource InsetNone}"/>
+    <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
+    <Setter Property="BorderThickness" Value="{StaticResource BorderNone}"/>
   </Style>
 
   <Style Selector="ComboBox.boundLayerSelector">
     <Setter Property="MaxDropDownHeight" Value="{StaticResource LayerDropdownMaxHeight}"/>
   </Style>
 
-  <Style Selector="StackPanel.panelForm NumericUpDown:focus-within">
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}"/>
+  <!-- Fluent changes the template surfaces directly on hover, focus and disable.
+       Reserve the ring at rest so that editing does not move the text. -->
+  <Style Selector="TextBox:not(.consoleSearch):not(.layerRenameBox) /template/ Border#PART_BorderElement,
+                   ComboBox, NumericUpDown, Border.numberScrubber">
+    <Setter Property="Border.Background" Value="{DynamicResource FormFillBrush}"/>
+    <Setter Property="Border.BorderBrush" Value="{DynamicResource BrushTransparent}"/>
+    <Setter Property="Border.BorderThickness" Value="{StaticResource BorderInput}"/>
   </Style>
 
-  <Style Selector="StackPanel.panelForm NumericUpDown TextBox:focus">
-    <Setter Property="BorderThickness" Value="0"/>
+  <Style Selector="TextBox:not(.consoleSearch):not(.layerRenameBox):pointerover /template/ Border#PART_BorderElement,
+                   ComboBox:pointerover /template/ Border#Background, NumericUpDown:pointerover /template/ ButtonSpinner /template/ Border,
+                   Border.numberScrubber:pointerover">
+    <Setter Property="Background" Value="{DynamicResource FormHoverBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushTransparent}"/>
+  </Style>
+
+  <Style Selector="ComboBox:pressed /template/ Border#Background, ComboBox:dropdownopen /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource FormPressedBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushTransparent}"/>
+  </Style>
+
+  <Style Selector="ComboBox:focus-visible /template/ Border#HighlightBackground">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+
+  <Style Selector="TextBox:not(.consoleSearch):not(.layerRenameBox):focus /template/ Border#PART_BorderElement,
+                   ComboBox:focus-visible /template/ Border#Background, ComboBox:dropdownopen /template/ Border#Background,
+                   NumericUpDown:focus-within /template/ ButtonSpinner /template/ Border, Border.numberScrubber.focused">
+    <Setter Property="BorderBrush" Value="{DynamicResource FormFocusBrush}"/>
+  </Style>
+
+  <Style Selector="TextBox:not(.consoleSearch):error /template/ Border#PART_BorderElement,
+                   ComboBox:error /template/ Border#Background, NumericUpDown:error /template/ ButtonSpinner /template/ Border,
+                   controls|NumberScrubber:error Border.numberScrubber">
+    <Setter Property="BorderBrush" Value="{DynamicResource FormErrorBrush}"/>
+  </Style>
+
+  <Style Selector="TextBox:not(.consoleSearch):disabled /template/ Border#PART_BorderElement,
+                   ComboBox:disabled /template/ Border#Background, NumericUpDown:disabled /template/ ButtonSpinner /template/ Border,
+                   Border.numberScrubber:disabled">
+    <Setter Property="Background" Value="{DynamicResource FormDisabledBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushTransparent}"/>
+  </Style>
+
+  <Style Selector="TextBox:not(.consoleSearch):not(.layerRenameBox), ComboBox, NumericUpDown,
+                   ComboBox:disabled /template/ ContentControl#ContentPresenter, ComboBox:disabled /template/ PathIcon#DropDownGlyph">
+    <Setter Property="Foreground" Value="{DynamicResource FormTextBrush}"/>
+  </Style>
+
+  <Style Selector="TextBox:not(.consoleSearch):not(.layerRenameBox)">
+    <Setter Property="SelectionBrush" Value="{DynamicResource FormFocusBrush}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource FormTextBrush}"/>
+  </Style>
+
+  <Style Selector="TextBox:not(.consoleSearch) /template/ TextBlock#PART_Placeholder">
+    <Setter Property="Opacity" Value="{StaticResource FormPlaceholderOpacity}"/>
+    <Setter Property="Foreground" Value="{DynamicResource FormTextBrush}"/>
+    <Setter Property="FontStyle" Value="Italic"/>
+  </Style>
+
+  <Style Selector="TextBox.singleLineActionInput controls|FontIcon.symbols">
+    <Setter Property="Foreground" Value="{DynamicResource FormTextBrush}"/>
   </Style>
 
   <!-- Custom numeric scrubber -->
@@ -191,49 +213,30 @@
   </Style>
 
   <Style Selector="Border.numberScrubber">
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}"/>
-    <Setter Property="BorderThickness" Value="{StaticResource BorderThin}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusMd}"/>
     <Setter Property="ClipToBounds" Value="True"/>
   </Style>
 
-  <Style Selector="Border.numberScrubber.focused">
-    <Setter Property="Background" Value="{DynamicResource NfcSecondaryActionPressedBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}"/>
-  </Style>
-
   <Style Selector="TextBox.numberScrubberInput">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding" Value="{StaticResource Inset6_2}"/>
-    <Setter Property="Margin" Value="0"/>
-    <Setter Property="CornerRadius" Value="0"/>
+    <Setter Property="Margin" Value="{StaticResource InsetNone}"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="FocusAdorner" Value="{x:Null}"/>
   </Style>
 
-  <Style Selector="StackPanel.panelForm TextBox.numberScrubberInput">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="Padding" Value="{StaticResource Inset6_2}"/>
-    <Setter Property="Margin" Value="0"/>
-    <Setter Property="FocusAdorner" Value="{x:Null}"/>
-  </Style>
-
-  <Style Selector="TextBox.numberScrubberInput:focus, StackPanel.panelForm TextBox.numberScrubberInput:focus">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="FocusAdorner" Value="{x:Null}"/>
+  <!-- Numeric editors draw one ring around the value and the adjustment area. -->
+  <Style Selector="TextBox.numberScrubberInput /template/ Border#PART_BorderElement,
+                   NumericUpDown /template/ TextBox:not(.numberScrubberInput) /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
+    <Setter Property="BorderThickness" Value="{StaticResource BorderNone}"/>
   </Style>
 
   <Style Selector="Border.numberScrubberSpin">
     <Setter Property="Background" Value="{DynamicResource BrushTransparent}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}"/>
     <Setter Property="BorderThickness" Value="{StaticResource BorderNone}"/>
     <Setter Property="Width" Value="{StaticResource SpinButtonWidth}"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusRightMd}"/>
-    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Padding" Value="{StaticResource InsetNone}"/>
   </Style>
 
   <Style Selector="controls|NumberScrubber:not(:disabled) Border.numberScrubberSpin:pointerover">

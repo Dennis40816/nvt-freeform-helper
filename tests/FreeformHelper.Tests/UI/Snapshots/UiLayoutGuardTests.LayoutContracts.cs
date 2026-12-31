@@ -161,8 +161,8 @@ public sealed partial class UiLayoutGuardTests
         Assert.Contains("Title=\"CAD area buckets (advanced)\"", workspaceHeader, StringComparison.Ordinal);
         Assert.Contains("Value=\"{Binding HighlightStrokeWidthAdjust, Mode=TwoWay}\"", workspaceHeader, StringComparison.Ordinal);
         Assert.Contains("IsEnabled=\"{Binding ColorCadByArea}\"", workspaceHeader, StringComparison.Ordinal);
-        Assert.Contains("Style Selector=\"TextBox.workspaceHeaderInput\"", workspaceHeader, StringComparison.Ordinal);
-        Assert.Contains("BorderThickness\" Value=\"{StaticResource BorderInput}\"", workspaceHeader, StringComparison.Ordinal);
+        var headerInput = ExtractStyleBlocks(workspaceHeader).Single(static style => style.Selector == "TextBox.workspaceHeaderInput");
+        Assert.Equal("{StaticResource FormControlHeight}", GetSetterValue(headerInput.Body, "Height"));
         Assert.Equal(2, Regex.Count(workspaceHeader, "Classes=\"workspaceHeaderInput\""));
         Assert.DoesNotContain("<Expander", workspaceHeader, StringComparison.OrdinalIgnoreCase);
 

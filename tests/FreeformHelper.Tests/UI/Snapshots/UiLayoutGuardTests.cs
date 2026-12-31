@@ -272,7 +272,13 @@ public sealed partial class UiLayoutGuardTests
         Assert.Equal("{DynamicResource FormControlHeight}", GetSetterValue(switchLayout.Body, "Height"));
         Assert.Equal("{DynamicResource FormControlHeight}", GetSetterValue(switchLayout.Body, "MinHeight"));
         Assert.DoesNotContain("Style Selector=\"ToggleSwitch:checked\"", formStyles, StringComparison.Ordinal);
-        Assert.Contains("BorderBrush\" Value=\"{DynamicResource NfcBorderMutedBrush}\"", formStyles, StringComparison.Ordinal);
+        foreach (var fill in new[] { "FormFillBrush", "FormHoverBrush", "FormPressedBrush", "FormDisabledBrush" })
+        {
+            AssertMinimumContrast(fill, "FormTextBrush", 4.5);
+            AssertMinimumContrast(fill, "NfcSelectionSurfaceBrush", 3);
+            AssertMinimumContrast(fill, "FormFocusBrush", 3);
+            AssertMinimumContrast(fill, "FormErrorBrush", 3);
+        }
         Assert.DoesNotContain("BorderInput", actionStyles, StringComparison.Ordinal);
 
         var tooltipOffenders = FindIconActionButtonsWithoutToolTips(repoRoot);

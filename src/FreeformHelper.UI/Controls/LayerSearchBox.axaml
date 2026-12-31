@@ -25,6 +25,7 @@
                Text="{Binding Query, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                AutomationProperties.Name="Search layers"/>
       <controls:FontIcon Classes="symbols" Glyph="{DynamicResource Nvt.Icon.Search}" IsHitTestVisible="False"
+                         Foreground="{DynamicResource FormTextBrush}"
                          HorizontalAlignment="Left" Margin="{DynamicResource InsetLeft8}"/>
     </Grid>
     <Button x:Name="ClearSearchButton" Grid.Column="1" Classes="actionIconButton actionGhost flat"
