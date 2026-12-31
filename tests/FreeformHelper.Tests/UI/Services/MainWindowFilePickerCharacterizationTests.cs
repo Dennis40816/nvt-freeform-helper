@@ -55,11 +55,10 @@ public sealed class MainWindowFilePickerCharacterizationTests
     }
 
     [AvaloniaTheory]
-    [InlineData("notch_table", ".C", "c", "C source (*.c)", "*.c", "CSV (*.csv)", "*.csv")]
-    [InlineData("other_table", "csv", "csv", "CSV (*.csv)", "*.csv", "C source (*.c)", "*.c")]
+    [InlineData("notch_table", ".C", "c", "C source (*.c)", "*.c")]
+    [InlineData("other_table", "csv", "csv", "CSV (*.csv)", "*.csv")]
     public async Task SaveNotchForwardsArgumentsAndReturnsNullOnCancelAsync(
-        string baseName, string ext, string expectedExt, string firstName, string firstPattern,
-        string secondName, string secondPattern)
+        string baseName, string ext, string expectedExt, string typeName, string pattern)
     {
         var provider = RecordingFilePickerProvider.Create(out var recorder);
         using var host = new MainWindowFilePickerTestHost(provider);
@@ -70,7 +69,7 @@ public sealed class MainWindowFilePickerCharacterizationTests
 
         Assert.Null(path);
         FilePickerRequestAssertions.Save(recorder, "Save Notch Table", expectedExt, $"{baseName}.{expectedExt}",
-            (firstName, firstPattern), (secondName, secondPattern), ("All files", "*"));
+            (typeName, pattern));
     }
 
     [AvaloniaTheory]

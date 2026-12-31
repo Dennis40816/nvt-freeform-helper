@@ -43,20 +43,20 @@ public sealed class FilePickerOptionFactoryTests
     }
 
     [Theory]
-    [InlineData("csv", "csv", "CSV (*.csv)", "*.csv", "C source (*.c)", "*.c")]
-    [InlineData("c", "c", "C source (*.c)", "*.c", "CSV (*.csv)", "*.csv")]
-    [InlineData(".C", "c", "C source (*.c)", "*.c", "CSV (*.csv)", "*.csv")]
-    [InlineData("txt", "csv", "CSV (*.csv)", "*.csv", "C source (*.c)", "*.c")]
-    [InlineData("", "csv", "CSV (*.csv)", "*.csv", "C source (*.c)", "*.c")]
-    public void SaveNotch_NormalizesTheExtensionAndOffersTheOtherNotchFormat(
-        string requested, string expectedExt, string firstName, string firstPattern, string secondName, string secondPattern)
+    [InlineData("csv", "csv", "CSV (*.csv)", "*.csv")]
+    [InlineData("c", "c", "C source (*.c)", "*.c")]
+    [InlineData(".C", "c", "C source (*.c)", "*.c")]
+    [InlineData("txt", "csv", "CSV (*.csv)", "*.csv")]
+    [InlineData("", "csv", "CSV (*.csv)", "*.csv")]
+    public void SaveNotch_OffersOnlyTheSelectedFormat(
+        string requested, string expectedExt, string typeName, string pattern)
     {
         var options = FilePickerOptionFactory.SaveNotch("notch_table", requested);
 
         Assert.Equal("Save Notch Table", options.Title);
         Assert.Equal(expectedExt, options.DefaultExtension);
         Assert.Equal($"notch_table.{expectedExt}", options.SuggestedFileName);
-        AssertFilters(options.FileTypeChoices, (firstName, firstPattern), (secondName, secondPattern), ("All files", "*"));
+        AssertFilters(options.FileTypeChoices, (typeName, pattern));
     }
 
     [Theory]

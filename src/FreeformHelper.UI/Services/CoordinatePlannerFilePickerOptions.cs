@@ -20,7 +20,8 @@ internal static class CoordinatePlannerFilePickerOptions
             title,
             defaultExtension,
             suggestedFileName,
-            new FilePickerFileType(fileTypeName) { Patterns = patterns });
+            new FilePickerFileType(fileTypeName) { Patterns = patterns },
+            FilePickerOptionFactory.AllFiles());
 
     public static FilePickerSaveOptions SaveCornerCircleImage(int pixelWidth, int pixelHeight) => SaveImage(
         "Export Corner Circle Image",
@@ -36,5 +37,6 @@ internal static class CoordinatePlannerFilePickerOptions
         "png",
         suggestedFileName,
         new FilePickerFileType("PNG") { Patterns = _pngFilePatterns },
-        new FilePickerFileType("BMP") { Patterns = _bmpFilePatterns });
+        new FilePickerFileType("BMP") { Patterns = _bmpFilePatterns },
+        FilePickerOptionFactory.AllFiles());
 }

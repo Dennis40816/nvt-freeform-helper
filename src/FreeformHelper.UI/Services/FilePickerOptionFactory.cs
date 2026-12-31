@@ -39,18 +39,17 @@ internal static class FilePickerOptionFactory
         "Save Project",
         "json",
         "freeform_helper_project.json",
-        new FilePickerFileType("FreeformHelper Project") { Patterns = _jsonFilePatterns });
+        new FilePickerFileType("FreeformHelper Project") { Patterns = _jsonFilePatterns },
+        AllFiles());
 
     /// <summary>
     /// Builds <see cref="FilePickerSaveOptions"/> for saving the console log. It offers no "All files" entry.
     /// </summary>
-    public static FilePickerSaveOptions SaveConsoleLog() => new()
-    {
-        Title = "Save console log",
-        SuggestedFileName = "freeform-helper-console.log",
-        DefaultExtension = "log",
-        FileTypeChoices = new[] { new FilePickerFileType("Log file") { Patterns = _logFilePatterns } },
-    };
+    public static FilePickerSaveOptions SaveConsoleLog() => Save(
+        "Save console log",
+        "log",
+        "freeform-helper-console.log",
+        new FilePickerFileType("Log file") { Patterns = _logFilePatterns });
 
     /// <summary>
     /// Builds <see cref="FilePickerSaveOptions"/> for notch table exports.
@@ -60,20 +59,12 @@ internal static class FilePickerOptionFactory
     public static FilePickerSaveOptions SaveNotch(string baseName, string ext)
     {
         var normalizedExt = NormalizeNotchSaveExtension(ext);
-        var primary = NotchFileTypeChoice(normalizedExt);
-        var secondary = NotchFileTypeChoice(normalizedExt switch
-        {
-            "csv" => "c",
-            "c" => "csv",
-            _ => "csv",
-        });
-
-        return Save("Save Notch Table", normalizedExt, $"{baseName}.{normalizedExt}", primary, secondary);
+        return Save("Save Notch Table", normalizedExt, $"{baseName}.{normalizedExt}", NotchFileTypeChoice(normalizedExt));
     }
 
     private static FilePickerFileType NotchFileTypeChoice(string ext)
     {
-        return ext.ToLowerInvariant() switch
+        return ext switch
         {
             "c" => new FilePickerFileType("C source (*.c)") { Patterns = _cFilePatterns },
             _ => new FilePickerFileType("CSV (*.csv)") { Patterns = _csvFilePatterns },
@@ -106,11 +97,12 @@ internal static class FilePickerOptionFactory
             title,
             normalizedExt,
             $"{baseName}.{normalizedExt}",
-            new FilePickerFileType(typeDisplay) { Patterns = new[] { pattern } });
+            new FilePickerFileType(typeDisplay) { Patterns = new[] { pattern } },
+            AllFiles());
     }
 
     /// <summary>
-    /// Builds save options that offer <paramref name="choices"/> in order, then "All files".
+    /// Builds save options that offer exactly <paramref name="choices"/> in order.
     /// </summary>
     public static FilePickerSaveOptions Save(
         string title,
@@ -123,7 +115,7 @@ internal static class FilePickerOptionFactory
             Title = title,
             DefaultExtension = defaultExtension,
             SuggestedFileName = suggestedFileName,
-            FileTypeChoices = new List<FilePickerFileType>(choices) { AllFiles() },
+            FileTypeChoices = choices,
         };
     }
 
@@ -145,7 +137,7 @@ internal static class FilePickerOptionFactory
         };
     }
 
-    private static FilePickerFileType AllFiles() => new("All files") { Patterns = _allFilesPatterns };
+    public static FilePickerFileType AllFiles() => new("All files") { Patterns = _allFilesPatterns };
 
     private static string ResolveExportDialogTitle(string ext)
     {
