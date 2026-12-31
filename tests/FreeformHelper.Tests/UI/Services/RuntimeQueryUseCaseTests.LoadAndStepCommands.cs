@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -16,6 +17,29 @@ public sealed partial class RuntimeQueryUseCaseTests
         Assert.False(response.Ok);
         Assert.Equal("INVALID_ARGUMENTS", response.Error?.Code);
         Assert.Contains("--path", response.Error?.Message, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task ExecuteAsync_QueryLoadProject_KeepsUnsavedEditsUntilTheProjectIsSaved()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("replacement.json");
+        var vm = await files.CreateSavedCadAsync("current.json");
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = true };
+        await ProjectLoadCharacterizationScope.HideOnlyPadAsync(vm);
+        var path = files.PathFor("replacement.json");
+
+        var response = await ExecuteQueryAsync(shell, "load-project", ("path", path));
+
+        Assert.False(response.Ok);
+        Assert.Equal("NOT_READY", response.Error?.Code);
+        Assert.Contains("save", response.Error?.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.Equal(1, vm.DeletedCadPadCount);
+        Assert.True(await vm.SaveProjectAsync());
+        var retry = await ExecuteQueryAsync(shell, "load-project", ("path", path));
+        Assert.True(retry.Ok, retry.Error?.Message);
+        Assert.Single(vm.CadPads);
     }
 
     [Fact]
