@@ -98,7 +98,7 @@ public sealed class NotchExportPersistenceBehaviorTests
         var projectPath = Path.ChangeExtension(files.ExportPath, ".project.json");
         vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(projectPath);
         vm.ConfirmEmbedDxfAsync = () => Task.FromResult(false);
-        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.CsvExportPath);
         vm.OpenNotchExportSelectionAsync = selection =>
         {
             selection.SelectedExportTypeOption = Assert.Single(selection.ExportTypeOptions,
@@ -116,7 +116,7 @@ public sealed class NotchExportPersistenceBehaviorTests
         var saved = JsonProjectStore.Load(projectPath);
         Assert.Equal("Csv", saved.UiSnapshot.View.NotchExportFileType);
         Assert.Equal(NotchAlgorithmVersion.V22, Assert.Single(saved.Settings.Notch.EnabledVersions));
-        var payload = await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken);
+        var payload = await TestFiles.ReadContentAsync(files.CsvExportPath, TestContext.Current.CancellationToken);
         var rows = payload.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray();
         Assert.NotEmpty(rows);
         Assert.All(rows, row => Assert.Equal("2.2", row.Split(',')[1]));

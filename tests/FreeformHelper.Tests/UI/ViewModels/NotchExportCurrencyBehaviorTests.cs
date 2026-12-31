@@ -36,7 +36,7 @@ public sealed class NotchExportCurrencyBehaviorTests
         vm.OpenNotchExportSelectionAsync = ReviewAsync;
         vm.PickSaveNotchPathAsync = saveDialog
             ? dialog.PickAsync
-            : (_, _) => Task.FromResult<string?>(files.ExportPath);
+            : (_, _) => Task.FromResult<string?>(files.CsvExportPath);
 
         var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
         Assert.False(export.IsCompleted);
@@ -45,10 +45,10 @@ public sealed class NotchExportCurrencyBehaviorTests
         settings.TargetCoverageCapPercent = 50;
         settings.SaveCommand.Execute(null);
         Assert.Equal(50m, vm.TargetCoverageCapPercent);
-        dialog.Release(files.ExportPath);
+        dialog.Release(files.CsvExportPath);
         await export;
 
-        Assert.False(new FileInfo(files.ExportPath).Exists, "The stale table must not be written.");
+        Assert.False(new FileInfo(files.CsvExportPath).Exists, "The stale table must not be written.");
         Assert.Equal("Notch table changed. Export again.", vm.StatusText);
         Assert.Equal(vm.StatusText, vm.NotchExportSummary);
         Assert.Equal(vm.StatusText, vm.NotchExportProgressText);
@@ -60,9 +60,9 @@ public sealed class NotchExportCurrencyBehaviorTests
             AssertCoverage(currentTable, 100, 50);
             return Task.FromResult<NotchTable?>(currentTable);
         };
-        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.CsvExportPath);
         await vm.ExportNotchCommand.ExecuteAsync(null);
-        Assert.NotEmpty(await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken));
+        Assert.NotEmpty(await TestFiles.ReadContentAsync(files.CsvExportPath, TestContext.Current.CancellationToken));
         Assert.StartsWith("CSV review exported: rows=", vm.NotchExportSummary, StringComparison.Ordinal);
     }
 
@@ -85,7 +85,7 @@ public sealed class NotchExportCurrencyBehaviorTests
         vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(files.ExportPath + ".json");
         vm.ConfirmEmbedDxfAsync = () => Task.FromResult(false);
         Assert.True(await vm.SaveProjectAsync());
-        var path = Path.ChangeExtension(files.ExportPath, cOutput ? ".c" : ".csv");
+        var path = cOutput ? files.ExportPath : files.CsvExportPath;
         vm.OpenNotchExportSelectionAsync = selection =>
         {
             if (choice == "file-type") selection.SelectedExportTypeOption = cType;
@@ -133,7 +133,7 @@ public sealed class NotchExportCurrencyBehaviorTests
         }
 
         vm.OpenNotchExportSelectionAsync = ReviewAsync;
-        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.CsvExportPath);
         var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
         try
         {
@@ -145,7 +145,7 @@ public sealed class NotchExportCurrencyBehaviorTests
             Assert.False(export.IsCompleted);
             dialog.Release();
             await export;
-            Assert.NotEmpty(await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken));
+            Assert.NotEmpty(await TestFiles.ReadContentAsync(files.CsvExportPath, TestContext.Current.CancellationToken));
             Assert.StartsWith("CSV review exported: rows=", vm.NotchExportSummary, StringComparison.Ordinal);
         }
         finally
@@ -178,12 +178,12 @@ public sealed class NotchExportCurrencyBehaviorTests
         vm.PickSaveNotchPathAsync = async (_, _) =>
         {
             if (saveDialog) await PlayToEndAsync(simulation);
-            return files.ExportPath;
+            return files.CsvExportPath;
         };
         await vm.ExportNotchCommand.ExecuteAsync(null);
 
         Assert.True(simulation.HasSimulationSafetyViolations);
-        Assert.False(File.Exists(files.ExportPath), "The current frame exceeds the EMS cap.");
+        Assert.False(File.Exists(files.CsvExportPath), "The current frame exceeds the EMS cap.");
         var stage = saveDialog ? 5 : 3;
         Assert.Contains($"blocked at stage {stage}: Export blocked by EMS safety", vm.NotchExportSummary, StringComparison.Ordinal);
     }
@@ -329,7 +329,7 @@ public sealed class NotchExportCurrencyBehaviorTests
         }
 
         vm.OpenNotchExportSelectionAsync = ReviewAfterDialogAsync;
-        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.CsvExportPath);
         var export = await dialog.StartAndWaitForEntryAsync(() => vm.ExportNotchCommand.ExecuteAsync(null));
         var window = fixture.Window;
         try
@@ -355,7 +355,7 @@ public sealed class NotchExportCurrencyBehaviorTests
             await NotchExportSelectionInteractionFixture.ClickAsync(
                 NotchExportSelectionInteractionFixture.FindExportButton(window));
             await export;
-            Assert.NotEmpty(await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken));
+            Assert.NotEmpty(await TestFiles.ReadContentAsync(files.CsvExportPath, TestContext.Current.CancellationToken));
             Assert.StartsWith("CSV review exported: rows=", vm.NotchExportSummary, StringComparison.Ordinal);
         }
         finally

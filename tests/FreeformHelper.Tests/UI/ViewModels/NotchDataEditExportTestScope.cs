@@ -13,7 +13,7 @@ internal sealed class NotchDataEditExportTestScope : IDisposable
     private readonly OperationProgressLifecycleTestScope _files = new();
     private int _savePickerCalls;
 
-    public string ExportPath => Path.ChangeExtension(_files.ExportPath, ".csv");
+    public string ExportPath => _files.CsvExportPath;
     public int SavePickerCalls => _savePickerCalls;
 
     public async Task<FreeformHelperViewModel> CreateAsync()

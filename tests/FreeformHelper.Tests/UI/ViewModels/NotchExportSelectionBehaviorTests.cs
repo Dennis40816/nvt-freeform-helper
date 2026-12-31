@@ -63,7 +63,7 @@ public sealed class NotchExportSelectionBehaviorTests
         {
             suggestedName = name;
             suggestedExtension = extension;
-            return Task.FromResult<string?>(files.ExportPath);
+            return Task.FromResult<string?>(files.CsvExportPath);
         };
         vm.OpenNotchExportSelectionAsync = selection =>
         {
@@ -84,7 +84,7 @@ public sealed class NotchExportSelectionBehaviorTests
         Assert.Equal(FreeformHelperViewModel.NotchExportFileType.Csv, vm.SelectedNotchExportFileTypeOption.Value);
         Assert.True(vm.EnableV21);
         Assert.True(vm.EnableV22);
-        var payload = await TestFiles.ReadContentAsync(files.ExportPath, TestContext.Current.CancellationToken);
+        var payload = await TestFiles.ReadContentAsync(files.CsvExportPath, TestContext.Current.CancellationToken);
         var lines = payload.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.StartsWith("row_number,version,version_code,", lines[0], StringComparison.Ordinal);
         Assert.Equal(selectedRowCount + 1, lines.Length);

@@ -21,6 +21,7 @@ internal sealed class OperationProgressLifecycleTestScope : IDisposable
     private readonly string _dxfPath = FreeformHelperViewModelTests.CreateTempDxfFile(("signal", 0, 0, 20, 10));
 
     public string ExportPath => Path.Combine(_directory.FullName, "notch.c");
+    public string CsvExportPath => Path.ChangeExtension(ExportPath, ".csv");
 
     public async Task<FreeformHelperViewModel> CreateWithoutDxfAsync()
     {
