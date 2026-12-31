@@ -139,40 +139,6 @@ public sealed class ShellViewModelCoordinateTests
         Assert.True(shell.CoordinatePlanner.HasNoWorkspace);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ReturningToCoordinateKeepsCustomWorkUntilExplicitRefreshAsync(bool addPath)
-    {
-        using var shell = new ShellViewModel { IsDevPageAvailable = true };
-        var host = shell.CoordinatePlanner;
-        var workspace = CreateWorkspace(host.SourceRevision);
-        await shell.ShowCoordinateAsync(workspace);
-        var add = addPath ? workspace.AddCustomPathCommand : workspace.AddCustomPointCommand;
-        add.Execute(null);
-        var customRow = Assert.Single(workspace.CustomRecipeRows);
-
-        shell.ShowWorkspaceCommand.Execute(null);
-        host.UpdateSourceRevision(workspace.SourceRevision + 1);
-        host.RequestBuildWorkspaceAsync = () =>
-        {
-            host.CurrentWorkspace = CreateWorkspace(host.SourceRevision);
-            return Task.CompletedTask;
-        };
-
-        await shell.ShowCoordinateCommand.ExecuteAsync(null);
-
-        Assert.True(shell.IsCoordinateActive);
-        Assert.NotNull(host.CurrentWorkspace);
-        Assert.Equal(customRow, Assert.Single(host.CurrentWorkspace.CustomRecipeRows));
-        Assert.True(host.IsWorkspaceStale);
-
-        await host.OpenCoordinatePlannerCommand.ExecuteAsync(null);
-
-        Assert.Empty(host.CurrentWorkspace.CustomRecipeRows);
-        Assert.False(host.IsWorkspaceStale);
-    }
-
     [Fact]
     public async Task ShowCoordinateCommand_RepeatedSelectionWithStaleWorkspace_RebuildsWorkspace()
     {

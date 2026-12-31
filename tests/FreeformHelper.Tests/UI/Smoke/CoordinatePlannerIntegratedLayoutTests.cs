@@ -78,9 +78,13 @@ public sealed class CoordinatePlannerIntegratedLayoutTests
             host.CurrentWorkspace = CreateWorkspace();
             await HeadlessUiPump.FlushQueueAsync();
             Assert.False(refresh.IsEffectivelyVisible);
+            var export = Action(view, "Export…");
+            Assert.True(export.IsEffectivelyEnabled);
             host.UpdateSourceRevision(1);
             await HeadlessUiPump.FlushQueueAsync();
+            Assert.False(export.IsEffectivelyEnabled);
             Assert.True(refresh.IsEffectivelyVisible);
+            Assert.True(refresh.IsEffectivelyEnabled);
             Assert.Same(host.OpenCoordinatePlannerCommand, refresh.Command);
             Assert.Contains("clears custom points and paths", TipText(refresh) ?? string.Empty, StringComparison.Ordinal);
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
@@ -88,6 +92,7 @@ public sealed class CoordinatePlannerIntegratedLayoutTests
             Assert.DoesNotContain("actionPrimary", refresh.Classes);
             host.UpdateSourceRevision(0);
             await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(export.IsEffectivelyEnabled);
             Assert.False(refresh.IsEffectivelyVisible);
             host.CurrentWorkspace = null;
             host.UpdateSourceRevision(2);

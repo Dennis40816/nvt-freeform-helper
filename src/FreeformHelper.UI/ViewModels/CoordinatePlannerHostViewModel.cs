@@ -15,6 +15,9 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
     [ObservableProperty]
     private int _sourceRevision;
 
+    // Keep machine inputs even while the current source has no usable CAD.
+    internal CoordinatePlannerCustomArtifactsModel CustomInputs { get; private set; } = new();
+
     public IAsyncRelayCommand OpenCoordinatePlannerCommand { get; }
 
     public Func<Task>? RequestBuildWorkspaceAsync { get; set; }
@@ -50,7 +53,7 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
             return;
         }
 
-        if (CurrentWorkspace is not null && (!IsWorkspaceStale || CurrentWorkspace.HasCustomArtifacts))
+        if (CurrentWorkspace is not null && !IsWorkspaceStale)
         {
             return;
         }
@@ -85,6 +88,11 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
 
     partial void OnCurrentWorkspaceChanged(CoordinatePlannerWorkspaceViewModel? value)
     {
+        if (value is not null)
+        {
+            CustomInputs = value.CustomInputs;
+        }
+
         OnPropertyChanged(nameof(HasWorkspace));
         OnPropertyChanged(nameof(HasNoWorkspace));
         OnPropertyChanged(nameof(IsWorkspaceStale));
@@ -98,11 +106,18 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
         OnPropertyChanged(nameof(SourceStatusText));
     }
 
+    internal void ResetCustomInputs() => CustomInputs = new();
+
     private async Task OpenCoordinatePlannerAsync()
     {
         if (RequestBuildWorkspaceAsync is null)
         {
             return;
+        }
+
+        if (HasWorkspace)
+        {
+            ResetCustomInputs();
         }
 
         await RequestBuildWorkspaceAsync();

@@ -30,6 +30,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     private DevViewModel? _dev;
     private SimulationHostViewModel? _simulation;
     private CoordinatePlannerHostViewModel? _coordinatePlanner;
+    private object _coordinateProject;
     private readonly SimulationWorkspaceUseCase _simulationWorkspaceUseCase = new(new NotchApplySimulationReviewUseCase());
     private readonly SemaphoreSlim _simulationWorkspaceBuildGate = new(1, 1);
     private readonly CoordinatePlannerWorkspaceUseCase _coordinatePlannerWorkspaceUseCase = new();
@@ -156,6 +157,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         Simulation.RequestPrewarmWorkspaceAsync = PrewarmSimulationWorkspaceAsync;
         Simulation.UpdateSourceRevision(FreeformHelper.SimulationWorkspaceSourceRevision);
         AttachSimulationSafetyOverviewSync();
+        _coordinateProject = FreeformHelper.ProjectSession.Document;
         CoordinatePlanner.RequestBuildWorkspaceAsync = BuildCoordinatePlannerWorkspaceAsync;
         CoordinatePlanner.RequestPrewarmWorkspaceAsync = PrewarmCoordinatePlannerWorkspaceAsync;
         CoordinatePlanner.UpdateSourceRevision(FreeformHelper.WorkspaceDerivedSourceRevision);
