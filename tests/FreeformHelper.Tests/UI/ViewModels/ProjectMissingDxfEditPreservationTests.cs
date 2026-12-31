@@ -185,6 +185,35 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.StartsWith($"Warning: Merged DXF groups could not be restored: {groupId}.", vm.StatusText, StringComparison.Ordinal);
     }
 
+    /// <summary>Hiding a surviving source after a skipped merge persists across project loads.</summary>
+    [AvaloniaFact]
+    public async Task HidingSurvivingSourceOfSkippedMergeKeepsItHiddenAfterReloadAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        int[] ids = await SaveMergeAndRemoveDrawingAsync(files);
+        string path = files.PathFor("project.json");
+        Assert.True(JsonProjectStore.Load(path).HiddenCadPadIds.SetEquals(ids));
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        TestFiles.CopyOverwriting(Assert.IsType<string>(await vm.PickOpenDxfPathAsync!()), files.PathFor("input.dxf"));
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(ids[0], Assert.Single(vm.CadPads).Id);
+
+        await SelectCadPadsAsync(vm, [ids[0]]);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        ProjectFile saved = JsonProjectStore.Load(path);
+        Assert.Equal(ids[0], Assert.Single(saved.HiddenCadPadIds));
+        Assert.Equal(ids, Assert.Single(saved.DxfCombinedCadGroups).SourceCadIds);
+
+        FreeformHelperViewModel reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(reopened);
+        Assert.Equal(1, reopened.DeletedCadPadCount);
+        Assert.Empty(reopened.CadPads);
+    }
+
     /// <summary>Replacement pads keep their own geometry even when the old merge used the same IDs.</summary>
     [AvaloniaFact]
     public async Task ReplacingMissingDxfDropsUnrestoredMergesBeforeSavingAsync()
