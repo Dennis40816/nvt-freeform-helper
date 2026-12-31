@@ -83,6 +83,8 @@ public sealed partial class FreeformHelperView
             _settingsWindow.Close();
             _settingsWindow = null;
         }
+
+        _notchExportSelectionWindow?.Close();
     }
 
     /// <summary>

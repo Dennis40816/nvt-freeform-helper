@@ -7,6 +7,7 @@ using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI;
 using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Views;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -219,6 +220,54 @@ public sealed class NotchExportCurrencyBehaviorTests
         {
             window.Close();
             await export;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ExportNotchCommand_SwitchToSimulationWithHiddenPanel_CancelsExportAndStopsAuditUpdates()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = false };
+        var window = new MainWindow();
+        window.SetShellViewModel(shell);
+        NotchExportSelectionWindow? review = null;
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var export = vm.ExportNotchCommand.ExecuteAsync(null);
+            await HeadlessUiPump.WaitUntilAsync(() => window.OwnedWindows.Count > 0, "Export window did not open.");
+            review = Assert.Single(window.OwnedWindows.OfType<NotchExportSelectionWindow>());
+            var selection = Assert.IsType<NotchExportSelectionViewModel>(review.DataContext);
+            var closed = false;
+            review.Closed += (_, _) => closed = true;
+            selection.HidePanelForInspectCommand.Execute(null);
+            Assert.False(review.IsVisible);
+            Assert.False(export.IsCompleted);
+
+            await shell.ShowSimulationCommand.ExecuteAsync(null);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.True(closed);
+            await export.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.False(vm.IsNotchExporting);
+            Assert.Equal("CSV review export canceled at stage 3 (row selection).", vm.NotchExportSummary);
+
+            var simulation = Assert.IsType<SimulationWorkspaceViewModel>(shell.Simulation.CurrentWorkspace);
+            await ImportFramesAsync(simulation);
+            await PlayToEndAsync(simulation);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(simulation.HasSimulationSafetyViolations);
+            Assert.False(selection.IsExportBlockedBySimulationSafety);
+        }
+        finally
+        {
+            review?.Close();
+            vm.HasUnsavedChanges = false;
+            window.Close();
         }
     }
 
