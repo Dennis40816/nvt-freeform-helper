@@ -96,7 +96,7 @@ public sealed class LayerImageFileWriterTests
         {
             TestFiles.WriteBytes(chosenPath, original);
             TestFiles.WriteBytes(derivedPath, original);
-            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreateLayer, size, 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
+            IReadOnlyList<string> paths = await LayerImageFileWriter.WriteAsync(jobs, CreateLayer, size, 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
 
             Assert.Equal(chosenPath, Assert.Single(paths));
             Assert.Equal(original, TestFiles.ReadBytes(derivedPath));
@@ -126,7 +126,7 @@ public sealed class LayerImageFileWriterTests
         var expected = jobs.Select(job => Path.Combine(folder, job.FileStem + extension)).ToArray();
         try
         {
-            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
+            IReadOnlyList<string> paths = await LayerImageFileWriter.WriteAsync(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
 
             Assert.Equal(expected, paths);
             Assert.All(paths, path => Assert.True(File.Exists(path)));
@@ -144,14 +144,14 @@ public sealed class LayerImageFileWriterTests
     }
 
     [Fact]
-    public void SeparateImagesKeepEachSquareAtItsCombinedPreviewPosition()
+    public async Task SeparateImagesKeepEachSquareAtItsCombinedPreviewPosition()
     {
         DirectoryInfo directory = TestFiles.CreateTempDirectory();
         try
         {
             IReadOnlyList<LayerImageOutputJob> jobs = LayerImageOutputPlanner.Plan(["A", "B"], LayerImageOutputMode.OnePerLayer, "panel");
             var size = LayerImageSize.CreateDefault(30, 10, 120, 40);
-            IReadOnlyList<string> paths = LayerImageFileWriter.Write(jobs, CreateLayer, size, 2m, false,
+            IReadOnlyList<string> paths = await LayerImageFileWriter.WriteAsync(jobs, CreateLayer, size, 2m, false,
                 LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), Path.Combine(directory.FullName, "panel.png"));
             LayerImageLayer[] layers = [CreateLayer("A"), CreateLayer("B")];
             using SKBitmap preview = LayerImageRenderer.Render(LayerImageRenderRequest.FromSize(layers, size, 2m, false));
@@ -177,7 +177,7 @@ public sealed class LayerImageFileWriterTests
     }
 
     [Fact]
-    public void WriteKeepsAnExistingSiblingFileAndUsesAnUnusedName()
+    public async Task WriteKeepsAnExistingSiblingFileAndUsesAnUnusedName()
     {
         string chosenPath = TestFiles.NewTempFilePath("layer-image-keep-", ".png");
         var jobs = LayerImageOutputPlanner.Plan(
@@ -190,7 +190,7 @@ public sealed class LayerImageFileWriterTests
         try
         {
             TestFiles.WriteBytes(chosenPath, original);
-            var paths = LayerImageFileWriter.Write(
+            var paths = await LayerImageFileWriter.WriteAsync(
                 jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
             written.AddRange(paths);
 
@@ -212,7 +212,7 @@ public sealed class LayerImageFileWriterTests
     }
 
     [Fact]
-    public void WriteKeepsASiblingFileThatAppearsAfterTheNamesAreChosen()
+    public async Task WriteKeepsASiblingFileThatAppearsAfterTheNamesAreChosen()
     {
         string chosenPath = TestFiles.NewTempFilePath("layer-image-race-", ".png");
         var jobs = LayerImageOutputPlanner.Plan(
@@ -225,7 +225,7 @@ public sealed class LayerImageFileWriterTests
         try
         {
             // The pad lookup runs after the destinations were resolved and before the file is opened.
-            var paths = LayerImageFileWriter.Write(
+            var paths = await LayerImageFileWriter.WriteAsync(
                 jobs,
                 name =>
                 {
@@ -265,7 +265,7 @@ public sealed class LayerImageFileWriterTests
             new List<string> { "A" }, LayerImageOutputMode.OneImage, Path.GetFileNameWithoutExtension(chosenPath));
         try
         {
-            LayerImageFileWriter.Write(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
+            await LayerImageFileWriter.WriteAsync(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(format), chosenPath);
 
             await using var stream = File.OpenRead(chosenPath);
             var actual = new byte[signature.Length];
@@ -288,7 +288,7 @@ public sealed class LayerImageFileWriterTests
         var size = CreateSize();
         try
         {
-            LayerImageFileWriter.Write(jobs, name =>
+            await LayerImageFileWriter.WriteAsync(jobs, name =>
             {
                 visited.Add(name);
                 return CreateLayer(name);
@@ -317,7 +317,7 @@ public sealed class LayerImageFileWriterTests
         var jobs = LayerImageOutputPlanner.Plan(new List<string> { "A" }, LayerImageOutputMode.OneImage, "chosen");
         try
         {
-            LayerImageFileWriter.Write(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
+            await LayerImageFileWriter.WriteAsync(jobs, CreateLayer, CreateSize(), 2m, false, LayerImageTestSupport.EncodingFor(DxfLayerImageFormat.Png), chosenPath);
 
             Assert.True(File.Exists(chosenPath));
         }
@@ -328,7 +328,7 @@ public sealed class LayerImageFileWriterTests
     }
 
     [Fact]
-    public void WriteLeavesEarlierFilesAndPropagatesTheOriginalFailure()
+    public async Task WriteLeavesEarlierFilesAndPropagatesTheOriginalFailure()
     {
         string chosenPath = TestFiles.NewTempFilePath("layer-image-failure-", ".png");
         var jobs = LayerImageOutputPlanner.Plan(
@@ -348,7 +348,7 @@ public sealed class LayerImageFileWriterTests
         });
         try
         {
-            var actual = Assert.Throws<InvalidOperationException>(() => LayerImageFileWriter.Write(
+            var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => LayerImageFileWriter.WriteAsync(
                 jobs, CreateLayer, CreateSize(), 2m, false, encoding, chosenPath));
 
             Assert.Same(failure, actual);

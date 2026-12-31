@@ -12,6 +12,19 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class PreviewImageFileWriterBehaviorTests
 {
+    [Fact]
+    public async Task InterruptedImageWriteKeepsThePreviousFileAsync()
+    {
+        string path = TestFiles.NewTempFilePath("preview-", ".png");
+        byte[] original = [1, 2, 3];
+        TestFiles.WriteBytes(path, original);
+        using var encoded = new InterruptedImageStream();
+
+        await Assert.ThrowsAsync<IOException>(() => PreviewImageWriter.SaveEncodedImageAsync(encoded, path));
+
+        Assert.Equal(original, TestFiles.ReadBytes(path));
+    }
+
     [AvaloniaFact]
     public async Task SavePreviewPng_OverwritesLongerFileWithDecodablePixelsAndNoOldSuffixAsync()
     {
@@ -39,6 +52,15 @@ public sealed class PreviewImageFileWriterBehaviorTests
         Assert.Equal((byte)'B', bytes[0]);
         Assert.Equal((byte)'M', bytes[1]);
         AssertSamplePixels(bytes);
+    }
+
+    private sealed class InterruptedImageStream : MemoryStream
+    {
+        public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken)
+        {
+            await destination.WriteAsync(new byte[] { 4, 5 }, cancellationToken);
+            throw new IOException("Image write interrupted.");
+        }
     }
 
     private static Bitmap CreateBitmap()
