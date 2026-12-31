@@ -78,14 +78,15 @@ public sealed partial class SimulationHostViewModel : ObservableObject
         SourceRevision = revision;
     }
 
-    partial void OnCurrentWorkspaceChanged(SimulationWorkspaceViewModel? value)
+    partial void OnCurrentWorkspaceChanged(SimulationWorkspaceViewModel? oldValue, SimulationWorkspaceViewModel? newValue)
     {
+        oldValue?.StopPlayback();
         OnPropertyChanged(nameof(HasWorkspace));
         OnPropertyChanged(nameof(HasNoWorkspace));
         OnPropertyChanged(nameof(HasWorkspaceFailureOverlay));
         OnPropertyChanged(nameof(IsWorkspaceStale));
         OnPropertyChanged(nameof(CanAutoRefreshCurrentWorkspace));
-        if (value is not null)
+        if (newValue is not null)
         {
             BuildFailureText = string.Empty;
         }

@@ -207,7 +207,7 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
     public CopperPillarPathReplayResult ReplayCopperPath(Point2 start, Point2 end, int stepCount) =>
         _copper.ReplayCopperPath(start, end, stepCount);
 
-    private void StopPlayback() => _playback.Stop();
+    internal void StopPlayback() => _playback.Stop();
 
     private static Dictionary<int, int> BuildCadOutputFwDiffByRegularPadId(SimulationWorkspaceSession session) =>
         session.CadOutputFwDiffGrid.Pads.ToDictionary(

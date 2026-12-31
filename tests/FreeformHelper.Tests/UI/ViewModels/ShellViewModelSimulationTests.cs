@@ -120,9 +120,10 @@ public sealed class ShellViewModelSimulationTests
         if (useCsv)
         {
             workspace.PickOpenDiffCsvPathsAsync = () =>
-                Task.FromResult<IReadOnlyList<string>>([SimulationWorkspaceTestData.WriteSingleFrameCsv()]);
+                Task.FromResult<IReadOnlyList<string>>([SimulationWorkspaceTestData.WriteTwoFrameCsv()]);
             await workspace.ImportCsvCommand.ExecuteAsync(null);
             Assert.True(workspace.HasCsvData);
+            workspace.TogglePlaybackCommand.Execute(null);
         }
         else
         {
@@ -146,8 +147,10 @@ public sealed class ShellViewModelSimulationTests
         Assert.True(shell.Simulation.IsWorkspaceStale);
         Assert.Equal(useCsv, workspace.HasCsvData);
         Assert.Equal(!useCsv, workspace.HasManualOverrides);
+        Assert.Equal(useCsv, workspace.IsPlaybackRunning);
 
         await shell.Simulation.OpenSimulationCommand.ExecuteAsync(null);
+        Assert.False(workspace.IsPlaybackRunning);
         Assert.NotSame(workspace, shell.Simulation.CurrentWorkspace);
         Assert.False(shell.Simulation.IsWorkspaceStale);
     }
