@@ -192,12 +192,14 @@ public sealed partial class FreeformHelperViewModel
             file, status.ReportProgress,
             new DxfProjectCadOperations(
                 TryLoad: options => TryLoadProjectCad(file, path, options),
-                ClearVisibleIndexMap: () => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>()),
+                ClearVisibleIndexMap: ClearVisibleIndexMap,
                 KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file)));
+
+    private void ClearVisibleIndexMap() => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>());
 
     private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
     {
-        var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options, file.HasCadPadEdits());
+        var outcome = _cadLoadUseCase.TryLoadProjectDrawing(file, options);
         if (outcome is null) return null;
 
         return new DxfProjectCad(
@@ -211,10 +213,11 @@ public sealed partial class FreeformHelperViewModel
     private async Task<DxfCombinedGroupReplayResult> InstallProjectCadAsync(ProjectFile file, CadLoadOutcome outcome)
     {
         // Project load and reopening a missing DXF both replay IDs through this entry.
-        if (file.DxfSourceSha256 is { } expected && expected != outcome.SourceSha256 && file.HasCadPadEdits())
+        if (outcome.GetReplayError(file) is { } reason)
         {
             ClearDxfLayerCatalog();
-            return _cadEditReplay.KeepWithoutCad(file, "The DXF file has changed");
+            ClearVisibleIndexMap();
+            return _cadEditReplay.KeepWithoutCad(file, reason);
         }
 
         PersistedDxfEditProjectState edits = DxfEditStateCapture.CaptureProjectState(file);

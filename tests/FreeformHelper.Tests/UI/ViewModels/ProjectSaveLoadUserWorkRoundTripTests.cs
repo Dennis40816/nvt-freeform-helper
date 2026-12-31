@@ -28,7 +28,7 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         var path = files.PathFor("input.dxf");
         TestFiles.CopyOverwriting(CreateTempDxfFile(ReversedPads(original)), path);
         var loaded = await LoadFreshAsync(files);
-        await HideFirstPadAsync(loaded);
+        await HidePadAsync(loaded, 0);
         var expected = Assert.Single(loaded.CadPads).Layer;
         var next = files.PathFor("next.json");
         await new JsonProjectStore().SaveAsync(next, new ProjectFile(), TestContext.Current.CancellationToken);
@@ -51,7 +51,7 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
         var reordered = CreateTempDxfFile(ReversedPads(vm));
-        await HideFirstPadAsync(vm);
+        await HidePadAsync(vm, 0);
         TestFiles.CopyOverwriting(reordered, files.PathFor("input.dxf"));
         vm.ConfirmEmbedDxfAsync = () => Task.FromResult(true);
 
@@ -65,9 +65,9 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         vm.CadPads.Reverse().Select(static pad =>
             (pad.Layer, pad.Bounds.MinX, pad.Bounds.MinY, pad.Bounds.MaxX, pad.Bounds.MaxY)).ToArray();
 
-    private static async Task HideFirstPadAsync(FreeformHelperViewModel vm)
+    private static async Task HidePadAsync(FreeformHelperViewModel vm, int index)
     {
-        await SelectCadPadsAsync(vm, [vm.CadPads[0].Id]);
+        await SelectCadPadsAsync(vm, [vm.CadPads[index].Id]);
         vm.DeleteSelectedCadPadsCommand.Execute(null);
         await WaitForGridRebuildAsync(vm);
         Assert.Single(vm.CadPads);
@@ -83,7 +83,7 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         var path = files.PathFor("input.dxf");
         var original = TestFiles.ReadBytes(path);
         var reordered = CreateTempDxfFile(ReversedPads(vm));
-        await HideFirstPadAsync(vm);
+        await HidePadAsync(vm, 0);
         Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
         if (unusableCopy)
         {
@@ -112,7 +112,7 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
-        await HideFirstPadAsync(vm);
+        await HidePadAsync(vm, 0);
         Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
         await StoreUnusableDxfAsync(files, legacy: true);
 
@@ -120,6 +120,53 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
 
         Assert.Equal(CaptureVisibleCad(vm), CaptureVisibleCad(loaded));
         Assert.Contains("external DXF", loaded.StatusText, StringComparison.Ordinal);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("original")]
+    [InlineData("missing")]
+    [InlineData("older")]
+    [InlineData("unreadable")]
+    public async Task LegacyBackupKeepsHiddenPadMissingFromEmbeddedDrawingAsync(string external)
+    {
+        using var files = new LoadingModeTestScope();
+        var edited = await DxfCharacterizationWorkspace.OpenAsync(files);
+        int hiddenId = edited.CadPads[1].Id;
+        await HidePadAsync(edited, 1);
+        Assert.True(await edited.SaveProjectAsync(), edited.StatusText);
+
+        // An old backup could still embed the drawing from before the second pad was added.
+        var path = files.PathFor("project.json");
+        var backup = JsonProjectStore.Load(path);
+        backup.DxfSourceSha256 = null;
+        string older = CreateTempDxfFile(ReversedPads(edited));
+        backup.EmbeddedDxf = TestFiles.ReadBytes(older);
+        backup.LastDxfPath = external switch
+        {
+            "missing" => files.PathFor("missing.dxf"),
+            "older" => older,
+            "unreadable" => CreateTempDxfFile(),
+            _ => backup.LastDxfPath
+        };
+
+        await new JsonProjectStore().SaveAsync(path, backup, TestContext.Current.CancellationToken);
+        var loaded = await LoadFreshAsync(files);
+
+        if (external == "original")
+        {
+            Assert.Equal(CaptureVisibleCad(edited), CaptureVisibleCad(loaded));
+            Assert.Equal(1, loaded.DeletedCadPadCount);
+            Assert.Contains("external DXF", loaded.StatusText, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Empty(loaded.CadPads);
+            Assert.Contains("missing pads", loaded.StatusText, StringComparison.Ordinal);
+            Assert.Contains("The saved DXF edits are kept", loaded.StatusText, StringComparison.Ordinal);
+        }
+
+        Assert.True(await loaded.SaveProjectAsync(), loaded.StatusText);
+        Assert.Equal(hiddenId, Assert.Single(JsonProjectStore.Load(path).HiddenCadPadIds));
     }
 
     private static async Task StoreUnusableDxfAsync(LoadingModeTestScope files, bool legacy)
@@ -145,7 +192,7 @@ public sealed class ProjectSaveLoadUserWorkRoundTripTests
         var reversed = ReversedPads(original);
         if (hidePad)
         {
-            await HideFirstPadAsync(original);
+            await HidePadAsync(original, 0);
         }
 
         original.ConfirmEmbedDxfAsync = () => Task.FromResult(true);

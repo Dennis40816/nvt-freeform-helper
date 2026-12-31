@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.Infrastructure.Dxf;
+using FreeformHelper.Infrastructure.Project;
 
 namespace FreeformHelper.UI.Services;
 
@@ -60,6 +61,28 @@ public sealed class CadLoadUseCase
             Content = content,
             SourceSha256 = Convert.ToHexString(SHA256.HashData(content)),
         };
+    }
+
+    internal CadLoadOutcome? TryLoadProjectDrawing(ProjectFile file, DxfImportOptions options)
+    {
+        var outcome = TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options, file.HasCadPadEdits());
+        if (outcome is not { Source: CadLoadSource.Embedded } || !file.IsMissingSourcePads(outcome.Cad))
+        {
+            return outcome;
+        }
+
+        const string problem = "The stored DXF is missing pads needed for the saved edits";
+        try
+        {
+            var external = TryLoadFromPath(file.LastDxfPath, options);
+            return external is null
+                ? outcome with { ReplayError = problem }
+                : external with { FallbackWarning = $"Warning: {problem}. Using the external DXF file." };
+        }
+        catch (Exception ex) when (ExceptionPolicy.IsRecoverable(ex))
+        {
+            return outcome with { ReplayError = $"{problem}. The external DXF could not be read ({ex.Message})" };
+        }
     }
 
     public CadLoadOutcome? TryLoadFromProject(
@@ -137,5 +160,18 @@ public sealed record CadLoadOutcome(
 {
     internal byte[]? Content { get; init; }
     internal string? SourceSha256 { get; init; }
+    internal string? ReplayError { get; init; }
     internal DxfImportOptions? ImportOptions { get; init; }
+
+    internal string? GetReplayError(ProjectFile file)
+    {
+        if (file.DxfSourceSha256 is { } expected && expected != SourceSha256 && file.HasCadPadEdits())
+        {
+            return "The DXF file has changed";
+        }
+
+        return Source == CadLoadSource.Path && file.IsMissingSourcePads(Cad)
+            ? "The external DXF is missing pads needed for the saved edits"
+            : ReplayError;
+    }
 }

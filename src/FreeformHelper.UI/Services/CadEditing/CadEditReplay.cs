@@ -59,13 +59,14 @@ internal sealed class CadEditReplay(
         return replay;
     }
 
-    internal DxfCombinedGroupReplayResult KeepWithoutCad(ProjectFile file, string reason = "The DXF file was not found")
+    internal DxfCombinedGroupReplayResult KeepWithoutCad(ProjectFile file, string? reason = null)
     {
         var replay = ClearWithoutCad(DxfEditStateCapture.CaptureProjectState(file), publication.Capture());
-        if (!string.IsNullOrWhiteSpace(file.LastDxfPath))
+        var path = string.IsNullOrWhiteSpace(file.LastDxfPath) ? string.Empty : $": {file.LastDxfPath}";
+        if (reason is not null || path.Length > 0)
         {
-            replay.CadFallbackWarning =
-                $"Warning: {reason}: {file.LastDxfPath}. The saved DXF edits are kept in the project.";
+            reason ??= "The DXF file was not found";
+            replay.CadFallbackWarning = $"Warning: {reason}{path}. The saved DXF edits are kept in the project.";
         }
 
         return replay;

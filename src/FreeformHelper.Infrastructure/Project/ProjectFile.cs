@@ -37,7 +37,7 @@ public sealed class ProjectFile
     /// <summary>The DXF source path, preferred unless saved pad IDs depend on an embedded drawing.</summary>
     public string? LastDxfPath { get; set; }
 
-    /// <summary>SHA-256 of the imported DXF bytes. Older projects omit it and replay edits as before.</summary>
+    /// <summary>SHA-256 of the imported DXF bytes. Older projects omit it.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DxfSourceSha256 { get; set; }
 
@@ -51,12 +51,33 @@ public sealed class ProjectFile
     public byte[]? EmbeddedDxf { get; set; }
 
     /// <summary>Whether saved edits refer to CAD pad IDs assigned in drawing order.</summary>
-    public bool HasCadPadEdits() =>
-        HiddenCadPadIds.Count > 0 || VisibleDuplicateCadPadIds.Count > 0 ||
-        DxfCadLayerOverrides.Count > 0 || DxfCadGeometryOverrides.Count > 0 || DxfCombinedCadGroups.Count > 0 ||
-        CadPadCustomValues.Count > 0 || DxfRegularMappingOverrides.Count > 0 ||
-        CadOutputFwDiffIndexOverrides.Count > 0 || CadOutputFwDiffIndexAnchorCadPadId.HasValue ||
-        CadOutputFwDiffIndexAnchorCadPadByIc.Count > 0;
+    public bool HasCadPadEdits() => EditedCadPadIds().Any();
+
+    /// <summary>Old backups could embed an earlier drawing than the one used for edits.</summary>
+    public bool IsMissingSourcePads(CadPadSet cad)
+    {
+        ArgumentNullException.ThrowIfNull(cad);
+        if (DxfSourceSha256 is not null || EmbeddedDxf is not { Length: > 0 })
+        {
+            return false;
+        }
+
+        var missing = EditedCadPadIds().ToHashSet();
+        // Replay creates merge outputs, so they need not exist in the original DXF.
+        missing.ExceptWith(DxfCombinedCadGroups.SelectMany(static group => group.OutputPads).Select(static pad => pad.Id));
+        missing.ExceptWith(cad.Pads.Select(static pad => pad.Id));
+        return missing.Count > 0;
+    }
+
+    private IEnumerable<int> EditedCadPadIds()
+    {
+        var ids = HiddenCadPadIds.Concat(VisibleDuplicateCadPadIds)
+            .Concat(DxfCadLayerOverrides.Keys).Concat(DxfCadGeometryOverrides.Keys)
+            .Concat(DxfCombinedCadGroups.SelectMany(static group => group.SourceCadIds))
+            .Concat(CadPadCustomValues.Keys).Concat(DxfRegularMappingOverrides.Keys)
+            .Concat(CadOutputFwDiffIndexOverrides.Keys).Concat(CadOutputFwDiffIndexAnchorCadPadByIc.Values);
+        return CadOutputFwDiffIndexAnchorCadPadId is int anchor ? ids.Append(anchor) : ids;
+    }
 
     /// <summary>
     /// The source label for embedded visibility-mask bytes.
