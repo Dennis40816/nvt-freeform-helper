@@ -5,7 +5,7 @@ using FreeformHelper.UI.UseCases.ProjectLoad;
 
 namespace FreeformHelper.UI.ViewModels.Project;
 
-/// <summary>Applies an accepted document in the existing observable order, including partial failure state.</summary>
+/// <summary>Reads the drawing before replacing the open project, then rebuilds the grid and replays the workflow.</summary>
 internal sealed class ProjectLoadApplier(
     ProjectApplyPorts apply,
     ProjectCadPorts cad,
@@ -24,17 +24,10 @@ internal sealed class ProjectLoadApplier(
         _operations.Info("Loading project: {0}", path);
         var originalSuppressAppGeneralPersistence = _apply.GetSuppressPersistence();
         _apply.SetSuppressPersistence(true);
-        _apply.InstallDocument(file);
-        _apply.InvalidateWorkflowSnapshot();
-        _apply.SetPath(path);
         try
         {
             using var sourceChangeBatch = _apply.BeginSourceChangeBatch();
-            var applyStateSw = Stopwatch.StartNew();
-            ApplyLoadedProjectSettings(file, path, status);
-            applyStateSw.Stop();
-
-            var cadReload = await ReloadCadAfterProjectLoadAsync(file, path, status);
+            var (applyStateElapsedMs, cadReload) = await LoadAndApplyAsync(file, path, status);
 
             string? warning = null;
             cadReload.CombinedGroupReplay?.ReportWarnings(message => warning = message, message => _operations.WarnFormat("{0}", message));
@@ -56,11 +49,11 @@ internal sealed class ProjectLoadApplier(
             }
 
             totalSw.Stop();
-            LogProjectLoadTiming(path, persistenceElapsedMs, totalSw.ElapsedMilliseconds, applyStateSw.ElapsedMilliseconds, cadReload);
+            LogProjectLoadTiming(path, persistenceElapsedMs, totalSw.ElapsedMilliseconds, applyStateElapsedMs, cadReload);
 
             return new ProjectLoadApplyTiming(
                 TotalElapsedMs: totalSw.ElapsedMilliseconds,
-                ApplyStateElapsedMs: applyStateSw.ElapsedMilliseconds,
+                ApplyStateElapsedMs: applyStateElapsedMs,
                 DxfElapsedMs: cadReload.DxfElapsedMs,
                 RebuildElapsedMs: cadReload.RebuildElapsedMs,
                 Step1ReplayElapsedMs: cadReload.ReplayTiming.Step1ReplayElapsedMs,
@@ -74,8 +67,11 @@ internal sealed class ProjectLoadApplier(
         }
     }
 
-    private void ApplyLoadedProjectSettings(ProjectFile file, string path, ProjectOperationStatus status)
+    private void InstallProject(ProjectFile file, string path, ProjectOperationStatus status)
     {
+        _apply.InstallDocument(file);
+        _apply.InvalidateWorkflowSnapshot();
+        _apply.SetPath(path);
         _apply.ReplaceCustomPadValues(file);
         _apply.LoadSettings(file.Settings);
         _apply.ApplyView(file.UiSnapshot.View);
@@ -88,15 +84,26 @@ internal sealed class ProjectLoadApplier(
         _apply.DeferAppPersistence();
     }
 
-    private async Task<ProjectLoadCadReload> ReloadCadAfterProjectLoadAsync(ProjectFile file, string path, ProjectOperationStatus status)
+    private async Task<(long ApplyStateElapsedMs, ProjectLoadCadReload CadReload)> LoadAndApplyAsync(
+        ProjectFile file, string path, ProjectOperationStatus status)
     {
-        var dxfElapsedMs = 0L;
-        var rebuildElapsedMs = 0L;
+        var dxfSw = new Stopwatch();
+        var applyStateSw = new Stopwatch();
+        var rebuildSw = new Stopwatch();
         var replayTiming = ProjectLoadReplayTiming.Empty;
         DxfCombinedGroupReplayResult? combinedGroupReplay = null;
 
-        using (_apply.EnterSettingsLoading())
+        await _apply.RunCadOverlayAsync(async () =>
         {
+            dxfSw.Start();
+            var loaded = await Task.Run(() => _cad.TryLoad(file, path));
+            dxfSw.Stop();
+
+            applyStateSw.Start();
+            InstallProject(file, path, status);
+            applyStateSw.Stop();
+
+            using var settingsLoading = _apply.EnterSettingsLoading();
             _apply.ResetCad();
             _apply.ResetCadEditBaseline();
             _apply.ClearCadBuildCache();
@@ -104,20 +111,17 @@ internal sealed class ProjectLoadApplier(
             _apply.PublishEmptyCadPads();
             _apply.DetachLayerToggles();
 
-            await _apply.RunCadOverlayAsync(async () =>
-            {
-                (dxfElapsedMs, combinedGroupReplay) = await _cad.LoadAsync(file, path, status);
+            combinedGroupReplay = await _cad.ApplyAsync(file, loaded, status);
 
-                var rebuildSw = Stopwatch.StartNew();
-                await _apply.RebuildGridAsync();
-                rebuildSw.Stop();
-                rebuildElapsedMs = rebuildSw.ElapsedMilliseconds;
+            rebuildSw.Start();
+            await _apply.RebuildGridAsync();
+            rebuildSw.Stop();
 
-                replayTiming = await ReplayWorkflowStepsAfterProjectLoadAsync();
-            });
-        }
+            replayTiming = await ReplayWorkflowStepsAfterProjectLoadAsync();
+        });
 
-        return new ProjectLoadCadReload(dxfElapsedMs, rebuildElapsedMs, replayTiming, combinedGroupReplay);
+        return (applyStateSw.ElapsedMilliseconds,
+            new ProjectLoadCadReload(dxfSw.ElapsedMilliseconds, rebuildSw.ElapsedMilliseconds, replayTiming, combinedGroupReplay));
     }
 
     private void LogProjectLoadTiming(string path, long persistenceElapsedMs, long totalElapsedMs, long applyStateElapsedMs, ProjectLoadCadReload cadReload)

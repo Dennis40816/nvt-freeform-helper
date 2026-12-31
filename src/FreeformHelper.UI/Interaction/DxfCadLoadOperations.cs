@@ -18,7 +18,6 @@ internal sealed record DxfCadLoadOperations(
     Action SyncDuplicates);
 
 internal sealed record DxfProjectCadOperations(
-    Func<DxfImportOptions, DxfProjectCad?> TryLoad,
     Action ClearVisibleIndexMap,
     Func<DxfCombinedGroupReplayResult> KeepEditsWithoutCad);
 
