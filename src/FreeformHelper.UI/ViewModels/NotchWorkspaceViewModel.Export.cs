@@ -120,6 +120,7 @@ public sealed partial class NotchWorkspaceViewModel
         _notchExportWorkflow.ReportExportStage(exportKind, 3, "Waiting row selection dialog");
         NotchExportSelectionViewModel selectionViewModel = CreateNotchExportSelectionViewModel(
             table, allowExportTypeSelection, generation.ExportSettings.Notch.NullValue);
+        selectionViewModel.ReadSafetyAudit = _exportOperations.ReadSafetyAudit;
         selectionViewModel.AttachSimulationSafetyAudit(safetyAudit, refreshMessage);
         var selectedTable = await _exportOperations.GetSelectionDialog()!(selectionViewModel);
         if (selectedTable is null)

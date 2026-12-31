@@ -153,6 +153,47 @@ public sealed class NotchExportCurrencyBehaviorTests
     }
 
     [AvaloniaFact]
+    public async Task ExportNotchCommand_PlaybackExceedsEmsCapDuringReview_DoesNotWriteFile()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = false };
+        var session = await vm.CreateSimulationWorkspaceSessionAsync(silent: true);
+        Assert.NotNull(session);
+        var simulation = SimulationWorkspaceTestData.CreateViewModel(session);
+        shell.Simulation.CurrentWorkspace = simulation;
+        var csv = TestFiles.WriteTempCsv(
+            """
+            Xch:"2",Ych:"1"
+            timestamp(0:0:0),DiffData:
+            100,50
+            timestamp(0:0:1),DiffData:
+            600,600
+            """);
+        simulation.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>([csv]);
+        await simulation.ImportCsvAsync();
+        simulation.IsPlaybackLoopEnabled = false;
+        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
+        {
+            Assert.True(selection.HasSimulationSafetyAudit);
+            Assert.False(selection.IsExportBlockedBySimulationSafety);
+            simulation.TogglePlaybackCommand.Execute(null);
+            await HeadlessUiPump.WaitUntilAsync(() => !simulation.IsPlaybackRunning, "Playback did not finish.");
+            return selection.BuildSelectedTable();
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAsync;
+        vm.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+
+        Assert.True(simulation.HasSimulationSafetyViolations);
+        Assert.False(File.Exists(files.ExportPath), "The current frame exceeds the EMS cap.");
+        Assert.Contains("Export blocked by EMS safety", vm.NotchExportSummary, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
     public async Task ExportNotchCommand_PreviewFilterAndHideRestore_StillWritesFile()
     {
         using var culture = TestCulture.UseEnUs();
