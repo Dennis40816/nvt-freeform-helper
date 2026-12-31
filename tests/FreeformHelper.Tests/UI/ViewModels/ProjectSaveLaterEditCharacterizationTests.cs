@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Project;
 using Xunit;
 
 namespace FreeformHelper.Tests;
 
 /// <summary>
-/// A setting that changes while a save is still writing is not in the file, so the save keeps the
-/// project unsaved and reports that it did not finish (issue #64, inventory finding SETTINGS-D03).
+/// Edits after capture keep the project unsaved and require another save (issue #64).
 /// </summary>
 [Collection("HeadlessUiSerial")]
 public sealed class ProjectSaveLaterEditCharacterizationTests
@@ -50,6 +51,36 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
 
         vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
         Assert.True(await vm.SaveProjectAsync());
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task SaveProject_ClearStep2RemovesManualTagWhileSavePending_StaysUnsavedAsync()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        var vm = await files.CreateSavedCadAsync("project.json");
+        var pad = vm.RegularPads[0];
+        vm.ApplyCanvasSelection([], [pad.RegularPadId]);
+        vm.SetFreeformXCommand.Execute(null);
+        Assert.Equal(FreeformType.XWay, pad.Freeform);
+
+        var path = files.PathFor("project.json");
+        using var gate = new SemaphoreSlim(0, 1);
+        vm.PickSaveProjectPathAsync = () => WaitForGateAsync(gate, path);
+        var save = vm.SaveProjectAsync();
+        vm.ClearStep2ResultCommand.Execute(null);
+        gate.Release();
+
+        Assert.False(await save);
+        Assert.Equal(FreeformType.None, pad.Freeform);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.ShouldPromptSaveOnExit());
+        Assert.Contains("Save again.", vm.StatusText, StringComparison.Ordinal);
+
+        vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.Empty(JsonProjectStore.Load(path).FreeformOverrides);
+        vm.ClearStep2ResultCommand.Execute(null);
         Assert.False(vm.HasUnsavedChanges);
     }
 
