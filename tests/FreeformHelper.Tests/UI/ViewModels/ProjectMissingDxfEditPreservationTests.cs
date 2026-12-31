@@ -111,6 +111,42 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.Equal(outputId, Assert.Single(Assert.Single(recovered.DxfCombinedCadGroups).OutputPads).Id);
     }
 
+    /// <summary>Opening a moved drawing starts with automatic bounds and no reference layer.</summary>
+    [AvaloniaFact]
+    public async Task OpeningMovedDxfDoesNotInheritLayerChoicesFromPreviousProjectAsync()
+    {
+        using var previous = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(previous);
+        vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+        vm.SelectedBoundLayerOption = Assert.Single(vm.BoundLayerOptions, option => option.Name == "alpha");
+        vm.SelectedRegularSourceLayerOption = Assert.Single(vm.RegularSourceLayerOptions, option => option.Name == "beta");
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(await vm.SaveProjectAsync());
+
+        using var next = new LoadingModeTestScope();
+        var saved = await DxfCharacterizationWorkspace.OpenAsync(next);
+        saved.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+        saved.SelectedBoundLayerOption = Assert.Single(saved.BoundLayerOptions, option => option.Name == "beta");
+        saved.SelectedRegularSourceLayerOption = Assert.Single(saved.RegularSourceLayerOptions, option => option.Name == "alpha");
+        await WaitForGridRebuildAsync(saved);
+        Assert.True(await saved.SaveProjectAsync());
+        string drawing = next.PathFor("input.dxf");
+        string moved = next.PathFor("moved.dxf");
+        TestFiles.CopyOverwriting(drawing, moved);
+        File.Delete(drawing);
+
+        Assert.True((await vm.LoadProjectFromPathAsync(next.PathFor("project.json"))).IsLoaded);
+        Assert.Empty(vm.CadPads);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(moved);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Multiple(
+            () => Assert.Null(vm.SelectedBoundLayerOption.Name),
+            () => Assert.Null(vm.SelectedRegularSourceLayerOption.Name),
+            () => Assert.Equal(vm.CadPads.Max(pad => pad.Bounds.MaxX), vm.RegularPads.Max(pad => pad.Bounds.MaxX), 6));
+    }
+
     /// <summary>Replacement pads keep their own geometry even when the old merge used the same IDs.</summary>
     [AvaloniaFact]
     public async Task ReplacingMissingDxfDropsUnrestoredMergesBeforeSavingAsync()
