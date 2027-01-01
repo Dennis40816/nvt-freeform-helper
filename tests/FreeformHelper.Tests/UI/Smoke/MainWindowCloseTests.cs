@@ -2,6 +2,7 @@
 
 using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -80,27 +81,27 @@ public sealed class MainWindowCloseTests
     }
 
     [AvaloniaFact]
-    public async Task OnClosing_SaveSucceeds_ClosesExactlyOnce()
+    public async Task OnClosing_SaveAfterLeavingWorkspace_WritesProjectAndClosesExactlyOnce()
     {
-        var directory = TestFiles.CreateTempDirectory();
-        try
-        {
-            using var fixture = new ClosingWindowFixture(_ => Task.FromResult<bool?>(true));
-            var path = Path.Combine(directory.FullName, "saved.json");
-            fixture.Helper.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
+        using var fixture = new ClosingWindowFixture(_ => Task.FromResult<bool?>(true));
+        var shell = Assert.IsType<ShellViewModel>(fixture.Window.DataContext);
+        shell.ShowWorkspaceCommand.Execute(null);
+        await HeadlessUiPump.FlushQueueAsync();
+        Assert.NotNull(fixture.Helper.PickSaveProjectPathAsync);
+        var path = TestFiles.NewTempFilePath("save-on-exit-", ".json");
+        fixture.Helper.PickSaveProjectPathAsync = () => Task.FromResult<string?>(path);
 
-            fixture.Window.Close();
-            await fixture.Closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        shell.ShowHowToUseCommand.Execute(null);
+        await HeadlessUiPump.FlushQueueAsync();
+        fixture.Window.Close();
 
-            Assert.Equal(1, fixture.ClosedCount);
-            Assert.False(fixture.Helper.HasUnsavedChanges);
-            Assert.False(fixture.Window.IsVisible);
-            Assert.True(File.Exists(path));
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
+        var save = Assert.IsAssignableFrom<Task<bool>>(fixture.Helper.SaveProjectCommand.ExecutionTask);
+        Assert.True(await save, fixture.Helper.StatusText);
+        await fixture.Closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(1, fixture.ClosedCount);
+        Assert.False(fixture.Helper.HasUnsavedChanges);
+        Assert.False(fixture.Window.IsVisible);
+        Assert.True(File.Exists(path));
     }
 
     [AvaloniaFact]

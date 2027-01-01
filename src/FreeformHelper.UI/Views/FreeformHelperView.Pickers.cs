@@ -69,10 +69,8 @@ public sealed partial class FreeformHelperView
         viewModel.PickOpenDxfPathAsync = null;
         viewModel.RegularMask.PickOpenRegularVisibilityMaskPathAsync = null;
         viewModel.PickLoadProjectPathAsync = null;
-        viewModel.PickSaveProjectPathAsync = null;
         viewModel.PickSaveNotchPathAsync = null;
         viewModel.CadExport.Dialogs.PickSaveExportPathAsync = null;
-        viewModel.ConfirmEmbedDxfAsync = null;
         viewModel.ProjectDialogs.ConfirmSaveBeforeLoadAsync = null;
         viewModel.EnsureNoPendingEdits = null;
         viewModel.OpenNotchDetailAsync = null;
@@ -107,12 +105,8 @@ public sealed partial class FreeformHelperView
         viewModel.PickOpenDxfPathAsync = pickers.OpenDxfAsync;
         viewModel.RegularMask.PickOpenRegularVisibilityMaskPathAsync = pickers.OpenRegularVisibilityMaskAsync;
         viewModel.PickLoadProjectPathAsync = pickers.OpenProjectAsync;
-        viewModel.PickSaveProjectPathAsync = pickers.SaveProjectAsync;
         viewModel.PickSaveNotchPathAsync = pickers.SaveNotchAsync;
         viewModel.CadExport.Dialogs.PickSaveExportPathAsync = pickers.SaveExportAsync;
-
-        // Delegates for the project save/load confirmation dialogs.
-        viewModel.ConfirmEmbedDxfAsync = () => ProjectDialogPrompts.ConfirmEmbedDxfAsync(TopLevel.GetTopLevel(this) as Window);
         viewModel.ProjectDialogs.ConfirmSaveBeforeLoadAsync = backupPath => ProjectDialogPrompts.ConfirmSaveBeforeLoadAsync(TopLevel.GetTopLevel(this) as Window, backupPath);
     }
 

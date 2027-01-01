@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using FreeformHelper.Tests.TestInfrastructure;
-using FreeformHelper.UI.ViewModels;
 using FreeformHelper.UI.Views;
 using Xunit;
 
@@ -16,29 +15,11 @@ public sealed class EmbedDxfConfirmDialogEntryTests
     [AvaloniaFact]
     public async Task EmbedDxfConfirmation_EmbedReturnsTrueAndSkipReturnsFalseAsync()
     {
-        HeadlessAppBootstrap.EnsureInitialized();
-        var viewModel = new FreeformHelperViewModel();
-        var view = new FreeformHelperView { DataContext = viewModel };
-        var owner = new Window { Content = view };
-        try
-        {
-            owner.Show();
-            await HeadlessUiPump.FlushQueueAsync();
-            var confirmEmbedDxfAsync = Assert.IsType<Func<Task<bool>>>(viewModel.ConfirmEmbedDxfAsync);
+        using var fixture = new ClosingWindowFixture(_ => Task.FromResult<bool?>(false));
+        var confirmEmbedDxfAsync = Assert.IsType<Func<Task<bool>>>(fixture.Helper.ConfirmEmbedDxfAsync);
 
-            Assert.True(await ChooseEmbedDxfAsync(owner, confirmEmbedDxfAsync, "Embed"));
-            Assert.False(await ChooseEmbedDxfAsync(owner, confirmEmbedDxfAsync, "Skip"));
-        }
-        finally
-        {
-            foreach (var window in owner.OwnedWindows.ToArray())
-            {
-                window.Close();
-            }
-
-            owner.Close();
-            await FreeformHelperViewModelTests.WaitForGridRebuildAsync(viewModel);
-        }
+        Assert.True(await ChooseEmbedDxfAsync(fixture.Window, confirmEmbedDxfAsync, "Embed"));
+        Assert.False(await ChooseEmbedDxfAsync(fixture.Window, confirmEmbedDxfAsync, "Skip"));
     }
 
     private static async Task<bool> ChooseEmbedDxfAsync(Window owner, Func<Task<bool>> confirmEmbedDxfAsync, string buttonText)
@@ -46,7 +27,7 @@ public sealed class EmbedDxfConfirmDialogEntryTests
         var result = confirmEmbedDxfAsync();
         await HeadlessUiPump.WaitUntilAsync(
             () => owner.OwnedWindows.OfType<ConfirmDialog>().Any(static dialog => dialog.IsVisible),
-            "The attached view did not open the Embed DXF confirmation dialog.");
+            "The main window did not open the Embed DXF confirmation dialog.");
         var dialog = Assert.Single(owner.OwnedWindows.OfType<ConfirmDialog>(), static window => window.IsVisible);
         await HeadlessUiPump.FlushQueueAsync();
         Assert.False(result.IsCompleted);

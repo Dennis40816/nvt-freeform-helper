@@ -43,8 +43,16 @@ public sealed partial class MainWindow : Window
 
     public void SetShellViewModel(ViewModels.ShellViewModel shellViewModel)
     {
+        var helper = shellViewModel.FreeformHelper;
+        helper.PickSaveProjectPathAsync = new MainWindowFilePickerService(StorageProvider).SaveProjectAsync;
+        helper.ConfirmEmbedDxfAsync = () => Views.ProjectDialogPrompts.ConfirmEmbedDxfAsync(this);
         DataContext = shellViewModel;
-        Closed += (_, _) => shellViewModel.Dispose();
+        Closed += (_, _) =>
+        {
+            helper.PickSaveProjectPathAsync = null;
+            helper.ConfirmEmbedDxfAsync = null;
+            shellViewModel.Dispose();
+        };
     }
 
     private void OnShellTabClick(object? sender, RoutedEventArgs e)
