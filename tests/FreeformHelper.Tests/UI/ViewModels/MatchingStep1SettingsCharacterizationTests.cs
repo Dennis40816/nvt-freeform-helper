@@ -255,7 +255,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
     }
 
     [AvaloniaFact]
-    public async Task ProjectLoadPublishesOptionsAndScopesBeforeRebuildPitchAndKeepsExistingUndo()
+    public async Task ProjectLoadPublishesOptionsAndScopesBeforeRebuildPitchAndDropsExistingUndo()
     {
         using var files = new ProjectLoadCharacterizationScope();
         var saved = files.CreateViewModel();
@@ -283,7 +283,7 @@ public sealed class MatchingStep1SettingsCharacterizationTests
 
         Assert.True(result.IsLoaded, result.Message);
         Assert.Equal(ExpectedLoadTrace(), trace.Events);
-        Assert.True(vm.CanUndo);
+        Assert.False(vm.CanUndo);
         Assert.False(vm.HasUnsavedChanges);
         Assert.Equal(0m, vm.PendingColumnWidth);
         Assert.Equal(0m, vm.PendingRowHeight);
@@ -296,29 +296,31 @@ public sealed class MatchingStep1SettingsCharacterizationTests
         var initial = (110m, 55m, false, false, false);
         return
         [
-            new("changing:SelectedScanOrder", initial, true, false),
-            new("changed:SelectedScanOrderOption", initial, true, false),
-            new("changed:SelectedScanOrder", initial, true, false),
-            new("changing:GridAlignmentMode", initial, true, false),
-            new("changed:SelectedGridAlignmentOption", initial, true, false),
-            new("changed:GridAlignmentMode", initial, true, false),
-            new("changing:RegularSourceMode", initial, true, false),
-            new("changed:SelectedRegularSourceModeOption", initial, true, false),
-            new("changed:RegularSourceMode", initial, true, false),
-            new("changed:IsPanelAlignment", initial, true, false),
-            new("changed:IsDxfLayerRegularSource", initial, true, false),
-            new("changing:ActiveAreaWidth", initial, true, false),
-            new("changed:ActiveAreaWidth", (120m, 55m, false, false, false), true, false),
-            new("changing:ActiveAreaHeight", (120m, 55m, false, false, false), true, false),
-            new("changed:ActiveAreaHeight", (120m, 60m, false, false, false), true, false),
-            new("changing:IsHeightColumnLocal", (120m, 60m, false, false, false), true, false),
-            new("changed:IsHeightColumnLocal", (120m, 60m, false, false, true), true, false),
-            new("changing:CascadeIcSettings", (120m, 60m, false, false, true), true, false),
-            new("changed:CascadeIcSettings", (120m, 60m, false, false, true), true, false),
-            new("changed:PitchSizeX", (120m, 60m, false, false, true), true, false),
-            new("changed:PitchSizeY", (120m, 60m, false, false, true), true, false),
-            new("changed:PitchSizeXSummary", (120m, 60m, false, false, true), true, false),
-            new("changed:PitchSizeYSummary", (120m, 60m, false, false, true), true, false),
+            // The load drops the undo history of the previous project before it applies the settings.
+            new("changed:CanUndo", initial, false, false),
+            new("changing:SelectedScanOrder", initial, false, false),
+            new("changed:SelectedScanOrderOption", initial, false, false),
+            new("changed:SelectedScanOrder", initial, false, false),
+            new("changing:GridAlignmentMode", initial, false, false),
+            new("changed:SelectedGridAlignmentOption", initial, false, false),
+            new("changed:GridAlignmentMode", initial, false, false),
+            new("changing:RegularSourceMode", initial, false, false),
+            new("changed:SelectedRegularSourceModeOption", initial, false, false),
+            new("changed:RegularSourceMode", initial, false, false),
+            new("changed:IsPanelAlignment", initial, false, false),
+            new("changed:IsDxfLayerRegularSource", initial, false, false),
+            new("changing:ActiveAreaWidth", initial, false, false),
+            new("changed:ActiveAreaWidth", (120m, 55m, false, false, false), false, false),
+            new("changing:ActiveAreaHeight", (120m, 55m, false, false, false), false, false),
+            new("changed:ActiveAreaHeight", (120m, 60m, false, false, false), false, false),
+            new("changing:IsHeightColumnLocal", (120m, 60m, false, false, false), false, false),
+            new("changed:IsHeightColumnLocal", (120m, 60m, false, false, true), false, false),
+            new("changing:CascadeIcSettings", (120m, 60m, false, false, true), false, false),
+            new("changed:CascadeIcSettings", (120m, 60m, false, false, true), false, false),
+            new("changed:PitchSizeX", (120m, 60m, false, false, true), false, false),
+            new("changed:PitchSizeY", (120m, 60m, false, false, true), false, false),
+            new("changed:PitchSizeXSummary", (120m, 60m, false, false, true), false, false),
+            new("changed:PitchSizeYSummary", (120m, 60m, false, false, true), false, false),
         ];
     }
 

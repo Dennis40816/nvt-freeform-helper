@@ -125,6 +125,8 @@ public sealed partial class FreeformHelperViewModel
         installDocument: file =>
         {
             _projectFile = file;
+            // Clear the history first, so the drawing replacement finds nothing and CanUndo changes once.
+            UndoCoordinator.Clear();
             OnDrawingReplaced();
         },
         invalidateWorkflowSnapshot: InvalidateWorkflowDataSnapshot,

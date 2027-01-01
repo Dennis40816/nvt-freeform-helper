@@ -98,7 +98,7 @@ public sealed class IndexMappingTuningPropertyTests
     }
 
     [AvaloniaFact]
-    public async Task LoadProject_SuppressesTuningSideEffectsAndKeepsExistingUndo()
+    public async Task LoadProject_SuppressesTuningSideEffectsAndDropsExistingUndo()
     {
         using var files = new ProjectLoadCharacterizationScope();
         var saved = files.CreateViewModel();
@@ -118,7 +118,6 @@ public sealed class IndexMappingTuningPropertyTests
                 var next = Read(vm, name) + 0.125m;
                 AssertChangeNotifications(vm, name, next, _names);
                 Assert.False(vm.HasUnsavedChanges);
-                Assert.True(vm.CanUndo);
             }
         });
 
@@ -127,10 +126,7 @@ public sealed class IndexMappingTuningPropertyTests
         Assert.True(result.IsLoaded, result.Message);
         Assert.True(edit.WasInvoked);
         Assert.False(vm.HasUnsavedChanges);
-        vm.Undo();
-        await vm.WaitForGridRebuildIdleAsync();
-        Assert.Equal(110m, vm.ActiveAreaWidth);
-        vm.HasUnsavedChanges = false;
+        Assert.False(vm.CanUndo);
         vm.MappingWeightIou += 0.125m;
         Assert.True(vm.HasUnsavedChanges);
     }
