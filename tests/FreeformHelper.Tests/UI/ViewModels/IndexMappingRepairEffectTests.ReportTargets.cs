@@ -12,15 +12,55 @@ namespace FreeformHelper.Tests;
 public sealed partial class IndexMappingRepairEffectTests
 {
     [AvaloniaFact]
-    public async Task MappingOverrideApplyAndClearAreReflectedInReopenedReportAsync()
+    public async Task ApplyingTheSameMappingTwice_OneUndoRemovesItAndKeepsTheDiffAsync()
     {
-        using var culture = TestCulture.UseEnUs();
         using var workspace = new RepairWorkspace();
         var vm = await workspace.OpenAsync();
         var report = await RepairWorkspace.AnalyzeAsync(vm);
         var refresh = RecordRefreshes(report);
         var selected = SelectRepair(report);
         var cadId = selected.CadPadId!.Value;
+        var diff = vm.GetCadOutputFwDiffIndexOverride(cadId);
+
+        report.ApplyOverrideCommand.Execute(null);
+        await refresh.LastStartedAsync(IndexMappingReportViewModel.RefreshWorkName);
+        var applied = GetRepair(report, cadId);
+        Assert.Equal(selected.ApplyRegularPadIndex, applied.OverrideRegularPadIndex);
+        Assert.Equal(applied.OverrideRegularPadIndex, applied.ApplyRegularPadIndex);
+        report.ApplyOverrideCommand.Execute(null);
+        await refresh.LastStartedAsync(IndexMappingReportViewModel.RefreshWorkName);
+        vm.HasUnsavedChanges = false;
+
+        vm.UndoCommand.Execute(null);
+
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.Equal(diff, vm.GetCadOutputFwDiffIndexOverride(cadId));
+        var reopened = await RepairWorkspace.AnalyzeAsync(vm);
+        Assert.Null(GetRepair(reopened, cadId).OverrideRegularPadIndex);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MappingOverrideApplyClearAndUndoAreReflectedInReopenedReportAsync(bool withDiff)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var workspace = new RepairWorkspace();
+        var vm = await workspace.OpenAsync();
+        var report = await RepairWorkspace.AnalyzeAsync(vm);
+        var selected = SelectRepair(report);
+        var cadId = selected.CadPadId!.Value;
+        if (!withDiff)
+        {
+            vm.ClearCadOutputFwDiffIndexOverride(cadId);
+            report = await RepairWorkspace.AnalyzeAsync(vm);
+            selected = GetRepair(report, cadId);
+            report.SelectDecisionCommand.Execute(selected);
+        }
+
+        var diff = vm.GetCadOutputFwDiffIndexOverride(cadId);
+        Assert.Equal(withDiff, diff.HasValue);
+        var refresh = RecordRefreshes(report);
         var regularId = selected.ApplyRegularPadIndex!.Value;
         Assert.Null(selected.OverrideRegularPadIndex);
 
@@ -44,6 +84,13 @@ public sealed partial class IndexMappingRepairEffectTests
         Assert.Null(GetRepair(reopened, cadId).OverrideRegularPadIndex);
         var cleared = await RepairWorkspace.AnalyzeAsync(vm);
         Assert.Null(GetRepair(cleared, cadId).OverrideRegularPadIndex);
+        Assert.Null(vm.GetCadOutputFwDiffIndexOverride(cadId));
+
+        vm.UndoCommand.Execute(null);
+
+        var restored = await RepairWorkspace.AnalyzeAsync(vm);
+        Assert.Equal(regularId, GetRepair(restored, cadId).OverrideRegularPadIndex);
+        Assert.Equal(diff, vm.GetCadOutputFwDiffIndexOverride(cadId));
     }
 
     [AvaloniaFact]
