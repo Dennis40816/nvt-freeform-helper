@@ -33,6 +33,7 @@ internal readonly record struct GridEffectPorts(
     Action BumpIndexFingerprint,
     Action InvalidateCompensation,
     Action RefreshPreview,
+    Action RefreshInspectorFromSelection,
     Action SourceChanged,
     Action InvalidateCanvas,
     Action FitCanvas,

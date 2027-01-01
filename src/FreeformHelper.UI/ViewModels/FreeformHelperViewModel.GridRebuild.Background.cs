@@ -45,6 +45,7 @@ public sealed partial class FreeformHelperViewModel
         BumpNotchExportIndexFingerprint,
         InvalidateNotchCompensationCache,
         () => RefreshNotchCanvasPreview(showStatus: false),
+        RefreshInspectorFromSelection,
         NotifySimulationWorkspaceSourceChanged,
         () => CanvasHost?.Invalidate(),
         () => CanvasHost?.FitToContent(),

@@ -273,6 +273,7 @@ internal sealed class GridMatchingOwner
         }
 
         SetFreeformForPadIndices(_ports.State.SelectedRegularIndices(), type);
+        _ports.Effects.RefreshInspectorFromSelection();
     }
 
     public void SetFreeformForPadIndices(IReadOnlyCollection<int> padIndices, FreeformType type)
