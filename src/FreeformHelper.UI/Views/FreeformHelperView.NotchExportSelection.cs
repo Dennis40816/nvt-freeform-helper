@@ -1,6 +1,6 @@
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.UI.ViewModels;
 
@@ -34,12 +34,21 @@ public sealed partial class FreeformHelperView
         EventHandler<bool>? completionHandler = null;
         EventHandler<FreeformHelper.UI.Interaction.SelectionChangedEventArgs>? selectionHandler = null;
 
+        void OnSafetyOverviewChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(SimulationSafetyOverviewViewModel.Current))
+            {
+                viewModel.RefreshSimulationSafetyAudit();
+            }
+        }
+
         void Cleanup()
         {
             window.CompletionRequested -= completionHandler;
             if (helperViewModel is not null)
             {
                 helperViewModel.InteractionState.SelectionChanged -= selectionHandler;
+                helperViewModel.SimulationSafetyOverview.PropertyChanged -= OnSafetyOverviewChanged;
             }
 
             viewModel.AttachWindowActions(null);
@@ -70,6 +79,7 @@ public sealed partial class FreeformHelperView
 
             selectionHandler = (_, _) => SyncSelection();
             helperViewModel.InteractionState.SelectionChanged += selectionHandler;
+            helperViewModel.SimulationSafetyOverview.PropertyChanged += OnSafetyOverviewChanged;
             SyncSelection();
         }
 
@@ -93,12 +103,6 @@ public sealed partial class FreeformHelperView
                 "Export panel hidden. Use Restore Export Notch Rows in the action bar or Ctrl+Shift+E.",
                 Avalonia.Controls.Notifications.NotificationType.Information);
         }
-    }
-
-    private SimulationSafetyAuditResult? ResolveCurrentSimulationSafetyAudit()
-    {
-        EnsureShellViewModel();
-        return _shellViewModel?.Simulation.CurrentWorkspace?.GetSimulationSafetyAuditSnapshot();
     }
 
     private bool RestoreNotchExportSelectionWindowIfHidden()

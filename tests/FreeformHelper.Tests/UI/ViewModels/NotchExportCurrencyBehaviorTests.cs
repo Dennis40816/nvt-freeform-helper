@@ -4,7 +4,10 @@ using Avalonia.Headless.XUnit;
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
+using FreeformHelper.UI;
+using FreeformHelper.UI.Services;
 using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Views;
 using Xunit;
 
 namespace FreeformHelper.Tests;
@@ -152,6 +155,163 @@ public sealed class NotchExportCurrencyBehaviorTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExportNotchCommand_PlaybackExceedsEmsCapDuringDialog_DoesNotWriteFile(bool saveDialog)
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = false };
+        var simulation = await ImportPlaybackAsync(shell);
+
+        async Task<NotchTable?> ReviewAsync(NotchExportSelectionViewModel selection)
+        {
+            Assert.True(selection.HasSimulationSafetyAudit);
+            Assert.False(selection.IsExportBlockedBySimulationSafety);
+            if (!saveDialog) await PlayToEndAsync(simulation);
+            return selection.BuildSelectedTable();
+        }
+
+        async Task<string?> PickAsync(string _, string __)
+        {
+            if (saveDialog) await PlayToEndAsync(simulation);
+            return files.ExportPath;
+        }
+
+        vm.OpenNotchExportSelectionAsync = ReviewAsync;
+        vm.PickSaveNotchPathAsync = PickAsync;
+        await vm.ExportNotchCommand.ExecuteAsync(null);
+
+        Assert.True(simulation.HasSimulationSafetyViolations);
+        Assert.False(File.Exists(files.ExportPath), "The current frame exceeds the EMS cap.");
+        var stage = saveDialog ? 5 : 3;
+        Assert.Contains($"blocked at stage {stage}: Export blocked by EMS safety", vm.NotchExportSummary, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task OpenExportWindow_PlaybackExceedsEmsCap_ShowsRiskBeforeConfirmation()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = false };
+        await using var fixture = new NotchExportSelectionInteractionFixture(vm);
+        fixture.Owner.DataContext = shell;
+        await HeadlessUiPump.FlushQueueAsync();
+        var simulation = await ImportPlaybackAsync(shell);
+
+        var export = vm.ExportNotchCommand.ExecuteAsync(null);
+        await HeadlessUiPump.WaitUntilAsync(() => fixture.Owner.OwnedWindows.Count > 0, "Export window did not open.");
+        var window = fixture.Window;
+        try
+        {
+            var selection = fixture.Selection;
+            Assert.StartsWith("EMS OK", selection.SimulationSafetyExportBadgeText, StringComparison.Ordinal);
+            await PlayToEndAsync(simulation);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.True(simulation.HasSimulationSafetyViolations);
+            Assert.StartsWith("EMS risk", selection.SimulationSafetyExportBadgeText, StringComparison.Ordinal);
+            Assert.False(selection.IsSimulationSafetyClean);
+            Assert.Equal("Export blocked (EMS risk)", NotchExportSelectionInteractionFixture.FindExportButton(window).Content);
+        }
+        finally
+        {
+            window.Close();
+            await export;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ExportNotchCommand_SwitchToSimulationWithHiddenPanel_CancelsExportAndStopsAuditUpdates()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = false };
+        var window = new MainWindow();
+        window.SetShellViewModel(shell);
+        NotchExportSelectionWindow? review = null;
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var export = vm.ExportNotchCommand.ExecuteAsync(null);
+            await HeadlessUiPump.WaitUntilAsync(() => window.OwnedWindows.Count > 0, "Export window did not open.");
+            review = Assert.Single(window.OwnedWindows.OfType<NotchExportSelectionWindow>());
+            var selection = Assert.IsType<NotchExportSelectionViewModel>(review.DataContext);
+            var closed = false;
+            review.Closed += (_, _) => closed = true;
+            selection.HidePanelForInspectCommand.Execute(null);
+            Assert.False(review.IsVisible);
+            Assert.False(export.IsCompleted);
+
+            await shell.ShowSimulationCommand.ExecuteAsync(null);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.True(closed);
+            await export.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.False(vm.IsNotchExporting);
+            Assert.Equal("CSV review export canceled at stage 3 (row selection).", vm.NotchExportSummary);
+
+            var simulation = Assert.IsType<SimulationWorkspaceViewModel>(shell.Simulation.CurrentWorkspace);
+            await ImportFramesAsync(simulation);
+            await PlayToEndAsync(simulation);
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(simulation.HasSimulationSafetyViolations);
+            Assert.False(selection.IsExportBlockedBySimulationSafety);
+        }
+        finally
+        {
+            review?.Close();
+            vm.HasUnsavedChanges = false;
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task QueryExportNotch_UnsafeFrameOnSimulationPage_DoesNotWriteFile()
+    {
+        using var culture = TestCulture.UseEnUs();
+        using var files = new OperationProgressLifecycleTestScope();
+        using var dxf = new DxfEditingBehaviorTestScope();
+        var vm = await CreateReadyAsync(files, dxf);
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = false };
+        var window = new MainWindow();
+        window.SetShellViewModel(shell);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            await shell.ShowSimulationCommand.ExecuteAsync(null);
+            await HeadlessUiPump.FlushQueueAsync();
+            var simulation = Assert.IsType<SimulationWorkspaceViewModel>(shell.Simulation.CurrentWorkspace);
+            await ImportFramesAsync(simulation);
+            await PlayToEndAsync(simulation);
+            Assert.True(shell.IsSimulationActive);
+            Assert.True(simulation.HasSimulationSafetyViolations);
+
+            var response = await new RuntimeQueryUseCase(shell).ExecuteAsync(new(
+                RuntimeQueryProtocol.Version, "export-notch",
+                new Dictionary<string, string> { ["format"] = "c-v22", ["path"] = files.ExportPath }));
+
+            Assert.False(File.Exists(files.ExportPath), "The active Simulation frame exceeds the EMS cap.");
+            Assert.False(response.Ok);
+            Assert.Equal("STEP_EXECUTION_FAILED", response.Error?.Code);
+            Assert.Contains("Export blocked by EMS safety", response.Error?.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            vm.HasUnsavedChanges = false;
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task ExportNotchCommand_PreviewFilterAndHideRestore_StillWritesFile()
     {
@@ -207,6 +367,37 @@ public sealed class NotchExportCurrencyBehaviorTests
             window.Close();
             await export;
         }
+    }
+
+    private static async Task<SimulationWorkspaceViewModel> ImportPlaybackAsync(ShellViewModel shell)
+    {
+        var session = await shell.FreeformHelper.CreateSimulationWorkspaceSessionAsync(silent: true);
+        Assert.NotNull(session);
+        var simulation = SimulationWorkspaceTestData.CreateViewModel(session);
+        shell.Simulation.CurrentWorkspace = simulation;
+        await ImportFramesAsync(simulation);
+        return simulation;
+    }
+
+    private static async Task ImportFramesAsync(SimulationWorkspaceViewModel simulation)
+    {
+        var csv = TestFiles.WriteTempCsv(
+            """
+            Xch:"2",Ych:"1"
+            timestamp(0:0:0),DiffData:
+            100,50
+            timestamp(0:0:1),DiffData:
+            600,600
+            """);
+        simulation.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>([csv]);
+        await simulation.ImportCsvAsync();
+        simulation.IsPlaybackLoopEnabled = false;
+    }
+
+    private static async Task PlayToEndAsync(SimulationWorkspaceViewModel simulation)
+    {
+        simulation.TogglePlaybackCommand.Execute(null);
+        await HeadlessUiPump.WaitUntilAsync(() => !simulation.IsPlaybackRunning, "Playback did not finish.");
     }
 
     private static async Task<FreeformHelperViewModel> CreateReadyAsync(

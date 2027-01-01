@@ -62,7 +62,7 @@ public sealed partial class NotchWorkspaceViewModel
 
     internal void InitializeExportWorkflow()
         => _notchExportWorkflow = new(
-            _exportOperations.CreatePorts(BuildNotchTableForExportAsync), _exportOperations.WorkflowOperations);
+            _exportOperations.CreatePorts(BuildNotchTableForExportAsync), _exportOperations);
 
     internal async Task ExportNotchAsync()
     {
@@ -110,17 +110,17 @@ public sealed partial class NotchWorkspaceViewModel
 
         _notchExportWorkflow.ReportNotchExportStage2Summary(status, exportKind, table, crossIcMismatch);
 
-        var (safetyAudit, refreshMessage) = _exportOperations.ReadSafetyAudit();
         if (_exportOperations.GetSelectionDialog() is null)
         {
-            return _notchExportWorkflow.ResolveNotchExportTableWithoutSelectionDialog(status, exportKind, table, safetyAudit);
+            return _notchExportWorkflow.ResolveNotchExportTableWithoutSelectionDialog(status, exportKind, table);
         }
 
         var isCurrent = _notchExportWorkflow.CaptureGenerationCurrency();
         _notchExportWorkflow.ReportExportStage(exportKind, 3, "Waiting row selection dialog");
         NotchExportSelectionViewModel selectionViewModel = CreateNotchExportSelectionViewModel(
             table, allowExportTypeSelection, generation.ExportSettings.Notch.NullValue);
-        selectionViewModel.AttachSimulationSafetyAudit(safetyAudit, refreshMessage);
+        selectionViewModel.ReadSafetyAudit = _exportOperations.ReadSafetyAudit;
+        selectionViewModel.RefreshSimulationSafetyAudit();
         var selectedTable = await _exportOperations.GetSelectionDialog()!(selectionViewModel);
         if (selectedTable is null)
         {
@@ -141,7 +141,7 @@ public sealed partial class NotchWorkspaceViewModel
             return null;
         }
 
-        if (_notchExportWorkflow.TryBlockNotchExportBySimulationSafety(exportKind, status, selectionViewModel))
+        if (_notchExportWorkflow.TryBlockNotchExportBySimulationSafety(exportKind, status, stage: 3))
         {
             return null;
         }

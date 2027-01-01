@@ -83,6 +83,8 @@ public sealed partial class FreeformHelperView
             _settingsWindow.Close();
             _settingsWindow = null;
         }
+
+        _notchExportSelectionWindow?.Close();
     }
 
     /// <summary>
@@ -199,21 +201,6 @@ public sealed partial class FreeformHelperView
         if (e.PropertyName == nameof(ViewModels.ShellViewModel.IsConsoleExpanded))
         {
             SyncConsoleRowHeight(vm.IsConsoleExpanded);
-        }
-    }
-
-    private void EnsureShellViewModel()
-    {
-        if (_shellViewModel is not null)
-        {
-            return;
-        }
-
-        _shellViewModel = _topLevel?.DataContext as ViewModels.ShellViewModel
-            ?? DataContext as ViewModels.ShellViewModel;
-        if (_shellViewModel is not null)
-        {
-            _shellViewModel.PropertyChanged += OnShellPropertyChanged;
         }
     }
 

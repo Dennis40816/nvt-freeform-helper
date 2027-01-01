@@ -12,6 +12,7 @@ namespace FreeformHelper.UI.ViewModels;
 public sealed partial class NotchExportSelectionViewModel : ObservableObject
 {
     internal UiEventRunner? UiEvents { get; set; }
+    internal Func<(SimulationSafetyAuditResult? Audit, string? RefreshMessage)>? ReadSafetyAudit { get; set; }
 
     public ProjectEditingCommands Editing { get; } = new();
 
@@ -303,9 +304,23 @@ public sealed partial class NotchExportSelectionViewModel : ObservableObject
         NotifySimulationSafetyExportChanged();
     }
 
+    internal void RefreshSimulationSafetyAudit()
+    {
+        if (ReadSafetyAudit?.Invoke() is { } current)
+        {
+            AttachSimulationSafetyAudit(current.Audit, current.RefreshMessage);
+        }
+    }
+
     public bool TryGetExportBlockMessage(out string title, out string message)
     {
-        if (_simulationSafetyAudit is { HasViolations: true } audit)
+        RefreshSimulationSafetyAudit();
+        return TryGetExportBlockMessage(_simulationSafetyAudit, out title, out message);
+    }
+
+    internal static bool TryGetExportBlockMessage(SimulationSafetyAuditResult? audit, out string title, out string message)
+    {
+        if (audit is { HasViolations: true })
         {
             title = SimulationSafetyTextProjector.ExportBlockTitle;
             message = SimulationSafetyTextProjector.BuildExportBlockMessage(audit);

@@ -5,16 +5,9 @@ using Xunit;
 
 namespace FreeformHelper.Tests;
 
-/// <summary>
-/// Pins what the simulation workspace builds when the CSV source is selected but no compatible
-/// CSV frame exists (issue #64). The source stays CSV, but the scenario is the manual baseline,
-/// and it is supported, so the audit shows a result that does not come from any CSV data. These
-/// tests describe the current result, not the wanted one. A fix that reports an explicit
-/// unavailable CSV result changes the expected values here and must say so in its pull request.
-/// </summary>
+/// <summary>Distinguishes an empty CSV source from an incompatible import.</summary>
 public sealed class SimulationWorkspaceCsvUnavailableCharacterizationTests
 {
-
     [Fact]
     public void SelectingTheCsvSourceBeforeAnyImport_BuildsASupportedManualScenario()
     {
@@ -23,29 +16,42 @@ public sealed class SimulationWorkspaceCsvUnavailableCharacterizationTests
         viewModel.SelectedInputSourceOption = viewModel.SourceOptions.First(
             static option => option.Value == SimulationInputSourceMode.Csv);
 
-        AssertManualScenarioUnderCsvSource(viewModel);
+        var snapshot = AssertNoCompatibleFrames(viewModel);
+        Assert.Equal(SimulationScenarioKind.Manual, snapshot.Scenario.Kind);
+        Assert.True(snapshot.SimulationResult.IsSupported);
     }
 
     [Fact]
-    public async Task ImportingOnlyIncompatibleCsv_BuildsASupportedManualScenario()
+    public async Task ImportingOnlyIncompatibleCsv_LeavesSimulationAndExportWithoutAnAudit()
     {
         var incompatible = SimulationWorkspaceTestData.WriteIncompatibleFrameCsv();
         var viewModel = CreateViewModel();
-        viewModel.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>(new[] { incompatible });
+        viewModel.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>([incompatible]);
 
         await viewModel.ImportCsvAsync();
 
-        Assert.Empty(viewModel.FrameOptions);
-        AssertManualScenarioUnderCsvSource(viewModel);
+        var snapshot = AssertNoCompatibleFrames(viewModel);
+        var audit = viewModel.GetSimulationSafetyAuditSnapshot();
+        var export = new NotchExportSelectionViewModel(snapshot.FilteredTable);
+        export.AttachSimulationSafetyAudit(audit);
+
+        Assert.False(audit.HasCells, export.SimulationSafetyExportBadgeText);
+        Assert.False(export.IsSimulationSafetyClean);
+        Assert.Equal("Simulation audit: not run", export.SimulationSafetyExportBadgeText);
+        Assert.Equal(SimulationScenarioKind.Csv, snapshot.Scenario.Kind);
+        Assert.False(snapshot.SimulationResult.IsSupported);
+        Assert.Equal(0, snapshot.SimulationResult.ConsumedFrameCount);
+        Assert.Equal("Simulation not run", viewModel.SimulationSafetyStatusText);
+        Assert.Equal("No compatible frames", viewModel.FrameSummaryText);
+        Assert.Equal(viewModel.FrameSummaryText, viewModel.SelectedFrameDisplayText);
     }
 
-    private static void AssertManualScenarioUnderCsvSource(SimulationWorkspaceViewModel viewModel)
+    private static SimulationScenarioSnapshot AssertNoCompatibleFrames(SimulationWorkspaceViewModel viewModel)
     {
         Assert.True(viewModel.IsCsvSource);
         Assert.False(viewModel.HasCsvData);
-        var snapshot = Assert.IsType<SimulationScenarioSnapshot>(viewModel.GetSimulationScenarioSnapshot());
-        Assert.Equal(SimulationScenarioKind.Manual, snapshot.Scenario.Kind);
-        Assert.True(snapshot is { SimulationResult.IsSupported: true });
+        Assert.Empty(viewModel.FrameOptions);
+        return Assert.IsType<SimulationScenarioSnapshot>(viewModel.GetSimulationScenarioSnapshot());
     }
 
     private static SimulationWorkspaceViewModel CreateViewModel() =>
