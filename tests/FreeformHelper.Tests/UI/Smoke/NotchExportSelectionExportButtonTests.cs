@@ -210,7 +210,7 @@ public sealed class NotchExportSelectionExportButtonTests
             option => option.Value == FreeformHelperViewModel.NotchExportFileType.Csv);
         await using var fixture = new NotchExportSelectionInteractionFixture(helper);
         await HeadlessUiPump.FlushQueueAsync();
-        helper.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.ExportPath);
+        helper.PickSaveNotchPathAsync = (_, _) => Task.FromResult<string?>(files.CsvExportPath);
         var export = helper.ExportNotchCommand.ExecuteAsync(null);
         await HeadlessUiPump.WaitUntilAsync(() => fixture.Owner.OwnedWindows.Count > 0 || export.IsCompleted, "Export did not open selection.");
         await HeadlessUiPump.FlushQueueAsync();
@@ -224,7 +224,7 @@ public sealed class NotchExportSelectionExportButtonTests
         await ClickAsync(FindExportButton(window));
         await export.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-        var data = Assert.Single(TestFiles.ReadContentLines(files.ExportPath).Skip(1)).Split(',');
+        var data = Assert.Single(TestFiles.ReadContentLines(files.CsvExportPath).Skip(1)).Split(',');
         Assert.Equal("2.2", data[1]);
         Assert.Equal(expected.IcIndex.ToString(CultureInfo.InvariantCulture), data[3]);
         Assert.Equal(expected.DiffIndex.ToString(CultureInfo.InvariantCulture), data[5]);

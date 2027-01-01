@@ -20,7 +20,6 @@ public sealed class NotchExportHelperBehaviorTests
         vm.EnableV21 = true;
         vm.SelectedNotchExportFileTypeOption = Assert.Single(vm.NotchExportFileTypeOptions,
             option => option.Value == FreeformHelperViewModel.NotchExportFileType.Csv);
-        var csvPath = Path.ChangeExtension(files.ExportPath, ".csv");
         var projectPath = Path.ChangeExtension(files.ExportPath, ".project.json");
         var suggestedName = string.Empty;
         var suggestedExtension = string.Empty;
@@ -28,7 +27,7 @@ public sealed class NotchExportHelperBehaviorTests
         {
             suggestedName = name;
             suggestedExtension = extension;
-            return Task.FromResult<string?>(csvPath);
+            return Task.FromResult<string?>(files.CsvExportPath);
         };
         vm.OpenNotchExportSelectionAsync = selection =>
         {
@@ -47,7 +46,7 @@ public sealed class NotchExportHelperBehaviorTests
         Assert.StartsWith("CSV review exported: rows=", vm.NotchExportSummary, StringComparison.Ordinal);
         Assert.True(vm.EnableV21);
         Assert.False(vm.EnableV22);
-        var payload = await TestFiles.ReadContentAsync(csvPath, TestContext.Current.CancellationToken);
+        var payload = await TestFiles.ReadContentAsync(files.CsvExportPath, TestContext.Current.CancellationToken);
         var rows = payload.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray();
         Assert.NotEmpty(rows);
         Assert.All(rows, row => Assert.Equal("2.1", row.Split(',')[1]));
