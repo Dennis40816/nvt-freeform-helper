@@ -23,13 +23,13 @@ Not yet posted into any pull request description or comment.
 
 ## Missing screenshots
 
-- 953, 956, 957: a run was still working on them on the development PC at 14:35.
+- 953, 956, 957: not captured. The 953 capture test hung on the development PC and the run was stopped at 14:43. The scenario has to be written again.
 - 937: no stable screen difference exists (timing only).
 - 947, 948: no screen change.
 
 ## Next steps
 
 1. Post the pairs into the matching pull requests.
-2. Take 953, 956 and 957 if they are not added here later.
+2. Take the 953, 956 and 957 pairs.
 3. Owner approval for the screen and output changes.
 4. Open choices: outline option A or B; whether app display preferences may override project calibration on load (changes export content).
