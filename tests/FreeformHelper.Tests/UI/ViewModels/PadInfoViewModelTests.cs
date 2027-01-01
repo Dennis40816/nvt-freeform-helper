@@ -150,14 +150,17 @@ public sealed class PadInfoViewModelTests
             clearCadOutputFwDiffOverride: clearedCadIds.Add);
         vm.CadOutputFwDiffOverride = (decimal)input;
 
-        vm.ApplyCadOutputFwDiffOverrideCommand.Execute(null);
+        Assert.PropertyChanged(vm, nameof(vm.PanelIdentityText), () => vm.ApplyCadOutputFwDiffOverrideCommand.Execute(null));
+        Assert.Equal($"CAD {vm.CadIdText} · IC 3 · Diff idx {expected}", vm.PanelIdentityText);
 
         Assert.Equal((274, expected), Assert.Single(appliedOverrides));
         Assert.Equal((decimal)expected, vm.CadOutputFwDiffOverride);
         Assert.True(vm.HasCadOutputFwDiffOverride);
         Assert.True(vm.CanClearCadOutputFwDiffOverride);
 
-        vm.ClearCadOutputFwDiffOverrideCommand.Execute(null);
+        Assert.PropertyChanged(vm, nameof(vm.PanelIdentityText), () => vm.ClearCadOutputFwDiffOverrideCommand.Execute(null));
+        Assert.Equal($"CAD {vm.CadIdText} · IC 3 · Diff idx 112", vm.PanelIdentityText);
+        Assert.Equal(112m, vm.CadOutputFwDiffOverride);
 
         Assert.Equal(274, Assert.Single(clearedCadIds));
         Assert.False(vm.HasCadOutputFwDiffOverride);

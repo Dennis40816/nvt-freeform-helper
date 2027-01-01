@@ -95,7 +95,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         IsDxfIndexAnchor = _display.Identity.IsDxfIndexAnchor;
         HasFocusMatchAction = _display.Match.HasMatches && _focusCadMatches is not null;
         HasHighlightMatchAction = _display.Match.HasMatches && _highlightCadMatches is not null;
-        CadOutputFwDiffOverride = Math.Clamp(_display.Identity.CadOutputFwDiffOverrideValue ?? _display.Identity.DxfIndexFallback, 0, 1_000_000);
+        CadOutputFwDiffOverride = DxfOverrideService.ClampIndex(_display.Identity.CadOutputFwDiffOverrideValue ?? _display.Identity.DxfIndexFallback);
         HasCadOutputFwDiffOverride = _display.Identity.CadOutputFwDiffOverrideValue.HasValue;
         HasCadOutputFwDiffOverrideEditor = !IsMulti && _singleCadPadId.HasValue && _setCadOutputFwDiffOverride is not null;
         HasDxfIndexAnchorEditor = !IsMulti && _singleCadPadId.HasValue && _setDxfIndexAnchor is not null;
@@ -173,9 +173,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
             .ToList();
         var dxfIndexText = PadInfoTextFormatter.RangeText(dxfIndices);
         var cadIdText = isMulti ? PadInfoTextFormatter.RangeText(pads.Select(p => p.Id)) : pads[0].Id.ToString(CultureInfo.InvariantCulture);
-        var identityText = isMulti
-            ? $"CAD pads · {subtitle}"
-            : $"CAD {pads[0].Id} · Diff idx {dxfIndexText}";
+        var identityPrefix = isMulti ? $"CAD pads · {subtitle}" : $"CAD {cadIdText}";
         return new DisplayValues(
             new IdentityDisplayValues(
                 IsMulti: isMulti,
@@ -186,7 +184,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                 NameText: nameText,
                 DxfIndexText: dxfIndexText,
                 CadIdText: cadIdText,
-                IdentityText: identityText,
+                IdentityPrefix: identityPrefix,
                 DxfIndexFallback: dxfIndices.Count > 0 ? dxfIndices[0] : 0),
             new MatchDisplayValues(),
             new NotchDisplayValues(
@@ -259,7 +257,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                 CadOutputFwDiffOverrideValue = snapshotCad.CadOutputFwDiffOverride,
                 IsDxfIndexAnchor = snapshotCad.IsDxfIndexAnchor,
                 AnchorIcText = $"IC {icText}",
-                IdentityText = $"CAD {cadPadId} · IC {icText} · Diff idx {snapshotCad.DxfIndexDisplayText}",
+                IdentityPrefix = $"{display.Identity.IdentityPrefix} · IC {icText}",
             },
         };
         if (snapshotCad.Notch is { } resolvedDisplayInput)
@@ -420,7 +418,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         string NameText,
         string DxfIndexText,
         string CadIdText,
-        string IdentityText,
+        string IdentityPrefix,
         int DxfIndexFallback,
         string AreaText = "",
         string CentroidText = "",
