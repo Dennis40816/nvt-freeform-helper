@@ -569,6 +569,8 @@ anchor commit and the settings load/write. Appearance setters remain on
 - `HandleDirtyPadInfo` / `EnsureNoPendingEdits` retain the PadInfo commit/discard guard.
   `ShowNotchExportSelectionWindowAsync`, `HideNotchExportSelectionWindowForInspect`,
   `RestoreNotchExportSelectionWindowIfHidden` retain export selection hide/restore.
+  Leaving the workspace cancels a hidden selection. A visible selection stays open
+  without the hide action because only the original workspace can restore it.
 
 ### RuntimeQuery readers
 

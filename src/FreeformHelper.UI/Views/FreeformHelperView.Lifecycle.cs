@@ -54,6 +54,12 @@ public sealed partial class FreeformHelperView
     private void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _isViewAttached = false;
+        if (_notchExportSelectionWindow?.DataContext is NotchExportSelectionViewModel selection)
+        {
+            if (_isNotchExportSelectionHidden) _notchExportSelectionWindow.Close();
+            else selection.AttachWindowActions(null);
+        }
+
         if (DataContext is FreeformHelperViewModel viewModel)
         {
             DetachViewModel(viewModel);
