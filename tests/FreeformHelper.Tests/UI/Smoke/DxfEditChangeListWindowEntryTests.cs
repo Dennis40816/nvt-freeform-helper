@@ -14,6 +14,33 @@ namespace FreeformHelper.Tests;
 public sealed class DxfEditChangeListWindowEntryTests
 {
     [AvaloniaFact]
+    public async Task ReactivatingEditDetailsAfterUndoRemovesTheRestoredPadAsync()
+    {
+        await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();
+        var vm = workspace.Helper;
+        int id = vm.CadPads[0].Id;
+        vm.ApplyCanvasSelection([id], []);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        await vm.OpenHiddenDxfEditChangeListCommand.ExecuteAsync(null);
+        await HeadlessUiPump.FlushQueueAsync();
+        var window = Assert.Single(workspace.Window.OwnedWindows.OfType<DxfEditChangeListWindow>());
+        var changes = Assert.IsType<DxfEditChangeListViewModel>(window.DataContext);
+        Assert.Equal(id, Assert.Single(changes.Rows).CadPadId);
+
+        workspace.Window.Activate();
+        vm.UndoCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(0, vm.DeletedCadPadCount);
+        window.Activate();
+        await HeadlessUiPump.FlushQueueAsync();
+
+        Assert.Empty(changes.Rows);
+        Assert.Equal(0, changes.HiddenCount);
+        Assert.Null(changes.SelectedEntry);
+    }
+
+    [AvaloniaFact]
     public async Task CloseCommand_ClosesChangeListWindowAndKeepsWorkspaceOpenAsync()
     {
         HeadlessAppBootstrap.EnsureInitialized();

@@ -17,6 +17,37 @@ namespace FreeformHelper.Tests;
 public sealed class ProjectMissingDxfEditPreservationTests
 {
     [AvaloniaFact]
+    public async Task MissingDxfClearsPreviousLayerChoicesButKeepsSavedLayerNamesAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = files.CreateViewModel();
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(vm.HasCadLayers);
+        Assert.NotEmpty(vm.DxfEditLayerOptions);
+
+        var project = new ProjectFile { LastDxfPath = files.PathFor("missing.dxf") };
+        project.Settings.Grid.BoundLayerName = "bounds";
+        project.Settings.Grid.RegularSourceLayerName = "reference";
+        var path = files.PathFor("project.json");
+        await new JsonProjectStore().SaveAsync(path, project, TestContext.Current.CancellationToken);
+
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+
+        Assert.False(vm.HasCadLayers);
+        Assert.Empty(vm.LayerToggles);
+        Assert.Null(Assert.Single(vm.BoundLayerOptions).Name);
+        Assert.Null(Assert.Single(vm.RegularSourceLayerOptions).Name);
+        Assert.Empty(vm.DxfEditLayerOptions);
+        Assert.Empty(vm.DxfEditTargetLayerName);
+        Assert.Empty(vm.DxfEditRotationLayerName);
+        Assert.True(await vm.SaveProjectAsync());
+        var saved = JsonProjectStore.Load(path);
+        Assert.Equal("bounds", saved.Settings.Grid.BoundLayerName);
+        Assert.Equal("reference", saved.Settings.Grid.RegularSourceLayerName);
+    }
+
+    [AvaloniaFact]
     public async Task MissingDxfKeepsEverySavedEditUntilACadSourceIsOpenedAsync()
     {
         using var files = new LoadingModeTestScope();
