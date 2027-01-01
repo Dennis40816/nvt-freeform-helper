@@ -1,4 +1,3 @@
-using Clipper2Lib;
 using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
@@ -15,7 +14,6 @@ public sealed record CopperPillarSimulationRequest(
 public static class CopperPillarSimulationService
 {
     private const double AreaEpsilon = 1e-12;
-    private const int GeometryPrecisionDigits = 6;
     private const int MinimumCircleSegments = 16;
     private const int MaximumCircleSegments = 256;
 
@@ -71,7 +69,7 @@ public static class CopperPillarSimulationService
             // A contained circle has exact full coverage; clipping rounds coordinates to six digits.
             var overlapArea = ContainsCircle(cadPad.Polygon, circleCenter, circleRadius)
                 ? circleArea
-                : IntersectionArea(cadPad.Polygon, circle);
+                : PolygonOverlap.Measure(cadPad.Polygon, circle).Intersection;
             if (overlapArea <= AreaEpsilon)
             {
                 continue;
@@ -207,61 +205,5 @@ public static class CopperPillarSimulationService
         }
 
         return true;
-    }
-
-    private static double IntersectionArea(Polygon2 a, Polygon2 b)
-    {
-        var subjects = new PathsD { ToClipperPath(a) };
-        var clips = new PathsD { ToClipperPath(b) };
-        var solutionTree = new PolyTreeD();
-        Clipper.BooleanOp(
-            ClipType.Intersection,
-            subjects,
-            clips,
-            solutionTree,
-            FillRule.NonZero,
-            GeometryPrecisionDigits);
-
-        var area = 0d;
-        foreach (PolyPathD child in solutionTree)
-        {
-            area += SumArea(child);
-        }
-
-        return Math.Max(0d, area);
-    }
-
-    private static double SumArea(PolyPathD node)
-    {
-        var area = 0d;
-        var polygon = node.Polygon;
-        if (polygon is not null && polygon.Count >= 3)
-        {
-            var absolute = Math.Abs(Clipper.Area(polygon));
-            area += node.IsHole ? -absolute : absolute;
-        }
-
-        foreach (PolyPathD child in node)
-        {
-            area += SumArea(child);
-        }
-
-        return area;
-    }
-
-    private static PathD ToClipperPath(Polygon2 polygon)
-    {
-        var path = new PathD(polygon.Vertices.Length);
-        foreach (var vertex in polygon.Vertices)
-        {
-            path.Add(new PointD(vertex.X, vertex.Y));
-        }
-
-        if (path.Count >= 3 && !Clipper.IsPositive(path))
-        {
-            path.Reverse();
-        }
-
-        return path;
     }
 }

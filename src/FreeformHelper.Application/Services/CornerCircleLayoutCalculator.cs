@@ -85,8 +85,11 @@ public static class CornerCircleLayoutCalculator
                 "The active area must be a finite polygon with positive area.");
         }
 
-        var bounds = polygon.Bounds.Inflate(-radius, -radius);
-        var rectangle = bounds.IsEmpty ? default : IsRectangle(polygon) ? bounds : Search(polygon, radius, bounds);
+        var polygonBounds = polygon.Bounds;
+        var bounds = polygonBounds.Inflate(-radius, -radius);
+        var rectangle = bounds.IsEmpty ? default : PolygonOverlap.IsAxisAlignedRectangle(polygon, polygonBounds)
+            ? bounds
+            : Search(polygon, radius, bounds);
         if (rectangle.IsEmpty)
         {
             return Failure(CornerCircleLayoutStatus.DoesNotFit, radius,
@@ -108,24 +111,6 @@ public static class CornerCircleLayoutCalculator
         polygon is not null && polygon.Vertices.Length >= 3 &&
         polygon.Vertices.All(p => double.IsFinite(p.X) && double.IsFinite(p.Y)) &&
         double.IsFinite(polygon.SignedArea()) && polygon.SignedArea() != 0;
-
-    private static bool IsRectangle(Polygon2 polygon)
-    {
-        var bounds = polygon.Bounds;
-        for (var i = 0; i < polygon.Vertices.Length; i++)
-        {
-            var a = polygon.Vertices[i];
-            var b = polygon.Vertices[(i + 1) % polygon.Vertices.Length];
-            var horizontal = a.Y == b.Y && (a.Y == bounds.MinY || a.Y == bounds.MaxY);
-            var vertical = a.X == b.X && (a.X == bounds.MinX || a.X == bounds.MaxX);
-            if (!horizontal && !vertical)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 
     private static Rect2 Search(Polygon2 polygon, double radius, Rect2 bounds)
     {

@@ -44,18 +44,27 @@ public sealed class RegularPadOwnerSharesCharacterizationTests
         Assert.Equal((5, (1.0 / 3.0) * 100.0), owner);
     }
 
-    [Theory]
-    [InlineData(0.0, 400000000000000.0)]
-    [InlineData(2.0, 200.0)]
-    public void OwnerShares_FloorsZeroAreaDenominatorWithoutClampingPercent(double lastX, double expectedPercent)
+    [Fact]
+    public void OwnerShares_CadEnclosingTriangle_CoversExactlyTheTriangle()
     {
         var regular = new RegularPad(0, 0, 7, new Polygon2(
-            [new Point2(0, 0), new Point2(2, 2), new Point2(lastX, 0)]));
+            [new Point2(0, 0), new Point2(2, 2), new Point2(2, 0)]));
         var cad = TestGeometryFactory.CreateCadPad(5, "signal", 0, 0, 2, 2);
 
         var owner = Assert.Single(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad], 0));
 
-        Assert.Equal((5, expectedPercent), owner);
+        Assert.Equal((5, 100.0), owner);
+        Assert.Empty(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad], 1));
+    }
+
+    [Fact]
+    public void OwnerShares_ZeroAreaReference_HasNoOverlap()
+    {
+        var regular = new RegularPad(0, 0, 7, new Polygon2(
+            [new Point2(0, 0), new Point2(2, 2), new Point2(0, 0)]));
+        var cad = TestGeometryFactory.CreateCadPad(5, "signal", 0, 0, 2, 2);
+
+        Assert.Empty(RegularPadOwnerShares.ComputeOwnerInfosForRegular(regular, [cad], 0));
     }
 
     [Theory]

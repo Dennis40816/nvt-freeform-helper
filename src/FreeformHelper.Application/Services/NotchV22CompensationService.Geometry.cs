@@ -84,8 +84,14 @@ public sealed partial class NotchV22CompensationService
         return merged;
     }
 
-    private static Polygon2[] BuildCadOverlapPolygons(Polygon2 cadPolygon, Rect2 regularBounds)
+    private static Polygon2[] BuildCadOverlapPolygons(Polygon2 cadPolygon, Polygon2 regular)
     {
+        var regularBounds = regular.Bounds;
+        if (!PolygonOverlap.IsAxisAlignedRectangle(regular, regularBounds))
+        {
+            return PolygonOverlap.IntersectPolygons(cadPolygon, regular);
+        }
+
         var clipped = cadPolygon.ClipAgainstRect(regularBounds);
         if (clipped.Count < 3)
         {
@@ -110,10 +116,10 @@ public sealed partial class NotchV22CompensationService
         CadPad[] blockerCandidates)
     {
         var overlapPolygons = new List<Polygon2>(1 + blockerCandidates.Length);
-        AddCadOverlapPolygons(overlapPolygons, targetCad.Polygon, regularPad.Bounds);
+        overlapPolygons.AddRange(BuildCadOverlapPolygons(targetCad.Polygon, regularPad.Polygon));
         foreach (var blocker in blockerCandidates)
         {
-            AddCadOverlapPolygons(overlapPolygons, blocker.Polygon, regularPad.Bounds);
+            overlapPolygons.AddRange(BuildCadOverlapPolygons(blocker.Polygon, regularPad.Polygon));
         }
 
         if (overlapPolygons.Count == 0)
@@ -122,15 +128,9 @@ public sealed partial class NotchV22CompensationService
         }
 
         var union = CadPadUnionService.Union(overlapPolygons);
-        return union.OuterPolygons.Sum(static polygon => polygon.Area());
-    }
-
-    private static void AddCadOverlapPolygons(
-        List<Polygon2> target,
-        Polygon2 cadPolygon,
-        Rect2 regularBounds)
-    {
-        target.AddRange(BuildCadOverlapPolygons(cadPolygon, regularBounds));
+        return PolygonOverlap.IsAxisAlignedRectangle(regularPad.Polygon, regularPad.Bounds)
+            ? union.OuterPolygons.Sum(static polygon => polygon.Area())
+            : union.OuterPolygons.Sum(PolygonOverlap.AreaAtClipPrecision);
     }
 
     private static List<Point2> NormalizePolygonVertices(List<Point2> points)

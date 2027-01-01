@@ -1,4 +1,3 @@
-using FreeformHelper.Domain.Geometry;
 using FreeformHelper.Domain.Pads;
 
 namespace FreeformHelper.Application.Services;
@@ -17,10 +16,9 @@ public sealed class NotchAllocationService
         ArgumentNullException.ThrowIfNull(grid);
 
         var list = new List<NotchAllocation>();
-        var cadArea = Math.Max(cad.Area, 1e-12);
         foreach (var reg in RegularGridCandidateQuery.QueryByBounds(grid, cad.Bounds))
         {
-            if (!TryComputeAllocation(cad, reg, cadArea, out var ratio, out var q7))
+            if (!TryComputeAllocation(cad, reg, out var ratio, out var q7))
             {
                 continue;
             }
@@ -39,11 +37,10 @@ public sealed class NotchAllocationService
         ArgumentNullException.ThrowIfNull(cad);
         ArgumentNullException.ThrowIfNull(grid);
 
-        var cadArea = Math.Max(cad.Area, 1e-12);
         foreach (var reg in RegularGridCandidateQuery.QueryByBounds(grid, cad.Bounds))
         {
             if (reg.IcIndex == icIndex &&
-                TryComputeAllocation(cad, reg, cadArea, out _, out _))
+                TryComputeAllocation(cad, reg, out _, out _))
             {
                 return true;
             }
@@ -55,12 +52,11 @@ public sealed class NotchAllocationService
     private static bool TryComputeAllocation(
         CadPad cad,
         RegularPad regular,
-        double cadArea,
         out double ratio,
         out int q7)
     {
-        var overlap = Polygon2.IntersectionAreaWithRect(cad.Polygon, regular.Bounds);
-        ratio = overlap / cadArea;
+        var (overlap, cadArea, _) = PolygonOverlap.Measure(cad.Polygon, regular.Polygon);
+        ratio = overlap / Math.Max(cadArea, 1e-12);
         q7 = overlap > 0 ? NotchThresholdQ7Contract.EncodeFraction(ratio) : 0;
         return q7 > 0;
     }
