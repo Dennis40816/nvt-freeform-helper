@@ -147,6 +147,7 @@ public sealed partial class DxfWorkspaceViewModel
         _layerOperations.MarkUnsaved();
         OnPropertyChanged(nameof(VisibleReferencePads));
         if (sensorsChanged) FilterCadPadsByLayer();
+        _layerOperations.DeselectInvisiblePads();
         if (undoSnapshot is { Count: > 0 } && undoLabel is not null)
         {
             _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), undoLabel);

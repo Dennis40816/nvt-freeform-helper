@@ -111,11 +111,44 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.Equal(outputId, Assert.Single(Assert.Single(recovered.DxfCombinedCadGroups).OutputPads).Id);
     }
 
-    /// <summary>Replacement pads keep their own geometry even when the old merge used the same IDs.</summary>
+    /// <summary>Opening a moved drawing starts with automatic bounds and no reference layer.</summary>
     [AvaloniaFact]
-    public async Task ReplacingMissingDxfDropsUnrestoredMergesBeforeSavingAsync()
+    public async Task OpeningMovedDxfDoesNotInheritLayerChoicesFromPreviousProjectAsync()
     {
-        using var files = new LoadingModeTestScope();
+        using var previous = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(previous);
+        vm.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+        vm.SelectedBoundLayerOption = Assert.Single(vm.BoundLayerOptions, option => option.Name == "alpha");
+        vm.SelectedRegularSourceLayerOption = Assert.Single(vm.RegularSourceLayerOptions, option => option.Name == "beta");
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(await vm.SaveProjectAsync());
+
+        using var next = new LoadingModeTestScope();
+        var saved = await DxfCharacterizationWorkspace.OpenAsync(next);
+        saved.GridAlignmentMode = GridAlignmentMode.FromCadBounds;
+        saved.SelectedBoundLayerOption = Assert.Single(saved.BoundLayerOptions, option => option.Name == "beta");
+        saved.SelectedRegularSourceLayerOption = Assert.Single(saved.RegularSourceLayerOptions, option => option.Name == "alpha");
+        await WaitForGridRebuildAsync(saved);
+        Assert.True(await saved.SaveProjectAsync());
+        string drawing = next.PathFor("input.dxf");
+        string moved = next.PathFor("moved.dxf");
+        TestFiles.CopyOverwriting(drawing, moved);
+        File.Delete(drawing);
+
+        Assert.True((await vm.LoadProjectFromPathAsync(next.PathFor("project.json"))).IsLoaded);
+        Assert.Empty(vm.CadPads);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(moved);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Multiple(
+            () => Assert.Null(vm.SelectedBoundLayerOption.Name),
+            () => Assert.Null(vm.SelectedRegularSourceLayerOption.Name),
+            () => Assert.Equal(vm.CadPads.Max(pad => pad.Bounds.MaxX), vm.RegularPads.Max(pad => pad.Bounds.MaxX), 6));
+    }
+
+    private static async Task<int[]> SaveMergeAndRemoveDrawingAsync(LoadingModeTestScope files)
+    {
         FreeformHelperViewModel original = await DxfCharacterizationWorkspace.OpenAsync(files, false,
             ("signal", 0, 0, 10, 20), ("signal", 8, 0, 18, 20));
         int[] ids = original.CadPads.Select(static pad => pad.Id).ToArray();
@@ -125,6 +158,68 @@ public sealed class ProjectMissingDxfEditPreservationTests
         Assert.Equal(1, original.CombinedCadPadCount);
         Assert.True(await original.SaveProjectAsync());
         File.Delete(files.PathFor("input.dxf"));
+        return ids;
+    }
+
+    /// <summary>A skipped merge leaves its surviving source visible and the warning in the final status.</summary>
+    [AvaloniaFact]
+    public async Task RecoveringMissingDxfWarnsWhenAMergeSourceIsGoneAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        int[] ids = await SaveMergeAndRemoveDrawingAsync(files);
+        string path = files.PathFor("project.json");
+        int groupId = Assert.Single(JsonProjectStore.Load(path).DxfCombinedCadGroups).GroupId;
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        Assert.Empty(vm.CadPads);
+
+        // The scope's default drawing contains only the first of the two source pads.
+        string drawing = files.PathFor("input.dxf");
+        TestFiles.CopyOverwriting(Assert.IsType<string>(await vm.PickOpenDxfPathAsync!()), drawing);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(drawing);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await WaitForGridRebuildAsync(vm);
+
+        Assert.Equal(ids[0], Assert.Single(vm.CadPads).Id);
+        Assert.Equal(0, vm.CombinedCadPadCount);
+        Assert.StartsWith($"Warning: Merged DXF groups could not be restored: {groupId}.", vm.StatusText, StringComparison.Ordinal);
+    }
+
+    /// <summary>Hiding a surviving source after a skipped merge persists across project loads.</summary>
+    [AvaloniaFact]
+    public async Task HidingSurvivingSourceOfSkippedMergeKeepsItHiddenAfterReloadAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        int[] ids = await SaveMergeAndRemoveDrawingAsync(files);
+        string path = files.PathFor("project.json");
+        Assert.True(JsonProjectStore.Load(path).HiddenCadPadIds.SetEquals(ids));
+        FreeformHelperViewModel vm = files.CreateViewModel();
+        TestFiles.CopyOverwriting(Assert.IsType<string>(await vm.PickOpenDxfPathAsync!()), files.PathFor("input.dxf"));
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(vm);
+        Assert.Equal(ids[0], Assert.Single(vm.CadPads).Id);
+
+        await SelectCadPadsAsync(vm, [ids[0]]);
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
+        ProjectFile saved = JsonProjectStore.Load(path);
+        Assert.Equal(ids[0], Assert.Single(saved.HiddenCadPadIds));
+        Assert.Equal(ids, Assert.Single(saved.DxfCombinedCadGroups).SourceCadIds);
+
+        FreeformHelperViewModel reopened = files.CreateViewModel();
+        Assert.True((await reopened.LoadProjectFromPathAsync(path)).IsLoaded);
+        await WaitForGridRebuildAsync(reopened);
+        Assert.Equal(1, reopened.DeletedCadPadCount);
+        Assert.Empty(reopened.CadPads);
+    }
+
+    /// <summary>Replacement pads keep their own geometry even when the old merge used the same IDs.</summary>
+    [AvaloniaFact]
+    public async Task ReplacingMissingDxfDropsUnrestoredMergesBeforeSavingAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        int[] ids = await SaveMergeAndRemoveDrawingAsync(files);
         string path = files.PathFor("project.json");
         ProjectFile project = JsonProjectStore.Load(path);
         project.DxfRegularMappingOverrides[ids[0]] = 1;
