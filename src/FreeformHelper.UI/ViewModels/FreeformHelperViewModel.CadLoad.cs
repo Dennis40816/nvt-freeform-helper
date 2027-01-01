@@ -128,6 +128,7 @@ public sealed partial class FreeformHelperViewModel
 
     private void OnDrawingReplaced()
     {
+        DxfWorkspace.ResetDxfOverlap();
         DxfEdit.CloseChangeList();
         UndoCoordinator.DiscardDrawingEdits();
     }

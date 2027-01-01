@@ -9,12 +9,7 @@ namespace FreeformHelper.UI.ViewModels;
 /// </summary>
 public sealed partial class FreeformHelperViewModel
 {
-    private async Task CheckDxfQualityAsync()
-    {
-        var isLoaded = _cad is not null;
-        var pads = CadPads.ToList();
-        await DxfWorkspace.CheckDxfQualityAsync(isLoaded, pads, CreateDxfOverlapOperations());
-    }
+    private Task CheckDxfQualityAsync() => DxfWorkspace.CheckDxfQualityAsync(CreateDxfOverlapOperations());
 
     private void SelectDxfOverlapPads() => DxfWorkspace.SelectDxfOverlapPads(CreateDxfOverlapOperations());
 
@@ -27,8 +22,8 @@ public sealed partial class FreeformHelperViewModel
         () => _selectionCoordinator.ClearSelection(CanvasHost),
         SetStatus,
         SetStatusError,
-        (operationName, setBusy, setProgress, operationAsync, onError, onStart) =>
-            RunUiProgressOperationAsync(operationName, setBusy, setProgress, operationAsync, onError, onStart),
+        (operationName, setBusy, setProgress, operationAsync, onError) =>
+            RunUiProgressOperationAsync(operationName, setBusy, setProgress, operationAsync, onError),
         _logger);
 
     /// <summary>Gets the stable child that owns DXF layers and overlap presentation state.</summary>

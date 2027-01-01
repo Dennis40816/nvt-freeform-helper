@@ -32,16 +32,30 @@ public sealed class DxfOverlapResultBehaviorTests
     }
 
     [Fact]
-    public async Task CheckDxfQuality_NoDxfLoaded_ReportsNoDxfInSummaryAndStatus()
+    public async Task CheckDxfQuality_NoDxfLoaded_RemainsUncheckedAndReportsReason()
     {
         var vm = new FreeformHelperViewModel();
 
         await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
-        Assert.Equal("DXF check: no DXF loaded.", vm.DxfWorkspace.DxfOverlapSummary);
-        Assert.Equal(vm.DxfWorkspace.DxfOverlapSummary, vm.StatusText);
+        Assert.Equal("Not checked", vm.DxfCheckHeaderText);
+        Assert.Equal("DXF check: no DXF loaded.", vm.StatusText);
         Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
         Assert.False(vm.DxfWorkspace.HasDxfOverlapIssues);
+    }
+
+    [Fact]
+    public async Task CheckDxfQuality_AllLayersOff_RemainsUncheckedAndReportsReason()
+    {
+        using var dxf = await DxfFixture.OpenAsync(_separatePads);
+        var vm = dxf.Vm;
+        Assert.Single(vm.LayerToggles).IsSelected = false;
+        await vm.WaitForGridRebuildIdleAsync();
+
+        await vm.CheckDxfQualityCommand.ExecuteAsync(null);
+
+        Assert.Equal("Not checked", vm.DxfCheckHeaderText);
+        Assert.Equal("DXF check: no CAD output pads (all layers off).", vm.StatusText);
     }
 
     [Fact]
@@ -57,6 +71,28 @@ public sealed class DxfOverlapResultBehaviorTests
         Assert.Equal(dxf.Vm.DxfWorkspace.DxfOverlapIssues.Count, dxf.Vm.DxfWorkspace.DxfOverlapIssueCount);
         Assert.True(dxf.Vm.DxfWorkspace.HasDxfOverlapIssues);
         Assert.Equal(dxf.Vm.CadPads.Select(static pad => pad.Id).Order(), dxf.Vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+    }
+
+    [Fact]
+    public async Task OpenDxf_AfterOverlapCheck_DiscardsWarningsAndSelectionTargets()
+    {
+        using var dxf = await DxfFixture.OpenAsync(_overlappingPads);
+        var vm = dxf.Vm;
+        await vm.CheckDxfQualityCommand.ExecuteAsync(null);
+        Assert.NotEmpty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+        vm.ClearDxfOverlapHighlightsCommand.Execute(null);
+
+        var replacement = CreateTempDxfFile(_separatePads);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(replacement);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.Single(vm.LayerToggles);
+        Assert.Equal("Not checked", vm.DxfCheckHeaderText);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
+        vm.SelectDxfOverlapPadsCommand.Execute(null);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+        Assert.Empty(vm.SelectedCadPadIds);
     }
 
     [Fact]

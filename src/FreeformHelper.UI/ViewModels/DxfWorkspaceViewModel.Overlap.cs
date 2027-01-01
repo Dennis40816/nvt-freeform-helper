@@ -2,62 +2,66 @@
 
 using System.Collections.ObjectModel;
 using System.Globalization;
-using FreeformHelper.Domain.Pads;
+using FreeformHelper.Application.Services;
 using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfWorkspaceViewModel
 {
+    internal void ResetDxfOverlap() => DxfOverlapResult = DxfOverlapResult.CreateNotRun();
+
     /// <summary>
     /// Performs a quality check on the loaded DXF data to detect duplicate and overlapping pads.
     /// Updates UI properties with a summary of findings and detailed issues.
     /// </summary>
-    internal async Task CheckDxfQualityAsync(bool isLoaded, IReadOnlyList<CadPad> pads, DxfOverlapOperations operations)
+    internal async Task CheckDxfQualityAsync(DxfOverlapOperations operations)
     {
-        if (!isLoaded)
+        var cad = BuildFilteredCadPadSet();
+        if (cad is null)
         {
-            SetDxfOverlapEmptyResult("DXF check: no DXF loaded.");
-            operations.SetStatus(DxfOverlapSummary);
+            ResetDxfOverlap();
+            operations.SetStatus("DXF check: no DXF loaded.");
             operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap check skipped: no DXF loaded.");
             return;
         }
-        if (pads.Count == 0)
+        if (cad.Pads.Count == 0)
         {
-            SetDxfOverlapEmptyResult("DXF check: no CAD output pads (all layers off).");
-            operations.SetStatus(DxfOverlapSummary);
+            ResetDxfOverlap();
+            operations.SetStatus("DXF check: no CAD output pads (all layers off).");
             operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap check skipped: no CAD output pads.");
             return;
         }
+
+        // The input can change while the spinner opens or while the analyzer runs.
+        bool IsCurrent() => ReferenceEquals(cad, Document.FilteredCad);
+
         await operations.RunProgressAsync(
             operationName: "DXF overlap check",
             setBusy: busy => IsCheckingDxfOverlap = busy,
             setProgress: progress => DxfOverlapProgress = progress,
-            onStart: () =>
+            operationAsync: async reportProgress =>
             {
+                if (!IsCurrent()) return;
                 DxfOverlapResult = DxfOverlapResult with { Summary = "DXF check: running..." };
                 operations.SetStatus(DxfOverlapSummary);
-                operations.Logger.Info(CultureInfo.InvariantCulture, "DXF overlap check started (visible pads={0}).", pads.Count);
+                operations.Logger.Info(CultureInfo.InvariantCulture, "DXF overlap check started (visible pads={0}).", cad.Pads.Count);
+
+                var report = await Task.Run(() =>
+                    DxfOverlapAnalyzer.Analyze(cad, maxSamples: 300, reportProgress: reportProgress));
+                if (IsCurrent()) PublishOverlapResult(report, operations);
             },
-            operationAsync: reportProgress => CheckOverlapAsync(pads, operations, reportProgress),
             onError: ex =>
             {
-                SetDxfOverlapEmptyResult("DXF check failed.");
+                if (!IsCurrent()) return;
+                DxfOverlapResult = DxfOverlapResult.CreateNotRun() with { Summary = "DXF check failed." };
                 operations.SetStatusError("DXF overlap check failed", ex);
                 operations.Logger.Error(ex, "DXF overlap check failed.");
             });
     }
 
-    private async Task CheckOverlapAsync(
-        IReadOnlyList<CadPad> pads, DxfOverlapOperations operations, Action<double> reportProgress)
+    private void PublishOverlapResult(DxfOverlapReport report, DxfOverlapOperations operations)
     {
-        var cad = new CadPadSet(pads);
-        var report = await Task.Run(() =>
-            Application.Services.DxfOverlapAnalyzer.Analyze(
-                cad,
-                maxSamples: 300,
-                reportProgress: reportProgress));
-
         var highlightedIds = report.SampleIssues
             .SelectMany(issue => new[] { issue.PadAId, issue.PadBId })
             .Distinct()
@@ -133,10 +137,5 @@ public sealed partial class DxfWorkspaceViewModel
 
         operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap details opened (issues={0}).", detailLines.Count);
         await OpenDxfOverlapReportAsync(new DxfOverlapReportViewModel(DxfOverlapSummary, detailLines));
-    }
-
-    private void SetDxfOverlapEmptyResult(string summary)
-    {
-        DxfOverlapResult = DxfOverlapResult.CreateNotRun() with { Summary = summary };
     }
 }
