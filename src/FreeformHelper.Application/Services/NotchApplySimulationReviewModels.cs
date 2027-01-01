@@ -65,7 +65,11 @@ public sealed record NotchApplySimulationImportedDataset(
         Array.Empty<NotchApplySimulationImportedFrame>(),
         Array.Empty<string>());
 
-    public int CompatibleFrameCount => Frames.Count(static frame => frame.Projection.IsCompatible);
+    public int CompatibleFrameCount { get; } = Files.Sum(static file => file.CompatibleFrameCount);
+
+    // Keep incompatible entries so a frame's global index addresses its projection.
+    internal IReadOnlyList<DiffFrameGridProjectionResult> FrameProjections { get; } =
+        Frames.Select(static frame => frame.Projection).ToArray();
 }
 
 public sealed record NotchApplySimulationReviewSnapshot(

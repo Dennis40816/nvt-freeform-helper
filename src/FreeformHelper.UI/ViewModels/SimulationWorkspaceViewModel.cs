@@ -155,7 +155,7 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
             new SimulationSourceOwner<SimulationScenarioSnapshot, NotchApplySimulationImportedDataset>.Seed(
                 _sharedInputSourceOptions[0], versions[0], DefaultGlobalValue),
             _sharedInputSourceOptions, versions, _session.FwDiffGrid.Pads,
-            NotchApplySimulationImportedDataset.Empty, dataset => dataset.CompatibleFrameCount > 0,
+            NotchApplySimulationImportedDataset.Empty,
             dataset => dataset.Files.Select(file => new NotchApplySimulationSourceFileItemViewModel(
                 file.FileName, file.SummaryText, file.ShapeText)),
             dataset => dataset.Frames.Where(static frame => frame.Projection.IsCompatible)
@@ -207,7 +207,7 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
     public CopperPillarPathReplayResult ReplayCopperPath(Point2 start, Point2 end, int stepCount) =>
         _copper.ReplayCopperPath(start, end, stepCount);
 
-    private void StopPlayback() => _playback.Stop();
+    internal void StopPlayback() => _playback.Stop();
 
     private static Dictionary<int, int> BuildCadOutputFwDiffByRegularPadId(SimulationWorkspaceSession session) =>
         session.CadOutputFwDiffGrid.Pads.ToDictionary(
@@ -471,7 +471,7 @@ public sealed partial class SimulationWorkspaceViewModel : ObservableObject
         : string.Empty;
     public bool HasCsvInspectorData => IsCsvSource && HasCsvFiles;
     public string CsvInspectorSummaryText => HasCsvFiles
-        ? $"Files {CsvFiles.Count} · Compatible frames {_csvDataset.CompatibleFrameCount}/{_csvDataset.Frames.Count} · Expected grid {_session.FwDiffGrid.Cols} x {_session.FwDiffGrid.Rows}"
+        ? $"Files {CsvFiles.Count} · Compatible frames {FrameOptions.Count}/{_csvDataset.Frames.Count} · Expected grid {_session.FwDiffGrid.Cols} x {_session.FwDiffGrid.Rows}"
         : "No CSV loaded.";
     public string CsvInspectorShapeSummaryText => BuildCsvShapeSummaryText();
     public string FrameSummaryText => IsCsvSource && FrameOptions.Count > 0

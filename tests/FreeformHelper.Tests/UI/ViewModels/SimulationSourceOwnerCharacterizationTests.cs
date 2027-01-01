@@ -66,6 +66,27 @@ public sealed class SimulationSourceOwnerCharacterizationTests
     }
 
     [Fact]
+    public async Task PlaybackReusesAdjacentSnapshotsAndRebuildsDistantFramesAsync()
+    {
+        var vm = CreateWorkspace();
+        await ImportPathsAsync(vm, SimulationWorkspaceTestData.WriteTwoFrameCsv(),
+            SimulationWorkspaceTestData.WriteIncompatibleFrameCsv(), WriteFrame("300,90"));
+        var first = vm.GetSimulationScenarioSnapshot()!;
+
+        vm.NextFrameCommand.Execute(null);
+        var middle = vm.GetSimulationScenarioSnapshot();
+        vm.NextFrameCommand.Execute(null);
+        Assert.Equal(3, vm.GetSimulationScenarioSnapshot()!.Scenario.SelectedFrameIndex);
+
+        vm.PreviousFrameCommand.Execute(null);
+        Assert.Same(middle, vm.GetSimulationScenarioSnapshot());
+        vm.PreviousFrameCommand.Execute(null);
+        var replayed = vm.GetSimulationScenarioSnapshot()!;
+        Assert.NotSame(first, replayed);
+        Assert.Equal(first.SimulationResult.Cells, replayed.SimulationResult.Cells);
+    }
+
+    [Fact]
     public void PresetUnchangedBaselineWithOverridesStillReplacesSnapshot()
     {
         var vm = CreateWorkspace();

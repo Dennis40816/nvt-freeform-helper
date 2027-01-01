@@ -24,7 +24,6 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
     private readonly Func<NotchAlgorithmVersion, TSnapshot> _buildCopper;
     private readonly Action<TSnapshot> _accept;
     private readonly TDataset _emptyDataset;
-    private readonly Func<TDataset, bool> _hasCsvData;
     private readonly Func<TDataset, IEnumerable<NotchApplySimulationSourceFileItemViewModel>> _projectFiles;
     private readonly Func<TDataset, IEnumerable<NotchApplySimulationFrameOption>> _projectFrames;
     private readonly IReadOnlyList<RegularPad> _regularPads;
@@ -44,7 +43,7 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
     private readonly Action<string> _propertyChanging;
     private readonly Action<string> _propertyChanged;
     private readonly Dictionary<int, double> _manualOverridesByRegularPadId = new();
-    private readonly Dictionary<SimulationSnapshotCacheKey, TSnapshot> _csvSnapshotCache = new();
+    private readonly Dictionary<int, TSnapshot> _csvSnapshotCache = new();
     private readonly ObservableCollection<NotchApplySimulationSourceFileItemViewModel> _csvFiles = new();
     private readonly ObservableCollection<NotchApplySimulationFrameOption> _frameOptions = new();
     private IReadOnlyList<string> _csvSourcePaths = Array.Empty<string>();
@@ -53,12 +52,10 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
     private NotchApplySimulationVersionOption _selectedVersionOption;
     private double _globalValue;
 
-    private readonly record struct SimulationSnapshotCacheKey(NotchAlgorithmVersion Version, int FrameIndex);
-
     internal SimulationSourceOwner(
         Seed seed, IReadOnlyList<SimulationInputSourceOption> sourceOptions,
         IReadOnlyList<NotchApplySimulationVersionOption> versionOptions, IReadOnlyList<RegularPad> regularPads,
-        TDataset emptyDataset, Func<TDataset, bool> hasCsvData,
+        TDataset emptyDataset,
         Func<TDataset, IEnumerable<NotchApplySimulationSourceFileItemViewModel>> projectFiles,
         Func<TDataset, IEnumerable<NotchApplySimulationFrameOption>> projectFrames,
         Func<IReadOnlyList<string>, (bool Success, TDataset Dataset, string Diagnostic)> importCsv,
@@ -81,7 +78,6 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
         _regularPads = regularPads;
         _emptyDataset = emptyDataset;
         _csvDataset = emptyDataset;
-        _hasCsvData = hasCsvData;
         _projectFiles = projectFiles;
         _projectFrames = projectFrames;
         _importCsv = importCsv;
@@ -132,7 +128,7 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
     public IRelayCommand ClearAllManualOverridesCommand { get; }
     public bool CanImportCsv => PickOpenDiffCsvPathsAsync is not null;
     public bool HasCsvFiles => CsvFiles.Count > 0;
-    public bool HasCsvData => _hasCsvData(_csvDataset);
+    public bool HasCsvData => FrameOptions.Count > 0;
     public bool IsCsvSource => SelectedInputSourceOption.Value == SimulationInputSourceMode.Csv;
     public bool IsCopperSource => SelectedInputSourceOption.Value == SimulationInputSourceMode.Copper;
     public bool IsManualSource => SelectedInputSourceOption.Value == SimulationInputSourceMode.Manual;
@@ -214,13 +210,21 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
         TSnapshot snapshot;
         if (IsCsvSource && HasCsvData)
         {
-            var sliderIndex = Math.Clamp(_readFrameIndex(), 0, Math.Max(FrameOptions.Count - 1, 0));
-            var frameIndex = FrameOptions.Count > 0 ? FrameOptions[sliderIndex].Value : sliderIndex;
-            var cacheKey = new SimulationSnapshotCacheKey(SelectedVersionOption.Value, frameIndex);
-            if (!_csvSnapshotCache.TryGetValue(cacheKey, out snapshot!))
+            var sliderIndex = Math.Clamp(_readFrameIndex(), 0, FrameOptions.Count - 1);
+            // Adjacent slider positions can skip incompatible frames in the dataset.
+            foreach (var index in _csvSnapshotCache.Keys)
             {
+                if (Math.Abs(index - sliderIndex) > 1)
+                {
+                    _csvSnapshotCache.Remove(index);
+                }
+            }
+
+            if (!_csvSnapshotCache.TryGetValue(sliderIndex, out snapshot!))
+            {
+                var frameIndex = FrameOptions[sliderIndex].Value;
                 snapshot = _buildCsv(SelectedVersionOption.Value, _csvDataset, frameIndex);
-                _csvSnapshotCache[cacheKey] = snapshot;
+                _csvSnapshotCache[sliderIndex] = snapshot;
             }
         }
         else if (IsCopperSource)
@@ -268,6 +272,7 @@ internal sealed class SimulationSourceOwner<TSnapshot, TDataset>
 
     private void OnSelectedVersionOptionChanged()
     {
+        _csvSnapshotCache.Clear();
         RefreshSnapshot();
         _propertyChanged(nameof(SimulationWorkspaceViewModel.VersionSummaryText));
     }
