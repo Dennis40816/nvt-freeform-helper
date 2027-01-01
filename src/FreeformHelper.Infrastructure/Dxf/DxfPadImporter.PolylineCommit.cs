@@ -5,6 +5,8 @@ namespace FreeformHelper.Infrastructure.Dxf;
 
 public sealed partial class DxfPadImporter
 {
+    private const double GeometryTolerance = 1e-9;
+
     /// <summary>
     /// Attempts to commit a polyline to the list of CAD pads.
     /// Performs validation such as minimum vertex count and closed-polyline filtering.
@@ -28,7 +30,7 @@ public sealed partial class DxfPadImporter
         }
 
         // Some DXF writers might repeat the first vertex at the end. Remove it if present.
-        if (vertices.Count >= 2 && vertices[0].DistanceTo(vertices[^1]) < 1e-9)
+        if (vertices.Count >= 2 && vertices[0].DistanceTo(vertices[^1]) < GeometryTolerance)
         {
             vertices.RemoveAt(vertices.Count - 1);
         }
@@ -80,7 +82,7 @@ public sealed partial class DxfPadImporter
 
         if (points.Count >= 2)
         {
-            if (points[0].DistanceTo(points[^1]) < 1e-9)
+            if (points[0].DistanceTo(points[^1]) < GeometryTolerance)
             {
                 points.RemoveAt(points.Count - 1);
                 sourceVertexCount--;
@@ -96,13 +98,18 @@ public sealed partial class DxfPadImporter
 
     private static void AppendArcInterior(List<Point2> points, Point2 end, double bulge)
     {
+        var start = points[^1];
+        if (Math.Abs(bulge) * start.DistanceTo(end) / 2 < GeometryTolerance)
+        {
+            return;
+        }
+
         // Bulge = tan(signed sweep / 4). A one-degree chord deviates by at most 0.00381% of the radius.
         const double MaxStepDegrees = 1;
         var sweep = double.RadiansToDegrees(4 * Math.Atan(bulge));
         var segments = Math.Max(2, (int)Math.Ceiling(Math.Abs(sweep) / MaxStepDegrees));
         var rotation = Transform2.RotationDegrees(sweep / segments);
 
-        var start = points[^1];
         var chord = end - start;
         // The signed distance from the chord midpoint to the center is half the chord times cot(sweep / 2).
         var center = (start + end) / 2 + new Point2(-chord.Y, chord.X) * ((1 / bulge - bulge) / 4);

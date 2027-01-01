@@ -38,6 +38,18 @@ public sealed class DxfLwPolylineGeometryCharacterizationTests
     }
 
     [Fact]
+    public void Import_ResidualBulge_PreservesStraightOutline()
+    {
+        var lines = new List<string>(
+            [.. SectionHeader("ENTITIES"), .. ClosedSquare("PAD", 100, 100, SquareSide), .. SectionEnd(), "0", "EOF"]);
+        var expected = Assert.Single(Import(lines).Pads).Polygon.Vertices;
+        var actual = Assert.Single(ImportWithFirstBulge(lines, 1e-17).Pads).Polygon.Vertices;
+
+        Assert.Equal(expected.Length, actual.Length);
+        Assert.Equal<Point2>(expected, actual);
+    }
+
+    [Fact]
     public void Import_TwoSemicirclesIncludingClosingEdge_FormsCircularPad()
     {
         var set = Import([.. SectionHeader("ENTITIES"), .. TwoSemicircles(), .. SectionEnd(), "0", "EOF"]);
