@@ -35,7 +35,8 @@ public sealed partial class FreeformHelperViewModel : IAppGeneralPersistenceHost
 
     void IAppGeneralPersistenceHost.ReplaceProjectUiSnapshot(ProjectUiSnapshot snapshot) => _projectFile.UiSnapshot = snapshot;
 
-    void IAppGeneralPersistenceHost.ApplyViewSnapshot(UiViewSnapshot snapshot) => ApplyViewSnapshot(snapshot);
+    void IAppGeneralPersistenceHost.ApplyViewSnapshot(UiViewSnapshot snapshot) =>
+        ApplyViewSettings(snapshot, applyCalibration: false);
 
     void IAppGeneralPersistenceHost.ReportAppGeneralSettingsLoaded() =>
         _logger.Info(CultureInfo.InvariantCulture, "App general settings loaded: {0}", _appGeneralSettingsStore.SettingsPath);

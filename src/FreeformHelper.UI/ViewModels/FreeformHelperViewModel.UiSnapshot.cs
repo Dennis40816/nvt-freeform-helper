@@ -60,7 +60,9 @@ public sealed partial class FreeformHelperViewModel
     /// Applies persisted UI view settings from a <see cref="UiViewSnapshot"/>.
     /// </summary>
     /// <param name="snapshot">The snapshot containing view settings.</param>
-    private void ApplyViewSnapshot(UiViewSnapshot snapshot)
+    private void ApplyViewSnapshot(UiViewSnapshot snapshot) => ApplyViewSettings(snapshot, applyCalibration: true);
+
+    private void ApplyViewSettings(UiViewSnapshot snapshot, bool applyCalibration)
     {
         if (snapshot is null)
         {
@@ -70,7 +72,6 @@ public sealed partial class FreeformHelperViewModel
         using (_settingsSuppression.EnterSettingsLoading())
         using (_undoSuppression.Enter())
         {
-
             ShowCad = snapshot.ShowCad;
             ShowRegular = snapshot.ShowRegular;
             HighlightUnmatched = snapshot.HighlightUnmatched;
@@ -122,6 +123,11 @@ public sealed partial class FreeformHelperViewModel
             }
 
             ApplyDxfLayerImageExportSnapshot(snapshot);
+            if (!applyCalibration)
+            {
+                return;
+            }
+
             CoordinatePixelWidth = (decimal)Math.Max(
                 1.0,
                 snapshot.CoordinatePixelWidth > 0.0
@@ -133,7 +139,6 @@ public sealed partial class FreeformHelperViewModel
                     ? snapshot.CoordinatePixelHeight
                     : (double)YChannels);
             CoordinatePreferredAaOutlineLayerName = snapshot.CoordinatePreferredAaOutlineLayerName?.Trim() ?? string.Empty;
-
         }
     }
 
