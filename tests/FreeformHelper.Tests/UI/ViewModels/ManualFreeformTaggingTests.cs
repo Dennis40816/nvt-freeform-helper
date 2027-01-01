@@ -224,7 +224,7 @@ public sealed class ManualFreeformTaggingTests
     [InlineData("X", FreeformType.None, FreeformType.XWay)]
     [InlineData("Y", FreeformType.None, FreeformType.YWay)]
     [InlineData("XY", FreeformType.None, FreeformType.XYWay)]
-    public void StepTwoClickTagsOnlyTheCurrentSelection(string text, FreeformType initial, FreeformType expected)
+    public async Task StepTwoClickTagsOnlyTheCurrentSelectionAsync(string text, FreeformType initial, FreeformType expected)
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var vm = CreateViewModelWithThreeRegularPads(out var pads, initial);
@@ -235,10 +235,14 @@ public sealed class ManualFreeformTaggingTests
         HeadlessUiPump.Drain(window);
         AssertAssignmentPresentation(window, host);
         vm.ApplyCanvasSelection([], [1]);
+        await HeadlessUiPump.WaitUntilAsync(
+            () => !vm.PadInspectorUi.IsDeferredRefreshPending, "The selected pad inspector did not finish loading.");
 
         ClickAssignmentButton(window, host, text);
 
         Assert.Equal([initial, expected, initial], pads.Select(static pad => pad.Freeform));
+        var freeform = Assert.Single(vm.PadInspectorCompensationLines, static line => line.Label == "Freeform");
+        Assert.Equal(expected.ToString(), freeform.Value);
         Assert.Equal($"Freeform set to {expected} for 1 regular pads.", vm.StatusText);
         Assert.True(vm.HasUnsavedChanges);
     }

@@ -86,7 +86,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         }
 
         var rounded = (int)Math.Round(CadOutputFwDiffOverride);
-        var clamped = Math.Clamp(rounded, 0, 1_000_000);
+        var clamped = DxfOverrideService.ClampIndex(rounded);
         _setCadOutputFwDiffOverride(cadPadId, clamped);
         CadOutputFwDiffOverride = clamped;
         DxfIndexText = clamped.ToString(CultureInfo.InvariantCulture);
@@ -103,6 +103,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         _clearCadOutputFwDiffOverride(cadPadId);
         var currentVisibleIndex = _getDxfIndex(cadPadId);
         DxfIndexText = currentVisibleIndex?.ToString(CultureInfo.InvariantCulture) ?? "-";
+        CadOutputFwDiffOverride = DxfOverrideService.ClampIndex(currentVisibleIndex ?? 0);
         HasCadOutputFwDiffOverride = false;
     }
 

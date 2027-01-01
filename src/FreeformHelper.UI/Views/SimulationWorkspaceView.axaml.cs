@@ -92,28 +92,28 @@ public sealed partial class SimulationWorkspaceView : UserControl
             return;
         }
 
-        var regularPadId = canvas.TryGetRegularPadIndexAt(e.GetPosition(canvas));
-        if (!regularPadId.HasValue)
+        if (canvas.TryGetRegularPadIndexAt(e.GetPosition(canvas)) is not int regularPadId)
         {
             CloseHoverToolTip(canvas);
-            return;
         }
-
-        if (_hoveredRegularPadId == regularPadId.Value)
+        else if (_hoveredRegularPadId != regularPadId)
         {
-            return;
+            UpdateHoverToolTip(viewModel, regularPadId);
         }
+    }
 
-        var hoverText = viewModel.BuildHoverTipText(regularPadId.Value);
-        if (string.IsNullOrWhiteSpace(hoverText))
+    private void UpdateHoverToolTip(SimulationWorkspaceViewModel viewModel, int regularPadId)
+    {
+        if (viewModel.BuildHoverTipText(regularPadId) is not { } hoverText)
         {
-            CloseHoverToolTip(canvas);
+            CloseHoverToolTip(SimulationPadCanvas);
             return;
         }
 
-        _hoveredRegularPadId = regularPadId.Value;
-        ToolTip.SetTip(canvas, hoverText);
-        ToolTip.SetIsOpen(canvas, true);
+        _hoveredRegularPadId = regularPadId;
+        if (ToolTip.GetTip(SimulationPadCanvas) is TextBlock tip) tip.Text = hoverText;
+        else ToolTip.SetTip(SimulationPadCanvas, hoverText);
+        ToolTip.SetIsOpen(SimulationPadCanvas, true);
     }
 
     private void SimulationPadCanvas_PointerExited(object? sender, PointerEventArgs e)

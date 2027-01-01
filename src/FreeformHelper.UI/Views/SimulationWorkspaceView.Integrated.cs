@@ -53,6 +53,12 @@ public sealed partial class SimulationWorkspaceView
 
     private void OnWorkspacePresentationChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(SimulationWorkspaceViewModel.SimulationOverlayItems) &&
+            ToolTip.GetIsOpen(SimulationPadCanvas) && sender is SimulationWorkspaceViewModel viewModel)
+        {
+            UpdateHoverToolTip(viewModel, _hoveredRegularPadId);
+        }
+
         if (e.PropertyName == nameof(SimulationWorkspaceViewModel.SelectedInputSourceOption))
         {
             RestoreLowerRegionAutoHeight();

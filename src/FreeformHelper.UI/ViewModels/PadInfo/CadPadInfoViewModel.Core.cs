@@ -52,7 +52,9 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     public string CentroidText => _display.Identity.CentroidText;
     public string AreaText => _display.Identity.AreaText;
     public string VertexText => _display.Identity.VertexText;
-    public string IdentityText => _display.Identity.IdentityText;
+    public string IdentityText => IsMulti
+        ? _display.Identity.IdentityPrefix
+        : $"{_display.Identity.IdentityPrefix} · Diff idx {DxfIndexText}";
     public string MatchText => _display.Match.MatchText;
     public string MatchDetailsText => _display.Match.MatchDetailsText;
     public string MatchConfidenceText => _display.Match.MatchConfidenceText;
@@ -124,6 +126,7 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
     private decimal _customValue;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IdentityText), nameof(PanelIdentityText))]
     private string _dxfIndexText = "-";
 
     [ObservableProperty]

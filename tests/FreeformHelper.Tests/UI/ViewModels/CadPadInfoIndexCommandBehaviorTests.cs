@@ -40,6 +40,8 @@ public sealed class CadPadInfoIndexCommandBehaviorTests
         Assert.Equal(274, Assert.Single(clearedCadIds));
         Assert.Null(manualValue);
         Assert.Equal(expectedText, vm.DxfIndexText);
+        Assert.Equal(automaticIndex ?? 0, vm.CadOutputFwDiffOverride);
+        Assert.Equal($"CAD {vm.CadIdText} · Diff idx {expectedText}", vm.PanelIdentityText);
         Assert.False(vm.HasCadOutputFwDiffOverride);
         Assert.False(vm.CanClearCadOutputFwDiffOverride);
         Assert.Equal("Auto (geometry seed)", vm.CadOutputFwDiffAssignmentModeText);

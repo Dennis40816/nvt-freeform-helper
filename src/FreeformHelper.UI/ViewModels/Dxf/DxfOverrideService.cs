@@ -4,13 +4,15 @@ namespace FreeformHelper.UI.ViewModels;
 
 internal static class DxfOverrideService
 {
+    public static int ClampIndex(int index) => Math.Clamp(index, 0, 1_000_000);
+
     public static DxfOverrideSetResult SetOverride(
         int cadPadId,
         int targetIndex,
         Dictionary<int, int> overrides,
         IReadOnlyDictionary<int, int> cadIcIndexByCadId)
     {
-        var clampedIndex = Math.Clamp(targetIndex, 0, 1_000_000);
+        var clampedIndex = ClampIndex(targetIndex);
         var targetIc = cadIcIndexByCadId.TryGetValue(cadPadId, out var inferredIc)
             ? inferredIc
             : (int?)null;
