@@ -84,7 +84,7 @@ Related code entry points:
 
 ## CAD id
 
-`CAD id` is the stable key assigned to a CAD pad during DXF import. It starts at `0` and increases in DXF entity read and block insert expansion order.
+`CAD id` is the stable key assigned to a CAD pad during DXF import. IDs start at `0` for model polylines, followed by expanded block inserts. Outlines that reach three vertices only through bulge expansion receive IDs last, in the same traversal order. This keeps saved edits attached to the pads that earlier versions imported.
 
 It is not a spatial ordering number and should not be used to indicate a CAD pad's position in the user's visual sequence.
 

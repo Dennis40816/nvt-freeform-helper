@@ -77,11 +77,11 @@ public sealed partial class DxfPadImporter
         ParseEntitySection(tokens, "ENTITIES", modelPolylines, modelInserts);
 
         var pads = new List<CadPad>();
-        var nextId = 0; // Unique ID counter for imported pads
+        var deferred = new List<(string Layer, Polygon2 Polygon)>();
 
         foreach (var poly in modelPolylines)
         {
-            TryCommitPolyline(pads, ref nextId, poly.Layer, poly.IsClosed, poly.Vertices, options);
+            TryCommitPolyline(pads, deferred, poly, options);
         }
 
         if (options.IncludeBlockPolylines && modelInserts.Count > 0)
@@ -96,10 +96,16 @@ public sealed partial class DxfPadImporter
                     parentTransform: Transform2.Identity,
                     blocks,
                     pads,
-                    ref nextId,
+                    deferred,
                     options,
                     recursionStack);
             }
+        }
+
+        // Saved edits use the original IDs, including those assigned during INSERT expansion.
+        foreach (var (layer, polygon) in deferred)
+        {
+            AddPad(pads, layer, polygon);
         }
 
         return new CadPadSet(pads);
@@ -135,7 +141,7 @@ public sealed partial class DxfPadImporter
         }
     }
 
-    private sealed record ParsedPolyline(string Layer, bool IsClosed, List<Point2> Vertices);
+    private sealed record ParsedPolyline(string Layer, bool IsClosed, List<Point2> Vertices, int SourceVertexCount);
 
     private sealed record ParsedInsert(
         string Layer,
