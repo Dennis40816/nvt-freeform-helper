@@ -126,6 +126,14 @@ public sealed partial class CoordinatePlannerWorkspaceViewModel : ObservableObje
     public CoordinatePlannerWorkspaceViewModel(
         CoordinatePlannerWorkspaceUseCase useCase,
         CoordinatePlannerWorkspaceSession session)
+        : this(useCase, session, new CoordinatePlannerCustomArtifactsModel())
+    {
+    }
+
+    internal CoordinatePlannerWorkspaceViewModel(
+        CoordinatePlannerWorkspaceUseCase useCase,
+        CoordinatePlannerWorkspaceSession session,
+        CoordinatePlannerCustomArtifactsModel customInputs)
     {
         ArgumentNullException.ThrowIfNull(useCase);
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -169,7 +177,7 @@ public sealed partial class CoordinatePlannerWorkspaceViewModel : ObservableObje
                 MachineOriginX + MachineWidth, MachineOriginY,
                 MachineOriginX + MachineWidth, MachineOriginY + MachineHeight,
                 MachineOriginX, MachineOriginY + MachineHeight),
-            () => Snapshot, _geometry.CaptureInput, RebuildSnapshot, _artifacts.SelectByKey,
+            customInputs, () => Snapshot, _geometry.CaptureInput, RebuildSnapshot, _artifacts.SelectByKey,
             value => StatusText = value, cornerOptions, OnPropertyChanging, OnPropertyChanged);
 
         CornerCircles = new CoordinatePlannerCornerCircleModel(session.DefaultPixelWidth, session.DefaultPixelHeight);
@@ -186,6 +194,8 @@ public sealed partial class CoordinatePlannerWorkspaceViewModel : ObservableObje
         _presentation.UpdateCadPadsForCanvas();
         RebuildSnapshot();
     }
+
+    internal CoordinatePlannerCustomArtifactsModel CustomInputs => _array.CustomInputs;
 
     public int SourceRevision => _session.SourceRevision;
 

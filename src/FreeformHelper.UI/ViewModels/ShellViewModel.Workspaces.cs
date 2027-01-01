@@ -39,21 +39,9 @@ public sealed partial class ShellViewModel
         }
     }
 
-    private async Task BuildCoordinatePlannerWorkspaceAsync()
-    {
-        var viewModel = await BuildOrBindCoordinatePlannerWorkspaceAsync(silent: false, overwriteExistingWorkspace: true);
-        if (viewModel is null)
-        {
-            return;
-        }
+    private Task BuildCoordinatePlannerWorkspaceAsync() => BuildOrBindCoordinatePlannerWorkspaceAsync(silent: false);
 
-        await ShowCoordinateAsync(viewModel);
-    }
-
-    private async Task PrewarmCoordinatePlannerWorkspaceAsync()
-    {
-        await BuildOrBindCoordinatePlannerWorkspaceAsync(silent: true, overwriteExistingWorkspace: false);
-    }
+    private Task PrewarmCoordinatePlannerWorkspaceAsync() => BuildOrBindCoordinatePlannerWorkspaceAsync(silent: true);
 
     private async Task<SimulationWorkspaceViewModel?> BuildOrBindSimulationWorkspaceAsync(bool silent, bool overwriteExistingWorkspace)
     {
@@ -97,38 +85,53 @@ public sealed partial class ShellViewModel
         return viewModel;
     }
 
-    private async Task<CoordinatePlannerWorkspaceViewModel?> BuildOrBindCoordinatePlannerWorkspaceAsync(bool silent, bool overwriteExistingWorkspace)
+    private async Task BuildOrBindCoordinatePlannerWorkspaceAsync(bool silent)
     {
         await _coordinatePlannerWorkspaceBuildGate.WaitAsync();
         try
         {
             await _timingProbe.WorkspaceBuildPauseAsync();
-            if (!overwriteExistingWorkspace && CoordinatePlanner.CurrentWorkspace is not null)
+            if (silent && CoordinatePlanner.CurrentWorkspace is not null)
             {
-                return CoordinatePlanner.CurrentWorkspace;
+                return;
             }
 
             var session = await FreeformHelper.CreateCoordinatePlannerWorkspaceSessionAsync(silent);
             if (session is null)
             {
-                return null;
+                BindCoordinateWorkspace(null);
+                return;
             }
 
-            var viewModel = new CoordinatePlannerWorkspaceViewModel(_coordinatePlannerWorkspaceUseCase, session) { UiEvents = UiEvents };
-            if (CoordinatePlanner.CurrentWorkspace is not null)
+            var viewModel = new CoordinatePlannerWorkspaceViewModel(
+                _coordinatePlannerWorkspaceUseCase, session, CoordinatePlanner.CustomInputs)
+            { UiEvents = UiEvents };
+            if (silent)
             {
-                CoordinatePlanner.CurrentWorkspace.WorkspacePreferencesChanged -= OnCoordinateWorkspacePreferencesChanged;
+                BindCoordinateWorkspace(viewModel);
+                return;
             }
 
-            viewModel.WorkspacePreferencesChanged += OnCoordinateWorkspacePreferencesChanged;
-            CoordinatePlanner.UpdateSourceRevision(FreeformHelper.WorkspaceDerivedSourceRevision);
-            CoordinatePlanner.CurrentWorkspace = viewModel;
-            OnCoordinateWorkspacePreferencesChanged(viewModel.BuildWorkspacePreferences());
-            return viewModel;
+            await ShowCoordinateAsync(viewModel);
         }
         finally
         {
             ReleaseWorkspaceBuildGate(_coordinatePlannerWorkspaceBuildGate);
+        }
+    }
+
+    private void BindCoordinateWorkspace(CoordinatePlannerWorkspaceViewModel? workspace)
+    {
+        if (CoordinatePlanner.CurrentWorkspace is { } previous)
+        {
+            previous.WorkspacePreferencesChanged -= OnCoordinateWorkspacePreferencesChanged;
+        }
+
+        CoordinatePlanner.CurrentWorkspace = workspace;
+        if (workspace is not null)
+        {
+            workspace.WorkspacePreferencesChanged += OnCoordinateWorkspacePreferencesChanged;
+            OnCoordinateWorkspacePreferencesChanged(workspace.BuildWorkspacePreferences());
         }
     }
 
@@ -146,6 +149,14 @@ public sealed partial class ShellViewModel
 
     private void OnFreeformHelperWorkspaceSourceChanged(object? sender, EventArgs e)
     {
+        CoordinatePlanner.UpdateSourceRevision(FreeformHelper.WorkspaceDerivedSourceRevision);
+        if (!ReferenceEquals(_coordinateProject, FreeformHelper.ProjectSession.Document))
+        {
+            _coordinateProject = FreeformHelper.ProjectSession.Document;
+            BindCoordinateWorkspace(null);
+            CoordinatePlanner.ResetCustomInputs();
+        }
+
         Interlocked.Increment(ref _pendingWorkspaceSourceChangeVersion);
         TryRunWorkspaceSourceChangeDrain();
     }
@@ -185,7 +196,6 @@ public sealed partial class ShellViewModel
 
                 Simulation.UpdateSourceRevision(FreeformHelper.SimulationWorkspaceSourceRevision);
                 await Simulation.PrewarmWorkspaceAsync();
-                CoordinatePlanner.UpdateSourceRevision(FreeformHelper.WorkspaceDerivedSourceRevision);
                 await CoordinatePlanner.PrewarmWorkspaceAsync();
                 Volatile.Write(
                     ref _processedWorkspaceSourceChangeVersion,

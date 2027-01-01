@@ -7,13 +7,16 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
 {
     private readonly string _placeholderTitle = "No coordinate plan yet";
     private readonly string _placeholderSubtitle = "Build from the current workspace, then inspect AA corners, guide lines, BIST rectangle, and copper-pillar-safe machine coordinates on the same canvas.";
-    private readonly string _staleWorkspaceBannerText = "Refresh rebuilds the plan from the current workspace and clears custom points and paths.";
+    private readonly string _staleWorkspaceBannerText = "Switch to another tab and back to keep custom points and paths. Refresh rebuilds and clears them.";
 
     [ObservableProperty]
     private CoordinatePlannerWorkspaceViewModel? _currentWorkspace;
 
     [ObservableProperty]
     private int _sourceRevision;
+
+    // Keep machine inputs even while the current source has no usable CAD.
+    internal CoordinatePlannerCustomArtifactsModel CustomInputs { get; private set; } = new();
 
     public IAsyncRelayCommand OpenCoordinatePlannerCommand { get; }
 
@@ -85,6 +88,11 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
 
     partial void OnCurrentWorkspaceChanged(CoordinatePlannerWorkspaceViewModel? value)
     {
+        if (value is not null)
+        {
+            CustomInputs = value.CustomInputs;
+        }
+
         OnPropertyChanged(nameof(HasWorkspace));
         OnPropertyChanged(nameof(HasNoWorkspace));
         OnPropertyChanged(nameof(IsWorkspaceStale));
@@ -98,11 +106,18 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
         OnPropertyChanged(nameof(SourceStatusText));
     }
 
+    internal void ResetCustomInputs() => CustomInputs = new();
+
     private async Task OpenCoordinatePlannerAsync()
     {
         if (RequestBuildWorkspaceAsync is null)
         {
             return;
+        }
+
+        if (HasWorkspace)
+        {
+            ResetCustomInputs();
         }
 
         await RequestBuildWorkspaceAsync();

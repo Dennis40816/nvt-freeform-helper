@@ -56,7 +56,7 @@
                 IsEnabled="{Binding CanOpenCoordinatePlanner}"/>
       </StackPanel>
     </Border>
-    <Border Grid.Row="1" IsVisible="{Binding HasWorkspace}">
+    <Border Grid.Row="1" IsVisible="{Binding HasWorkspace}" IsEnabled="{Binding !IsWorkspaceStale}">
       <views:CoordinatePlannerWorkspaceView DataContext="{Binding CurrentWorkspace}"/>
     </Border>
   </Grid>

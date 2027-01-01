@@ -49,15 +49,7 @@ public sealed partial class ShellViewModel
 
         if (coordinateWorkspace is not null)
         {
-            if (CoordinatePlanner.CurrentWorkspace is not null)
-            {
-                CoordinatePlanner.CurrentWorkspace.WorkspacePreferencesChanged -= OnCoordinateWorkspacePreferencesChanged;
-            }
-
-            coordinateWorkspace.WorkspacePreferencesChanged += OnCoordinateWorkspacePreferencesChanged;
-            CoordinatePlanner.UpdateSourceRevision(FreeformHelper.WorkspaceDerivedSourceRevision);
-            CoordinatePlanner.CurrentWorkspace = coordinateWorkspace;
-            OnCoordinateWorkspacePreferencesChanged(coordinateWorkspace.BuildWorkspacePreferences());
+            BindCoordinateWorkspace(coordinateWorkspace);
         }
 
         ApplySelection();

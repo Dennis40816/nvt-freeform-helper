@@ -85,7 +85,7 @@
       </StackPanel>
       <TextBlock Text="{Binding SafeCoordinatePolicyText}" Classes="workspaceSectionMeta" TextWrapping="Wrap"/>
       <TextBlock Text="{x:Static vm:CoordinatePlannerWorkspaceViewModel.SyncConsequenceText}" TextWrapping="Wrap" HorizontalAlignment="Left"/>
-      <TextBlock Text="If the source changed, use Refresh at the top to load the latest workspace."
+      <TextBlock Text="If the source changed, see the note at the top."
                  Classes="workspaceSectionMeta"
                  TextWrapping="Wrap"/>
       <Button Content="Sync"

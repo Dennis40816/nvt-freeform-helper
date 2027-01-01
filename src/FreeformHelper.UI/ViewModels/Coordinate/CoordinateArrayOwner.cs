@@ -27,7 +27,6 @@ internal sealed class CoordinateArrayOwner
         decimal CustomArrayBottomLeftMachineX,
         decimal CustomArrayBottomLeftMachineY);
 
-    private readonly CoordinatePlannerCustomArtifactsModel _customArtifacts = new();
     private readonly Func<CoordinatePlannerSnapshot> _readSnapshot;
     private readonly Func<CoordinatePlannerGeometryInput> _readGeometry;
     private readonly Action _rebuild;
@@ -51,6 +50,7 @@ internal sealed class CoordinateArrayOwner
 
     internal CoordinateArrayOwner(
         Seed seed,
+        CoordinatePlannerCustomArtifactsModel customInputs,
         Func<CoordinatePlannerSnapshot> readSnapshot,
         Func<CoordinatePlannerGeometryInput> readGeometry,
         Action rebuild,
@@ -60,6 +60,7 @@ internal sealed class CoordinateArrayOwner
         Action<string> propertyChanging,
         Action<string> propertyChanged)
     {
+        CustomInputs = customInputs;
         _readSnapshot = readSnapshot;
         _readGeometry = readGeometry;
         _rebuild = rebuild;
@@ -83,7 +84,7 @@ internal sealed class CoordinateArrayOwner
         var geometry = readGeometry();
         CustomEditor = new CoordinatePlannerCustomEditorModel(
             geometry.MachineOriginX, geometry.MachineOriginY, geometry.MachineWidth, geometry.MachineHeight);
-        CustomRecipeRows = _customArtifacts.RecipeRows;
+        CustomRecipeRows = CustomInputs.RecipeRows;
         UseActiveAreaSafeCornersCommand = new RelayCommand(UseActiveAreaSafeCorners);
         AddCustomPointCommand = new RelayCommand(AddCustomPoint);
         AddCustomPathCommand = new RelayCommand(AddCustomPath);
@@ -91,13 +92,14 @@ internal sealed class CoordinateArrayOwner
     }
 
     public IReadOnlyList<CoordinatePlannerCustomArrayCornerOption> CustomArrayCornerOptions { get; }
+    internal CoordinatePlannerCustomArtifactsModel CustomInputs { get; }
     public CoordinatePlannerCustomEditorModel CustomEditor { get; }
     public ReadOnlyObservableCollection<CoordinatePlannerCustomRecipeRow> CustomRecipeRows { get; }
     public IRelayCommand UseActiveAreaSafeCornersCommand { get; }
     public IRelayCommand AddCustomPointCommand { get; }
     public IRelayCommand AddCustomPathCommand { get; }
     public IRelayCommand ClearCustomArtifactsCommand { get; }
-    public bool HasCustomArtifacts => _customArtifacts.HasAny;
+    public bool HasCustomArtifacts => CustomInputs.HasAny;
 
     public CoordinatePlannerCustomArrayCornerOption SelectedCustomArrayCornerOption
     {
@@ -178,8 +180,8 @@ internal sealed class CoordinateArrayOwner
         CustomArrayBottomRightMachineX, CustomArrayBottomRightMachineY,
         CustomArrayBottomLeftMachineX, CustomArrayBottomLeftMachineY);
 
-    public IReadOnlyList<CoordinateCustomPointRequest> PointRequests() => _customArtifacts.PointRequests();
-    public IReadOnlyList<CoordinateCustomPathRequest> PathRequests() => _customArtifacts.PathRequests();
+    public IReadOnlyList<CoordinateCustomPointRequest> PointRequests() => CustomInputs.PointRequests();
+    public IReadOnlyList<CoordinateCustomPathRequest> PathRequests() => CustomInputs.PathRequests();
 
     private void SelectedCornerChanged(CoordinatePlannerCustomArrayCornerOption value)
     {
@@ -375,7 +377,7 @@ internal sealed class CoordinateArrayOwner
 
     private void AddCustomPoint()
     {
-        var label = _customArtifacts.AddPoint(
+        var label = CustomInputs.AddPoint(
             CustomEditor.CustomPointLabelText,
             (double)CustomEditor.CustomPointMachineX,
             (double)CustomEditor.CustomPointMachineY);
@@ -386,7 +388,7 @@ internal sealed class CoordinateArrayOwner
 
     private void AddCustomPath()
     {
-        var label = _customArtifacts.AddPath(
+        var label = CustomInputs.AddPath(
             CustomEditor.CustomPathLabelText,
             (double)CustomEditor.CustomPathStartMachineX,
             (double)CustomEditor.CustomPathStartMachineY,
@@ -400,7 +402,7 @@ internal sealed class CoordinateArrayOwner
 
     private void ClearCustomArtifacts()
     {
-        _customArtifacts.Clear();
+        CustomInputs.Clear();
         NotifyCustomArtifactsChanged();
         _rebuild();
         _setStatus("Custom coordinate artifacts cleared.");
@@ -497,8 +499,8 @@ internal sealed class CoordinateArrayOwner
             ? string.Format(
                 CultureInfo.InvariantCulture,
                 "Custom artifacts: {0} point(s), {1} path(s).",
-                _customArtifacts.PointCount,
-                _customArtifacts.PathCount)
+                CustomInputs.PointCount,
+                CustomInputs.PathCount)
             : "Custom artifacts disabled.";
 
     private void SetValue<T>(ref T field, T value, string name, Action? changed = null) =>
