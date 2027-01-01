@@ -47,6 +47,7 @@ public sealed partial class FreeformHelperViewModel
         CanProceedWithPendingEdits,
         IsUndoSnapshotSuppressed: () => _undoSuppression.IsActive || _isLoadingSettings,
         MarkUnsaved,
+        DeselectInvisiblePads,
         ClearCadPads: () => CadPads = new ObservableCollection<CadPad>(),
         ClearPadMatchResult: () => ClearPadMatchResult(clearRegularAssignments: true),
         ResetWorkflowFromMatch: () => ResetWorkflowFromStep(WorkflowStepId.Step1Match, showStatus: false),
@@ -54,6 +55,17 @@ public sealed partial class FreeformHelperViewModel
         SetStatusError,
         PushDrawingUndo,
         _logger);
+
+    private void DeselectInvisiblePads()
+    {
+        var references = DxfWorkspace.VisibleReferencePads;
+        var selected = InteractionState.SelectedCadIds;
+        var visible = selected.Where(id => _cadDisplayIndexByCadId.ContainsKey(id) || references?.ContainsKey(id) == true).ToArray();
+        if (visible.Length != selected.Count)
+        {
+            _selectionCoordinator.ApplyProgrammaticSelection(visible, SelectedRegularPadIndices, CanvasHost);
+        }
+    }
 
     /// <inheritdoc cref="DxfWorkspaceViewModel.RecalcBoundsOnLayerFilter"/>
     public bool RecalcBoundsOnLayerFilter

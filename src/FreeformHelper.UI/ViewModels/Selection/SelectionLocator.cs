@@ -324,17 +324,35 @@ internal sealed class SelectionLocator
                 : $"Match highlighted: Regular {regularPadId} -> {cadCount} CAD pad(s).");
     }
 
+    public void FocusDxfEditCadPad(int cadPadId, IReadOnlyDictionary<int, CadPad>? visibleReferencePads)
+    {
+        bool isReference = visibleReferencePads?.ContainsKey(cadPadId) == true;
+        TryLocateVisibleSelection(
+            isReference ? [cadPadId] : FilterVisibleCadIds([cadPadId]), [], focusSelection: true,
+            notVisibleStatus: $"CAD {cadPadId} is not visible.",
+            successStatusBuilder: (cadCount, _) => isReference
+                ? $"DXF edit focused: Reference {cadPadId}."
+                : $"DXF edit focused: CAD {cadPadId} (CAD output={cadCount}).");
+    }
+
     public bool TryLocateSelection(
         IReadOnlyCollection<int> cadCandidateIds,
         IReadOnlyCollection<int> regularCandidateIds,
         bool focusSelection,
         string notVisibleStatus,
         Func<int, int, string> successStatusBuilder,
+        double? minZoomOverride = null) =>
+        TryLocateVisibleSelection(FilterVisibleCadIds(cadCandidateIds), FilterVisibleRegularIds(regularCandidateIds),
+            focusSelection, notVisibleStatus, successStatusBuilder, minZoomOverride);
+
+    private bool TryLocateVisibleSelection(
+        List<int> visibleCadIds,
+        List<int> visibleRegularIds,
+        bool focusSelection,
+        string notVisibleStatus,
+        Func<int, int, string> successStatusBuilder,
         double? minZoomOverride = null)
     {
-        var visibleCadIds = FilterVisibleCadIds(cadCandidateIds);
-        var visibleRegularIds = FilterVisibleRegularIds(regularCandidateIds);
-
         if (visibleCadIds.Count == 0 && visibleRegularIds.Count == 0)
         {
             _ports.SetStatus(notVisibleStatus);
