@@ -156,59 +156,61 @@
     <Border x:Name="RightPanel"
             Grid.Row="1"
             Grid.Column="4"
-            Classes="workspaceSidePane right">
-      <Grid RowDefinitions="Auto,*,Auto">
-        <Grid Grid.Row="0"
-              ColumnDefinitions="*,Auto"
-              ColumnSpacing="{StaticResource Space8}"
-              Margin="{StaticResource InsetBottom6}">
-          <Border Classes="rightPanelTabHost"
-                  VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal"
-                        Spacing="{StaticResource Space4}">
-              <ToggleButton Classes="actionGhost" MinWidth="{DynamicResource ButtonMinWidthSm}"
-                            IsChecked="{Binding IsRightPanelSettingsTab, Mode=TwoWay}">
-                <StackPanel Orientation="Horizontal"
-                            Spacing="{StaticResource Space6}">
-                  <controls:FontIcon Classes="symbols iconSm rightPanelBrowserTabIcon"
-                                     Glyph="{x:Static icons:NvtIcons.Settings}"/>
-                  <TextBlock Classes="rightPanelBrowserTabTitle"
-                             Text="Settings"/>
-                </StackPanel>
-              </ToggleButton>
-              <ToggleButton Classes="actionGhost" MinWidth="{DynamicResource ButtonMinWidthSm}"
-                            IsChecked="{Binding IsRightPanelInspectorTab, Mode=TwoWay}">
-                <StackPanel Orientation="Horizontal"
-                            Spacing="{StaticResource Space6}">
-                  <controls:FontIcon Classes="symbols iconSm rightPanelBrowserTabIcon"
-                                     Glyph="{x:Static icons:NvtIcons.Search}"/>
-                  <TextBlock Classes="rightPanelBrowserTabTitle"
-                             Text="Inspector"/>
-                </StackPanel>
-              </ToggleButton>
-            </StackPanel>
-          </Border>
-          <Button Grid.Column="1"
-                  VerticalAlignment="Center"
-                  Classes="actionIconButton panelChromeToggle actionGhost"
-                  ToolTip.Tip="Hide Settings &amp; Inspector panel"
-                  Click="HideRightPanel_Click">
-            <controls:FontIcon Classes="symbols"
-                               Glyph="{x:Static icons:NvtIcons.ChevronRight}"/>
-          </Button>
-        </Grid>
+            Classes="workspaceSidePane right" Padding="{DynamicResource InsetNone}">
+      <Grid RowDefinitions="*,Auto">
+        <Grid RowDefinitions="Auto,*" Margin="{DynamicResource Inset12}">
+          <Grid Grid.Row="0"
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="{StaticResource Space8}"
+                Margin="{StaticResource InsetBottom6}">
+            <Border Classes="rightPanelTabHost"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal"
+                          Spacing="{StaticResource Space4}">
+                <ToggleButton Classes="actionGhost" MinWidth="{DynamicResource ButtonMinWidthSm}"
+                              IsChecked="{Binding IsRightPanelSettingsTab, Mode=TwoWay}">
+                  <StackPanel Orientation="Horizontal"
+                              Spacing="{StaticResource Space6}">
+                    <controls:FontIcon Classes="symbols iconSm rightPanelBrowserTabIcon"
+                                       Glyph="{x:Static icons:NvtIcons.Settings}"/>
+                    <TextBlock Classes="rightPanelBrowserTabTitle"
+                               Text="Settings"/>
+                  </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="actionGhost" MinWidth="{DynamicResource ButtonMinWidthSm}"
+                              IsChecked="{Binding IsRightPanelInspectorTab, Mode=TwoWay}">
+                  <StackPanel Orientation="Horizontal"
+                              Spacing="{StaticResource Space6}">
+                    <controls:FontIcon Classes="symbols iconSm rightPanelBrowserTabIcon"
+                                       Glyph="{x:Static icons:NvtIcons.Search}"/>
+                    <TextBlock Classes="rightPanelBrowserTabTitle"
+                               Text="Inspector"/>
+                  </StackPanel>
+                </ToggleButton>
+              </StackPanel>
+            </Border>
+            <Button Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Classes="actionIconButton panelChromeToggle actionGhost"
+                    ToolTip.Tip="Hide Settings &amp; Inspector panel"
+                    Click="HideRightPanel_Click">
+              <controls:FontIcon Classes="symbols"
+                                 Glyph="{x:Static icons:NvtIcons.ChevronRight}"/>
+            </Button>
+          </Grid>
 
-        <ScrollViewer x:Name="RightSettingsScroll"
-                      Grid.Row="1"
-                      Classes="viewportBoundScroll"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-          <Border Classes="viewportBoundContent"
-                  Padding="{StaticResource InsetRight12Bottom20}">
-            <views:RightWorkflowPanel OpenSettingsRequested="OnRightPanelOpenSettingsRequested"/>
-          </Border>
-        </ScrollViewer>
-        <controls:WorkspaceActionBar x:Name="WorkspaceActions" Grid.Row="2"
+          <ScrollViewer x:Name="RightSettingsScroll"
+                        Grid.Row="1"
+                        Classes="viewportBoundScroll"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+            <Border Classes="viewportBoundContent"
+                    Padding="{StaticResource InsetRight12Bottom20}">
+              <views:RightWorkflowPanel OpenSettingsRequested="OnRightPanelOpenSettingsRequested"/>
+            </Border>
+          </ScrollViewer>
+        </Grid>
+        <controls:WorkspaceActionBar x:Name="WorkspaceActions" Grid.Row="1"
                                      IsVisible="{Binding IsRightPanelSettingsTab}"
                                      RestoreRequested="RestoreNotchExportSelectionWindow_Click"/>
       </Grid>

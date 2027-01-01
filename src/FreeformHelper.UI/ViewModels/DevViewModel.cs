@@ -9,6 +9,8 @@ namespace FreeformHelper.UI.ViewModels;
 /// </summary>
 public sealed partial class DevViewModel : ObservableObject
 {
+    public FreeformHelperViewModel WorkspaceActionPreview { get; } = new();
+
     public NotchDetailViewModel NotchDetailPreview { get; } = NotchDetailPreviewSample.Build();
 
     public static SimulationScaleRange SimulationLegendPreviewRange => new(-20d, 80d, 40d);

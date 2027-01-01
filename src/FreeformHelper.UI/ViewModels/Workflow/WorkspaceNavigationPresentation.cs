@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Windows.Input;
+using FreeformHelper.Application.Services;
 using FreeformHelper.UI.Workspaces;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -37,10 +38,14 @@ internal sealed class WorkspaceNavigationPresentation(
     public string WorkspaceWorkHint => WorkspaceActionStep switch
     {
         null => "Open DXF or use File > Load Project to begin.",
-        WorkspaceWorkStep.Step1Match => "Step 1 · Geometry match",
-        WorkspaceWorkStep.Step2Freeform => "Step 2 · Freeform tagging",
+        WorkspaceWorkStep.Step1Match => "Geometry match",
+        WorkspaceWorkStep.Step2Freeform => "Freeform tagging",
         _ => string.Empty,
     };
+
+    public string WorkspaceWorkCaption => WorkspaceActionStep is WorkspaceWorkStep.Step1Match or WorkspaceWorkStep.Step2Freeform
+        ? $"Next · Step {(WorkspaceActionStep == WorkspaceWorkStep.Step1Match ? (int)WorkflowStepId.Step1Match : (int)WorkflowStepId.Step2Freeform)} of {Enum.GetValues<WorkflowStepId>().Length}"
+        : string.Empty;
 
     public string WorkspaceMatchSummary => source.HasMatchLinks
         ? "Overlap links are ready."
@@ -70,6 +75,7 @@ internal sealed class WorkspaceNavigationPresentation(
             propertyChanged(nameof(WorkspacePrimaryActionText));
             propertyChanged(nameof(WorkspacePrimaryActionCommand));
             propertyChanged(nameof(WorkspaceWorkHint));
+            propertyChanged(nameof(WorkspaceWorkCaption));
         }
         if (propertyName == "MatchLinksForCanvas")
         {

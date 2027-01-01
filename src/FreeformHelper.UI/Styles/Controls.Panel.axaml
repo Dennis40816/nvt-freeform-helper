@@ -333,6 +333,9 @@
     <Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
+  <Style Selector="TextBlock.stepCaption, SelectableTextBlock.stepCaption">
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeSm}"/>
+  </Style>
 
   <Style Selector="ToggleButton.panelBlockHeader:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.panelBlockHeader:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.panelBlockHeader:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{x:Null}"/>

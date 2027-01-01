@@ -159,19 +159,29 @@ public sealed class ShortWorkflowPanelTests
         Assert.Equal(enabled, toggle.IsChecked);
     }
 
-    [AvaloniaFact]
-    public async Task FooterKeepsEveryStateTextAndCollapsesTheExportHintAsync()
+    [AvaloniaTheory]
+    [InlineData(220)]
+    [InlineData(360)]
+    public async Task FooterKeepsEveryStateTextAndCollapsesTheExportHintAsync(double panelWidth)
     {
         using var fixture = new SuppressedWorkspaceBehaviorTests.WorkspaceFixture();
         var vm = fixture.CreateViewModel();
-        var bar = new WorkspaceActionBar { DataContext = vm };
-        var window = Show(new StackPanel { Children = { bar } });
+        var pickDxf = vm.PickOpenDxfPathAsync;
+        var view = new FreeformHelperView { DataContext = vm };
+        var window = Show(view, 1920, 1080);
+        view.FindControl<Grid>("LayoutGrid")!.ColumnDefinitions[4].Width = new global::Avalonia.Controls.GridLength(panelWidth);
+        var bar = view.FindControl<WorkspaceActionBar>("WorkspaceActions")!;
+        vm.PickOpenDxfPathAsync = pickDxf;
         AssertFooter(window, bar, "Open DXF", "Open DXF or use File > Load Project to begin.");
+        var panel = view.FindControl<Border>("RightPanel")!;
+        Assert.Equal(panelWidth, panel.Bounds.Width, 2);
+        Assert.Equal(panel.BorderThickness.Left, BoundsIn(bar, panel).Left, 2);
+        Assert.Equal(panel.Bounds.Width - panel.BorderThickness.Right, BoundsIn(bar, panel).Right, 2);
         await vm.OpenDxfCommand.ExecuteAsync(null);
         await vm.WaitForGridRebuildIdleAsync();
-        AssertFooter(window, bar, "Match overlaps", "Step 1 · Geometry match");
+        AssertFooter(window, bar, "Match overlaps", "Geometry match", "Next · Step 1 of 5");
         vm.IsStep2Expanded = true;
-        AssertFooter(window, bar, "Detect freeform", "Step 2 · Freeform tagging");
+        AssertFooter(window, bar, "Detect freeform", "Freeform tagging", "Next · Step 2 of 5");
         vm.IsStep3Expanded = true;
         AssertFooter(window, bar, "Export notch…", string.Empty);
         var exportHeight = bar.Bounds.Height;
@@ -179,8 +189,9 @@ public sealed class ShortWorkflowPanelTests
         AssertFooter(window, bar, "Export notch…", string.Empty);
         Assert.Equal(exportHeight, bar.Bounds.Height);
         vm.IsStep2Expanded = true;
-        AssertFooter(window, bar, "Detect freeform", "Step 2 · Freeform tagging");
-        Assert.True(bar.Bounds.Height > exportHeight);
+        AssertFooter(window, bar, "Detect freeform", "Freeform tagging", "Next · Step 2 of 5");
+        bar.FindControl<Border>("RestoreHint")!.IsVisible = true;
+        AssertFooter(window, bar, "Detect freeform", "Freeform tagging", "Next · Step 2 of 5");
     }
 
     [AvaloniaTheory]
@@ -320,19 +331,37 @@ public sealed class ShortWorkflowPanelTests
         return window;
     }
 
-    private static void AssertFooter(Window window, WorkspaceActionBar bar, string action, string hint)
+    private static void AssertFooter(Window window, WorkspaceActionBar bar, string action, string hint, string caption = "")
     {
         HeadlessUiPump.Drain(window);
-        Assert.Equal(action, Assert.Single(bar.GetVisualDescendants().OfType<Button>(),
-            static button => button.Classes.Contains("actionPrimary")).Content);
-        var text = Assert.Single(bar.GetVisualDescendants().OfType<SelectableTextBlock>());
+        var primary = Assert.Single(bar.GetVisualDescendants().OfType<Button>(),
+            static button => button.Classes.Contains("actionPrimary"));
+        Assert.Equal(action, primary.Content);
+        var text = bar.FindControl<SelectableTextBlock>("StepName")!;
+        var label = bar.FindControl<SelectableTextBlock>("StepCaption")!;
         Assert.Equal(hint, text.Text);
+        Assert.Equal(caption, label.Text);
         Assert.Equal(hint.Length > 0, text.IsEffectivelyVisible);
+        Assert.Equal(caption.Length > 0, label.IsEffectivelyVisible);
+        var visible = bar.GetVisualDescendants().OfType<Control>()
+            .Where(static control => control.IsEffectivelyVisible && control is TextBlock or Button).ToArray();
+        Assert.All(visible, control => AssertWithin(control, bar, horizontalOnly: false));
+        Assert.All(visible.OfType<TextBlock>(), AssertTextFits);
+        AssertNoOverlap(visible, bar);
+        if (caption.Length > 0)
+        {
+            Assert.Equal(global::Avalonia.Media.FontWeight.SemiBold, text.FontWeight);
+            Assert.True(label.FontSize < text.FontSize);
+            Assert.True(BoundsIn(label, bar).Bottom <= BoundsIn(text, bar).Top);
+            Assert.InRange(Math.Abs(BoundsIn(primary, bar).Center.Y - BoundsIn(Assert.IsType<StackPanel>(text.Parent), bar).Center.Y), 0, 1);
+        }
         if (hint.Length == 0)
         {
             Assert.Equal(0, text.DesiredSize.Height);
             var stack = Assert.IsType<StackPanel>(text.Parent);
-            Assert.Equal(stack.Children[1].Bounds.Height, stack.Bounds.Height);
+            Assert.Equal(0, label.DesiredSize.Height);
+            Assert.Equal(0, stack.DesiredSize.Height);
+            Assert.Equal(primary.Bounds.Height, Assert.IsType<Grid>(stack.Parent).Bounds.Height);
         }
     }
 
