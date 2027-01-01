@@ -39,6 +39,64 @@ public partial class LeftDxfPanel : UserControl
         LayerTogglePointerPressed?.Invoke(button, e);
     }
 
+    private void UseAsReferenceLayer_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: LayerToggle row } item && DataContext is FreeformHelperViewModel vm)
+        {
+            vm.UseAsReferenceLayer(row);
+            // A click flips the check mark; choosing the current reference layer again must keep it.
+            item.SetCurrentValue(MenuItem.IsCheckedProperty, row.IsReference);
+        }
+    }
+
+    private void RenameLayer_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: LayerToggle row } && DataContext is FreeformHelperViewModel vm)
+        {
+            row.BeginRename(vm.LayerToggles);
+            // Let the flyout finish restoring focus before focusing the inline editor.
+            Dispatcher.Post(() =>
+            {
+                var editor = this.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(box => box.DataContext == row);
+                editor?.Focus(NavigationMethod.Tab);
+                editor?.SelectAll();
+            });
+        }
+    }
+
+    private void ConfirmRename_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: LayerToggle row } && DataContext is FreeformHelperViewModel vm)
+        {
+            vm.ConfirmLayerRename(row);
+        }
+    }
+
+    private void CancelRename_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: LayerToggle row }) row.IsRenaming = false;
+    }
+
+    private void LayerRow_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not Control { DataContext: LayerToggle row }) return;
+
+        if (e.Key == Key.F2 && !row.IsRenaming) RenameLayer_Click(sender, e);
+        else if (e.Key == Key.Enter && row.IsRenaming) ConfirmRename_Click(sender, e);
+        else if (e.Key == Key.Escape && row.IsRenaming) CancelRename_Click(sender, e);
+        else return;
+
+        e.Handled = true;
+    }
+
+    private void ShowOnlyLayer_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: LayerToggle row } && DataContext is FreeformHelperViewModel vm)
+        {
+            vm.ApplyLayerSelection(row, soloSelect: true);
+        }
+    }
+
     private void ResetAllDxfEditsButton_Click(object? sender, RoutedEventArgs e)
     {
         _uiEvents?.Run("Dxf.ResetAllEdits", _ => ResetAllDxfEditsAsync(), CancellationToken.None);

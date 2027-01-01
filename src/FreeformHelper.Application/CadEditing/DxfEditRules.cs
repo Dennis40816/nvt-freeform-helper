@@ -57,6 +57,14 @@ public static class DxfEditRules
         return layerName.Trim();
     }
 
+    /// <summary>Applies the project's name to an original DXF layer or shared preference.</summary>
+    public static string ProjectLayerName(IReadOnlyDictionary<string, string>? renames, string original) =>
+        renames?.GetValueOrDefault(original) ?? original;
+
+    /// <summary>Resolves a project layer back to the DXF name used by the catalog and shared preferences.</summary>
+    public static string OriginalLayerName(IReadOnlyDictionary<string, string>? renames, string name) =>
+        renames?.FirstOrDefault(pair => string.Equals(pair.Value, name, StringComparison.OrdinalIgnoreCase)).Key ?? name;
+
     /// <summary>Selects visible baseline pads from the current selection.</summary>
     public static HashSet<int> ResolveRotationSelectedCadIds(
         IEnumerable<int> selectedCadIds, HashSet<int> baselineCadIds, Func<int, bool> isEffectivelyHidden)

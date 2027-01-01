@@ -166,24 +166,23 @@ public sealed partial class PadCanvas
             notifySelectionChanged: true);
     }
 
-    // Defines the kind of item hit during a hit test.
     internal enum HitKind { None, Cad, Regular }
-
-    // Represents the result of a hit test, indicating the type of item and its ID/index.
     internal readonly record struct HitResult(HitKind kind, int idOrIndex);
 
-    /// <summary>
-    /// Performs a hit test at the given screen point to identify which pad (if any) was clicked.
-    /// Prioritizes CAD pads over regular pads, and smaller pads over larger overlapping ones.
-    /// </summary>
-    /// <param name="screenPoint">The point in screen coordinates.</param>
-    /// <param name="regularOnly">If true, hit-test runs in regular-only mode (CAD is ignored).</param>
-    /// <returns>A <see cref="HitResult"/> indicating the hit item.</returns>
-    private HitResult HitTest(Point screenPoint, bool regularOnly = false)
+    // Only a repeated single click can reach a covered reference. A double click still opens the pad on top.
+    private HitResult HitTest(Point point, bool regularOnly = false, Point? previousClick = null)
     {
-        var world = ScreenToWorld(screenPoint);
+        Point2 world = ScreenToWorld(point);
         EnsureSelectionIndexes(regularOnly: false, showRegular: ShowRegular);
-        return PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
+        HitResult hit = PadCanvasSelectionEngine.HitTest(world, CreateQueryState(ShowCad, ShowRegular), regularOnly);
+        if (regularOnly || !ShowCad || ReferencePads is not { Count: > 0 } pads) return hit;
+
+        // A delayed single selection keeps the old Shift anchor. Use the accepted selection for click-through.
+        if (hit.kind != HitKind.None && (previousClick is not { } last || ExceedsDragThreshold(point, last) ||
+            _selectionState.SelectedCount != 1 || !IsHitSelected(hit))) return hit;
+
+        HitResult reference = PadCanvasSelectionEngine.TryHitCadByCandidates(world, pads.Values);
+        return reference.kind == HitKind.Cad ? reference : hit;
     }
 
     private void EnsureSelectionIndexes(bool regularOnly, bool showRegular)
@@ -199,16 +198,11 @@ public sealed partial class PadCanvas
         }
     }
 
-    private HitResult HitTestForHoverDebug(Point screenPoint, bool regularOnly = false)
+    private HitResult HitTestForHoverDebug(Point point, bool regularOnly)
     {
-        var world = ScreenToWorld(screenPoint);
-        if (regularOnly)
-        {
-            EnsureSelectionIndexes(regularOnly: true, showRegular: true);
-            return PadCanvasSelectionEngine.HitTest(world, CreateQueryState(showCad: false, showRegular: true), regularOnly: true);
-        }
-
-        return HitTest(screenPoint, regularOnly: false);
+        if (!regularOnly) return HitTest(point);
+        EnsureSelectionIndexes(regularOnly: true, showRegular: true);
+        return PadCanvasSelectionEngine.HitTest(ScreenToWorld(point), CreateQueryState(showCad: false, showRegular: true), regularOnly);
     }
 
     /// <summary>
@@ -250,59 +244,22 @@ public sealed partial class PadCanvas
             notifySelectionChanged: true);
     }
 
-    /// <summary>
-    /// Applies an extend selection, selecting all pads between an anchor pad and a current hit pad.    
-    /// This clears existing selections and then selects the range.
-    /// </summary>
-    /// <param name="anchorHit">The result of the hit test for the anchor pad (last single selected).</param>
-    /// <param name="currentHit">The result of the hit test for the currently clicked pad.</param>      
     private void ApplyExtendSelection(HitResult anchorHit, HitResult currentHit)
     {
-        // Determine the bounding rectangle covering both anchor and current hit.
-        Point anchorCenter = GetPadCenter(anchorHit);
-        Point currentCenter = GetPadCenter(currentHit);
-
-        var worldRect = PadSelectionPolicy.ExtendBounds(
-            new Point2(anchorCenter.X, anchorCenter.Y), new Point2(currentCenter.X, currentCenter.Y));
-
-        SelectPadsInWorldRect(worldRect, additive: false);
-
+        SelectPadsInWorldRect(PadSelectionPolicy.ExtendBounds(GetPadCenter(anchorHit), GetPadCenter(currentHit)), additive: false);
         InvalidateVisual();
         RaiseSelectionChanged();
     }
-    // Helper method to get the center of a pad.
-    private Point GetPadCenter(HitResult hit)
+
+    private Point2 GetPadCenter(HitResult hit)
     {
-        if (hit.kind == HitKind.Cad && CadPads is { Count: > 0 })
+        Rect2? bounds = hit.kind switch
         {
-            foreach (var cad in CadPads)
-            {
-                if (cad.Id != hit.idOrIndex)
-                {
-                    continue;
-                }
-
-                return new Point(
-                    (cad.Bounds.MinX + cad.Bounds.MaxX) / 2,
-                    (cad.Bounds.MinY + cad.Bounds.MaxY) / 2);
-            }
-        }
-        else if (hit.kind == HitKind.Regular && RegularPads is { Count: > 0 })
-        {
-            foreach (var pad in RegularPads)
-            {
-                if (pad.Index != hit.idOrIndex)
-                {
-                    continue;
-                }
-
-                return new Point(
-                    (pad.Bounds.MinX + pad.Bounds.MaxX) / 2,
-                    (pad.Bounds.MinY + pad.Bounds.MaxY) / 2);
-            }
-        }
-
-        return new Point(0, 0);
+            HitKind.Cad => CanvasCadPads.FirstOrDefault(pad => pad.Id == hit.idOrIndex)?.Bounds,
+            HitKind.Regular => RegularPads?.FirstOrDefault(pad => pad.Index == hit.idOrIndex)?.Bounds,
+            HitKind.None or _ => null,
+        };
+        return bounds is { } value ? GetBoundsCenter(value) : default;
     }
 
     /// <summary>
@@ -322,11 +279,16 @@ public sealed partial class PadCanvas
 
         CancelPendingSingleSelection(); // Cancel any pending single selections.
         var alreadySelected = IsHitSelected(hit);
-        var totalSelected = _selectionState.SelectedCadIds.Count + _selectionState.SelectedRegularIndices.Count;
         // If the item is not selected, or it's the only selected item, select it.
-        if (!alreadySelected || totalSelected <= 1)
+        if (!alreadySelected || _selectionState.SelectedCount <= 1)
         {
             ApplyHitSelection(hit, toggle: false, additive: false);
+        }
+
+        if (hit.kind == HitKind.Cad && ReferencePads?.ContainsKey(hit.idOrIndex) == true)
+        {
+            _selectionState.LastSingleSelectedPad = hit;
+            return true;
         }
 
         // Raise context menu events based on the type of double-clicked item.
@@ -400,7 +362,9 @@ public sealed partial class PadCanvas
 
         var hit = _selectionState.PendingSingleHit.Value;
         _selectionState.PendingSingleHit = null;
-        ApplyHitSelection(hit, toggle: false, additive: false); // Apply the single selection.
+        var position = _selectionState.LastClickPosition;
+        ApplyHitSelection(hit, toggle: false, additive: false);
+        _selectionState.LastClickPosition = position;
     }
 
     /// <summary>
@@ -456,6 +420,13 @@ public sealed partial class PadCanvas
         var stopwatch = Stopwatch.StartNew();
         EnsureSelectionIndexes(regularOnly, ShowRegular);
         var result = PadCanvasSelectionEngine.SelectPadsInWorldRect(wRect, CreateQueryState(ShowCad, ShowRegular), regularOnly);
+        if (!regularOnly && ReferenceFallback(result.CadIds.Count, result.RegularIndices.Count) is { } pads &&
+            (!additive || (_selectionState.SelectedRegularIndices.Count == 0 && _selectionState.SelectedCadIds.All(pads.ContainsKey))))
+        {
+            result.CadIds = PadCanvasSelectionEngine.IntersectingCadIds(pads.Values, wRect).ToArray();
+            result.CadCandidates += pads.Count;
+        }
+
         stopwatch.Stop();
         ApplyRectangleSelectionResult(
             result.CadIds,
@@ -524,26 +495,15 @@ public sealed partial class PadCanvas
                 additive: false));
     }
 
-    /// <summary>
-    /// Selects all available CAD and regular pads on the canvas.
-    /// </summary>
+    private IReadOnlyDictionary<int, CadPad>? ReferenceFallback(int sensorCount, int regularCount) =>
+        sensorCount == 0 && regularCount == 0 && ShowCad ? ReferencePads : null;
+
+    /// <summary>Selects all sensor and regular pads, or visible references when both lists are empty.</summary>
     public void SelectAllPads()
     {
-        ReplaceSelectionCore(
-            CadPads?.Select(pad => pad.Id) ?? Enumerable.Empty<int>(),
-            RegularPads?.Select(pad => pad.Index) ?? Enumerable.Empty<int>(),
-            invalidateVisual: true,
-            notifySelectionChanged: true,
-            afterMutation: () => RecordSelectionPerf(
-                elapsedMs: 0,
-                cadCandidates: _selectionState.SelectedCadIds.Count,
-                regularCandidates: _selectionState.SelectedRegularIndices.Count,
-                selectedCadCount: _selectionState.SelectedCadIds.Count,
-                selectedRegularCount: _selectionState.SelectedRegularIndices.Count,
-                usedCadIndex: false,
-                usedRegularIndex: false,
-                regularOnly: false,
-                additive: false));
+        var references = ReferenceFallback(CadPads?.Count ?? 0, RegularPads?.Count ?? 0);
+        SetSelection(references?.Keys ?? CadPads?.Select(static pad => pad.Id) ?? [],
+            RegularPads?.Select(static pad => pad.Index) ?? []);
     }
 
     /// <summary>
@@ -551,6 +511,7 @@ public sealed partial class PadCanvas
     /// </summary>
     private void RaiseSelectionChanged()
     {
+        _selectionState.LastClickPosition = null;
         _selectionState.SelectionVersion++; // Increment version to invalidate old pending selections.
         OnVisibleDrawSelectionChanged();
         SelectionChanged?.Invoke(this, new PadCanvasSelectionChangedEventArgs(_selectionState.SelectedCadIds, _selectionState.SelectedRegularIndices));

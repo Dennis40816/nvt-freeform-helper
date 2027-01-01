@@ -10,12 +10,27 @@ public static class CadEditTransforms
 {
     /// <summary>Replaces selected pad layers and reports the number changed.</summary>
     public static (CadPadSet Cad, int ChangedCount) MoveToLayer(CadPadSet cad, HashSet<int> ids, string layer)
+        => ReplaceLayers(cad, pad => ids.Contains(pad.Id) ? layer : null, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Applies saved nonempty layer overrides to current pads.</summary>
+    public static CadPadSet ApplyLayerOverrides(CadPadSet cad, IReadOnlyDictionary<int, string> overrides)
+        => ReplaceLayers(cad, pad => overrides.GetValueOrDefault(pad.Id), StringComparison.OrdinalIgnoreCase).Cad;
+
+    /// <summary>Projects each DXF name once, including changes in capitalization.</summary>
+    public static CadPadSet ApplyLayerRenames(CadPadSet cad, IReadOnlyDictionary<string, string> renames)
+        => renames.Count == 0
+            ? cad
+            : ReplaceLayers(cad, pad => DxfEditRules.ProjectLayerName(renames, pad.Layer), StringComparison.Ordinal).Cad;
+
+    private static (CadPadSet Cad, int ChangedCount) ReplaceLayers(
+        CadPadSet cad, Func<CadPad, string?> resolveLayer, StringComparison comparison)
     {
         var changed = 0;
         var pads = new List<CadPad>(cad.Pads.Count);
         foreach (var pad in cad.Pads)
         {
-            if (!ids.Contains(pad.Id) || string.Equals(pad.Layer, layer, StringComparison.OrdinalIgnoreCase))
+            var layer = resolveLayer(pad);
+            if (string.IsNullOrWhiteSpace(layer) || string.Equals(pad.Layer, layer, comparison))
             {
                 pads.Add(pad);
                 continue;
@@ -46,25 +61,6 @@ public static class CadEditTransforms
         }
 
         return (changed == 0 ? cad : new CadPadSet(pads), changed);
-    }
-
-    /// <summary>Applies saved nonempty layer overrides to current pads.</summary>
-    public static CadPadSet ApplyLayerOverrides(CadPadSet cad, IReadOnlyDictionary<int, string> overrides)
-    {
-        var pads = new List<CadPad>(cad.Pads.Count);
-        foreach (var pad in cad.Pads)
-        {
-            if (!overrides.TryGetValue(pad.Id, out var layer) || string.IsNullOrWhiteSpace(layer) ||
-                string.Equals(layer, pad.Layer, StringComparison.OrdinalIgnoreCase))
-            {
-                pads.Add(pad);
-                continue;
-            }
-
-            pads.Add(new CadPad(pad.Id, pad.Name, layer, pad.Polygon));
-        }
-
-        return new CadPadSet(pads);
     }
 
     /// <summary>Resolves saved geometry in current-pad order and replaces only matching polygons.</summary>

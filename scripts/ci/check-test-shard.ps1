@@ -152,6 +152,7 @@ if ($counts.Total -eq 0 -and $RunDiagnostics.Count -gt 0) {
 # Failure text is private by default. Only the tests named here print their exception type and first message line.
 # These fail intermittently on CI and the job log has no test output (issue #64). Remove a name once its cause is fixed.
 $failureDetailAllowlist = @(
+    'FreeformHelper.Tests.DisplaySettingsCanvasEffectTests.MaxAreaBuckets_ChangesTheNumberOfCadFillColorsAsync',
     'FreeformHelper.Tests.LayerImageExportScreenshotTests.CaptureTheRealExportWindowsInBothThemesAsync',
     'FreeformHelper.Tests.LayerPreviewBitmapConverterTests.RebindingReusesTheBitmapAndNewBytesReplaceItAsync',
     'FreeformHelper.Tests.CornerCircleImageEncoderTests.SaveToFileAsync_WritesAFileOfTheImageSize',

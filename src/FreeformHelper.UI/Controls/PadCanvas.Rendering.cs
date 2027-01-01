@@ -67,7 +67,10 @@ public sealed partial class PadCanvas
                 _visibleCadSelected,
                 (ctx, pad, selected, style) => DrawRegularPad(ctx, pad, selected, style.FillBase, style.FillSelected, style.FillFreeform, style.PenBase, style.PenSelected, style.PenFreeform, style.PenUnmatched),
                 (ctx, pad, selected, style, lowDetail) => DrawCadPad(ctx, pad, selected, style.FillDefault, style.FillSelected, style.FillOverlap, style.Pen, style.PenSelected, style.PenOverlap, lowDetail));
+            var references = CreateReferencePainter(renderFrame.ViewFrame.WorldViewport);
+            references?.DrawIdle(context, background, renderFrame.ShowCad ? _visibleCadUnselected.Concat(_visibleCadSelected) : []);
             padPainter.Draw(context, renderFrame.ShowRegular, renderFrame.ShowCad, regularStyle, cadStyle, renderFrame.LowDetailMode);
+            references?.DrawSelected(context);
             geometryDrawElapsedMs = ElapsedMilliseconds(geometryStarted);
 
             if (!_gestures.HasFlag(PadCanvasGestures.BoxSelect) && !renderFrame.SecondaryVisualsDeferred)

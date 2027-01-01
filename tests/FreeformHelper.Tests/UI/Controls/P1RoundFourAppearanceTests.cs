@@ -231,7 +231,8 @@ public sealed class P1RoundFourAppearanceTests(ITestOutputHelper output)
             new Avalonia.Point(hidden.Bounds.Width / 2, hidden.Bounds.Height / 2), window)!.Value;
         window.MouseMove(point);
         await HeadlessUiPump.FlushQueueAsync();
-        Assert.True(ColorOf(RoleBorder(hidden).Background).A > 0);
+        Assert.Equal(0, ColorOf(RoleBorder(hidden).Background).A);
+        Assert.True(ColorOf(hidden.FindAncestorOfType<Border>()!.Background).A > 0);
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
         window.MouseMove(new Avalonia.Point(window.Bounds.Width / 2, 1));

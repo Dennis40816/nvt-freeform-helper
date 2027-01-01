@@ -31,7 +31,13 @@ public sealed partial class FreeformHelperViewModel
                 SyncDuplicates: () => SyncDuplicateCadState(previous),
                 PublishLayersAsync: async getCatalog =>
                 {
-                    var layers = await Task.Run(() => BuildCadLayerUiSnapshot(outcome.Cad, snapshot?.LayerSelections, getCatalog()));
+                    var layers = await Task.Run(() => BuildCadLayerUiSnapshot(
+                        outcome.Cad, snapshot?.LayerSelections, getCatalog(),
+                        snapshot is null ? null : _projectFile.DxfCadLayerOverrides.Values
+                            .Concat(_projectFile.DxfCombinedCadGroups
+                                .SelectMany(static group => group.OutputPads)
+                                .Select(static pad => pad.Layer))
+                            .ToArray()));
                     DxfWorkspace.ApplyCadLayerUiSnapshot(layers);
                 }));
     }
@@ -39,7 +45,8 @@ public sealed partial class FreeformHelperViewModel
     private const int MaxBoundLayerDropdownLayers = 256;
 
     private CadLayerUiSnapshot BuildCadLayerUiSnapshot(
-        CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections, DxfLayerCatalog? catalog = null)
+        CadPadSet cad, IReadOnlyList<LayerSelectionSnapshot>? layerSelections, DxfLayerCatalog? catalog = null,
+        IReadOnlyCollection<string>? replayLayerNames = null)
     {
         return CadLayerUiSnapshotBuilder.Build(new CadLayerUiSnapshotRequest(
             Cad: cad,
@@ -51,7 +58,7 @@ public sealed partial class FreeformHelperViewModel
             SelectedRegularSourceLayerName: SelectedRegularSourceLayerOption?.Name,
             SelectedDxfEditTargetLayerName: DxfEditTargetLayerName,
             SelectedDxfEditRotationLayerName: DxfEditRotationLayerName,
-            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers));
+            MaxBoundLayerDropdownLayers: MaxBoundLayerDropdownLayers), _projectFile.DxfLayerRenames, replayLayerNames);
     }
 
     /// <summary>
@@ -136,6 +143,7 @@ public sealed partial class FreeformHelperViewModel
             },
             ResetHiddenCadPads = () =>
             {
+                _projectFile.DxfLayerRenames = [];
                 previous = CaptureCadEditNotifications();
                 _cadEditWorkflow.ResetHiddenPads(previous);
             },
