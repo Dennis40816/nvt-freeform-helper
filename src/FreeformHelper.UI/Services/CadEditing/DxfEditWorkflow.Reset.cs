@@ -23,6 +23,7 @@ internal sealed partial class DxfEditWorkflow
         CadLayerEditSelection selection = layers.CaptureSelection();
         HashSet<(int, Polygon2)> gridPads = layers.GridLayerPads().ToHashSet();
         var restored = document.Edit.HiddenCadPadIds.Count;
+        var rehidden = previous.RestoredDuplicates;
         var removedCombined = document.Combined.OutputCadIds.Count;
         var restoredLayerMoves = document.EditDelta.Relayered;
         var restoredRotations = document.EditDelta.Rotated;
@@ -30,14 +31,16 @@ internal sealed partial class DxfEditWorkflow
         engine.PublishLayerChange(selection, [], gridPads);
         effects.ClearSelection();
 
-        effects.SetStatus($"DXF edit: reset hidden ({restored}), merged ({removedCombined}), layer edits ({restoredLayerMoves}), rotated ({restoredRotations}).");
+        var duplicates = rehidden > 0 ? $", duplicates hidden again ({rehidden})" : string.Empty;
+        effects.SetStatus($"DXF edit: reset hidden ({restored}), merged ({removedCombined}), layer edits ({restoredLayerMoves}), rotated ({restoredRotations}){duplicates}.");
         _logger.Info(
             CultureInfo.InvariantCulture,
-            "DXF edit reset all edits. hidden={0}, combined={1}, relayered={2}, rotated={3}.",
+            "DXF edit reset all edits. hidden={0}, combined={1}, relayered={2}, rotated={3}, duplicatesRehidden={4}.",
             restored,
             removedCombined,
             restoredLayerMoves,
-            restoredRotations);
+            restoredRotations,
+            rehidden);
         effects.MarkUnsaved();
         effects.PushUndo(() => engine.RestoreUndo(undoSnapshot, selection), "DXF reset all edits");
     }
@@ -67,6 +70,7 @@ internal sealed partial class DxfEditWorkflow
         }
 
         document.Edit.HiddenCadPadIds.Clear();
+        document.Edit.AutoHiddenDuplicateCadPadIds.UnionWith(document.Edit.DuplicateCadPadIdToCanonicalId.Keys);
         document.Edit.HiddenUndoStack.Clear();
         document.Combined.Clear();
         document.InvalidateFilteredCad();

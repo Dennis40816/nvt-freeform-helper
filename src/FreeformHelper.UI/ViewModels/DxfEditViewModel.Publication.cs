@@ -6,9 +6,6 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfEditViewModel
 {
-    private static bool HasDxfEditChanges(bool deleted, bool combined, bool relayered, bool rotated) =>
-        deleted || combined || relayered || rotated;
-
     private void NotifyCadEditProjectionChange<T>(string propertyName, T previous, T current)
     {
         if (EqualityComparer<T>.Default.Equals(previous, current))
@@ -53,9 +50,11 @@ public sealed partial class DxfEditViewModel
     internal void SyncDuplicateCadState(CadEditNotificationSnapshot? previous = null, bool persistToProject = true)
     {
         previous ??= CaptureCadEditNotifications();
+        var hadEdits = previous.HasAny;
         NotifyCadEditProjectionChange(nameof(DuplicateCadPadCount), previous.Duplicate, DuplicateCadPadCount);
         NotifyCadEditProjectionChange(nameof(HasDuplicateCadPads), previous.Duplicate > 0, HasDuplicateCadPads);
         previous.Duplicate = DuplicateCadPadCount;
+        previous.RestoredDuplicates = RestoredDuplicateCadPadCount;
         if (persistToProject)
         {
             _persistence.SetVisibleDuplicateIds(CadDocument.GetRestoredDuplicateIds());
@@ -63,6 +62,7 @@ public sealed partial class DxfEditViewModel
 
         OnPropertyChanged(nameof(HasDetectedDuplicateCadPads));
         OnPropertyChanged(nameof(DuplicateDxfEditBadgeTooltip));
+        SyncCadEditAggregateState(hadEdits, previous.HasAny);
     }
 
     internal void SyncRelayeredCadState(CadEditNotificationSnapshot? previous = null)
@@ -111,5 +111,5 @@ public sealed partial class DxfEditViewModel
     }
 
     internal CadEditNotificationSnapshot CaptureCadEditNotifications() =>
-        new(DeletedCadPadCount, DuplicateCadPadCount, CombinedCadPadCount, RelayeredCadPadCount, RotatedCadPadCount);
+        new(DeletedCadPadCount, DuplicateCadPadCount, RestoredDuplicateCadPadCount, CombinedCadPadCount, RelayeredCadPadCount, RotatedCadPadCount);
 }

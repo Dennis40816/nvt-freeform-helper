@@ -492,10 +492,12 @@ public sealed class ProjectRoundTripViewModelTests : FreeformHelperViewModelTest
             {
                 PickLoadProjectPathAsync = () => Task.FromResult<string?>(projectPath),
             };
+            using var trace = new DxfEditTrace(loadedVm);
             await loadedVm.LoadProjectCommand.ExecuteAsync(null);
 
             Assert.Equal(3, loadedVm.CadPads.Count);
             Assert.True(loadedVm.HasDetectedDuplicateCadPads);
+            DxfEditTraceAsserts.AssertFlagEvents(trace, DxfEditTraceNames.Aggregate, false, true);
         }
         finally
         {

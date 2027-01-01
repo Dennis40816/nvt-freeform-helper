@@ -208,6 +208,30 @@ public sealed class DxfEditTransactionCharacterizationTests
         Assert.Equal(1, vm.DuplicateCadPadCount);
     }
 
+    [AvaloniaFact]
+    public async Task ResetAllEditsRehidesRestoredDuplicateAndUndoShowsItAgainAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await OpenTransactionWorkspaceAsync(files);
+        var baseline = Capture(vm);
+        var dialog = await OpenChangesAsync(vm, DxfEditChangeKind.Duplicate);
+        dialog.ApplySelectedEntryCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        Assert.True(vm.DxfEdit.HasAnyCadEdits);
+        var restored = Capture(vm);
+
+        using var trace = new DxfEditTrace(vm);
+        vm.ResetAllDxfEditsCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        AssertSnapshot(baseline, vm);
+        Assert.Empty(vm.ProjectSession.Document.VisibleDuplicateCadPadIds);
+        DxfEditTraceAsserts.AssertFlagEvents(trace, Aggregate, true, false);
+
+        vm.UndoCommand.Execute(null);
+        await WaitForGridRebuildAsync(vm);
+        AssertSnapshot(restored, vm);
+    }
+
     [AvaloniaTheory]
     [InlineData(DxfEditChangeKind.Hidden)]
     [InlineData(DxfEditChangeKind.Duplicate)]
@@ -711,7 +735,7 @@ public sealed class DxfEditTransactionCharacterizationTests
             EditAction.Move or EditAction.CreateLayer or EditAction.RestoreMovedRow =>
                 [Pads, Hidden, Moved, Aggregate, Selection, Status, Dirty, Undo],
             EditAction.Rotate or EditAction.RestoreRotatedRow => [Moved, Rotated, Aggregate, Selection, Pads, Hidden, Status, Dirty, Undo],
-            EditAction.RestoreDuplicateRow or EditAction.RehideDuplicateRow => [Duplicate, Selection, Pads, Hidden, Status, Dirty, Undo],
+            EditAction.RestoreDuplicateRow or EditAction.RehideDuplicateRow => [Duplicate, Aggregate, Selection, Pads, Hidden, Status, Dirty, Undo],
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
         Assert.Equal(expected, trace.Events.Where(item => !item.Changing && expected.Contains(item.Name, StringComparer.Ordinal))
@@ -733,14 +757,15 @@ public sealed class DxfEditTransactionCharacterizationTests
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
-    private sealed record Snapshot(CadPad[] Pads, int Deleted, int Combined, int Moved, int Rotated, int Duplicate);
+    private sealed record Snapshot(CadPad[] Pads, int Deleted, int Combined, int Moved, int Rotated, int Duplicate, bool HasAny);
 
     private static Snapshot Capture(FreeformHelperViewModel vm) => new(vm.CadPads.OrderBy(static pad => pad.Id).ToArray(),
-        vm.DeletedCadPadCount, vm.CombinedCadPadCount, vm.RelayeredCadPadCount, vm.RotatedCadPadCount, vm.DuplicateCadPadCount);
+        vm.DeletedCadPadCount, vm.CombinedCadPadCount, vm.RelayeredCadPadCount, vm.RotatedCadPadCount, vm.DuplicateCadPadCount, vm.HasAnyCadEdits);
 
     private static void AssertSnapshot(Snapshot expected, FreeformHelperViewModel vm)
     {
         AssertPadsEqual(expected.Pads, vm.CadPads);
+        Assert.Equal(expected.HasAny, vm.HasAnyCadEdits);
         Assert.Equal((expected.Deleted, expected.Combined, expected.Moved, expected.Rotated, expected.Duplicate),
             (vm.DeletedCadPadCount, vm.CombinedCadPadCount, vm.RelayeredCadPadCount, vm.RotatedCadPadCount, vm.DuplicateCadPadCount));
     }
@@ -769,8 +794,6 @@ public sealed class DxfEditTransactionCharacterizationTests
         DxfEditTraceAsserts.AssertFlagEvents(trace, nameof(FreeformHelperViewModel.HasCombinedCadPads), before.Combined > 0, after.Combined > 0);
         DxfEditTraceAsserts.AssertFlagEvents(trace, nameof(FreeformHelperViewModel.HasRelayeredCadPads), before.Moved > 0, after.Moved > 0);
         DxfEditTraceAsserts.AssertFlagEvents(trace, nameof(FreeformHelperViewModel.HasRotatedCadPads), before.Rotated > 0, after.Rotated > 0);
-        DxfEditTraceAsserts.AssertFlagEvents(trace, Aggregate, HasEdits(before), HasEdits(after));
+        DxfEditTraceAsserts.AssertFlagEvents(trace, Aggregate, before.HasAny, after.HasAny);
     }
-
-    private static bool HasEdits(Snapshot state) => state.Deleted > 0 || state.Combined > 0 || state.Moved > 0 || state.Rotated > 0;
 }

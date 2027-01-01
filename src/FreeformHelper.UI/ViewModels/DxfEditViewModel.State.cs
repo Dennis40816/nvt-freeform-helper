@@ -22,6 +22,8 @@ public sealed partial class DxfEditViewModel
     /// <summary>Gets whether detected duplicate CAD pads exist.</summary>
     public bool HasDuplicateCadPads => DuplicateCadPadCount > 0;
 
+    private int RestoredDuplicateCadPadCount => DuplicateCadPadCount - _cadEdit.AutoHiddenDuplicateCadPadIds.Count;
+
     /// <summary>Gets the number of synthetic combined CAD pads.</summary>
     public int CombinedCadPadCount => _combinedCad.OutputCadIds.Count;
 
@@ -56,8 +58,8 @@ public sealed partial class DxfEditViewModel
     /// <summary>Gets whether any CAD pad geometry differs from baseline.</summary>
     public bool HasRotatedCadPads => RotatedCadPadCount > 0;
 
-    /// <summary>Gets whether hidden, combined, relayered or rotated CAD edits exist.</summary>
-    public bool HasAnyCadEdits => HasDxfEditChanges(HasDeletedCadPads, HasCombinedCadPads, HasRelayeredCadPads, HasRotatedCadPads);
+    /// <summary>Gets whether any CAD edits can be reset.</summary>
+    public bool HasAnyCadEdits => CaptureCadEditNotifications().HasAny;
 
     /// <summary>
     /// Gets or sets available DXF layer names for "move selected pads" action.
