@@ -147,8 +147,13 @@ public sealed partial class DxfWorkspaceViewModel
         DxfEdit.DxfEditLayerOptions = new ObservableCollection<string>(snapshot.DxfEditLayerOptions);
         DxfEdit.DxfEditTargetLayerName = snapshot.SelectedDxfEditTargetLayerName;
         DxfEdit.DxfEditRotationLayerName = snapshot.SelectedDxfEditRotationLayerName;
-        PendingLayerSelection.BoundLayerName = null;
-        PendingLayerSelection.RegularSourceLayerName = null;
+        // A missing drawing leaves the saved names pending for recovery.
+        if (Document.Cad is not null)
+        {
+            PendingLayerSelection.BoundLayerName = null;
+            PendingLayerSelection.RegularSourceLayerName = null;
+        }
+
         DxfEdit.NotifyDxfEditPanelActionStateChanged();
         RefreshDxfRegularSourceHint();
         NotifyCadLayerAggregateStateChanged();

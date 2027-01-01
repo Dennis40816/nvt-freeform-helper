@@ -86,6 +86,13 @@ public sealed partial class DxfWorkspaceViewModel
         var dxfElapsedMs = dxfLoadSw.ElapsedMilliseconds;
         if (loaded is null)
         {
+            var initial = LayerSourceSelection.Initial;
+            PublishCadLayerOptions(new CadLayerUiSnapshot(
+                ToggleStates: [], HasCadLayers: false,
+                BoundLayerOptions: [initial.SelectedBoundLayerOption], SelectedBoundLayerName: null,
+                BoundLayerOptionSummary: initial.BoundLayerOptionSummary,
+                RegularSourceLayerOptions: [initial.SelectedRegularSourceLayerOption], SelectedRegularSourceLayerName: null,
+                DxfEditLayerOptions: [], SelectedDxfEditTargetLayerName: string.Empty, SelectedDxfEditRotationLayerName: string.Empty));
             // Nothing rebuilds the index map without CAD, so the previous project's summary would stay.
             operations.ClearVisibleIndexMap();
             return (dxfElapsedMs, operations.KeepEditsWithoutCad());
