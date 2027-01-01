@@ -95,6 +95,7 @@ public sealed partial class DxfWorkspaceViewModel
 
     private void InvalidateMatchAfterFilter()
     {
+        ResetDxfOverlap();
         DxfEdit.SyncHiddenCadIdsToProject();
         _layerOperations.ClearPadMatchResult();
         if (!_layerOperations.Suppression.IsSettingsLoadingActive)

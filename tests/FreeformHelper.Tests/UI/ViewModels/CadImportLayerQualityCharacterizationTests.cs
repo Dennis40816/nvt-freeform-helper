@@ -237,12 +237,11 @@ public sealed class CadImportLayerQualityCharacterizationTests
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task DelayedOverlapCheckPublishesOldPadsAfterWorkspaceReplacementAsync(bool replaceProject)
+    public async Task DelayedOverlapCheckPreservesReplacementDrawingResultAsync(bool replaceProject)
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
             ("old-signal", 0, 0, 10, 20), ("old-ground", 5, 5, 15, 25));
-        var oldIds = vm.CadPads.Select(static pad => pad.Id).Order().ToArray();
         // Check captures visible pads before awaiting the modal frame. No analyzer-speed assumption is needed.
         using var gate = new ContinuationGate(() => vm.IsModalLoadingSpinnerVisible);
         var pending = gate.StartAsync(() => vm.CheckDxfQualityCommand.ExecuteAsync(null));
@@ -260,13 +259,11 @@ public sealed class CadImportLayerQualityCharacterizationTests
             await pending.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         }
 
-        // KNOWN DEFECT: An older overlap check replaces the newer source's clean result with stale issues and IDs.
         Assert.Equal("replacement", Assert.Single(vm.CadPads).Layer);
-        Assert.StartsWith("DXF warnings:", vm.DxfWorkspace.DxfOverlapSummary, StringComparison.Ordinal);
+        Assert.Equal("DXF check: no overlaps detected.", vm.DxfWorkspace.DxfOverlapSummary);
         Assert.Equal(vm.DxfWorkspace.DxfOverlapSummary, vm.StatusText);
-        Assert.NotEmpty(vm.DxfWorkspace.DxfOverlapIssues);
-        Assert.Equal(oldIds, vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
-        Assert.Contains(vm.DxfWorkspace.DxfOverlapHighlightedCadIds, id => vm.CadPads.All(pad => pad.Id != id));
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
         Assert.False(vm.DxfWorkspace.IsCheckingDxfOverlap);
         Assert.Equal(1.0, vm.DxfWorkspace.DxfOverlapProgress);
     }

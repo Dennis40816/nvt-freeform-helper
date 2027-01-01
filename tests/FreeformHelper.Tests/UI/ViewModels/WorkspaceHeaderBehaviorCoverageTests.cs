@@ -77,6 +77,8 @@ public sealed class WorkspaceHeaderBehaviorCoverageTests
         vm.LayerToggles.Single(static layer => layer.Name == "ground").IsSelected = false;
         await FreeformHelperViewModelTests.WaitForGridRebuildAsync(vm);
 
+        Assert.Equal("Not checked", vm.DxfCheckHeaderText);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
         await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
         Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);

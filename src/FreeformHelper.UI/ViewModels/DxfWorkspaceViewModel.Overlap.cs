@@ -9,6 +9,14 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfWorkspaceViewModel
 {
+    private int _overlapInputRevision;
+
+    internal void ResetDxfOverlap()
+    {
+        _overlapInputRevision++;
+        DxfOverlapResult = DxfOverlapResult.CreateNotRun();
+    }
+
     /// <summary>
     /// Performs a quality check on the loaded DXF data to detect duplicate and overlapping pads.
     /// Updates UI properties with a summary of findings and detailed issues.
@@ -29,17 +37,21 @@ public sealed partial class DxfWorkspaceViewModel
             operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap check skipped: no CAD output pads.");
             return;
         }
+
+        // The input can change while the spinner opens or while the analyzer runs.
+        var revision = _overlapInputRevision;
         await operations.RunProgressAsync(
             operationName: "DXF overlap check",
             setBusy: busy => IsCheckingDxfOverlap = busy,
             setProgress: progress => DxfOverlapProgress = progress,
             onStart: () =>
             {
+                if (revision != _overlapInputRevision) return;
                 DxfOverlapResult = DxfOverlapResult with { Summary = "DXF check: running..." };
                 operations.SetStatus(DxfOverlapSummary);
                 operations.Logger.Info(CultureInfo.InvariantCulture, "DXF overlap check started (visible pads={0}).", pads.Count);
             },
-            operationAsync: reportProgress => CheckOverlapAsync(pads, operations, reportProgress),
+            operationAsync: reportProgress => CheckOverlapAsync(pads, revision, operations, reportProgress),
             onError: ex =>
             {
                 SetDxfOverlapEmptyResult("DXF check failed.");
@@ -49,7 +61,7 @@ public sealed partial class DxfWorkspaceViewModel
     }
 
     private async Task CheckOverlapAsync(
-        IReadOnlyList<CadPad> pads, DxfOverlapOperations operations, Action<double> reportProgress)
+        IReadOnlyList<CadPad> pads, int revision, DxfOverlapOperations operations, Action<double> reportProgress)
     {
         var cad = new CadPadSet(pads);
         var report = await Task.Run(() =>
@@ -57,6 +69,8 @@ public sealed partial class DxfWorkspaceViewModel
                 cad,
                 maxSamples: 300,
                 reportProgress: reportProgress));
+
+        if (revision != _overlapInputRevision) return;
 
         var highlightedIds = report.SampleIssues
             .SelectMany(issue => new[] { issue.PadAId, issue.PadBId })

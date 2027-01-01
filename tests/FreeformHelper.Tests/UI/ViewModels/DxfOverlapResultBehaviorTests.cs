@@ -60,6 +60,28 @@ public sealed class DxfOverlapResultBehaviorTests
     }
 
     [Fact]
+    public async Task OpenDxf_AfterOverlapCheck_DiscardsWarningsAndSelectionTargets()
+    {
+        using var dxf = await DxfFixture.OpenAsync(_overlappingPads);
+        var vm = dxf.Vm;
+        await vm.CheckDxfQualityCommand.ExecuteAsync(null);
+        Assert.NotEmpty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+        vm.ClearDxfOverlapHighlightsCommand.Execute(null);
+
+        var replacement = CreateTempDxfFile(_separatePads);
+        vm.PickOpenDxfPathAsync = () => Task.FromResult<string?>(replacement);
+        await vm.OpenDxfCommand.ExecuteAsync(null);
+        await vm.WaitForGridRebuildIdleAsync();
+
+        Assert.Single(vm.LayerToggles);
+        Assert.Equal("Not checked", vm.DxfCheckHeaderText);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapIssues);
+        vm.SelectDxfOverlapPadsCommand.Execute(null);
+        Assert.Empty(vm.DxfWorkspace.DxfOverlapHighlightedCadIds);
+        Assert.Empty(vm.SelectedCadPadIds);
+    }
+
+    [Fact]
     public async Task CheckDxfQuality_SeparatePads_ShowsNoOverlapsAndNoHighlights()
     {
         using var dxf = await DxfFixture.OpenAsync(_separatePads);
