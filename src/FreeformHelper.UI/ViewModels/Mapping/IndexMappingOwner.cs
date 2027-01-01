@@ -237,34 +237,32 @@ internal sealed class IndexMappingOwner
             return false;
         }
 
-        _inputs.Project().DxfRegularMappingOverrides[cadId] = regularIndex;
-        _effects.InvalidateDownstream();
-        _effects.MarkUnsaved();
+        var previous = GetMappingOverrideRegularIndex(cadId);
+        if (previous != regularIndex)
+        {
+            Assignment.PushOverrideUndo(() => SetMappingOverride(cadId, previous), "Mapping override");
+            SetMappingOverride(cadId, regularIndex);
+        }
+
         _effects.Status($"Mapping override saved: CAD {cadId} -> regular id {regularIndex}.");
         _effects.Info("Mapping override saved: CAD {0} -> regular id {1}.", cadId, regularIndex);
         return true;
     }
 
-    // Clear removes both values the report can save for a CAD pad: the mapping override and the FW diff override.
+    private void SetMappingOverride(int cadId, int? regularIndex)
+    {
+        var overrides = _inputs.Project().DxfRegularMappingOverrides;
+        if (regularIndex is int index) overrides[cadId] = index;
+        else overrides.Remove(cadId);
+        Assignment.RefreshAfterMappingEdit();
+    }
+
     public bool ClearMappingOverrideFromReport(int cadId)
     {
-        var removedMapping = _inputs.Project().DxfRegularMappingOverrides.Remove(cadId);
-        var hasDiffOverride = Assignment.GetCadOutputFwDiffIndexOverride(cadId) is not null;
-        if (!removedMapping && !hasDiffOverride)
+        if (!Assignment.ClearOverrides(cadId, includeMapping: true))
         {
             _effects.Status($"Override clear: CAD {cadId} has no saved override.");
             return false;
-        }
-
-        if (hasDiffOverride)
-        {
-            Assignment.ClearCadOutputFwDiffIndexOverride(cadId);
-        }
-
-        if (removedMapping)
-        {
-            _effects.InvalidateDownstream();
-            _effects.MarkUnsaved();
         }
 
         _effects.Status($"Override cleared: CAD {cadId}.");

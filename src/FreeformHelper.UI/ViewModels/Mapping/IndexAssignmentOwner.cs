@@ -60,7 +60,7 @@ internal sealed class IndexAssignmentOwner
             : null;
     }
 
-    private void PushOverrideUndo(Action undo, string description) =>
+    public void PushOverrideUndo(Action undo, string description) =>
         _effects.PushUndo(UndoOwner.ForDrawing(undo), description);
 
     public void SetCadOutputFwDiffIndexOverride(int cadPadId, int targetIndex)
@@ -97,22 +97,35 @@ internal sealed class IndexAssignmentOwner
 
     public void ClearCadOutputFwDiffIndexOverride(int cadPadId)
     {
-        var overrides = _inputs.Project().CadOutputFwDiffIndexOverrides;
-        var result = DxfOverrideService.ClearOverride(cadPadId, overrides);
-        if (!result.HadPrevious)
-        {
-            _effects.Status($"CAD Output FW Diff override clear: CAD {cadPadId} has no override.");
-            return;
-        }
+        _effects.Status(ClearOverrides(cadPadId, includeMapping: false)
+            ? $"CAD Output FW Diff override cleared: CAD {cadPadId}."
+            : $"CAD Output FW Diff override clear: CAD {cadPadId} has no override.");
+    }
+
+    public bool ClearOverrides(int cadPadId, bool includeMapping)
+    {
+        var project = _inputs.Project();
+        var diff = DxfOverrideService.ClearOverride(cadPadId, project.CadOutputFwDiffIndexOverrides);
+        var mapping = includeMapping ? DxfOverrideService.ClearOverride(cadPadId, project.DxfRegularMappingOverrides) : default;
+        if (!diff.HadPrevious && !mapping.HadPrevious) return false;
+
+        Action refresh = diff.HadPrevious ? RefreshAfterIndexEdit : RefreshAfterMappingEdit;
 
         PushOverrideUndo(() =>
         {
-            overrides[cadPadId] = result.PreviousIndex;
-            RefreshAfterIndexEdit();
-        }, "CAD Output FW Diff override clear");
+            if (mapping.HadPrevious) project.DxfRegularMappingOverrides[cadPadId] = mapping.PreviousIndex;
+            if (diff.HadPrevious) project.CadOutputFwDiffIndexOverrides[cadPadId] = diff.PreviousIndex;
+            refresh();
+        }, mapping.HadPrevious ? "Mapping override clear" : "CAD Output FW Diff override clear");
 
-        RefreshAfterIndexEdit();
-        _effects.Status($"CAD Output FW Diff override cleared: CAD {cadPadId}.");
+        refresh();
+        return true;
+    }
+
+    public void RefreshAfterMappingEdit()
+    {
+        _effects.InvalidateDownstream();
+        _effects.MarkUnsaved();
     }
 
     public bool IsCadOutputFwDiffIndexAnchorCadPad(int cadPadId)
@@ -145,14 +158,23 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        if (!_inputs.Project().CadOutputFwDiffIndexAnchorCadPadByIc.Remove(icIndex))
+        var anchors = _inputs.Project().CadOutputFwDiffIndexAnchorCadPadByIc;
+        if (!anchors.Remove(icIndex, out var anchor))
         {
             _effects.Status($"CAD Output FW Diff anchor clear: IC {icIndex + 1} has no anchor.");
             return;
         }
 
+        var selected = Settings.CadOutputFwDiffIndexAnchorCadId;
+        PushOverrideUndo(() =>
+        {
+            anchors[icIndex] = anchor;
+            Settings.SetAnchorSelection(selected);
+            RefreshAfterIndexEdit();
+        }, "CAD Output FW Diff anchor clear");
+
         // Keep the stored selection in step with the project anchors, so selecting the same CAD again commits it.
-        if (Settings.CadOutputFwDiffIndexAnchorCadId == cadPadId)
+        if (selected == anchor)
         {
             Settings.ResetAnchorSelection();
         }
