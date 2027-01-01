@@ -9,7 +9,6 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
-using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -21,11 +20,11 @@ namespace FreeformHelper.Tests;
 public sealed class CanvasHelpPopupReadabilityTests
 {
     [AvaloniaTheory]
-    [InlineData("Workspace", true)]
-    [InlineData("Workspace", false)]
-    [InlineData("Coordinate", true)]
-    [InlineData("Simulation", true)]
-    public async Task HelpOpenedByMouseKeepsEveryLineReadableAsync(string page, bool dark)
+    [InlineData(ShellPage.Workspace, true)]
+    [InlineData(ShellPage.Workspace, false)]
+    [InlineData(ShellPage.Coordinate, true)]
+    [InlineData(ShellPage.Simulation, true)]
+    public async Task HelpOpenedByMouseKeepsEveryLineReadableAsync(ShellPage page, bool dark)
     {
         await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();
         var window = workspace.Window;
@@ -33,7 +32,7 @@ public sealed class CanvasHelpPopupReadabilityTests
         window.Height = 1080;
         window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         var shell = Assert.IsType<ShellViewModel>(window.DataContext);
-        await SelectPageAsync(shell, page);
+        await P1RoundFourAppearanceTests.ShowPageAsync(shell, page);
         await HeadlessUiPump.FlushQueueAsync();
         var button = Assert.Single(window.GetVisualDescendants().OfType<Button>(), static button =>
             button.IsEffectivelyVisible && (button.Content as string == "Canvas help" ||
@@ -54,24 +53,7 @@ public sealed class CanvasHelpPopupReadabilityTests
                 !control.GetVisualAncestors().OfType<Button>().Any()).ToArray();
         Assert.NotEmpty(lines);
         Assert.All(lines, AssertReadable);
-        if (page == "Workspace") await AssertClearSelectionAsync(workspace, content);
-    }
-
-    private static Task SelectPageAsync(ShellViewModel shell, string page)
-    {
-        var grid = TestGeometryFactory.CreateRegularGrid(1, 3, cellWidth: 10, cellHeight: 10);
-        foreach (var pad in grid.Pads) pad.DiffIndex = pad.RegularPadId;
-        return page switch
-        {
-            "Coordinate" => shell.ShowCoordinateAsync(new CoordinatePlannerWorkspaceViewModel(
-                new FreeformHelper.UI.Services.CoordinatePlannerWorkspaceUseCase(),
-                new FreeformHelper.UI.Services.CoordinatePlannerWorkspaceSession(grid, [], [], 0, 30, 10, 300, 100))),
-            "Simulation" => shell.ShowSimulationAsync(new SimulationWorkspaceViewModel(
-                new FreeformHelper.UI.Services.SimulationWorkspaceUseCase(new FreeformHelper.UI.Services.NotchApplySimulationReviewUseCase()),
-                new FreeformHelper.UI.Services.SimulationWorkspaceSession(grid, new NotchTable([]), 255, 0,
-                    grid.Pads.Select(static pad => pad.RegularPadId).ToHashSet()))),
-            _ => Task.CompletedTask,
-        };
+        if (page == ShellPage.Workspace) await AssertClearSelectionAsync(workspace, content);
     }
 
     private static void AssertReadable(Control control)
