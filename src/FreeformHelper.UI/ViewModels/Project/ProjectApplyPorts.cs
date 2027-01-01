@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using FreeformHelper.Application.Settings;
 using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.UseCases.ProjectLoad;
 
 namespace FreeformHelper.UI.ViewModels.Project;
@@ -58,13 +59,9 @@ internal sealed class ProjectApplyPorts(
     public Func<string?> GetMaskWarning { get; } = getMaskWarning;
 }
 
-internal sealed class ProjectCadPorts(
-    Func<ProjectFile, string, ProjectOperationStatus, Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)>> loadAsync)
-{
-    public Func<ProjectFile, string, ProjectOperationStatus, Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)>>
-        LoadAsync
-    { get; } = loadAsync;
-}
+internal sealed record ProjectCadPorts(
+    Func<ProjectFile, string, DxfProjectCad?> TryLoad,
+    Func<ProjectFile, DxfProjectCad?, ProjectOperationStatus, Task<DxfCombinedGroupReplayResult>> ApplyAsync);
 
 internal sealed class ProjectReplayPorts(
     Func<bool> isStep2Enabled,

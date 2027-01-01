@@ -40,7 +40,7 @@ public sealed partial class FreeformHelperViewModel
         SetLatestPadMatchResult);
 
     private GridEffectPorts CreateGridEffectPorts() => new(
-        () => ApplyUiToSettings(_projectFile.Settings),
+        markUnsaved => ApplyUiToSettings(_projectFile.Settings, markUnsaved),
         BumpNotchExportGridFingerprint,
         BumpNotchExportIndexFingerprint,
         InvalidateNotchCompensationCache,

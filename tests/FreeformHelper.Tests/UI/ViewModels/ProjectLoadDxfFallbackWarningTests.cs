@@ -13,6 +13,35 @@ namespace FreeformHelper.Tests;
 public sealed class ProjectLoadDxfFallbackWarningTests
 {
     [AvaloniaFact]
+    public async Task LoadProject_LockedDxfWithoutEmbeddedCopy_KeepsTheCurrentDrawingAndTagsOnSave()
+    {
+        using var current = new ProjectLoadCharacterizationScope();
+        using var other = new LoadingModeTestScope();
+        var vm = await current.CreateSavedCadAsync("current.json");
+        var index = vm.RegularPads[0].Index;
+        vm.ApplyCanvasSelection([], [index]);
+        vm.SetFreeformXCommand.Execute(null);
+        Assert.True(await vm.SaveProjectAsync());
+        var path = current.PathFor("current.json");
+        var drawing = JsonProjectStore.Load(path).LastDxfPath;
+        await other.SaveWithCadAsync();
+        var target = other.PathFor("project.json");
+        var otherDrawing = JsonProjectStore.Load(target).LastDxfPath!;
+
+        using (new FileStream(otherDrawing, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var result = await vm.LoadProjectFromPathAsync(target);
+            Assert.Equal("LOAD_FAILED", result.Code);
+        }
+
+        Assert.True(await vm.SaveProjectAsync());
+        var saved = JsonProjectStore.Load(path);
+        Assert.Equal(drawing, saved.LastDxfPath);
+        Assert.Equal(FreeformType.XWay, saved.FreeformOverrides[index]);
+        Assert.Single(vm.CadPads);
+    }
+
+    [AvaloniaFact]
     public async Task LoadProject_DxfPathMissing_UsesTheEmbeddedCopyAndWarnsInTheStatusBar()
     {
         using var files = new LoadingModeTestScope();

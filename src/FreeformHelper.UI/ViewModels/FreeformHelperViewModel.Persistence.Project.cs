@@ -4,7 +4,6 @@ using System.Globalization;
 using FreeformHelper.Application.CadEditing;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
-using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.Interaction;
@@ -33,7 +32,7 @@ public sealed partial class FreeformHelperViewModel
     {
         var operations = CreateProjectOperationPorts();
         var applier = new ProjectLoadApplier(
-            CreateProjectApplyPorts(), new ProjectCadPorts(LoadProjectCadAsync), CreateProjectReplayPorts(), operations);
+            CreateProjectApplyPorts(), new ProjectCadPorts(TryLoadProjectCad, ApplyProjectCadAsync), CreateProjectReplayPorts(), operations);
         return new ProjectPersistenceCoordinator(
             CreateProjectPersistencePorts(new ProjectPersistenceUseCase(_projectStore)), CreateProjectSessionPorts(),
             operations, applier.ApplyAsync);
@@ -74,7 +73,7 @@ public sealed partial class FreeformHelperViewModel
             PickSaveProjectPathAsync: pickPathAsync,
             ConfirmEmbedDxfAsync: confirmEmbedAsync,
             BuildUiSnapshot: () => _projectUiSnapshotMapper.Build(_cad is null ? MissingDxfImportOptions : CadDocument.ImportOptions),
-            ApplyUiToSettings: ApplyUiToSettings,
+            ApplyUiToSettings: settings => ApplyUiToSettings(settings, markUnsaved: false),
             HasCadLoaded: _cad is not null));
         return (result.IsCancelled, result.Path, result.EmbedWarning);
     }
@@ -178,19 +177,18 @@ public sealed partial class FreeformHelperViewModel
             executeAsync);
     }
 
-    private Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)> LoadProjectCadAsync(
+    private Task<DxfCombinedGroupReplayResult> ApplyProjectCadAsync(
         ProjectFile file,
-        string path,
-        ProjectOperationStatus status) => DxfWorkspace.LoadProjectCadAsync(
-            file, status.ReportProgress,
+        DxfProjectCad? loaded,
+        ProjectOperationStatus status) => DxfWorkspace.ApplyProjectCadAsync(
+            file, loaded, status.ReportProgress,
             new DxfProjectCadOperations(
-                TryLoad: options => TryLoadProjectCad(file, path, options),
                 ClearVisibleIndexMap: () => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>()),
                 KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file)));
 
-    private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
+    private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path)
     {
-        var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options);
+        var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, ProjectImportOptions(file));
         if (outcome is null) return null;
 
         return new DxfProjectCad(

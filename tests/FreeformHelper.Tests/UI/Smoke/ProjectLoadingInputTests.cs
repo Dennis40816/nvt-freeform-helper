@@ -121,6 +121,7 @@ public sealed class ProjectLoadingInputTests
                 saveCount++;
                 return Task.FromResult<string?>(null);
             };
+            var unsavedBeforeLoad = vm.HasUnsavedChanges;
             load = vm.LoadProjectCommand.ExecuteAsync(null);
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -142,10 +143,11 @@ public sealed class ProjectLoadingInputTests
             Assert.Equal(0, saveCount);
             Assert.Equal(value, vm.ImportOnlyClosedPolylines);
             Assert.False(vm.CanUndo);
-            Assert.False(vm.HasUnsavedChanges);
+            Assert.Equal(unsavedBeforeLoad, vm.HasUnsavedChanges);
 
             release.SetResult();
             await load;
+            Assert.False(vm.HasUnsavedChanges);
             AssertEditingRestored(vm, view, window, editor, settingsWindow, draft, commandStates, value);
         }
         finally
@@ -190,6 +192,7 @@ public sealed class ProjectLoadingInputTests
             var sections = panel.GetVisualDescendants().OfType<CollapsiblePanel>().ToArray();
             var expanded = sections.Select(static section => section.IsExpanded).ToArray();
             Assert.True(button.Focus());
+            var unsavedBeforeLoad = vm.HasUnsavedChanges;
             load = vm.LoadProjectFromPathAsync(path);
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -206,10 +209,11 @@ public sealed class ProjectLoadingInputTests
             Assert.Equal(expanded, sections.Select(static section => section.IsExpanded));
             Assert.False(editor.IsFocused);
             Assert.DoesNotContain(panel.GetVisualDescendants().OfType<InputElement>(), static control => control.IsFocused);
-            Assert.False(vm.HasUnsavedChanges);
+            Assert.Equal(unsavedBeforeLoad, vm.HasUnsavedChanges);
 
             release.SetResult();
             await load;
+            Assert.False(vm.HasUnsavedChanges);
             Assert.True(rail.IsEffectivelyEnabled);
             ClickRailWithPointer(window, button);
             HeadlessUiPump.Drain(window);

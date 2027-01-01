@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.Input;
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
@@ -74,28 +73,24 @@ public sealed partial class DxfWorkspaceViewModel
         await persistence.OpenDxfAsync(getPickPathAsync()!, path => importAsync(path, BuildDxfOptions));
     }
 
-    internal async Task<(long DxfElapsedMs, DxfCombinedGroupReplayResult? CombinedGroupReplay)> LoadProjectCadAsync(
+    internal async Task<DxfCombinedGroupReplayResult> ApplyProjectCadAsync(
         ProjectFile file,
+        DxfProjectCad? loaded,
         Action<string> reportProgress,
         DxfProjectCadOperations operations)
     {
-        var dxfOptions = BuildDxfOptions();
-        var dxfLoadSw = Stopwatch.StartNew();
-        var loaded = await Task.Run(() => operations.TryLoad(dxfOptions));
-        dxfLoadSw.Stop();
-        var dxfElapsedMs = dxfLoadSw.ElapsedMilliseconds;
         if (loaded is null)
         {
             // Nothing rebuilds the index map without CAD, so the previous project's summary would stay.
             operations.ClearVisibleIndexMap();
-            return (dxfElapsedMs, operations.KeepEditsWithoutCad());
+            return operations.KeepEditsWithoutCad();
         }
 
         CatalogSource.SetFromProject(loaded.CatalogPath, file.EmbeddedDxf, loaded.Catalog);
         DxfCombinedGroupReplayResult combinedGroupReplay = await loaded.InstallAndReplayAsync();
         reportProgress(loaded.BuildStatus());
         loaded.LogOutcome();
-        return (dxfElapsedMs, combinedGroupReplay);
+        return combinedGroupReplay;
     }
 
     internal void InstallCad(

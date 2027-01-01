@@ -146,12 +146,14 @@ public sealed partial class FreeformHelperViewModel
 
     // Saved edits point at pad numbers, so a missing DXF keeps the options that produced those numbers.
     private DxfImportOptions? MissingDxfImportOptions => _cad is null && _projectFile.LastDxfPath is { Length: > 0 }
-        ? new DxfImportOptions
-        {
-            OnlyClosedPolylines = _projectFile.UiSnapshot.Import.OnlyClosedPolylines,
-            IncludeBlockPolylines = _projectFile.UiSnapshot.Import.IncludeBlockPolylines,
-        }
+        ? ProjectImportOptions(_projectFile)
         : null;
+
+    private static DxfImportOptions ProjectImportOptions(ProjectFile file) => new()
+    {
+        OnlyClosedPolylines = file.UiSnapshot.Import.OnlyClosedPolylines,
+        IncludeBlockPolylines = file.UiSnapshot.Import.IncludeBlockPolylines,
+    };
 
     private async Task<DxfCombinedGroupReplayResult?> AcceptOpenedDxfAsync(string path, CadLoadOutcome outcome)
     {

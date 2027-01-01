@@ -8,6 +8,7 @@ using FreeformHelper.Domain.Pads;
 namespace FreeformHelper.UI.ViewModels.Grid;
 
 internal delegate bool GridMatchInputs(string missingStatus, out CadPadSet cad, out RegularGrid grid);
+internal delegate void GridSettingsSync(bool markUnsaved = true);
 internal delegate void GridLog(string message, params object?[] args);
 
 internal readonly record struct GridStatusPorts(
@@ -28,7 +29,7 @@ internal readonly record struct GridStatePorts(
     Action<PadMatchResult> SetMatch);
 
 internal readonly record struct GridEffectPorts(
-    Action ApplyUiSettings,
+    GridSettingsSync ApplyUiSettings,
     Action BumpGridFingerprint,
     Action BumpIndexFingerprint,
     Action InvalidateCompensation,
@@ -62,6 +63,7 @@ internal readonly record struct GridMatchPorts(
     Action<RegularGrid, IReadOnlyDictionary<int, FreeformType>> ApplyAssignments,
     Action<RegularGrid> ApplyOverrides,
     Action ClearFreeformOverrides,
+    Func<bool> HasFreeformOverrides,
     Func<RegularGrid, IReadOnlyCollection<int>, FreeformType, int> ApplyManual,
     Action<IEnumerable<RegularPad>, FreeformType> SyncOverrides,
     Action<IReadOnlyList<CadPad>> RebuildIndexes,

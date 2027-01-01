@@ -121,6 +121,7 @@ Last updated: 2026-10-31
   - `--regular-id <id>`: required.
 - `query load-project`:
   - `--path <project.json>`: required.
+  - If the workspace has unsaved project work, the command returns `NOT_READY` and keeps the current project open. Save it in the UI before retrying.
 - `query run-step` / `query clear-step`:
   - `--step <N>`: required.
 - `query select-cad`:

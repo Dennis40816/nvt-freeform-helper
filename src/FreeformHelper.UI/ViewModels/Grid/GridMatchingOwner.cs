@@ -39,7 +39,7 @@ internal sealed class GridMatchingOwner
         await _ports.Match.RunMatchAsync(
             () =>
             {
-                _ports.Effects.ApplyUiSettings();
+                _ports.Effects.ApplyUiSettings(markUnsaved: false);
                 status.ReportProgress("Matching pads...");
                 _ports.Effects.Info("Matching pads.");
             },
@@ -89,6 +89,12 @@ internal sealed class GridMatchingOwner
 
         _matchExecution.SetExportEligibility(result.CadToRegular.Count > 0);
         if (!_matchExecution.TryComplete(execution)) return false;
+        // A saved override can be None, so the pads alone do not show everything that will be dropped.
+        if (invalidateDownstream &&
+            (_ports.Match.HasFreeformOverrides() || grid.Pads.Any(static pad => pad.Freeform != FreeformType.None)))
+        {
+            _ports.Effects.MarkUnsaved();
+        }
         _ports.Workflow.CompleteMatch(invalidateDownstream, moveToStep2);
 
         // H4: keep Step3 preview live when Step1 result changes and CAD selection already exists.

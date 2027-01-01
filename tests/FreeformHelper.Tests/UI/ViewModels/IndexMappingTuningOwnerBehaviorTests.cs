@@ -186,6 +186,7 @@ public sealed class IndexMappingTuningOwnerBehaviorTests
             (0.0, 0.0, 0.0, 1.0),
             (settings.WeightIou, settings.WeightCentroidDistance, settings.WeightAreaRatio, settings.LowConfidenceThreshold));
         Assert.NotEqual(original, vm.DxfRegularMappingSummary);
+        Assert.True(vm.HasUnsavedChanges);
         WriteValues(vm, _names.Zip(_defaults, static (name, value) => (name, (object)value)));
         await vm.AnalyzeIndexMappingCommand.ExecuteAsync(null);
         Assert.Equal(original, vm.DxfRegularMappingSummary);

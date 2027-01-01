@@ -28,7 +28,7 @@ public sealed partial class FreeformHelperViewModel
             _settingsSuppression, () => _undoSuppression.Enter(),
             (name, isAnchorAccepted) => ApplySettingsOrchestration(name, isAnchorAccepted));
         var ports = new IndexMappingPorts(PrepareIndexMappingInputs, DxfWorkspace.RunIndexMappingOperationAsync,
-            () => ApplyUiToSettings(_projectFile.Settings),
+            () => ApplyUiToSettings(_projectFile.Settings, markUnsaved: false),
             () => OnWorkflowStepChanged(WorkflowStepId.Step4IndexDiagnostics), AnalyzeIndexMappingReportAsync,
             () => OpenIndexMappingReportAsync is not null, DxfWorkspace.OpenMappingReportAsync,
             () => OnWorkflowStepCompleted(WorkflowStepId.Step4IndexDiagnostics,

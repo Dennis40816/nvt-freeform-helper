@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
 using Xunit;
@@ -16,6 +17,83 @@ public sealed partial class RuntimeQueryUseCaseTests
         Assert.False(response.Ok);
         Assert.Equal("INVALID_ARGUMENTS", response.Error?.Code);
         Assert.Contains("--path", response.Error?.Message, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task ExecuteAsync_QueryLoadProject_KeepsUnsavedEditsUntilTheProjectIsSaved()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("replacement.json");
+        var vm = await files.CreateSavedCadAsync("current.json");
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = true };
+        await ProjectLoadCharacterizationScope.HideOnlyPadAsync(vm);
+        var path = files.PathFor("replacement.json");
+
+        var response = await ExecuteQueryAsync(shell, "load-project", ("path", path));
+
+        Assert.False(response.Ok);
+        Assert.Equal("NOT_READY", response.Error?.Code);
+        Assert.Contains("save", response.Error?.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.Equal(1, vm.DeletedCadPadCount);
+        Assert.True(await vm.SaveProjectAsync());
+        var retry = await ExecuteQueryAsync(shell, "load-project", ("path", path));
+        Assert.True(retry.Ok, retry.Error?.Message);
+        Assert.Single(vm.CadPads);
+    }
+
+    [AvaloniaFact]
+    public async Task ExecuteAsync_QueryLoadProject_KeepsMaskImportedBeforeFirstDxf()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("replacement.json");
+        var vm = files.CreateViewModel();
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = true };
+        var cascade = Assert.Single(vm.CascadeIcSettings);
+        cascade.XChannels = 2;
+        cascade.YChannels = 1;
+        await vm.WaitForGridRebuildIdleAsync();
+        var mask = SimulationWorkspaceTestData.WriteSingleFrameCsv();
+        vm.PickOpenRegularVisibilityMaskPathAsync = () => Task.FromResult<string?>(mask);
+        await vm.ImportRegularVisibilityMaskCommand.ExecuteAsync(null);
+        Assert.True(vm.RegularMask.Workflow.Mask.HasLoadedMask, vm.StatusText);
+
+        var response = await ExecuteQueryAsync(shell, "load-project", ("path", files.PathFor("replacement.json")));
+
+        Assert.Equal("NOT_READY", response.Error?.Code);
+        Assert.Equal(mask, vm.RegularMask.Workflow.SourcePath);
+        Assert.True(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("1")]
+    [InlineData("4")]
+    [InlineData(null)]
+    public async Task ExecuteAsync_QueryLoadProject_AllowsReloadWhenProjectIsUnchanged(string? step)
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("current.json");
+        var vm = files.CreateViewModel();
+        using var shell = new ShellViewModel(vm) { IsDevPageAvailable = true };
+        var project = ("path", files.PathFor("current.json"));
+        var loaded = await ExecuteQueryAsync(shell, "load-project", project);
+        Assert.True(loaded.Ok, loaded.Error?.Message);
+        Assert.False(vm.HasUnsavedChanges);
+
+        if (step is not null)
+        {
+            var result = await ExecuteQueryAsync(shell, "run-step", ("step", step));
+            Assert.True(result.Ok, result.Error?.Message);
+        }
+        else
+        {
+            vm.PickSaveProjectPathAsync = () => Task.FromResult<string?>(null);
+            Assert.False(await vm.SaveProjectAsync());
+        }
+
+        var reload = await ExecuteQueryAsync(shell, "load-project", project);
+
+        Assert.True(reload.Ok, $"{reload.Error?.Code} {reload.Error?.Message}");
     }
 
     [Fact]

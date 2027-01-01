@@ -36,6 +36,13 @@ internal sealed class RuntimeQueryWorkflowCommands
         }
 
         var helper = _context.Shell.FreeformHelper;
+        if (helper.ProjectSession.HasUnsavedProjectWork())
+        {
+            return RuntimeQueryResponseEnvelope.Failure(
+                code: "NOT_READY",
+                message: "Save the current project before loading another project.");
+        }
+
         var result = await helper.LoadProjectFromPathAsync(path);
         if (!result.IsLoaded)
         {

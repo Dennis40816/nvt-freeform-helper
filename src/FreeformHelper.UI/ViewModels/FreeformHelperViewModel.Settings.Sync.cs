@@ -184,11 +184,7 @@ public sealed partial class FreeformHelperViewModel
     /// provided <see cref="ProjectSettings"/> object.
     /// </summary>
     /// <param name="s">The <see cref="ProjectSettings"/> object to update.</param>
-    private void ApplyUiToSettings(ProjectSettings s)
-    {
-        ApplyUiToSettings(s, markUnsaved: true);
-    }
-
+    /// <param name="markUnsaved">Whether this sync represents a project edit.</param>
     private void ApplyUiToSettings(ProjectSettings s, bool markUnsaved)
     {
         // --- Grid Settings ---
