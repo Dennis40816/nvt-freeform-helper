@@ -8,7 +8,7 @@ namespace FreeformHelper.UI.Services;
 public sealed class ProjectDialogHooks
 {
     /// <summary>
-    /// Gets or sets the prompt shown before another project loads while the current one has unsaved changes.
+    /// Gets or sets the prompt shown when opening a project or DXF could discard unsaved changes.
     /// The argument is the path of the backup copy of the unsaved project, or null when the backup failed.
     /// It returns true to save first, false to discard the changes, and null to cancel the load.
     /// </summary>

@@ -90,6 +90,9 @@ public sealed partial class FreeformHelperViewModel
         RecalcBoundsOnLayerFilter = grid.RecalcBoundsOnLayerFilter;
         _pendingLayerSelection.BoundLayerName = grid.BoundLayerName;
         _pendingLayerSelection.RegularSourceLayerName = grid.RegularSourceLayerName;
+        // Saved names wait for the project drawing. Only a direct DXF import inherits the live choice.
+        SelectedBoundLayerOption = BoundLayerOptions[0];
+        SelectedRegularSourceLayerOption = RegularSourceLayerOptions[0];
     }
 
     private void LoadNotchSettingsToUi(NotchSettings notch)
@@ -105,7 +108,7 @@ public sealed partial class FreeformHelperViewModel
             LinkNotchThresholds = notch.LinkVersionThresholds;
             if (LinkNotchThresholds)
             {
-                NotchThresholdPercent = Math.Round(NotchThresholdQ7 * 100m / 128m, 2);
+                NotchThresholdPercent = NotchSettings.ThresholdDisplayPercent(NotchThresholdQ7);
             }
         }
         var compensationModelOption = NotchCompensationModelOptions.FirstOrDefault(
@@ -238,8 +241,8 @@ public sealed partial class FreeformHelperViewModel
         grid.PanelBiasX = (double)PanelBiasX;
         grid.PanelBiasY = (double)PanelBiasY;
         grid.RecalcBoundsOnLayerFilter = RecalcBoundsOnLayerFilter;
-        grid.BoundLayerName = SelectedBoundLayerOption?.Name;
-        grid.RegularSourceLayerName = SelectedRegularSourceLayerOption?.Name;
+        grid.BoundLayerName = _pendingLayerSelection.BoundLayerName ?? SelectedBoundLayerOption?.Name;
+        grid.RegularSourceLayerName = _pendingLayerSelection.RegularSourceLayerName ?? SelectedRegularSourceLayerOption?.Name;
         // Map cascade IC settings to lists for ProjectSettings.
         grid.ReplacePerIcChannels(
             CascadeIcSettings.Select(s => Math.Max(1, (int)Math.Round(s.XChannels))).ToList(),

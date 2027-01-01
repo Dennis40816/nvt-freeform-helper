@@ -11,7 +11,7 @@ namespace FreeformHelper.UI.Services.CadEditing;
 
 // UI-thread project replay. Baseline installation remains before this ordered edit replay.
 internal sealed class CadEditReplay(
-    CadDocumentSession document, CadEditWorkflow workflow, CadEditPublication publication, CadEditLayers layers)
+    CadDocumentSession document, CadEditWorkflow workflow, CadEditPublication publication)
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -24,23 +24,23 @@ internal sealed class CadEditReplay(
             return ClearWithoutCad(state, previous);
         }
 
-        var selection = layers.CaptureSelection();
-        layers.PreserveDependentSelections();
         workflow.ClearRuntime(resetBaseline: false, previous);
         ApplyLayerOverrides(state.CadLayerOverrides);
         ApplyGeometryOverrides(state.CadGeometryOverrides);
         var replay = ReplayGroups(state.CombinedCadGroups);
         replay.CadFallbackWarning = cadFallbackWarning;
         document.Edit.UnrestoredCombinedGroups = [.. replay.SkippedGroups];
-        workflow.SetHiddenPads(state.HiddenCadPadIds.Concat(replay.CombinedSourceCadIds), previous);
+        // A merge hides every source. After a resave, missing sources stay in the group but leave the hidden set.
+        var skippedSources = replay.SkippedGroups
+            .Where(group => group.SourceCadIds.All(state.HiddenCadPadIds.Contains))
+            .SelectMany(static group => group.SourceCadIds);
+        workflow.SetHiddenPads(state.HiddenCadPadIds.Except(skippedSources).Concat(replay.CombinedSourceCadIds), previous);
         workflow.ApplyVisibleDuplicates(state.VisibleDuplicateCadPadIds);
         document.Edit.HiddenUndoStack.Clear();
         document.InvalidateFilteredCad();
         publication.Relayered(previous);
         publication.Rotated(previous);
         publication.Combined(previous);
-        layers.Update(document.Cad);
-        layers.RestoreSelection(selection, string.Empty);
         return replay;
     }
 

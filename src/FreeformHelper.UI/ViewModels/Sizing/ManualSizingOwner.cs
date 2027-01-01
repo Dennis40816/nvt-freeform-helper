@@ -2,6 +2,7 @@
 
 using System.Globalization;
 using FreeformHelper.Application.Services;
+using FreeformHelper.UI.ViewModels.Undo;
 
 namespace FreeformHelper.UI.ViewModels.Sizing;
 
@@ -361,7 +362,7 @@ internal sealed class ManualSizingOwner
         }
 
         // Push an undo action onto the undo stack.
-        _ports.Edit.PushUndo(() =>
+        _ports.Edit.PushUndo(UndoOwner.ForDrawing(() =>
         {
             // The undo action restores each CAD pad's custom value to its state before this operation.
             foreach (var kv in previous)
@@ -375,7 +376,7 @@ internal sealed class ManualSizingOwner
                     _cadPadCustomValues[kv.Key] = kv.Value.Value; // Restore old value.
                 }
             }
-        }, "CAD custom value"); // Description for the undo action.
+        }), "CAD custom value"); // Description for the undo action.
 
         // Update status text and mark project as unsaved.
         _ports.Edit.SetStatus(cadIds.Count == 1
@@ -417,12 +418,12 @@ internal sealed class ManualSizingOwner
         }
 
         // Push an undo action onto the undo stack.
-        _ports.Edit.PushUndo(() =>
+        _ports.Edit.PushUndo(UndoOwner.ForDrawing(() =>
         {
             // The undo action restores the grid settings from the snapshot and triggers a rebuild.
             result.Restore();
             _ = _ports.Edit.RebuildAsync(true);
-        }, "Manual sizing"); // Description for the undo action.
+        }), "Manual sizing"); // Description for the undo action.
 
         _ports.Edit.SetStatus("Manual sizing applied.");
         var rowLabel = _ports.Range.FormatRanges(rows.Select(ToDisplayRow));
@@ -461,12 +462,12 @@ internal sealed class ManualSizingOwner
         }
 
         // Push an undo action onto the undo stack.
-        _ports.Edit.PushUndo(() =>
+        _ports.Edit.PushUndo(UndoOwner.ForDrawing(() =>
         {
             // The undo action restores the grid settings from the snapshot and triggers a rebuild.
             result.Restore();
             _ = _ports.Edit.RebuildAsync(true);
-        }, "Reset manual sizing"); // Description for the undo action.
+        }), "Reset manual sizing"); // Description for the undo action.
 
         _ports.Edit.SetStatus("Manual sizing reset to default.");
         var rowLabel = _ports.Range.FormatRanges(rows.Select(ToDisplayRow));

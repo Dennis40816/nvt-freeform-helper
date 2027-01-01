@@ -1,12 +1,18 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.ViewModels;
+using FreeformHelper.UI.Views;
 using Xunit;
 
 namespace FreeformHelper.Tests;
 
+[Collection("HeadlessUiSerial")]
 public sealed class NotchExportVersionOptionsCharacterizationTests
 {
     [Fact]
@@ -182,6 +188,58 @@ public sealed class NotchExportVersionOptionsCharacterizationTests
         Assert.False(viewModel.CanSelectVersion);
         Assert.Empty(viewModel.Rows);
         Assert.Empty(selectedTable.Rows);
+    }
+
+    /// <summary>The window guides the user from a missing pinned version to available CSV rows.</summary>
+    [AvaloniaFact]
+    public async Task MissingVersionExplainsHowToGetRowsBeforeAndAfterResetAsync()
+    {
+        HeadlessAppBootstrap.EnsureInitialized();
+        var table = new NotchTable([CreateRow(NotchAlgorithmVersion.V22, 20)]);
+        NotchExportFileTypeOption[] options = CreateExportTypeOptions();
+        var viewModel = new NotchExportSelectionViewModel(table, exportTypeOptions: options);
+
+        viewModel.SelectedExportTypeOption = options[1];
+
+        const string recovery = "Change the export format or enable this version in Step 5.";
+        Assert.Empty(viewModel.Rows);
+        Assert.Equal(recovery, viewModel.EmptyRowsHintText);
+
+        viewModel.ClearSearchKeywordCommand.Execute(null);
+
+        Assert.Equal(NotchAlgorithmVersion.V21, viewModel.SelectedVersionOption.Value);
+        Assert.Empty(viewModel.Rows);
+        Assert.Equal(recovery, viewModel.EmptyRowsHintText);
+
+        var window = new NotchExportSelectionWindow { DataContext = viewModel };
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            TextBlock hint = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.IsEffectivelyVisible && block.Text == recovery);
+            ComboBox format = Assert.IsType<ComboBox>(window.FindControl<ComboBox>("ExportFormatSelector"));
+            format.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, options[0]);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.Equal(NotchAlgorithmVersion.V21, viewModel.SelectedVersionOption.Value);
+            Assert.Empty(viewModel.Rows);
+            Assert.True(hint.IsEffectivelyVisible);
+            Assert.Equal("Select All versions in CSV review.", hint.Text);
+            ComboBox version = Assert.IsType<ComboBox>(window.FindControl<ComboBox>("VersionSelector"));
+            Assert.True(version.IsEnabled);
+            NotchExportVersionOption all = Assert.Single(viewModel.VersionOptions, option => option.Display == "All versions");
+            version.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, all);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            Assert.False(hint.IsEffectivelyVisible);
+            Assert.Same(table.Rows[0], Assert.Single(viewModel.Rows).Row);
+            Assert.Same(table.Rows[0], Assert.Single(viewModel.BuildSelectedTable().Rows));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [Fact]

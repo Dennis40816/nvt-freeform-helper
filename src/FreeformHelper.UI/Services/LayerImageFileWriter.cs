@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using FreeformHelper.Application.Services;
-using FreeformHelper.Domain.Pads;
+using FreeformHelper.Domain.Geometry;
 
 namespace FreeformHelper.UI.Services;
 
@@ -12,7 +12,7 @@ public static class LayerImageFileWriter
     /// <remarks>Failures propagate unchanged; files written by earlier jobs remain on disk.</remarks>
     public static IReadOnlyList<string> Write(
         IReadOnlyList<LayerImageOutputJob> jobs,
-        Func<string, IReadOnlyList<CadPad>> padsOfLayer,
+        Func<string, LayerImageLayer> readLayer,
         LayerImageSize size,
         decimal lineWidthPixels,
         bool useDarkTheme,
@@ -20,7 +20,7 @@ public static class LayerImageFileWriter
         string chosenPath)
     {
         ArgumentNullException.ThrowIfNull(jobs);
-        ArgumentNullException.ThrowIfNull(padsOfLayer);
+        ArgumentNullException.ThrowIfNull(readLayer);
         ArgumentNullException.ThrowIfNull(size);
         ArgumentNullException.ThrowIfNull(encoding);
         ArgumentException.ThrowIfNullOrWhiteSpace(chosenPath);
@@ -29,14 +29,16 @@ public static class LayerImageFileWriter
         string folder = string.IsNullOrEmpty(directory) ? "." : directory;
         var destinations = LayerImageOutputPaths.Resolve(jobs, folder, extension, chosenPath, File.Exists);
         var reserved = new HashSet<string>(destinations, StringComparer.OrdinalIgnoreCase);
+        LayerImageLayer[][] layersByJob = jobs.Select(job => job.Layers
+            .Select(readLayer).ToArray()).ToArray();
+        Rect2 bounds = LayerImageRenderer.ComputeBounds(layersByJob.SelectMany(layers => layers).ToArray());
         var writtenPaths = new List<string>(jobs.Count);
         for (int index = 0; index < jobs.Count; index++)
         {
             var job = jobs[index];
             string path = destinations[index];
-            var layers = job.Layers.Select(name => new LayerImageLayer(name, padsOfLayer(name))).ToArray();
-            var request = LayerImageRenderRequest.FromSize(layers, size, lineWidthPixels, useDarkTheme);
-            using var bitmap = LayerImageRenderer.Render(request);
+            var request = LayerImageRenderRequest.FromSize(layersByJob[index], size, lineWidthPixels, useDarkTheme);
+            using var bitmap = LayerImageRenderer.RenderCore(request, bounds, CancellationToken.None);
             Directory.CreateDirectory(folder);
             using var encoded = new MemoryStream();
             encoding.Encode(bitmap, encoded);

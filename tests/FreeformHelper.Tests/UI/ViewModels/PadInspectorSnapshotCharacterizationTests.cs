@@ -150,9 +150,7 @@ public sealed class PadInspectorSnapshotCharacterizationTests
         Assert.Equal(expectedTarget.ToFullAppliedRegularCount, target.ToFullAppliedRegularCount);
         Assert.Equal(expectedTarget.RegularCount, target.RegularCount);
         Assert.Equal<int>(expectedTarget.RegularPadIds, target.RegularPadIds);
-        Assert.Equal<PadInspectorNotchTargetRegularAreaSnapshot>(expectedTarget.RegularAreas
-            .Select(static area => new PadInspectorNotchTargetRegularAreaSnapshot(area.RegularPadId, area.EffectiveArea)),
-            target.RegularAreas);
+        Assert.Equal<NotchV22TargetRegularArea>(expectedTarget.RegularAreas, target.RegularAreas);
     }
 
     [Fact]

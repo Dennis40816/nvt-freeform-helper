@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:FreeformHelper.UI.Controls"
         xmlns:vm="clr-namespace:FreeformHelper.UI.ViewModels"
+        xmlns:settings="using:FreeformHelper.Application.Settings"
         xmlns:icons="using:Nvt.Core.Avalonia.Icons"
         xmlns:primitives="clr-namespace:Avalonia.Controls.Primitives;assembly=Avalonia.Controls">
   <!-- Both controls own this property; qualify it for the shared selector. -->
@@ -137,6 +138,14 @@
     <Setter Property="Maximum" Value="{x:Static vm:CanvasStrokeFillState.HighlightStrokeWidthAdjustMax}"/>
     <Setter Property="SmallChange" Value="0.1"/>
     <Setter Property="FormatString" Value="0.0#"/>
+  </Style>
+
+  <Style Selector="controls|NumberScrubber.minShare">
+    <Setter Property="SmallChange" Value="0.1"/>
+  </Style>
+
+  <Style Selector="controls|NumberScrubber.minShare.linked">
+    <Setter Property="SmallChange" Value="{x:Static settings:NotchSettings.ThresholdPercentStep}"/>
   </Style>
 
   <Style Selector="controls|NumberScrubber.notchPreviewAutoPlayInterval">

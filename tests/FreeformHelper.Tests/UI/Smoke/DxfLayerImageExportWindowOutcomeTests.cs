@@ -32,8 +32,7 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
             string path = TestFiles.NewTempFilePath("layer-window-", ".bmp");
             var viewModel = await LoadDxfAsync(owner, path);
             var export = viewModel.ExportDxfLayerImageCommand.ExecuteAsync(null);
-            await HeadlessUiPump.FlushQueueAsync();
-            var window = Assert.Single(owner.OwnedWindows.OfType<LayerImageExportWindow>());
+            LayerImageExportWindow window = await WaitForExportWindowAsync(owner);
             var layerList = Assert.IsType<ListBox>(window.FindControl<ListBox>("LayerList"));
             var firstLayer = Assert.Single(layerList.GetVisualDescendants().OfType<CheckBox>(),
                 box => AutomationProperties.GetName(box) == "L1");
@@ -86,8 +85,7 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
             string path = TestFiles.NewTempFilePath("layer-window-cancel-", ".png");
             var viewModel = await LoadDxfAsync(owner, path);
             var export = viewModel.ExportDxfLayerImageCommand.ExecuteAsync(null);
-            await HeadlessUiPump.FlushQueueAsync();
-            var window = Assert.Single(owner.OwnedWindows.OfType<LayerImageExportWindow>());
+            LayerImageExportWindow window = await WaitForExportWindowAsync(owner);
             var dialog = Assert.IsType<LayerImageExportViewModel>(window.DataContext);
             dialog.VisibleRows[0].IsChecked = false;
             SetNumber(window, "Pixels X", 64m);
@@ -100,8 +98,7 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
             Assert.False(File.Exists(path));
             Assert.Equal("Layer image export cancelled.", viewModel.StatusText);
             var reopenedExport = viewModel.ExportDxfLayerImageCommand.ExecuteAsync(null);
-            await HeadlessUiPump.FlushQueueAsync();
-            var reopened = Assert.Single(owner.OwnedWindows.OfType<LayerImageExportWindow>());
+            LayerImageExportWindow reopened = await WaitForExportWindowAsync(owner);
             var reopenedModel = Assert.IsType<LayerImageExportViewModel>(reopened.DataContext);
             Assert.Equal(2, reopenedModel.VisibleRows.Count);
             Assert.All(reopenedModel.VisibleRows, row => Assert.True(row.IsChecked));
@@ -115,6 +112,14 @@ public sealed class DxfLayerImageExportWindowOutcomeTests
             CloseWindows(owner);
             await HeadlessUiPump.FlushQueueAsync();
         }
+    }
+
+    private static async Task<LayerImageExportWindow> WaitForExportWindowAsync(Window owner)
+    {
+        await HeadlessUiPump.WaitUntilAsync(() => owner.OwnedWindows.OfType<LayerImageExportWindow>().Any(),
+            "The layer image export window did not open.");
+        await HeadlessUiPump.FlushQueueAsync();
+        return Assert.Single(owner.OwnedWindows.OfType<LayerImageExportWindow>());
     }
 
     private static async Task<FreeformHelperViewModel> LoadDxfAsync(Window owner, string outputPath)

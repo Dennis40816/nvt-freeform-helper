@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.ComponentModel;
+using FreeformHelper.UI.CadEditing;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -146,6 +147,7 @@ public sealed partial class DxfWorkspaceViewModel
         _layerOperations.MarkUnsaved();
         OnPropertyChanged(nameof(VisibleReferencePads));
         if (sensorsChanged) FilterCadPadsByLayer();
+        _layerOperations.DeselectInvisiblePads();
         if (undoSnapshot is { Count: > 0 } && undoLabel is not null)
         {
             _layerOperations.PushUndo(() => RestoreLayerSelectionSnapshot(undoSnapshot), undoLabel);
@@ -206,14 +208,20 @@ public sealed partial class DxfWorkspaceViewModel
 
     internal PendingLayerSelectionState PendingLayerSelection { get; } = new();
 
-    internal void PreserveDxfDependentLayerSelections()
+    internal void PreserveDxfDependentLayerSelections(CadLayerEditSelection? selection = null)
     {
-        PendingLayerSelection.BoundLayerName = SelectedBoundLayerOption?.Name;
-        PendingLayerSelection.RegularSourceLayerName = SelectedRegularSourceLayerOption?.Name;
+        // An absent layer forced the selector back to its default. A later choice on an existing layer wins.
+        string? Resolve(string? current, string? previous)
+        {
+            return current ?? (LayerToggles.Any(row => row.Name == previous) ? null : previous);
+        }
+
+        PendingLayerSelection.BoundLayerName = Resolve(SelectedBoundLayerOption?.Name, selection?.Bounds);
+        PendingLayerSelection.RegularSourceLayerName = Resolve(SelectedRegularSourceLayerOption?.Name, selection?.RegularSource);
     }
 
     internal void RestoreLayerSelectionAfterCadLayerEdit(
-        Dictionary<string, bool> previousSelection, string ensureVisibleLayerName)
+        Dictionary<string, bool> previousSelection, HashSet<string> visibleLayers)
     {
         if (LayerToggles.Count == 0)
         {
@@ -224,15 +232,14 @@ public sealed partial class DxfWorkspaceViewModel
         {
             foreach (var toggle in LayerToggles)
             {
-                toggle.IsSelected = string.Equals(toggle.Name, ensureVisibleLayerName, StringComparison.OrdinalIgnoreCase)
+                toggle.IsSelected = visibleLayers.Contains(toggle.Name)
                     || previousSelection.GetValueOrDefault(toggle.Name, toggle.IsSelected);
             }
         }
 
         OnPropertyChanged(nameof(VisibleReferencePads));
         // The moved pads keep their old layer in the visible pad list until it is filtered again, so filter on every move.
-        FilterCadPadsByLayer();
-
+        FilterCadPads(rebuildBounds: false);
         NotifyCadLayerAggregateStateChanged();
     }
 }

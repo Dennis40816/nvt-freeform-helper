@@ -9,23 +9,23 @@ public sealed partial class DxfPadImporter
     /// <summary>
     /// Imports a DXF for CAD replacement, rejecting empty or incomplete input before returning any state.
     /// </summary>
-    public static CadPadSet ImportForCadLoad(string path, out DxfLayerCatalog catalog, DxfImportOptions options)
+    public static (CadPadSet Cad, DxfLayerCatalog Catalog) ImportForCadLoad(string path, DxfImportOptions options)
     {
         using var reader = new StreamReader(path);
-        return ImportForCadLoad(reader, Path.GetFileName(path), options, out catalog);
+        return ImportForCadLoad(reader, Path.GetFileName(path), options);
     }
 
     /// <summary>
     /// Applies the same CAD replacement validation to a project's embedded DXF.
     /// </summary>
-    public static CadPadSet ImportForCadLoad(Stream stream, DxfImportOptions options)
+    public static (CadPadSet Cad, DxfLayerCatalog Catalog) ImportForCadLoad(Stream stream, DxfImportOptions options)
     {
         using var reader = new StreamReader(stream);
-        return ImportForCadLoad(reader, "embedded DXF", options, out _);
+        return ImportForCadLoad(reader, "embedded DXF", options);
     }
 
-    private static CadPadSet ImportForCadLoad(
-        TextReader reader, string sourceName, DxfImportOptions options, out DxfLayerCatalog catalog)
+    private static (CadPadSet Cad, DxfLayerCatalog Catalog) ImportForCadLoad(
+        TextReader reader, string sourceName, DxfImportOptions options)
     {
         var tokens = ReadCompleteEntityPairs(reader).ToList();
         var pads = ImportFromTokens(tokens, options);
@@ -34,8 +34,7 @@ public sealed partial class DxfPadImporter
             throw new InvalidDataException($"DXF file '{sourceName}' has no usable pads.");
         }
 
-        catalog = DxfLayerCatalogReader.ReadFromPairs(tokens);
-        return pads;
+        return (pads, DxfLayerCatalogReader.ReadFromPairs(tokens));
     }
 
     private static IEnumerable<(int code, string value)> ReadCompleteEntityPairs(TextReader reader)

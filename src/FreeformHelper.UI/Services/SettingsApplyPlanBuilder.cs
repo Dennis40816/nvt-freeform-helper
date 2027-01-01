@@ -86,9 +86,11 @@ internal static class SettingsApplyPlanBuilder
         switch (propertyName)
         {
             case nameof(FreeformHelperViewModel.ResetAllSettingsToDefaults):
-                effects |= SettingsChangeEffects.InvalidateNotchCompensationCache | SettingsChangeEffects.RefreshDxfRegularSourceHint |
+                effects |= SettingsChangeEffects.InvalidateNotchCompensationCache |
+                           SettingsChangeEffects.RefreshDxfRegularSourceHint |
                            SettingsChangeEffects.TriggerGridRebuildWithFit;
-                actions |= SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource | SettingsOrchestrationActions.RefilterForRegularSource |
+                actions |= SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource |
+                           SettingsOrchestrationActions.RefilterForRegularSource |
                            SettingsOrchestrationActions.InvalidateNotchValidationCache |
                            SettingsOrchestrationActions.ShowSettingsResetStatus;
                 break;
@@ -118,8 +120,7 @@ internal static class SettingsApplyPlanBuilder
                 break;
 
             case nameof(FreeformHelperViewModel.RegularSourceMode):
-                effects |= SettingsChangeEffects.RefreshDxfRegularSourceHint |
-                           SettingsChangeEffects.TriggerGridRebuildWithFit;
+                effects |= SettingsChangeEffects.RefreshDxfRegularSourceHint | SettingsChangeEffects.TriggerGridRebuildWithFit;
                 actions |= SettingsOrchestrationActions.NotifyIsDxfLayerRegularSource |
                            SettingsOrchestrationActions.RefilterForRegularSource;
                 break;
@@ -131,7 +132,6 @@ internal static class SettingsApplyPlanBuilder
                     effects |= SettingsChangeEffects.MarkUnsaved | SettingsChangeEffects.TriggerGridRebuildWithFit;
                     actions |= SettingsOrchestrationActions.RefilterForRegularSource;
                 }
-
                 break;
 
             case nameof(FreeformHelperViewModel.SelectedBoundLayerOption):

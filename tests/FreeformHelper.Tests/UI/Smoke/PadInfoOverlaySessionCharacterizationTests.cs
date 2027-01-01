@@ -17,6 +17,47 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class PadInfoOverlaySessionCharacterizationTests
 {
+    /// <summary>Focus in an open edit list waits for the pending Regular width to be resolved.</summary>
+    [AvaloniaFact]
+    public async Task RotatedEditFocus_KeepsRegularSelectionUntilPendingWidthIsDiscardedAsync()
+    {
+        await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();
+        var vm = workspace.Helper;
+        var view = Assert.Single(workspace.Window.GetVisualDescendants().OfType<FreeformHelperView>());
+        var canvas = GetCanvas(view);
+        Assert.Single(vm.CascadeIcSettings).XChannels = 1;
+        vm.UseAsReferenceLayer(vm.LayerToggles.Last());
+        await vm.WaitForGridRebuildIdleAsync();
+        int reference = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        canvas.SetSelection([reference], []);
+        vm.DxfEditRotationDegrees = 30m;
+        vm.RotateSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        await vm.OpenRotatedDxfEditChangeListCommand.ExecuteAsync(null);
+        await HeadlessUiPump.FlushQueueAsync();
+        var window = Assert.Single(workspace.Window.OwnedWindows.OfType<DxfEditChangeListWindow>());
+        var list = Assert.IsType<DxfEditChangeListViewModel>(window.DataContext);
+        Assert.Equal(reference, Assert.Single(list.Rows).FocusCadPadId);
+        int regular = Assert.Single(vm.RegularPads).RegularPadId;
+        canvas.SetSelection([], [regular]);
+        var info = OpenRegularInfo(vm);
+        info.PadWidth += 1m;
+        bool canvasChanged = false;
+        canvas.SelectionChanged += (_, _) => canvasChanged = true;
+        canvas.ViewChanged += (_, _) => canvasChanged = true;
+
+        list.FocusSelectedEntryCommand.Execute(null);
+
+        Assert.Equal(regular, Assert.Single(vm.SelectedRegularPadIndices));
+        Assert.False(canvasChanged);
+        Assert.True(info.HasPendingChanges);
+        var popover = GetPopover(view);
+        Assert.True(popover.IsCloseConfirmVisible);
+        UiEventProbe.Click(FindButton(popover, "Discard"));
+        list.FocusSelectedEntryCommand.Execute(null);
+        Assert.Equal(reference, vm.SelectionSummaryResult.ReferencePad?.Id);
+    }
+
     [AvaloniaFact]
     public async Task DirtyPopoverRejectsCanvasNotificationWithoutRollingBackCanvasMembershipAsync()
     {

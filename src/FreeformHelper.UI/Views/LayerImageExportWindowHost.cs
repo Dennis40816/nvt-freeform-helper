@@ -42,7 +42,7 @@ internal static class LayerImageExportWindowHost
         var format = new DxfLayerImageExportRequest { Format = request.Format };
         var encoding = new LayerImageFileEncoding(format.FileExtension,
             (bitmap, stream) => DxfLayerImageExportService.EncodeImage(bitmap, stream, request.Format));
-        return Task.Run(() => LayerImageFileWriter.Write(request.Jobs, request.PadsOfLayer, request.Size,
+        return Task.Run(() => LayerImageFileWriter.Write(request.Jobs, request.ReadLayer, request.Size,
             request.LineWidthPixels, request.UseDarkTheme, encoding, request.ChosenPath));
     }
 

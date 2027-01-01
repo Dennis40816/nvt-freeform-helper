@@ -6,6 +6,18 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfEditViewModel
 {
+    // The view owns one modeless window. Do not keep it alive after the user closes it.
+    private WeakReference<DxfEditChangeListViewModel>? _changeList;
+
+    internal void CloseChangeList()
+    {
+        if (_changeList is null || !_changeList.TryGetTarget(out var list)) return;
+
+        _changeList = null;
+        list.Editing.Disable();
+        list.CloseCommand.Execute(null);
+    }
+
     private async Task OpenHiddenDxfEditChangeListAsync()
         => await ShowDxfEditChangeListAsync(DxfEditChangeKind.Hidden);
 
@@ -32,6 +44,7 @@ public sealed partial class DxfEditViewModel
             FocusDxfEditChangeEntry,
             ApplyDxfEditChangeEntries);
         viewModel.Editing.AttachProject(this);
+        _changeList = new(viewModel);
         await OpenDxfEditChangeListAsync(viewModel);
     }
 
@@ -42,38 +55,28 @@ public sealed partial class DxfEditViewModel
             static (left, right) => DxfEditRules.ArePolygonVerticesEquivalent(left, right));
     }
 
-    private void ApplyDxfEditChangeEntries(IReadOnlyList<DxfEditChangeListEntry> entries)
+    internal void ApplyDxfEditChangeEntries(IReadOnlyList<DxfEditChangeListEntry> entries)
     {
-        if (entries.All(static entry => entry.Kind == DxfEditChangeKind.Moved))
-        {
-            _actions.RestoreLayers(entries.Select(static entry => entry.CadPadId).ToArray());
-            return;
-        }
-
-        foreach (var entry in entries)
-        {
-            ApplyDxfEditChangeEntry(entry);
-        }
-    }
-
-    internal void ApplyDxfEditChangeEntry(DxfEditChangeListEntry entry)
-    {
-        switch (entry.Kind)
+        int[] ids = entries.Select(static entry => entry.CadPadId).ToArray();
+        DxfEditChangeKind kind = entries[0].Kind;
+        switch (kind)
         {
             case DxfEditChangeKind.Hidden:
-                _actions.RestoreHiddenEntry(entry.CadPadId);
+            case DxfEditChangeKind.Combined:
+                _actions.RestoreHiddenOrMergedPads(ids, fromHiddenRows: kind == DxfEditChangeKind.Hidden);
                 break;
             case DxfEditChangeKind.Duplicate:
-                _actions.ToggleDuplicateEntry(entry.CadPadId);
-                break;
-            case DxfEditChangeKind.Combined:
-                _actions.ClearCombinedCadGroupForPad(entry.CadPadId);
+                // The row says which way the user asked for; Undo can change the pads under an open list.
+                _actions.ToggleDuplicateEntries(ids, DxfEditChangeListViewModel.IsRehidableDuplicate(entries[0]));
                 break;
             case DxfEditChangeKind.Moved:
-                _actions.RestoreLayers([entry.CadPadId]);
+                _actions.RestoreLayers(ids);
                 break;
             case DxfEditChangeKind.Rotated:
-                _actions.RestoreGeometry(entry.CadPadId);
+                foreach (int id in ids)
+                {
+                    _actions.RestoreGeometry(id);
+                }
                 break;
         }
     }

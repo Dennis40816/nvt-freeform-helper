@@ -11,6 +11,7 @@ public sealed record PadInspectorRuleTraceEntry(
     string Outcome,
     string Detail);
 
+/// <summary>Captures compensation and its resolved target allocations for the pad inspector.</summary>
 public sealed record PadInspectorNotchSnapshot(
     double ToRegularRatio,
     double ToFullRatio,
@@ -18,29 +19,12 @@ public sealed record PadInspectorNotchSnapshot(
     bool IsToFullEnabled,
     double Stage3Area,
     double StrictAreaThreshold,
-    IReadOnlyList<PadInspectorNotchTargetSnapshot> Targets,
+    IReadOnlyList<NotchV22TargetAllocation> Targets,
     string? Diagnostics)
 {
     internal NotchV22TargetCoverageProjection? TargetCoverageProjection { get; init; }
     internal NotchComputationMode ComputationMode { get; init; } = NotchComputationMode.CadAllocation;
 }
-
-public sealed record PadInspectorNotchTargetSnapshot(
-    int IcIndex,
-    int DiffIndex,
-    double EffectiveArea,
-    double Ratio,
-    int RatioPercentRounded,
-    bool PassesStrictThreshold,
-    bool IsAnchorDiff,
-    int ToFullAppliedRegularCount,
-    int RegularCount,
-    IReadOnlyList<PadInspectorNotchTargetRegularAreaSnapshot> RegularAreas,
-    IReadOnlyList<int> RegularPadIds);
-
-public sealed record PadInspectorNotchTargetRegularAreaSnapshot(
-    int RegularPadId,
-    double EffectiveArea);
 
 public sealed record PadInspectorMatchedRegularSnapshot(
     int RegularPadId,

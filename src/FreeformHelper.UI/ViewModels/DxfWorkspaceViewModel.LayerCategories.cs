@@ -56,7 +56,7 @@ public sealed partial class DxfWorkspaceViewModel
         var action = isSelected ? "On" : "Off";
         if (ApplyToggleSelection(targets, _ => isSelected, $"DXF layer category {display} {action}"))
         {
-            DxfEdit.RefreshLayerCategoryRows();
+            NotifyCadLayerAggregateStateChanged();
         }
     }
 

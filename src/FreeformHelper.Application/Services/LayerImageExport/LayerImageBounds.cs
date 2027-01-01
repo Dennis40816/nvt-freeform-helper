@@ -10,15 +10,12 @@ public static class LayerImageBounds
     public static Rect2 Compute(IReadOnlyList<LayerImageLayer> layers)
     {
         ArgumentNullException.ThrowIfNull(layers);
-        Rect2? bounds = null;
-        foreach (var layer in layers)
+        Rect2 bounds = default;
+        foreach (LayerImageLayer layer in layers)
         {
-            foreach (var pad in layer.Pads)
-            {
-                bounds = bounds is { } previous ? Rect2.Union(previous, pad.Bounds) : pad.Bounds;
-            }
+            bounds = Rect2.Union(bounds, layer.Bounds);
         }
 
-        return bounds.GetValueOrDefault();
+        return bounds;
     }
 }

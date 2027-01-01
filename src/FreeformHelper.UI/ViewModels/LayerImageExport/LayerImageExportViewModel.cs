@@ -184,7 +184,7 @@ public sealed class LayerImageExportViewModel : ObservableObject, IDisposable
         var ticket = _previewGate.Begin();
         var token = ticket.Source.Token;
         var layers = Array.AsReadOnly(_selection.CheckedNames
-            .Select(name => new LayerImageLayer(name, _context.PadsOfLayer(name))).ToArray());
+            .Select(_context.ReadLayer).ToArray());
         var request = LayerImageRenderRequest.FromSize(layers, PreviewSettings.CurrentSize,
             PreviewSettings.LineWidthPixels, PreviewSettings.UseDarkTheme);
         _previewTask = _events.RunAsync("LayerImagePreview", _ =>

@@ -2,6 +2,7 @@
 
 using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Dxf;
 using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.Tests.TestInfrastructure;
 using FreeformHelper.UI.Services;
@@ -38,6 +39,7 @@ public sealed class DxfDuplicateVisibilityTests : FreeformHelperViewModelTestBas
                 vm,
                 new CadLoadOutcome(
                     nextCad,
+                    DxfLayerCatalog.Empty,
                     CadLoadSource.Path,
                     @"C:\temp\next.dxf",
                     new CadPadExactDuplicateSanitizationResult(
@@ -78,6 +80,7 @@ public sealed class DxfDuplicateVisibilityTests : FreeformHelperViewModelTestBas
                 vm,
                 new CadLoadOutcome(
                     rawCad,
+                    DxfLayerCatalog.Empty,
                     CadLoadSource.Path,
                     @"C:\temp\duplicate.dxf",
                     new CadPadExactDuplicateSanitizationResult(
@@ -117,6 +120,7 @@ public sealed class DxfDuplicateVisibilityTests : FreeformHelperViewModelTestBas
                 vm,
                 new CadLoadOutcome(
                     rawCad,
+                    DxfLayerCatalog.Empty,
                     CadLoadSource.Path,
                     @"C:\temp\duplicate.dxf",
                     new CadPadExactDuplicateSanitizationResult(
@@ -158,6 +162,7 @@ public sealed class DxfDuplicateVisibilityTests : FreeformHelperViewModelTestBas
                 vm,
                 new CadLoadOutcome(
                     rawCad,
+                    DxfLayerCatalog.Empty,
                     CadLoadSource.Path,
                     @"C:\temp\duplicate.dxf",
                     new CadPadExactDuplicateSanitizationResult(

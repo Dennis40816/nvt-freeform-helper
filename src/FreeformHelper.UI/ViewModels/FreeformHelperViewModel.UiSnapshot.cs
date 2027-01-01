@@ -98,7 +98,7 @@ public sealed partial class FreeformHelperViewModel
             {
                 RegularSelectedColorHex = snapshot.RegularSelectedColor;
             }
-            if (snapshot.RegularSelectedFillOpacity > 0)
+            if (snapshot.RegularSelectedFillOpacity >= 0)
             {
                 RegularSelectedFillOpacity = (decimal)Math.Clamp(snapshot.RegularSelectedFillOpacity, 0.0, 1.0);
             }

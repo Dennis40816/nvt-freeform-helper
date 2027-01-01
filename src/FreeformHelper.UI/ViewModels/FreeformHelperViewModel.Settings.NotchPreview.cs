@@ -23,15 +23,8 @@ public sealed partial class FreeformHelperViewModel
         bool? currentGainEnableToRegular = null,
         bool? currentGainEnableToFull = null)
     {
-        var (enableToRegular, enableToFull) = mode switch
-        {
-            NotchCompensationModel.CurrentGain => (
-                currentGainEnableToRegular ?? true,
-                currentGainEnableToFull ?? true),
-            NotchCompensationModel.ConservativeNoGain => (true, true),
-            NotchCompensationModel.Disabled => (false, false),
-            _ => (currentGainEnableToRegular ?? true, currentGainEnableToFull ?? true),
-        };
+        (bool enableToRegular, bool enableToFull) = NotchSettings.ResolveStep3Switches(
+            mode, currentGainEnableToRegular ?? true, currentGainEnableToFull ?? true);
         using (_settingsSuppression.EnterSettingsLoading())
         using (_undoSuppression.Enter())
         {
@@ -107,21 +100,11 @@ public sealed partial class FreeformHelperViewModel
             return;
         }
 
-        if (_settingsSuppression.IsNotchThresholdSyncActive)
-        {
-            return;
-        }
-
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        if (LinkNotchThresholds)
+        if (LinkNotchThresholds && !_isLoadingSettings && !_settingsSuppression.IsNotchThresholdSyncActive)
         {
             using (_settingsSuppression.EnterNotchThresholdSync())
             {
-                NotchThresholdPercent = Math.Round(clamped * 100m / 128m, 2);
+                NotchThresholdPercent = NotchSettings.ThresholdDisplayPercent(clamped);
             }
         }
     }
@@ -139,22 +122,11 @@ public sealed partial class FreeformHelperViewModel
             return;
         }
 
-        if (_settingsSuppression.IsNotchThresholdSyncActive)
+        if (LinkNotchThresholds && !_isLoadingSettings && !_settingsSuppression.IsNotchThresholdSyncActive)
         {
-            return;
-        }
-
-        if (_isLoadingSettings)
-        {
-            return;
-        }
-
-        if (LinkNotchThresholds)
-        {
-            var q7 = Math.Clamp((int)Math.Round(clamped * 128m / 100m, MidpointRounding.AwayFromZero), 0, 128);
             using (_settingsSuppression.EnterNotchThresholdSync())
             {
-                NotchThresholdQ7 = q7;
+                NotchThresholdQ7 = NotchSettings.ThresholdQ7FromPercent(clamped);
             }
         }
     }
@@ -173,7 +145,7 @@ public sealed partial class FreeformHelperViewModel
 
         using (_settingsSuppression.EnterNotchThresholdSync())
         {
-            NotchThresholdPercent = Math.Round(NotchThresholdQ7 * 100m / 128m, 2);
+            NotchThresholdPercent = NotchSettings.ThresholdDisplayPercent(NotchThresholdQ7);
         }
     }
 

@@ -58,7 +58,8 @@ public sealed class DxfIcResolverTests
 
     private static int ResolveIc(RegularGrid? grid, GridSettings settings, CadPad pad)
     {
-        CadOutputFwDiffIndexAssignmentService.BuildPadsByIc([pad], grid, settings, out var icByCadId);
+        var icByCadId = new Dictionary<int, int>();
+        CadOutputFwDiffIndexAssignmentService.PrepareRows([pad], grid, settings, icByCadId);
         return icByCadId[pad.Id];
     }
 

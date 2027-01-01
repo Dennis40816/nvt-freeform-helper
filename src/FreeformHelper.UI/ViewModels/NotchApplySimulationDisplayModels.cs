@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FreeformHelper.Application.Services;
 using FreeformHelper.Domain.Notch;
 
 namespace FreeformHelper.UI.ViewModels;
@@ -89,3 +90,20 @@ public sealed record NotchApplySimulationAaDisplayCell(
     double DisplayValue,
     bool IsChanged,
     string ValueText);
+
+internal sealed class SimulationOverlayProjection
+{
+    public SimulationOverlayProjection(
+        IReadOnlyList<NotchApplySimulationAaDisplayCell> overlayItems,
+        IReadOnlyDictionary<int, NotchApplySimulationDiffCell> cellsByRegularPadId,
+        SimulationScaleRange legendRange)
+    {
+        OverlayItems = overlayItems;
+        CellsByRegularPadId = cellsByRegularPadId;
+        LegendRange = legendRange;
+    }
+
+    public IReadOnlyList<NotchApplySimulationAaDisplayCell> OverlayItems { get; }
+    public IReadOnlyDictionary<int, NotchApplySimulationDiffCell> CellsByRegularPadId { get; }
+    public SimulationScaleRange LegendRange { get; }
+}

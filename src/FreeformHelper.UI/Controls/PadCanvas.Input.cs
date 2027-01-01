@@ -8,7 +8,6 @@ public sealed partial class PadCanvas
     // --- Selection Debouncing for Single Click ---
     private static readonly TimeSpan _pendingSingleSelectionDelay = TimeSpan.FromMilliseconds(150);
 
-
     /// <summary>
     /// Handles <see cref="PointerPressedEventArgs"/> events, initiating various interactions.
     /// </summary>
@@ -157,9 +156,8 @@ public sealed partial class PadCanvas
 
     private PadCanvasClickReleaseHandler CreateClickReleaseHandler() => new(new PadCanvasClickReleaseHandler.Services(
         (point, regularOnly) => HitTest(point, regularOnly, _selectionState.LastClickPosition),
-        () => _selectionState.LastSingleSelectedPad,
         hit => _selectionState.LastSingleSelectedPad = hit,
-        ApplyExtendSelection,
+        TryExtendSelection,
         () => ClearSelectionInternal(),
         () => RequestVisualRefresh(),
         () => _selectionState.SelectedCount,

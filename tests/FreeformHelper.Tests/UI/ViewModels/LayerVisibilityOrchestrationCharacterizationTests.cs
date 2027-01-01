@@ -125,13 +125,13 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         Assert.Equal(entry == "toggle" ? "dirty" : "guard", trace.Events[0]);
         AssertBefore(trace.Events, "dirty", "filter");
         AssertBefore(trace.Events, "filter", "assignment");
-        AssertBefore(trace.Events, "assignment", "match");
+        AssertBefore(trace.Events, "match", "assignment");
         AssertBefore(trace.Events, "match", "downstream");
         AssertBefore(trace.Events, "downstream", "rebuild");
         AssertBefore(trace.Events, "undo", "rebuild");
         Assert.True(trace.RebuildPendingAtUndo[0]);
-        if (entry != "category") AssertBefore(trace.Events, "undo", "aggregate");
-        Assert.Equal(entry == "category" ? [] : AggregateNames(), trace.AggregateEvents);
+        AssertBefore(trace.Events, "undo", "aggregate");
+        Assert.Equal(AggregateNames(), trace.AggregateEvents);
         Assert.True(vm.HasUnsavedChanges);
         Assert.True(vm.CanUndo);
         Assert.Empty(vm.MatchLinksForCanvas);
@@ -164,6 +164,63 @@ public sealed class LayerVisibilityOrchestrationCharacterizationTests
         Assert.Empty(vm.MatchLinksForCanvas);
         Assert.DoesNotContain("guard", trace.Events);
         AssertBefore(trace.Events, "filter", "aggregate");
+    }
+
+    /// <summary>Layer changes remove hidden pads from the canvas and the next DXF edit.</summary>
+    [AvaloniaTheory]
+    [InlineData("solo")]
+    [InlineData("quick")]
+    [InlineData("toggle")]
+    [InlineData("category")]
+    [InlineData("all")]
+    [InlineData("undo")]
+    public async Task HidingLayers_KeepsOnlyVisiblePadsSelectedAsync(string entry)
+    {
+        using var project = new SyntheticWorkflowProjectScope();
+        var vm = await project.LoadAsync();
+        vm.RecalcBoundsOnLayerFilter = false;
+        var cascade = Assert.Single(vm.CascadeIcSettings);
+        cascade.XChannels = cascade.YChannels = 1;
+        vm.UseAsReferenceLayer(vm.LayerToggles.Single(static row => row.Name == "signal-b"));
+        await vm.WaitForGridRebuildIdleAsync();
+        var frame = vm.LayerToggles.Single(static row => row.Name == "frame");
+        var signal = vm.LayerToggles.Single(static row => row.Name == "signal-a");
+        int sensor = vm.CadPads.First(pad => pad.Layer == frame.Name).Id;
+        int other = Assert.Single(vm.CadPads, pad => pad.Layer == signal.Name).Id;
+        int reference = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        int regular = Assert.Single(vm.RegularPads).RegularPadId;
+        if (entry == "undo")
+        {
+            frame.IsSelected = false;
+            vm.SelectAllLayers();
+        }
+        var canvas = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = canvas;
+        int[] selected = entry == "solo" ? [sensor, reference] : [sensor, reference, other];
+        canvas.SetSelection(selected, [regular]);
+        vm.ApplyCanvasSelection(selected, [regular]);
+
+        if (entry == "undo") vm.Undo();
+        else Apply(vm, entry, entry == "solo" ? signal : frame);
+
+        int[] expected = entry switch
+        {
+            "solo" or "all" => [],
+            "category" => [reference],
+            _ => [reference, other],
+        };
+        Assert.Equal(expected.Order(), canvas.SelectedCadIds.Order());
+        Assert.Equal(regular, Assert.Single(canvas.SelectedRegularIds));
+        Assert.Equal(regular, Assert.Single(vm.SelectedRegularPadIndices));
+        if (entry == "solo")
+        {
+            vm.ApplyCanvasSelection([.. canvas.SelectedCadIds, other], []);
+            vm.DeleteSelectedCadPadsCommand.Execute(null);
+            await vm.WaitForGridRebuildIdleAsync();
+            Assert.Equal(1, vm.DeletedCadPadCount);
+            vm.SelectAllLayers();
+            Assert.Contains(vm.CadPads, pad => pad.Id == sensor);
+        }
     }
 
     [AvaloniaFact]

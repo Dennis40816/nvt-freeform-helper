@@ -1,4 +1,5 @@
 using FreeformHelper.Application.Services;
+using FreeformHelper.Application.Settings;
 using FreeformHelper.Domain.Notch;
 using FreeformHelper.Domain.Pads;
 using FreeformHelper.UI.Interaction;
@@ -47,13 +48,19 @@ public sealed partial class FreeformHelperViewModel
 
     private void EndNotchOperationBusyScope() => NotchWorkspace.EndNotchOperationBusyScope();
 
+    private ProjectSettings CaptureNotchGenerationSettings(ProjectSettings source)
+    {
+        ApplyUiToNotchSettings(source.Notch);
+        ProjectSettings settings = CreateExportSettingsSnapshot(source);
+        // The coverage guard needs every IC to attribute an electrode to its own IC.
+        ApplyUiToGridSettings(settings.Grid);
+        return settings;
+    }
+
     private NotchGenerationInputs PrepareNotchGenerationInputs(CadPadSet cad, RegularGrid grid, WorkflowDataSnapshot? workflowSnapshot)
     {
-        ApplyUiToSettings(_projectFile.Settings, markUnsaved: false);
+        ProjectSettings exportSettings = CaptureNotchGenerationSettings(_projectFile.Settings);
         workflowSnapshot ??= BuildWorkflowDataSnapshot();
-        var exportSettings = CreateExportSettingsSnapshot(_projectFile.Settings);
-        // The coverage guard needs every IC to attribute an electrode to its own IC.
-        ApplyUiToGridSettings(exportSettings.Grid);
         var activeRegularPadIds = GetActiveRegularPadIdsForNotchComputation();
         var activeRegularHash = NotchExportFingerprints.ComputeActiveRegularHash(activeRegularPadIds);
         var cadOutputFwDiffHash = NotchExportFingerprints.ComputeCadOutputFwDiffHash(workflowSnapshot.CadOutputFwDiffIndexByCadId);

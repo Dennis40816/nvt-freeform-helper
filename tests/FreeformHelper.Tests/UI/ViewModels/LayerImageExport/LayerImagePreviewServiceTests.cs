@@ -14,7 +14,7 @@ public sealed class LayerImagePreviewServiceTests
     {
         var context = LayerImageExportTestData.CreateContext();
         var size = context.InitialSize.WithPaddingX(10).WithPaddingY(20);
-        var layers = context.InitialCheckedLayers.Select(name => new LayerImageLayer(name, context.PadsOfLayer(name))).ToList();
+        List<LayerImageLayer> layers = context.InitialCheckedLayers.Select(context.ReadLayer).ToList();
         var request = LayerImageRenderRequest.FromSize(layers, size, 1m, false);
         var plan = LayerImagePreview.Plan(size.PixelsX, size.PixelsY, size.PaddingX, size.PaddingY, 1m, 1200);
 
@@ -37,7 +37,7 @@ public sealed class LayerImagePreviewServiceTests
         // A caller whose synchronization context stops pumping (a closed window, a finished test) must not keep the
         // shared render gate: every later preview in the process would wait on it forever.
         var context = LayerImageExportTestData.CreateContext();
-        var layers = context.InitialCheckedLayers.Select(name => new LayerImageLayer(name, context.PadsOfLayer(name))).ToList();
+        List<LayerImageLayer> layers = context.InitialCheckedLayers.Select(context.ReadLayer).ToList();
         var request = LayerImageRenderRequest.FromSize(layers, context.InitialSize, 1m, false);
         Task<byte[]?> abandoned;
         var previous = SynchronizationContext.Current;
@@ -66,7 +66,7 @@ public sealed class LayerImagePreviewServiceTests
         await cancellation.CancelAsync();
 
         var context = LayerImageExportTestData.CreateContext();
-        var layers = context.InitialCheckedLayers.Select(name => new LayerImageLayer(name, context.PadsOfLayer(name))).ToList();
+        List<LayerImageLayer> layers = context.InitialCheckedLayers.Select(context.ReadLayer).ToList();
         var empty = await LayerImagePreviewService.RenderPngAsync(request, 1200, TestContext.Current.CancellationToken);
         var cancelled = await LayerImagePreviewService.RenderPngAsync(request with { Layers = layers }, 1200, cancellation.Token);
 
