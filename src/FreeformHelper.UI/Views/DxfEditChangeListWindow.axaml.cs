@@ -12,6 +12,7 @@ public sealed partial class DxfEditChangeListWindow : Window
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        Activated += (_, _) => _currentViewModel?.RefreshCommand.Execute(null);
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
