@@ -2,6 +2,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -23,6 +24,47 @@ public sealed class SimulationWorkspaceViewInteractionTests
     private const double Gap = 20.0;
     private const double Tolerance = 0.5;
     private static readonly int[] _diffIndices = [10, 11];
+
+    [AvaloniaFact]
+    public async Task PlaybackUpdatesTheOpenTipWithoutMovingThePointerAsync()
+    {
+        var vm = CreateWorkspace(static col => col);
+        var path = SimulationWorkspaceTestData.WriteTwoFrameCsv();
+        vm.PickOpenDiffCsvPathsAsync = () => Task.FromResult<IReadOnlyList<string>>([path]);
+        await vm.ImportCsvCommand.ExecuteAsync(null);
+        vm.IsPlaybackLoopEnabled = false;
+        var view = new SimulationWorkspaceView { DataContext = vm };
+        var window = CreateWindow(view);
+        try
+        {
+            window.Show();
+            await HeadlessUiPump.FlushQueueAsync();
+            var canvas = Assert.IsType<PadCanvas>(view.FindControl<PadCanvas>("SimulationPadCanvas"));
+            var center = canvas.WorldToScreen(vm.RegularPads[0].Centroid);
+            window.MouseMove(Assert.IsType<Point>(canvas.TranslatePoint(center, window)));
+            await HeadlessUiPump.FlushQueueAsync();
+            Assert.True(ToolTip.GetIsOpen(canvas));
+            Assert.Contains("Before 100", HeadlessViews.TipText(canvas), StringComparison.Ordinal);
+
+            vm.TogglePlaybackCommand.Execute(null);
+            await HeadlessUiPump.WaitUntilAsync(() => !vm.IsPlaybackRunning, "Playback did not stop at the last frame.");
+
+            Assert.Equal(1, vm.SelectedFrameSliderIndex);
+            Assert.True(ToolTip.GetIsOpen(canvas));
+            Assert.Contains("Before 200", HeadlessViews.TipText(canvas), StringComparison.Ordinal);
+            var tip = Assert.IsAssignableFrom<Control>(ToolTip.GetTip(canvas));
+            Assert.True(tip.IsAttachedToVisualTree());
+            Assert.Equal(vm.BuildHoverTipText(vm.RegularPads[0].RegularPadId), HeadlessViews.TipText(canvas));
+
+            ToolTip.SetIsOpen(canvas, false);
+            vm.PreviousFrameCommand.Execute(null);
+            Assert.False(ToolTip.GetIsOpen(canvas));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     [AvaloniaFact]
     public async Task SelectionCountStartsUnsetAndTracksDistinctCanvasMembershipAsync()
