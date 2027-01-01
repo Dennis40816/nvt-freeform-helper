@@ -44,7 +44,16 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
         => _workflowDispatch.RunWorkflowStepAsync(step);
 
     internal WorkflowStepExecutionResult ClearWorkflowStep(WorkflowStepId step)
-        => _workflowDispatch.ClearWorkflowStep(step);
+    {
+        var overridesBeforeClear = _projectFile.FreeformOverrides.Count;
+        var result = _workflowDispatch.ClearWorkflowStep(step);
+        if (_projectFile.FreeformOverrides.Count < overridesBeforeClear)
+        {
+            MarkUnsaved();
+        }
+
+        return result;
+    }
 
     object IWorkflowDispatchPort.ProjectIdentity => _projectFile;
     void IWorkflowDispatchPort.NotifyWorkflowResultsChanged(WorkflowStepId step)

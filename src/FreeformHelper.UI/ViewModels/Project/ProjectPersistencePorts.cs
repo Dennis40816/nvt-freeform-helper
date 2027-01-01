@@ -3,7 +3,7 @@ using FreeformHelper.Infrastructure.Project;
 
 namespace FreeformHelper.UI.ViewModels.Project;
 
-internal delegate Task<(bool IsCancelled, string? Path, string? EmbedWarning)> ProjectSaveAsync(
+internal delegate Task<(bool IsCancelled, string? Path, string? EmbedWarning, bool EditedSinceCapture)> ProjectSaveAsync(
     Func<Task<string?>> pickPathAsync, Func<Task<bool>>? confirmEmbedAsync);
 
 internal delegate Task<ProjectReplacementPlan> ProjectPrepareReplacementAsync(

@@ -81,7 +81,7 @@ public sealed class ProjectPersistenceOrderCharacterizationTests
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]
-    public async Task PendingSaveLaterEditRemainsVisibleButIsClearedAndNotSavedAsync()
+    public async Task PendingSaveLaterEditIsNotSavedAndStaysUnsavedAsync()
     {
         using var files = new ProjectLoadCharacterizationScope();
         var vm = files.CreateViewModel();
@@ -100,10 +100,10 @@ public sealed class ProjectPersistenceOrderCharacterizationTests
             gate.Release();
         }
 
-        Assert.True(await save);
+        Assert.False(await save);
         Assert.Equal(0.61m, vm.MatchThreshold);
         Assert.Equal(0.27, JsonProjectStore.Load(path).Settings.Matching.MatchThreshold);
-        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(vm.HasUnsavedChanges);
     }
 
     [Avalonia.Headless.XUnit.AvaloniaTheory]

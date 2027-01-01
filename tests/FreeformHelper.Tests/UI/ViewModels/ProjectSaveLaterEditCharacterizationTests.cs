@@ -1,16 +1,14 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using FreeformHelper.Domain.Pads;
+using FreeformHelper.Infrastructure.Project;
+using FreeformHelper.UI.ViewModels;
 using Xunit;
 
 namespace FreeformHelper.Tests;
 
 /// <summary>
-/// Pins what a successful project save does with a setting that changes while the save is still
-/// waiting for its destination path (issue #64, inventory finding SETTINGS-D03). The save
-/// captures the settings first and clears the unsaved flag last, so the later edit is not in the
-/// file and the flag still reads clean. This test describes the current result, not the wanted
-/// one. A fix that clears the flag only for the revision it saved changes the expected values
-/// here and must say so in its pull request.
+/// Edits after capture keep the project unsaved and require another save (issue #64).
 /// </summary>
 [Collection("HeadlessUiSerial")]
 public sealed class ProjectSaveLaterEditCharacterizationTests
@@ -18,43 +16,100 @@ public sealed class ProjectSaveLaterEditCharacterizationTests
     private const decimal EditedThreshold = 0.43m;
 
     [AvaloniaFact]
-    public async Task SaveProject_SettingChangesWhileSavePending_ClearsTheUnsavedFlag()
+    public async Task SaveProject_SettingChangesWhileSavePending_StaysUnsavedAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = files.CreateViewModel();
-        using var gate = new SemaphoreSlim(0, 1);
         var path = files.PathFor("project.json");
-        vm.PickSaveProjectPathAsync = () => WaitForGateAsync(gate, path);
         var defaultThreshold = vm.MatchThreshold;
         Assert.NotEqual(EditedThreshold, defaultThreshold);
         Assert.False(vm.HasUnsavedChanges);
 
-        var save = vm.SaveProjectAsync();
-        try
+        var saved = await SaveWithLaterEditAsync(vm, path, () =>
         {
             vm.MatchThreshold = EditedThreshold;
             Assert.True(vm.HasUnsavedChanges);
-        }
-        finally
-        {
-            gate.Release();
-        }
+        });
 
-        var saved = await save;
-
-        Assert.True(saved);
+        Assert.False(saved);
         Assert.Equal(EditedThreshold, vm.MatchThreshold);
-        // The edit came after the settings were captured, but the save still reports a clean state.
-        Assert.False(vm.HasUnsavedChanges);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.ShouldPromptSaveOnExit());
+        Assert.Contains("Save again.", vm.StatusText, StringComparison.Ordinal);
         var reloaded = files.CreateViewModel();
         var result = await reloaded.LoadProjectFromPathAsync(path);
         Assert.True(result.IsLoaded);
         Assert.Equal(defaultThreshold, reloaded.MatchThreshold);
+
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.False(vm.HasUnsavedChanges);
     }
 
-    private static async Task<string?> WaitForGateAsync(SemaphoreSlim gate, string path)
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveProject_ClearRemovesManualTagWhileSavePending_StaysUnsavedAsync(bool clearStep1)
     {
-        await gate.WaitAsync();
-        return path;
+        using var files = new ProjectLoadCharacterizationScope();
+        var vm = await files.CreateSavedCadAsync("project.json");
+        var pad = vm.RegularPads[0];
+        vm.ApplyCanvasSelection([], [pad.RegularPadId]);
+        vm.SetFreeformXCommand.Execute(null);
+        Assert.Equal(FreeformType.XWay, pad.Freeform);
+
+        var path = files.PathFor("project.json");
+        var clear = clearStep1 ? vm.ClearStep1ResultCommand : vm.ClearStep2ResultCommand;
+        var saved = await SaveWithLaterEditAsync(vm, path, () => clear.Execute(null));
+
+        Assert.False(saved);
+        Assert.Equal(FreeformType.None, pad.Freeform);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.ShouldPromptSaveOnExit());
+        Assert.Contains("Save again.", vm.StatusText, StringComparison.Ordinal);
+
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.Empty(JsonProjectStore.Load(path).FreeformOverrides);
+        clear.Execute(null);
+        Assert.False(vm.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task SaveProject_OpacityChangesWhileSavePending_DefersAppSettingsUntilCompleteSaveAsync()
+    {
+        using var files = new ProjectLoadCharacterizationScope();
+        await files.CreateSavedCadAsync("project.json");
+        files.AppStore.Save(new() { View = new() { CadFillOpacity = 0.25 } });
+        var vm = files.CreateViewModel();
+        var path = files.PathFor("project.json");
+        Assert.True((await vm.LoadProjectFromPathAsync(path)).IsLoaded);
+        var originalOpacity = vm.CadFillOpacity;
+
+        var saved = await SaveWithLaterEditAsync(vm, path, () => vm.CadFillOpacity = 0.75m);
+
+        Assert.False(saved);
+        Assert.Equal((double)originalOpacity, JsonProjectStore.Load(path).UiSnapshot.View.CadFillOpacity);
+        Assert.Equal(0.25, files.AppStore.TryLoad()!.View.CadFillOpacity);
+
+        Assert.True(await vm.SaveProjectAsync());
+        Assert.Equal(0.75, JsonProjectStore.Load(path).UiSnapshot.View.CadFillOpacity);
+        Assert.Equal(0.75, files.AppStore.TryLoad()!.View.CadFillOpacity);
+    }
+
+    private static Task<bool> SaveWithLaterEditAsync(FreeformHelperViewModel vm, string path, Action edit)
+    {
+        // The picker runs after capture. Its completed task also supplies the path for the next save.
+        var picker = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        vm.PickSaveProjectPathAsync = () => picker.Task.WaitAsync(TestContext.Current.CancellationToken);
+        var save = vm.SaveProjectAsync();
+        try
+        {
+            edit();
+        }
+        finally
+        {
+            picker.SetResult(path);
+        }
+
+        return save;
     }
 }

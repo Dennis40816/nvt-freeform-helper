@@ -40,6 +40,15 @@ internal sealed class ProjectSessionState(
         }
     }
 
+    // A save clears the flag only if this did not move while the file was being written.
+    public long EditCount { get; private set; }
+
+    public void RecordEdit()
+    {
+        EditCount++;
+        HasUnsavedChanges = true;
+    }
+
     public ProjectSessionMode SessionMode
         => IsProjectEditingEnabled ? ProjectSessionMode.Ready : ProjectSessionMode.LoadingProject;
 

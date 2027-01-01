@@ -43,17 +43,31 @@ internal sealed class ProjectPersistenceCoordinator(
                 var successMessage = result.EmbedWarning is null
                     ? $"Project saved: {result.Path}"
                     : $"Project saved: {result.Path}. {result.EmbedWarning}";
-                status.ReportSuccess(successMessage);
+                // An edit made during the save is not in the file, so close and load must not treat it as saved.
+                var isComplete = !result.EditedSinceCapture;
+                if (isComplete)
+                {
+                    status.ReportSuccess(successMessage);
+                }
+                else
+                {
+                    status.ReportWarning($"{successMessage.TrimEnd('.')}. Changes made while saving are not in the file. Save again.");
+                }
+
                 _operations.Info("Project saved: {0}", result.Path);
                 if (!string.IsNullOrWhiteSpace(result.EmbedWarning))
                 {
                     _operations.Warn(result.EmbedWarning);
                 }
 
-                _session.SetDirty(false);
+                _session.SetDirty(!isComplete);
                 _session.SetLastSavedPath(result.Path);
-                _session.FlushDeferredAppSettings();
-                return true;
+                if (isComplete)
+                {
+                    _session.FlushDeferredAppSettings();
+                }
+
+                return isComplete;
             },
             onError: ex =>
             {
