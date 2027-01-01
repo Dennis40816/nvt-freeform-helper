@@ -27,13 +27,16 @@ public sealed class ShellNavigationEntryTests
     [AvaloniaFact]
     public Task RightPanelHideAndOverlayShowRestoreVisibilityAsync() => AssertPanelHideAndShowAsync(isLeft: false);
 
-    [AvaloniaFact]
-    public async Task RestoreExportSelectionButtonShowsPanelHiddenForInspectAsync()
+    [AvaloniaTheory]
+    [InlineData(220)]
+    [InlineData(360)]
+    public async Task RestoreExportSelectionButtonShowsPanelHiddenForInspectAsync(double panelWidth)
     {
         HeadlessAppBootstrap.EnsureInitialized();
         var vm = CreateWorkspaceViewModel();
         var view = new FreeformHelperView { DataContext = vm };
         var owner = CreateWorkspaceWindow(view);
+        view.FindControl<Grid>("LayoutGrid")!.ColumnDefinitions[4].Width = new global::Avalonia.Controls.GridLength(panelWidth);
         var selection = new NotchExportSelectionViewModel(new NotchTable(
             [new NotchTableRow(0, 0, 0, null, new NotchV22Node(0, 100, 1, 25, 65535, 0, 0), "navigation")]));
         NotchExportSelectionWindow? exportWindow = null;

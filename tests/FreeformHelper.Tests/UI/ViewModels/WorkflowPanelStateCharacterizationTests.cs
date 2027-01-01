@@ -181,7 +181,7 @@ public sealed class WorkflowPanelStateCharacterizationTests
     [InlineData("changing", nameof(FreeformHelperViewModel.IsStep1Expanded), 2, "1110000", "Detect freeform")]
     [InlineData("changed", nameof(FreeformHelperViewModel.IsStep1Expanded), 3, "1010000", "Detect freeform")]
     [InlineData("changed", nameof(FreeformHelperViewModel.WorkspacePrimaryActionText), 4, "1010000", "Detect freeform")]
-    [InlineData("changed", nameof(FreeformHelperViewModel.IsStep2Expanded), 7, "1010000", "Detect freeform")]
+    [InlineData("changed", nameof(FreeformHelperViewModel.IsStep2Expanded), 8, "1010000", "Detect freeform")]
     public async Task ObserverFailurePropagatesWithoutRollbackOrLaterNotificationsAsync(
         string phase, string propertyName, int eventCount, string flags, string action)
     {
@@ -218,12 +218,13 @@ public sealed class WorkflowPanelStateCharacterizationTests
         entries.Add(new("changed", nameof(FreeformHelperViewModel.WorkspacePrimaryActionText), state));
         entries.Add(new("changed", nameof(FreeformHelperViewModel.WorkspacePrimaryActionCommand), state));
         entries.Add(new("changed", nameof(FreeformHelperViewModel.WorkspaceWorkHint), state));
+        entries.Add(new("changed", nameof(FreeformHelperViewModel.WorkspaceWorkCaption), state));
     }
 
     private static Snapshot State(FreeformHelperViewModel vm, string flags, string action) => action switch
     {
-        "Match overlaps" => new(flags, action, vm.MatchCommand, "Step 1 · Geometry match"),
-        "Detect freeform" => new(flags, action, vm.AutoDetectFreeformsCommand, "Step 2 · Freeform tagging"),
+        "Match overlaps" => new(flags, action, vm.MatchCommand, "Geometry match"),
+        "Detect freeform" => new(flags, action, vm.AutoDetectFreeformsCommand, "Freeform tagging"),
         "Export notch…" => new(flags, action, vm.ExportNotchCommand, string.Empty),
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };

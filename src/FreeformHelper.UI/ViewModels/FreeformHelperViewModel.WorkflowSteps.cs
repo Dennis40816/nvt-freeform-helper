@@ -75,6 +75,7 @@ public sealed partial class FreeformHelperViewModel : IWorkflowDispatchPort, IWo
     public string WorkspacePrimaryActionText => _workspaceNavigation.WorkspacePrimaryActionText;
     public ICommand WorkspacePrimaryActionCommand => _workspaceNavigation.WorkspacePrimaryActionCommand;
     public string WorkspaceWorkHint => _workspaceNavigation.WorkspaceWorkHint;
+    public string WorkspaceWorkCaption => _workspaceNavigation.WorkspaceWorkCaption;
     public string WorkspaceMatchSummary => _workspaceNavigation.WorkspaceMatchSummary;
     public string ManualOverrideHint => _workspaceNavigation.ManualOverrideHint;
     public string ToFullPreviewToggleHint => _workspaceNavigation.ToFullPreviewToggleHint;
