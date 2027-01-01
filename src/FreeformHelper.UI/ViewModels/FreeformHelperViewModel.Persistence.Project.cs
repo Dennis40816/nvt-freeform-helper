@@ -75,7 +75,14 @@ public sealed partial class FreeformHelperViewModel
             ConfirmEmbedDxfAsync: confirmEmbedAsync,
             BuildUiSnapshot: () => _projectUiSnapshotMapper.Build(_cad is null ? MissingDxfImportOptions : CadDocument.ImportOptions),
             ApplyUiToSettings: ApplyUiToSettings,
-            HasCadLoaded: _cad is not null));
+            HasCadLoaded: _cad is not null,
+            LoadedDxf: CadDocument.LoadedDxf,
+            HasLoadedEmbeddedMask: RegularMask.Workflow.EmbeddedMask is not null));
+        if (result.IsSaved && _projectFile.EmbeddedRegularVisibilityMask is { } mask)
+        {
+            RegularMask.Workflow.AcceptEmbeddedMask(mask, _projectFile.EmbeddedRegularVisibilityMaskName);
+        }
+
         return (result.IsCancelled, result.Path, result.EmbedWarning);
     }
 
@@ -185,12 +192,14 @@ public sealed partial class FreeformHelperViewModel
             file, status.ReportProgress,
             new DxfProjectCadOperations(
                 TryLoad: options => TryLoadProjectCad(file, path, options),
-                ClearVisibleIndexMap: () => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>()),
+                ClearVisibleIndexMap: ClearVisibleIndexMap,
                 KeepEditsWithoutCad: () => _cadEditReplay.KeepWithoutCad(file)));
+
+    private void ClearVisibleIndexMap() => RebuildVisibleDxfIndexMap(Array.Empty<CadPad>());
 
     private DxfProjectCad? TryLoadProjectCad(ProjectFile file, string path, DxfImportOptions options)
     {
-        var outcome = _cadLoadUseCase.TryLoadFromProject(file.LastDxfPath, file.EmbeddedDxf, options);
+        var outcome = _cadLoadUseCase.TryLoadProjectDrawing(file, options);
         if (outcome is null) return null;
 
         return new DxfProjectCad(
@@ -203,9 +212,18 @@ public sealed partial class FreeformHelperViewModel
 
     private async Task<DxfCombinedGroupReplayResult> InstallProjectCadAsync(ProjectFile file, CadLoadOutcome outcome)
     {
+        // Project load and reopening a missing DXF both replay IDs through this entry.
+        if (outcome.GetReplayError(file) is { } reason)
+        {
+            ClearDxfLayerCatalog();
+            ClearVisibleIndexMap();
+            return _cadEditReplay.KeepWithoutCad(file, reason);
+        }
+
         PersistedDxfEditProjectState edits = DxfEditStateCapture.CaptureProjectState(file);
         CadPadSet cad = await Task.Run(() => CadEditTransforms.ApplyLayerRenames(outcome.Cad, file.DxfLayerRenames));
         InstallCadLoadOutcome(outcome with { Cad = cad }, null);
+
         ApplyImportSnapshot(file.UiSnapshot.Import, file);
         DxfCombinedGroupReplayResult replay = _cadEditReplay.Apply(edits, outcome.FallbackWarning);
         await PublishLoadedLayersAsync(file.UiSnapshot.View);

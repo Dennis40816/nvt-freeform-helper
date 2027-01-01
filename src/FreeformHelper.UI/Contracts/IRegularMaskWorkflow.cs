@@ -18,6 +18,7 @@ internal interface IRegularMaskWorkflow
     void Refresh(RegularGrid grid);
     void ApplySnapshot(string? sourcePath, bool isEnabled, bool allowRuntimeRefresh,
         byte[]? embeddedMask = null, string? embeddedMaskName = null);
+    void AcceptEmbeddedMask(byte[] content, string? name);
     void Clear();
     void ResetSelection(bool clearProjectEmbeddedMask);
     void ResetResult(RegularGrid? grid);

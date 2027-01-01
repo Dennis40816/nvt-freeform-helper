@@ -13,6 +13,7 @@ internal sealed class CadDocumentSession
 {
     internal CadPadSet? Cad;
     internal DxfImportOptions? ImportOptions { get; set; }
+    internal (byte[]? Content, string? Name) LoadedDxf { get; set; }
 
     internal CadEditState Edit { get; } = new();
 

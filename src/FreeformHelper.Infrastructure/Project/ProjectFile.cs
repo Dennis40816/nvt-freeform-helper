@@ -34,17 +34,50 @@ public sealed class ProjectFile
     /// <summary>The UTC save timestamp, refreshed by <see cref="JsonProjectStore.SaveAsync"/> before writing.</summary>
     public DateTimeOffset SavedAt { get; set; } = TimeProvider.System.GetUtcNow();
 
-    /// <summary>The DXF source path tried before embedded data on load. Null or blank skips the path attempt.</summary>
+    /// <summary>The DXF source path, preferred unless saved pad IDs depend on an embedded drawing.</summary>
     public string? LastDxfPath { get; set; }
+
+    /// <summary>SHA-256 of the imported DXF bytes. Older projects omit it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DxfSourceSha256 { get; set; }
 
     /// <summary>The file name saved with embedded DXF bytes. Null means no name was saved.</summary>
     public string? EmbeddedDxfName { get; set; }
 
     /// <summary>
-    /// DXF file bytes used when the source path cannot be loaded.
+    /// DXF file bytes used for saved pad IDs or when the source path cannot be loaded.
     /// Null or empty means no embedded DXF can be loaded.
     /// </summary>
     public byte[]? EmbeddedDxf { get; set; }
+
+    /// <summary>Whether saved edits refer to CAD pad IDs assigned in drawing order.</summary>
+    public bool HasCadPadEdits() => EditedCadPadIds().Any();
+
+    /// <summary>Old backups could embed an earlier drawing than the one used for edits.</summary>
+    public bool IsMissingSourcePads(CadPadSet cad)
+    {
+        ArgumentNullException.ThrowIfNull(cad);
+        if (DxfSourceSha256 is not null || EmbeddedDxf is not { Length: > 0 })
+        {
+            return false;
+        }
+
+        var missing = EditedCadPadIds().ToHashSet();
+        // Replay creates merge outputs, so they need not exist in the original DXF.
+        missing.ExceptWith(DxfCombinedCadGroups.SelectMany(static group => group.OutputPads).Select(static pad => pad.Id));
+        missing.ExceptWith(cad.Pads.Select(static pad => pad.Id));
+        return missing.Count > 0;
+    }
+
+    private IEnumerable<int> EditedCadPadIds()
+    {
+        var ids = HiddenCadPadIds.Concat(VisibleDuplicateCadPadIds)
+            .Concat(DxfCadLayerOverrides.Keys).Concat(DxfCadGeometryOverrides.Keys)
+            .Concat(DxfCombinedCadGroups.SelectMany(static group => group.SourceCadIds))
+            .Concat(CadPadCustomValues.Keys).Concat(DxfRegularMappingOverrides.Keys)
+            .Concat(CadOutputFwDiffIndexOverrides.Keys).Concat(CadOutputFwDiffIndexAnchorCadPadByIc.Values);
+        return CadOutputFwDiffIndexAnchorCadPadId is int anchor ? ids.Append(anchor) : ids;
+    }
 
     /// <summary>
     /// The source label for embedded visibility-mask bytes.

@@ -42,8 +42,8 @@ public sealed class ProjectPersistenceUseCase
             ? await request.ConfirmEmbedDxfAsync()
             : null;
         var embedWarning = ProjectOverrideSavePolicy.CombineWarnings(
-            TryEmbedDxf(request.Project, embed),
-            TryEmbedRegularVisibilityMask(request.Project, embed));
+            TryEmbedDxf(request, embed),
+            request.HasLoadedEmbeddedMask ? null : TryEmbedRegularVisibilityMask(request.Project, embed));
 
         await _store.SaveAsync(path, request.Project, CancellationToken.None);
         return ProjectSaveResult.Saved(path, embedWarning);
@@ -67,12 +67,15 @@ public sealed class ProjectPersistenceUseCase
         return ProjectLoadResult.Loaded(path, file);
     }
 
-    private static string? TryEmbedDxf(ProjectFile file, bool? embed)
+    private static string? TryEmbedDxf(ProjectSaveRequest request, bool? embed)
     {
-        var sourcePath = file.LastDxfPath;
+        var file = request.Project;
+        // A backup keeps the project's embedding choice, but its drawing must match the current edits.
+        var loaded = embed is true || file.EmbeddedDxf is not null ? request.LoadedDxf : default;
+        var sourcePath = loaded.Content is null ? file.LastDxfPath : null;
         var plan = ProjectOverrideSavePolicy.PlanDxfEmbedding(
             embed, embed is true && !string.IsNullOrWhiteSpace(sourcePath) && File.Exists(sourcePath),
-            file.EmbeddedDxf, file.EmbeddedDxfName);
+            loaded.Content ?? file.EmbeddedDxf, loaded.Name ?? file.EmbeddedDxfName);
         file.EmbeddedDxf = plan.ReadSource ? ReadFileBytes(sourcePath!) : plan.Content;
         file.EmbeddedDxfName = plan.ReadSource ? Path.GetFileName(sourcePath) : plan.Name;
         return plan.Warning;
@@ -106,7 +109,9 @@ public sealed record ProjectSaveRequest(
     Func<Task<bool>>? ConfirmEmbedDxfAsync,
     Func<ProjectUiSnapshot> BuildUiSnapshot,
     Action<ProjectSettings> ApplyUiToSettings,
-    bool HasCadLoaded);
+    bool HasCadLoaded,
+    (byte[]? Content, string? Name) LoadedDxf = default,
+    bool HasLoadedEmbeddedMask = false);
 
 public sealed record ProjectSaveResult(bool IsSaved, bool IsCancelled, string? Path, string? EmbedWarning)
 {
