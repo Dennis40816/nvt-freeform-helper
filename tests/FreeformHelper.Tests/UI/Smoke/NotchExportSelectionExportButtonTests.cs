@@ -200,8 +200,10 @@ public sealed class NotchExportSelectionExportButtonTests
         Assert.False(window.IsVisible);
     }
 
-    [AvaloniaFact]
-    public async Task ExportCommandWritesOnlyCheckedWindowRowAndItsPayloadToCsvAsync()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExportCommandWritesOnlyCheckedWindowRowAndItsPayloadToCsvAsync(bool leaveWorkspace)
     {
         using var files = new OperationProgressLifecycleTestScope();
         var helper = await files.CreateExportReadyAsync();
@@ -221,9 +223,11 @@ public sealed class NotchExportSelectionExportButtonTests
         var expected = rows[^1].Row;
         await ClickAsync(fixture.FindRowCheckBox(expected.DiffIndex));
 
+        if (leaveWorkspace) fixture.Owner.Content = null;
         await ClickAsync(FindExportButton(window));
         await export.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
+        Assert.True(File.Exists(files.ExportPath), helper.NotchExportSummary);
         var data = Assert.Single(TestFiles.ReadContentLines(files.ExportPath).Skip(1)).Split(',');
         Assert.Equal("2.2", data[1]);
         Assert.Equal(expected.IcIndex.ToString(CultureInfo.InvariantCulture), data[3]);

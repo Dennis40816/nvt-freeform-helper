@@ -119,25 +119,21 @@ public sealed class MainWindowFilePickerCharacterizationTests
         Assert.Null(vm.PickOpenDxfPathAsync);
         Assert.Null(vm.PickOpenRegularVisibilityMaskPathAsync);
         Assert.Null(vm.PickLoadProjectPathAsync);
-        Assert.Null(vm.PickSaveProjectPathAsync);
         Assert.Null(vm.PickSaveNotchPathAsync);
         Assert.Null(vm.PickSaveExportPathAsync);
-        Assert.Null(vm.ConfirmEmbedDxfAsync);
         Assert.Null(vm.ProjectDialogs.ConfirmSaveBeforeLoadAsync);
 
         host.Window.Content = host.View;
 
         Assert.NotNull(vm.PickOpenDxfPathAsync);
         Assert.NotNull(vm.PickOpenRegularVisibilityMaskPathAsync);
-        Assert.NotNull(vm.PickLoadProjectPathAsync);
-        var pickAsync = vm.PickSaveProjectPathAsync;
+        var pickAsync = vm.PickLoadProjectPathAsync;
         Assert.NotNull(pickAsync);
         Assert.NotNull(vm.PickSaveNotchPathAsync);
         Assert.NotNull(vm.PickSaveExportPathAsync);
-        Assert.NotNull(vm.ConfirmEmbedDxfAsync);
         Assert.NotNull(vm.ProjectDialogs.ConfirmSaveBeforeLoadAsync);
         Assert.Null(await pickAsync());
-        FilePickerRequestAssertions.Save(recorder, "Save Project", "json", "freeform_helper_project.json",
+        FilePickerRequestAssertions.Open(recorder, "Open Project",
             ("FreeformHelper Project", "*.json"), ("All files", "*"));
     }
 }

@@ -38,8 +38,9 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
             return;
         }
 
-        // Ensure the file picker delegate is wired up by the View.
-        if (_ports.GetSavePicker() is null)
+        // The workspace can detach while the user reviews the rows.
+        var pickPathAsync = _ports.GetSavePicker();
+        if (pickPathAsync is null)
         {
             ReportNotchExportSavePickerMissing(exportKind, status);
             return;
@@ -65,7 +66,7 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
                     var target = allowSelectionExportTypeOverride
                         ? ResolveDynamicNotchExportTarget()
                         : (exportKind, extension, serialize);
-                    await SaveNotchTableAsync(table, cad, grid, status, baseName, target);
+                    await SaveNotchTableAsync(table, cad, grid, status, baseName, target, pickPathAsync);
                 },
                 onError: ex => ReportNotchExportFailed(status, exportKind, ex),
                 onStart: () => ReportNotchExportStarting(exportKind));
@@ -78,12 +79,13 @@ internal sealed class NotchExportWorkflow(NotchExportPorts ports, NotchExportOpe
 
     private async Task SaveNotchTableAsync(
         NotchTable table, CadPadSet cad, RegularGrid grid, NotchExportStatus status, string baseName,
-        (string ExportKind, string Extension, Func<NotchTable, CadPadSet, RegularGrid, string> Serialize) target)
+        (string ExportKind, string Extension, Func<NotchTable, CadPadSet, RegularGrid, string> Serialize) target,
+        Func<string, string, Task<string?>> pickPathAsync)
     {
         var isCurrent = _ports.CaptureGenerationCurrency();
         ReportExportStage(target.ExportKind, 4, "Waiting save path dialog...");
         var suggestedBaseName = NotchExportText.ResolveSuggestedNotchExportBaseName(baseName, target.Extension, table);
-        var path = await _ports.GetSavePicker()!(suggestedBaseName, target.Extension);
+        var path = await pickPathAsync(suggestedBaseName, target.Extension);
         if (string.IsNullOrWhiteSpace(path))
         {
             ReportNotchExportCanceled(status, $"{target.ExportKind} export canceled at stage 4 (save path not selected).");

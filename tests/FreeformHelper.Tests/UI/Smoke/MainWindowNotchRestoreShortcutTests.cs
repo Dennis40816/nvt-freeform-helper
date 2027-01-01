@@ -13,6 +13,44 @@ namespace FreeformHelper.Tests;
 [Collection("HeadlessUiSerial")]
 public sealed class MainWindowNotchRestoreShortcutTests
 {
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LeavingWorkspaceCancelsHiddenSelectionAndKeepsVisibleSelectionReachableAsync(bool hidden)
+    {
+        await using var fixture = await MainWindowGlobalInputFixture.CreateAsync();
+        var shell = Assert.IsType<ShellViewModel>(fixture.Window.DataContext);
+        var selection = CreateSelection(fixture);
+        var open = fixture.Helper.OpenNotchExportSelectionAsync;
+        Assert.NotNull(open);
+        var result = open(selection);
+        var window = Assert.Single(fixture.Window.OwnedWindows.OfType<NotchExportSelectionWindow>());
+        try
+        {
+            if (hidden) selection.HidePanelForInspectCommand.Execute(null);
+            Assert.Equal(!hidden, window.IsVisible);
+
+            shell.ShowHowToUseCommand.Execute(null);
+            await HeadlessUiPump.FlushQueueAsync();
+
+            if (hidden)
+            {
+                Assert.True(result.IsCompleted);
+                Assert.Null(await result);
+            }
+            else
+            {
+                Assert.True(window.IsVisible);
+                Assert.False(selection.HidePanelForInspectCommand.CanExecute(null));
+                Assert.False(result.IsCompleted);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task CtrlShiftE_WithoutHiddenExportSelection_DoesNotHandleKeyOrChangeChecksAsync()
     {

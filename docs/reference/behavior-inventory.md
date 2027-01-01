@@ -560,10 +560,8 @@ anchor commit and the settings load/write. Appearance setters remain on
   - Copy visible / Save log → `ConsoleSession` commands; the panel supplies the clipboard writer and the file picker
 - Panel buttons（Panels.cs）
   - Left/right panel show/hide (layout only)
-- File picker delegates（Pickers.cs）
-  - Provides Save/Load/Open dialogs
-- ConfirmEmbedDxfAsync（Pickers.cs）
-  - Displays ConfirmDialog
+- `MainWindow` owns the project save picker and the Embed DXF confirmation
+  so Save and exit works on every tab. The workspace owns the other file pickers.
 - `OnDetachedFromVisualTree` / `DetachViewModel` remove the canvas/interaction/picker
   hooks; `OnObservedViewModelPropertyChanged` observes the CAD load spinner.
 - `OpenSettingsWindow_Click` / `OnRightPanelOpenSettingsRequested` open Settings;
@@ -571,6 +569,8 @@ anchor commit and the settings load/write. Appearance setters remain on
 - `HandleDirtyPadInfo` / `EnsureNoPendingEdits` retain the PadInfo commit/discard guard.
   `ShowNotchExportSelectionWindowAsync`, `HideNotchExportSelectionWindowForInspect`,
   `RestoreNotchExportSelectionWindowIfHidden` retain export selection hide/restore.
+  Leaving the workspace cancels a hidden selection. A visible selection stays open
+  without the hide action because only the original workspace can restore it.
 
 ### RuntimeQuery readers
 
