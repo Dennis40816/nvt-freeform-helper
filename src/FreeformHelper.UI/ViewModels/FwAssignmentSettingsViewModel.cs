@@ -52,8 +52,7 @@ internal sealed class FwAssignmentSettingsViewModel(
         {
             var selected = _values.CadOutputFwDiffIndexAnchorCadId;
             if (value == selected) return;
-            // One edit changes one IC or all of them. The undo puts back the ICs that this edit changed, so
-            // an anchor cleared on another IC afterwards stays cleared.
+            // One edit changes one IC or all of them. Undo restores only the affected ICs.
             var project = inputs.Project();
             var before = new Dictionary<int, int>(project.CadOutputFwDiffIndexAnchorCadPadByIc);
             var legacy = project.CadOutputFwDiffIndexAnchorCadPadId;
@@ -113,13 +112,15 @@ internal sealed class FwAssignmentSettingsViewModel(
         return true;
     }
 
-    // Clears the selection only. The anchors stored in the project stay as they are.
-    public void ResetAnchorSelection()
+    public void ResetAnchorSelection() => SetAnchorSelection(-1);
+
+    // Change the selection without committing an anchor or recording a second edit.
+    public void SetAnchorSelection(decimal selected)
     {
         using (ports.Suppression.EnterDxfIndexAnchorChange())
         using (ports.SuppressUndo())
         {
-            CadOutputFwDiffIndexAnchorCadId = -1;
+            CadOutputFwDiffIndexAnchorCadId = selected;
         }
     }
 
@@ -139,14 +140,9 @@ internal sealed class FwAssignmentSettingsViewModel(
         }
 
         project.CadOutputFwDiffIndexAnchorCadPadId = legacy;
-        using (ports.Suppression.EnterDxfIndexAnchorChange())
-        using (ports.SuppressUndo())
-        {
-            // A selection whose anchor was cleared since then would block setting that anchor again.
-            var stored = project.CadOutputFwDiffIndexAnchorCadPadByIc.Values.Any(cadId => cadId == selected) || legacy == selected;
-            CadOutputFwDiffIndexAnchorCadId = stored ? selected : -1;
-        }
-
+        // A selection without a stored anchor would block setting that anchor again.
+        var stored = project.CadOutputFwDiffIndexAnchorCadPadByIc.Values.Any(cadId => cadId == selected) || legacy == selected;
+        SetAnchorSelection(stored ? selected : -1);
         ports.ApplySettings(nameof(CadOutputFwDiffIndexAnchorCadId), true);
     }
 

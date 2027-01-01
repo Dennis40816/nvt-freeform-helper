@@ -107,7 +107,7 @@ public sealed class IndexEditUndoTests
     }
 
     [AvaloniaFact]
-    public async Task UndoingAnAnchorEdit_KeepsAnotherIcsClearedAnchorClearedAsync()
+    public async Task UndoingAnchorClear_RestoresTheOtherIcBeforeUndoingTheReplacementAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files, false,
@@ -130,39 +130,37 @@ public sealed class IndexEditUndoTests
         vm.SetCadOutputFwDiffIndexAnchorCadPad(first);
         vm.SetCadOutputFwDiffIndexAnchorCadPad(replacement);
         vm.ClearCadOutputFwDiffIndexAnchorCadPad(other);
+        Assert.False(vm.IsCadOutputFwDiffIndexAnchorCadPad(other));
+
+        vm.UndoCommand.Execute(null);
+
+        Assert.True(vm.IsCadOutputFwDiffIndexAnchorCadPad(other));
+        Assert.True(vm.IsCadOutputFwDiffIndexAnchorCadPad(replacement));
+        Assert.Equal((decimal)replacement, vm.CadOutputFwDiffIndexAnchorCadId);
 
         vm.UndoCommand.Execute(null);
 
         Assert.True(vm.IsCadOutputFwDiffIndexAnchorCadPad(first));
-        Assert.False(vm.IsCadOutputFwDiffIndexAnchorCadPad(other));
+        Assert.True(vm.IsCadOutputFwDiffIndexAnchorCadPad(other));
+        Assert.Equal((decimal)first, vm.CadOutputFwDiffIndexAnchorCadId);
     }
 
     [AvaloniaFact]
-    public async Task UndoingAnAnchorEdit_CanSetTheClearedPreviousAnchorAgainAsync()
+    public async Task UndoingSelectedAnchorClear_RestoresSelectionAndCanvasAfterSavingAsync()
     {
         using var files = new LoadingModeTestScope();
         var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
-        var first = Assert.Single(vm.CadPads, static pad => pad.Layer == "alpha").Id;
-        var second = Assert.Single(vm.CadPads, static pad => pad.Layer == "beta").Id;
-        using (FreeformHelperViewModelPrivateAccess.UndoSuppression(vm).Enter())
-        {
-            vm.CascadeNum = 2;
-            foreach (var ic in vm.CascadeIcSettings)
-            {
-                ic.XChannels = 1;
-                ic.YChannels = 1;
-            }
-        }
+        var id = vm.CadPads[0].Id;
+        vm.SetCadOutputFwDiffIndexAnchorCadPad(id);
+        vm.ClearCadOutputFwDiffIndexAnchorCadPad(id);
+        Assert.Empty(vm.CadOutputFwDiffIndexAnchorCadIdsForCanvas);
+        Assert.True(await vm.SaveProjectAsync(), vm.StatusText);
 
-        await WaitForGridRebuildAsync(vm);
-        vm.SetCadOutputFwDiffIndexAnchorCadPad(second);
-        vm.SetCadOutputFwDiffIndexAnchorCadPad(first);
-        vm.ClearCadOutputFwDiffIndexAnchorCadPad(second);
         vm.UndoCommand.Execute(null);
 
-        vm.SetCadOutputFwDiffIndexAnchorCadPad(second);
-
-        Assert.True(vm.IsCadOutputFwDiffIndexAnchorCadPad(second));
+        Assert.Equal(id, Assert.Single(vm.CadOutputFwDiffIndexAnchorCadIdsForCanvas));
+        Assert.Equal((decimal)id, vm.CadOutputFwDiffIndexAnchorCadId);
+        Assert.True(vm.HasUnsavedChanges);
     }
 
     [AvaloniaTheory]

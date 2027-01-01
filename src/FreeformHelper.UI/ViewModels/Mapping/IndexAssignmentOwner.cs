@@ -145,14 +145,23 @@ internal sealed class IndexAssignmentOwner
             return;
         }
 
-        if (!_inputs.Project().CadOutputFwDiffIndexAnchorCadPadByIc.Remove(icIndex))
+        var anchors = _inputs.Project().CadOutputFwDiffIndexAnchorCadPadByIc;
+        if (!anchors.Remove(icIndex, out var anchor))
         {
             _effects.Status($"CAD Output FW Diff anchor clear: IC {icIndex + 1} has no anchor.");
             return;
         }
 
+        var selected = Settings.CadOutputFwDiffIndexAnchorCadId;
+        PushOverrideUndo(() =>
+        {
+            anchors[icIndex] = anchor;
+            Settings.SetAnchorSelection(selected);
+            RefreshAfterIndexEdit();
+        }, "CAD Output FW Diff anchor clear");
+
         // Keep the stored selection in step with the project anchors, so selecting the same CAD again commits it.
-        if (Settings.CadOutputFwDiffIndexAnchorCadId == cadPadId)
+        if (selected == anchor)
         {
             Settings.ResetAnchorSelection();
         }
