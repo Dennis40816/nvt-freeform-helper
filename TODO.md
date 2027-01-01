@@ -4,7 +4,7 @@
 
 # Settings Save with a grid rebuild (R13.302 review)
 
-- [ ] No deadline. A Save that changes a step 3 setting (for example To Regular) together with a grid value keeps the old notch preview until the rebuild publishes, and keeps it if the rebuild fails. `SettingsApplyCoordinator` drops `RefreshNotchCanvasPreview` while a rebuild is pending, and `InvalidateStep3` clears only steps 4 and 5. Clear the preview at once and add a test that changes no step 2 setting. Refs [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64).
+- [x] No deadline. A Save that changes a step 3 setting (for example To Regular) together with a grid value keeps the old notch preview until the rebuild publishes, and keeps it if the rebuild fails. `SettingsApplyCoordinator` drops `RefreshNotchCanvasPreview` while a rebuild is pending, and `InvalidateStep3` clears only steps 4 and 5. Clear the preview at once and add a test that changes no step 2 setting. Refs [#64](https://github.com/Dennis40816/nvt-freeform-helper/issues/64).
 
 # Spinner process sites without tests
 
