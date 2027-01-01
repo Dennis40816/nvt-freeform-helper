@@ -7,7 +7,7 @@ public sealed partial class CoordinatePlannerHostViewModel : ObservableObject
 {
     private readonly string _placeholderTitle = "No coordinate plan yet";
     private readonly string _placeholderSubtitle = "Build from the current workspace, then inspect AA corners, guide lines, BIST rectangle, and copper-pillar-safe machine coordinates on the same canvas.";
-    private readonly string _staleWorkspaceBannerText = "Refresh rebuilds the plan from the current workspace and clears custom points and paths.";
+    private readonly string _staleWorkspaceBannerText = "Switch to another tab and back to keep custom points and paths. Refresh rebuilds and clears them.";
 
     [ObservableProperty]
     private CoordinatePlannerWorkspaceViewModel? _currentWorkspace;

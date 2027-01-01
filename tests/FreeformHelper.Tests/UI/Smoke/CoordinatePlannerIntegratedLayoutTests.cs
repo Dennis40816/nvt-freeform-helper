@@ -86,7 +86,7 @@ public sealed class CoordinatePlannerIntegratedLayoutTests
             Assert.True(refresh.IsEffectivelyVisible);
             Assert.True(refresh.IsEffectivelyEnabled);
             Assert.Same(host.OpenCoordinatePlannerCommand, refresh.Command);
-            Assert.Contains("clears custom points and paths", TipText(refresh) ?? string.Empty, StringComparison.Ordinal);
+            Assert.Equal("Switch to another tab and back to keep custom points and paths. Refresh rebuilds and clears them.", TipText(refresh));
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
                 text => text.IsEffectivelyVisible && text.Text == host.StaleWorkspaceBannerText);
             Assert.DoesNotContain("actionPrimary", refresh.Classes);
