@@ -393,7 +393,11 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
     public void ResetAllSettingsToDefaults()
     {
-        _owner.ResetAllSettingsToDefaults();
+        if (_owner.TryAcceptSettingsWindowDraft(ActiveAreaPixels.ProjectIdentity))
+        {
+            _owner.ResetAllSettingsToDefaults();
+        }
+
         RequestClose?.Invoke();
     }
 

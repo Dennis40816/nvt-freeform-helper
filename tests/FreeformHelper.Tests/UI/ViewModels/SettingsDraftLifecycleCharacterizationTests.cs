@@ -118,7 +118,7 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]
-    public async Task ResetOnAStaleDraftResetsTheCurrentProjectThenClosesWithoutReloadingTheDraftAsync()
+    public async Task ResetOnAStaleDraftLeavesTheLoadedProjectUnchangedAndClosesAsync()
     {
         using var files = new LoadingModeTestScope();
         using var scope = new SettingsDraftTestScope(files.CreateViewModel());
@@ -134,21 +134,22 @@ public sealed class SettingsDraftLifecycleCharacterizationTests
         Assert.True((await owner.LoadProjectFromPathAsync(files.PathFor("project.json"))).IsLoaded);
         await owner.WaitForGridRebuildIdleAsync();
         Assert.NotSame(identity, owner.CreateSettingsWindowViewModel().ActiveAreaPixels.ProjectIdentity);
-        var defaults = new ProjectSettings();
         var closeRequests = 0;
         draft.RequestClose += () =>
         {
             closeRequests++;
-            Assert.Equal((decimal)defaults.Matching.MatchThreshold, owner.MatchThreshold);
-            Assert.Equal((decimal)defaults.Notch.TargetCoverageCapPercent, owner.TargetCoverageCapPercent);
+            Assert.Equal(0.37m, owner.MatchThreshold);
+            Assert.Equal(180m, owner.TargetCoverageCapPercent);
+            Assert.Equal(2.5m, owner.MappingWeightIou);
+            Assert.Contains("Reopen Settings", owner.StatusText, StringComparison.Ordinal);
         };
 
         draft.ResetAllSettingsToDefaults();
         await owner.WaitForGridRebuildIdleAsync();
 
         Assert.Equal(1, closeRequests);
-        Assert.True(owner.HasUnsavedChanges);
-        Assert.True(owner.ApplyAppVisualPreferencesOnProjectLoad);
+        Assert.False(owner.HasUnsavedChanges);
+        Assert.False(owner.ApplyAppVisualPreferencesOnProjectLoad);
         Assert.Equal(0.37m, draft.MatchThreshold);
         Assert.Equal(180m, draft.TargetCoverageCapPercent);
         Assert.Equal(42m, draft.NullValue);
