@@ -91,11 +91,11 @@ internal sealed partial class CadEditWorkflow(
         }
     }
 
-    internal void ApplyVisibleDuplicates(IEnumerable<int> ids)
+    internal void ApplyVisibleDuplicates(IEnumerable<int> ids, CadEditNotificationSnapshot previous)
     {
         if (document.ApplyVisibleDuplicates(ids))
         {
-            publication.Duplicate(null, true);
+            publication.Duplicate(previous, true);
         }
     }
 

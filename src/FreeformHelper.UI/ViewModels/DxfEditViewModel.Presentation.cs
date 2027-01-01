@@ -41,7 +41,7 @@ public sealed partial class DxfEditViewModel
 
     public string DuplicateDxfEditBadgeTooltip =>
         FormattableString.Invariant(
-            $"Duplicate groups: {DuplicateCadPadCount}. Auto-hidden exact duplicates: {_cadEdit.AutoHiddenDuplicateCadPadIds.Count}, restored: {CadDocument.GetRestoredDuplicateIds().Count}. Click to open duplicate details.");
+            $"Duplicate groups: {DuplicateCadPadCount}. Auto-hidden exact duplicates: {_cadEdit.AutoHiddenDuplicateCadPadIds.Count}, restored: {RestoredDuplicateCadPadCount}. Click to open duplicate details.");
 
     public string MovedDxfEditBadgeTooltip =>
         FormattableString.Invariant($"Moved pads: {RelayeredCadPadCount}. Click to open layer-move details.");

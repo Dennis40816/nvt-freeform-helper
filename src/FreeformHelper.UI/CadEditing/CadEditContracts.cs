@@ -25,14 +25,15 @@ internal sealed record PersistedDxfEditProjectState(
     List<ProjectDxfCombinedCadGroup> CombinedCadGroups);
 
 // UI-thread owned, operation-local notification history. Advance only at the original Sync points.
-internal sealed class CadEditNotificationSnapshot(int deleted, int duplicate, int combined, int relayered, int rotated)
+internal sealed class CadEditNotificationSnapshot(int deleted, int duplicate, int restoredDuplicates, int combined, int relayered, int rotated)
 {
     public int Deleted { get; set; } = deleted;
     public int Duplicate { get; set; } = duplicate;
+    public int RestoredDuplicates { get; set; } = restoredDuplicates;
     public int Combined { get; set; } = combined;
     public int Relayered { get; set; } = relayered;
     public int Rotated { get; set; } = rotated;
-    public bool HasAny => Deleted > 0 || Combined > 0 || Relayered > 0 || Rotated > 0;
+    public bool HasAny => Deleted > 0 || RestoredDuplicates > 0 || Combined > 0 || Relayered > 0 || Rotated > 0;
 }
 
 internal sealed record CadLayerEditSelection(Dictionary<string, bool> Visibility, string? Bounds, string? RegularSource);

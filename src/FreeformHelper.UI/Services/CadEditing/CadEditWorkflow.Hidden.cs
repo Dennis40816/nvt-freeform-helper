@@ -110,9 +110,10 @@ internal sealed partial class CadEditWorkflow
         }
 
         CadEditUndoSnapshot undo = document.CaptureUndo();
+        CadEditNotificationSnapshot previous = publication.Capture();
         duplicates.SymmetricExceptWith(changed);
         document.InvalidateFilteredCad();
-        publication.Duplicate(null, true);
+        publication.Duplicate(previous, true);
         string status = autoHide
             ? $"DXF duplicate: auto-hidden {changed.Count} CAD pad(s) again."
             : $"DXF duplicate: restored {changed.Count} CAD pad(s).";

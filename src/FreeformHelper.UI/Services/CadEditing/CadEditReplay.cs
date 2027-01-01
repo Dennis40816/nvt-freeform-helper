@@ -35,7 +35,7 @@ internal sealed class CadEditReplay(
             .Where(group => group.SourceCadIds.All(state.HiddenCadPadIds.Contains))
             .SelectMany(static group => group.SourceCadIds);
         workflow.SetHiddenPads(state.HiddenCadPadIds.Except(skippedSources).Concat(replay.CombinedSourceCadIds), previous);
-        workflow.ApplyVisibleDuplicates(state.VisibleDuplicateCadPadIds);
+        workflow.ApplyVisibleDuplicates(state.VisibleDuplicateCadPadIds, previous);
         document.Edit.HiddenUndoStack.Clear();
         document.InvalidateFilteredCad();
         publication.Relayered(previous);
