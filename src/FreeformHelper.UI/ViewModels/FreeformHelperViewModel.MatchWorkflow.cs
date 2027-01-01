@@ -53,6 +53,7 @@ public sealed partial class FreeformHelperViewModel
                 FreeformDetector.ApplyAssignments,
                 grid => PadOverrideService.ApplyFreeformOverrides(_projectFile, grid),
                 () => _projectFile.FreeformOverrides.Clear(),
+                () => _projectFile.FreeformOverrides.Count > 0,
                 ManualFreeformTagging.Apply,
                 SyncManualFreeformOverrides,
                 RebuildVisibleDxfIndexMap,

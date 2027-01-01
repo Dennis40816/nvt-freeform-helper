@@ -261,6 +261,13 @@ public sealed class WorkspaceContractsCharacterizationTests
         Assert.True(vm.HasUnsavedChanges);
         await vm.SaveProjectCommand.ExecuteAsync(null);
         Assert.False(vm.HasUnsavedChanges);
+
+        // Matching again drops an explicit None tag too, so the saved project differs.
+        vm.SetFreeformNoneCommand.Execute(null);
+        await vm.SaveProjectCommand.ExecuteAsync(null);
+        await vm.MatchCommand.ExecuteAsync(null);
+        Assert.True(vm.HasUnsavedChanges);
+        await vm.SaveProjectCommand.ExecuteAsync(null);
         await vm.AutoDetectFreeformsCommand.ExecuteAsync(null);
         Assert.True(vm.HasUnsavedChanges);
         AssertSelectionAndFit();

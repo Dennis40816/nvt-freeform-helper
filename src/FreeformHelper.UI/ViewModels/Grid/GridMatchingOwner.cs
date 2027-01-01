@@ -89,7 +89,9 @@ internal sealed class GridMatchingOwner
 
         _matchExecution.SetExportEligibility(result.CadToRegular.Count > 0);
         if (!_matchExecution.TryComplete(execution)) return false;
-        if (invalidateDownstream && grid.Pads.Any(static pad => pad.Freeform != FreeformType.None))
+        // A saved override can be None, so the pads alone do not show everything that will be dropped.
+        if (invalidateDownstream &&
+            (_ports.Match.HasFreeformOverrides() || grid.Pads.Any(static pad => pad.Freeform != FreeformType.None)))
         {
             _ports.Effects.MarkUnsaved();
         }
