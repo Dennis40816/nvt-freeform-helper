@@ -38,7 +38,14 @@ public sealed partial class FreeformHelperViewModel
                 (id, diagnostics) => BuildCadPadInspectorSnapshot(
                     id, includeExpensiveNotchDetails: true, precomputedDiagnostics: diagnostics),
                 () => PadInspectorUi.Snapshot,
-                snapshot => PadInspectorUi.Snapshot = snapshot));
+                snapshot =>
+                {
+                    PadInspectorUi.Snapshot = snapshot;
+                    if (InteractionState.ActivePadInfo?.ViewModel is CadPadInfoViewModel info)
+                    {
+                        info.RefreshFromInspector(snapshot);
+                    }
+                }));
         return new InspectorRefreshOwner<DeferredCadInspectorContext>(
             requests,
             new InspectorRefreshPorts<DeferredCadInspectorContext>(

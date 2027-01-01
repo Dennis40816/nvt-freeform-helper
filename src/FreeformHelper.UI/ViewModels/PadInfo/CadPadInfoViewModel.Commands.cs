@@ -70,12 +70,13 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
 
     private void HighlightAllNotchOwners()
     {
-        if (_highlightCadOwnerPads is null || _allNotchOwnerCadIds.Count == 0)
+        var ownerIds = _display.Notch.AllNotchOwnerCadIds;
+        if (_highlightCadOwnerPads is null || ownerIds.Count == 0)
         {
             return;
         }
 
-        _highlightCadOwnerPads(_allNotchOwnerCadIds);
+        _highlightCadOwnerPads(ownerIds);
     }
 
     private void ApplyCadOutputFwDiffOverride()

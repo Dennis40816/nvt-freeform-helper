@@ -12,7 +12,7 @@ namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChangeTracking
 {
-    private readonly DisplayValues _display;
+    private DisplayValues _display;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CadPadInfoViewModel" /> class.
@@ -83,14 +83,12 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         _setDxfIndexAnchor = setDxfIndexAnchor;
         _clearDxfIndexAnchor = clearDxfIndexAnchor;
         _padIds = pads.Select(p => p.Id).ToList();
+        _singleCadPadId = pads.Count == 1 ? pads[0].Id : null;
         _display = BuildDisplay(
             pads, getDxfIndex, getCadOutputFwDiffOverride, isDxfIndexAnchor,
             getMatchedRegularPadIds, getMatchedRegularLinks, getRegularPadIcDiff,
-            _highlightCadOwnerPads, _highlightRegularPads, getCadV22CompensationPreview,
-            getCadV22CompensationDiagnostics, getCadV22TargetAllocationSummary,
-            inspectorSnapshot);
-        _singleCadPadId = IsMulti ? null : pads[0].Id;
-        _allNotchOwnerCadIds = _display.Notch.AllNotchOwnerCadIds;
+            getCadV22CompensationPreview, getCadV22CompensationDiagnostics,
+            getCadV22TargetAllocationSummary, inspectorSnapshot);
         DxfIndexText = _display.Identity.DxfIndexText;
         IsDxfIndexAnchor = _display.Identity.IsDxfIndexAnchor;
         HasFocusMatchAction = _display.Match.HasMatches && _focusCadMatches is not null;
@@ -115,7 +113,18 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         ShowGeometryDetails = false;
     }
 
-    private static DisplayValues BuildDisplay(
+    internal void RefreshFromInspector(PadInspectorSnapshot snapshot)
+    {
+        if (BuildSnapshotDisplay(snapshot, _display) is { } display)
+        {
+            var detailsExpanded = ShowLowFrequencyDetailSection;
+            _display = display;
+            ShowLowFrequencyDetailSection = detailsExpanded;
+            OnPropertyChanged(string.Empty);
+        }
+    }
+
+    private DisplayValues BuildDisplay(
         IReadOnlyList<CadPad> pads,
         Func<int, int?> getDxfIndex,
         Func<int, int?>? getCadOutputFwDiffOverride,
@@ -123,21 +132,12 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         Func<int, IReadOnlyList<int>>? getMatchedRegularPadIds,
         Func<int, IReadOnlyList<PadMatchLink>>? getMatchedRegularLinks,
         Func<int, (int IcIndex, int DiffIndex)?>? getRegularPadIcDiff,
-        Action<IReadOnlyCollection<int>>? highlightCadOwnerPads,
-        Action<IReadOnlyCollection<int>>? highlightRegularPads,
         Func<int, (double ToRegularRatio, double ToFullRatio, double CombinedRatio, bool IsToFullEnabled)?>? getCadV22CompensationPreview,
         Func<int, string?>? getCadV22CompensationDiagnostics,
         Func<int, NotchV22TargetAllocationSummary?>? getCadV22TargetAllocationSummary,
         PadInspectorSnapshot? inspectorSnapshot)
     {
-        var selectedCount = pads.Count;
-        var isMulti = pads.Count > 1;
-        var snapshotCad = !isMulti &&
-                          inspectorSnapshot?.Cad is CadPadInspectorSnapshot candidate &&
-                          candidate.CadPadId == pads[0].Id
-            ? candidate
-            : null;
-        var display = BuildIdentityDisplay(pads, getDxfIndex, isMulti, selectedCount);
+        var display = BuildIdentityDisplay(pads, getDxfIndex, !_singleCadPadId.HasValue, pads.Count);
         if (display.Identity.IsMulti)
         {
             return BuildMultiSelectionDisplay(pads, display);
@@ -145,16 +145,12 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
 
         var pad = pads[0];
         display = BuildPadGeometryDisplay(pad, display);
-        if (snapshotCad is not null)
-        {
-            return BuildSnapshotDisplay(pad.Id, snapshotCad, display, highlightRegularPads, highlightCadOwnerPads);
-        }
-
-        return BuildCallbackDisplay(
-            pad.Id, display, getMatchedRegularLinks, getMatchedRegularPadIds,
-            getRegularPadIcDiff, getCadOutputFwDiffOverride, isDxfIndexAnchor,
-            getCadV22CompensationPreview, getCadV22CompensationDiagnostics,
-            getCadV22TargetAllocationSummary, highlightRegularPads, highlightCadOwnerPads);
+        return BuildSnapshotDisplay(inspectorSnapshot, display)
+            ?? BuildCallbackDisplay(
+                pad.Id, display, getMatchedRegularLinks, getMatchedRegularPadIds,
+                getRegularPadIcDiff, getCadOutputFwDiffOverride, isDxfIndexAnchor,
+                getCadV22CompensationPreview, getCadV22CompensationDiagnostics,
+                getCadV22TargetAllocationSummary, _highlightRegularPads, _highlightCadOwnerPads);
     }
 
     private static DisplayValues BuildIdentityDisplay(
@@ -231,13 +227,13 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
         };
     }
 
-    private static DisplayValues BuildSnapshotDisplay(
-        int cadPadId,
-        CadPadInspectorSnapshot snapshotCad,
-        DisplayValues display,
-        Action<IReadOnlyCollection<int>>? highlightRegularPads,
-        Action<IReadOnlyCollection<int>>? highlightCadOwnerPads)
+    private DisplayValues? BuildSnapshotDisplay(PadInspectorSnapshot? snapshot, DisplayValues display)
     {
+        if (snapshot?.Cad is not { } snapshotCad || snapshotCad.CadPadId != _singleCadPadId)
+        {
+            return null;
+        }
+
         var icText = snapshotCad.IcIndex.HasValue
             ? (snapshotCad.IcIndex.Value + 1).ToString(CultureInfo.InvariantCulture)
             : "-";
@@ -259,15 +255,15 @@ public sealed partial class CadPadInfoViewModel : ObservableObject, IPadInfoChan
                 CadOutputFwDiffOverrideValue = snapshotCad.CadOutputFwDiffOverride,
                 IsDxfIndexAnchor = snapshotCad.IsDxfIndexAnchor,
                 AnchorIcText = $"IC {icText}",
-                IdentityText = $"CAD {cadPadId} · IC {icText} · Diff idx {snapshotCad.DxfIndexDisplayText}",
+                IdentityText = $"CAD {snapshotCad.CadPadId} · IC {icText} · Diff idx {snapshotCad.DxfIndexDisplayText}",
             },
         };
         if (snapshotCad.Notch is { } resolvedDisplayInput)
         {
             display = display with { Notch = display.Notch with { NotchRowSummaryText = snapshotCad.NotchRowSummary } };
             display = BuildNotchDisplay(
-                display, NotchDisplayProjector.Build(resolvedDisplayInput), cadPadId,
-                highlightRegularPads, highlightCadOwnerPads);
+                display, NotchDisplayProjector.Build(resolvedDisplayInput), snapshotCad.CadPadId,
+                _highlightRegularPads, _highlightCadOwnerPads);
         }
 
         return display with

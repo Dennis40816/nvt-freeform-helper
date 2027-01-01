@@ -24,6 +24,64 @@ namespace FreeformHelper.Tests;
 public sealed class PadInfoCadIntegratedLayoutTests
 {
     [AvaloniaFact]
+    public async Task OpenCadPopoverShowsCompletedInspectorRowsAsync()
+    {
+        await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();
+        var vm = workspace.Helper;
+        var view = Assert.Single(workspace.Window.GetVisualDescendants().OfType<FreeformHelperView>());
+        vm.ShowRegular = false;
+        var cad = vm.CadPads[0];
+        vm.ApplyCanvasSelection([cad.Id], []);
+        await HeadlessUiPump.WaitUntilAsync(() => vm.PadInspectorUi.Snapshot?.Cad?.Notch is not null,
+            "The selected pad did not finish loading.");
+
+        OpenCadPadInfo(view, cad);
+        var info = Assert.IsType<CadPadInfoViewModel>(vm.InteractionState.ActivePadInfo?.ViewModel);
+        Assert.Equal("computing...", info.NotchRowCompactText);
+        var edit = info.CadOutputFwDiffOverride + 1;
+        info.CadOutputFwDiffOverride = edit;
+        info.ShowLowFrequencyDetailSection = true;
+
+        await HeadlessUiPump.WaitUntilAsync(() => !vm.PadInspectorUi.IsDeferredRefreshPending,
+            "The inspector did not finish refreshing.");
+        var completed = Assert.IsType<CadPadInspectorSnapshot>(vm.PadInspectorUi.Snapshot?.Cad);
+        Assert.Equal(cad.Id, completed.CadPadId);
+        Assert.NotEqual("Notch rows: computing...", completed.NotchRowSummary);
+        Assert.Equal(completed.NotchRowSummary, info.NotchRowSummaryText);
+        Assert.Equal(edit, info.CadOutputFwDiffOverride);
+        Assert.True(info.ShowLowFrequencyDetailSection);
+        Assert.True(info.ShowNotchDiagnostics);
+        var popover = Assert.Single(view.GetVisualDescendants().OfType<PadInfoPopover>());
+        Assert.Same(info, popover.DataContext);
+        Assert.Contains(popover.GetVisualDescendants().OfType<SelectableTextBlock>(),
+            block => block.Text == info.NotchRowCompactText);
+    }
+
+    [AvaloniaFact]
+    public async Task MultiSelectionPopoverKeepsItsSummaryWhenOnePadFinishesAsync()
+    {
+        await using var workspace = await MainWindowGlobalInputFixture.CreateAsync();
+        var vm = workspace.Helper;
+        var view = Assert.Single(workspace.Window.GetVisualDescendants().OfType<FreeformHelperView>());
+        vm.ShowRegular = false;
+        var cad = vm.CadPads[0];
+        var canvas = Assert.IsType<PadCanvas>(view.FindControl<PadCanvas>("PadCanvas"));
+        canvas.SetSelection([cad.Id, vm.CadPads[1].Id], []);
+        await HeadlessUiPump.FlushQueueAsync();
+
+        OpenCadPadInfo(view, cad);
+        var info = Assert.IsType<CadPadInfoViewModel>(vm.InteractionState.ActivePadInfo?.ViewModel);
+        Assert.True(info.IsMulti);
+        await HeadlessUiPump.WaitUntilAsync(() => !vm.PadInspectorUi.IsDeferredRefreshPending,
+            "The inspector did not finish refreshing.");
+
+        Assert.Equal(cad.Id, vm.PadInspectorUi.Snapshot?.Cad?.CadPadId);
+        Assert.NotNull(vm.PadInspectorUi.Snapshot?.Cad?.Notch);
+        Assert.Equal("Mixed", info.MatchText);
+        Assert.Equal("-", info.NotchRowCompactText);
+    }
+
+    [AvaloniaFact]
     public async Task CommonActionsAppearOnceInOrderAsync()
     {
         HeadlessAppBootstrap.EnsureInitialized();
