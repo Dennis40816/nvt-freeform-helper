@@ -130,7 +130,7 @@ public sealed class DxfOverlapOrchestrationCharacterizationTests
         await vm.CheckDxfQualityCommand.ExecuteAsync(null);
 
         Assert.Equal([
-            "summary:DXF check: no DXF loaded.", "issues", "highlights", "result:0",
+            "summary:DXF check: not run.", "issues", "highlights", "result:0",
             "status:DXF check: no DXF loaded.", "log:DXF overlap check skipped: no DXF loaded.",
         ], trace.Events);
         Assert.Empty(vm.DxfWorkspace.DxfOverlapResult.LastCadIds);

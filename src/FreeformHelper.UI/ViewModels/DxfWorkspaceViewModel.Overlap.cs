@@ -25,15 +25,15 @@ public sealed partial class DxfWorkspaceViewModel
     {
         if (!isLoaded)
         {
-            SetDxfOverlapEmptyResult("DXF check: no DXF loaded.");
-            operations.SetStatus(DxfOverlapSummary);
+            ResetDxfOverlap();
+            operations.SetStatus("DXF check: no DXF loaded.");
             operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap check skipped: no DXF loaded.");
             return;
         }
         if (pads.Count == 0)
         {
-            SetDxfOverlapEmptyResult("DXF check: no CAD output pads (all layers off).");
-            operations.SetStatus(DxfOverlapSummary);
+            ResetDxfOverlap();
+            operations.SetStatus("DXF check: no CAD output pads (all layers off).");
             operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap check skipped: no CAD output pads.");
             return;
         }
@@ -54,7 +54,7 @@ public sealed partial class DxfWorkspaceViewModel
             operationAsync: reportProgress => CheckOverlapAsync(pads, revision, operations, reportProgress),
             onError: ex =>
             {
-                SetDxfOverlapEmptyResult("DXF check failed.");
+                DxfOverlapResult = DxfOverlapResult.CreateNotRun() with { Summary = "DXF check failed." };
                 operations.SetStatusError("DXF overlap check failed", ex);
                 operations.Logger.Error(ex, "DXF overlap check failed.");
             });
@@ -147,10 +147,5 @@ public sealed partial class DxfWorkspaceViewModel
 
         operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap details opened (issues={0}).", detailLines.Count);
         await OpenDxfOverlapReportAsync(new DxfOverlapReportViewModel(DxfOverlapSummary, detailLines));
-    }
-
-    private void SetDxfOverlapEmptyResult(string summary)
-    {
-        DxfOverlapResult = DxfOverlapResult.CreateNotRun() with { Summary = summary };
     }
 }
