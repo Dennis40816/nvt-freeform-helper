@@ -5,6 +5,7 @@ using FreeformHelper.Infrastructure.Project;
 using FreeformHelper.UI.CadEditing;
 using FreeformHelper.UI.Interaction;
 using FreeformHelper.UI.Services;
+using FreeformHelper.UI.UseCases.ProjectLoad;
 
 namespace FreeformHelper.UI.ViewModels;
 
@@ -152,7 +153,7 @@ public sealed partial class FreeformHelperViewModel
         }
         : null;
 
-    private async Task AcceptOpenedDxfAsync(string path, CadLoadOutcome outcome)
+    private async Task<DxfCombinedGroupReplayResult?> AcceptOpenedDxfAsync(string path, CadLoadOutcome outcome)
     {
         if (_cad is null && _projectFile.LastDxfPath is { Length: > 0 } missingPath)
         {
@@ -160,10 +161,8 @@ public sealed partial class FreeformHelperViewModel
             {
                 using (_settingsSuppression.EnterSettingsLoading())
                 {
-                    await InstallProjectCadAsync(_projectFile, outcome);
+                    return await InstallProjectCadAsync(_projectFile, outcome);
                 }
-
-                return;
             }
 
             _pendingLayerSelection.BoundLayerName = null;
@@ -184,10 +183,11 @@ public sealed partial class FreeformHelperViewModel
         _projectFile.LastDxfPath = path;
         _projectSession.LastSavedPath = null;
         MarkUnsaved();
+        return null;
     }
 
     // Same order as a project load. A rebuild outside settings loading would clear the saved Freeform marks.
-    private async Task RebuildRecoveredProjectAsync()
+    private async Task RebuildRecoveredProjectAsync(DxfCombinedGroupReplayResult replay)
     {
         using var settingsLoading = _settingsSuppression.EnterSettingsLoading();
         await TriggerGridRebuildAsync(requestFit: true);
@@ -195,14 +195,15 @@ public sealed partial class FreeformHelperViewModel
         {
             await step.ExecuteAsync();
         }
+
+        replay.ReportWarnings(SetStatus, message => _logger.Warn(message));
     }
 
     private async Task ImportDxfFromPathAsync(string path, Func<DxfImportOptions> buildDxfOptions)
     {
-        bool recovering = false;
+        DxfCombinedGroupReplayResult? replay = null;
         if (string.Equals(path, _projectFile.LastDxfPath, StringComparison.OrdinalIgnoreCase) && MissingDxfImportOptions is { } saved)
         {
-            recovering = true;
             buildDxfOptions = () => saved;
         }
 
@@ -212,10 +213,10 @@ public sealed partial class FreeformHelperViewModel
             BuildDxfOptions = buildDxfOptions,
             SetStatus = SetStatus,
             SetLayerCatalog = DxfWorkspace.CatalogSource.SetFromPath,
-            ApplyCadLoadOutcomeAsync = outcome => AcceptOpenedDxfAsync(path, outcome),
+            ApplyCadLoadOutcomeAsync = async outcome => replay = await AcceptOpenedDxfAsync(path, outcome),
             BuildStatus = outcome => BuildCadLoadStatus(outcome, CadLoadContext.OpenDxf, null),
             LogCadLoadOutcome = outcome => LogCadLoadOutcome(outcome, CadLoadContext.OpenDxf),
-            TriggerGridRebuildAsync = () => recovering ? RebuildRecoveredProjectAsync() : TriggerGridRebuildAsync(requestFit: true),
+            TriggerGridRebuildAsync = () => replay is null ? TriggerGridRebuildAsync(requestFit: true) : RebuildRecoveredProjectAsync(replay),
             RunWithCadLoadCanvasOverlayAsync = RunWithCadLoadCanvasOverlayAsync,
             GetCadPadCountForLog = () => _cad?.Pads.Count ?? 0,
             RunUiOperationAsync = (operationName, operationAsync, onError) =>

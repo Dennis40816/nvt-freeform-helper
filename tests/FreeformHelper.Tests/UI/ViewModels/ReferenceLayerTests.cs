@@ -67,6 +67,65 @@ public sealed class ReferenceLayerTests
         Assert.Equal(0, vm.DeletedCadPadCount);
     }
 
+    /// <summary>Turning the eye off leaves only visible pads selected for the next edit.</summary>
+    [AvaloniaFact]
+    public async Task ReferenceEyeOff_RemovesOnlyReferencePadsBeforeHideSelectedAsync()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        FreeformHelperViewModel vm = await OpenAsync(files);
+        await vm.MatchCommand.ExecuteAsync(null);
+        var matches = vm.MatchLinksForCanvas;
+        Assert.NotEmpty(matches);
+        var grid = vm.RegularPads;
+        int regular = Assert.Single(grid).RegularPadId;
+        int reference = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        int sensor = Assert.Single(vm.CadPads).Id;
+        var canvas = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = canvas;
+        canvas.SetSelection([sensor, reference], [regular]);
+        vm.ApplyCanvasSelection([sensor, reference], [regular]);
+
+        vm.LayerToggles.Single(static row => row.IsReference).IsSelected = false;
+
+        Assert.Same(matches, vm.MatchLinksForCanvas);
+        Assert.Same(grid, vm.RegularPads);
+        Assert.Equal(sensor, Assert.Single(canvas.SelectedCadIds));
+        Assert.Equal(regular, Assert.Single(canvas.SelectedRegularIds));
+        Assert.Equal(regular, Assert.Single(vm.SelectedRegularPadIndices));
+        vm.DeleteSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        Assert.Equal(1, vm.DeletedCadPadCount);
+        Assert.Equal(reference, Assert.Single(vm.DxfWorkspace.ReferencePads.Keys));
+    }
+
+    /// <summary>Focus follows the visible reference geometry without adding a sensor selection.</summary>
+    [AvaloniaFact]
+    public async Task RotatedEditFocus_SelectsAndZoomsToVisibleReferencePadAsync()
+    {
+        using var files = new DxfEditingBehaviorTestScope();
+        FreeformHelperViewModel vm = await OpenAsync(files);
+        int id = Assert.Single(vm.DxfWorkspace.ReferencePads.Keys);
+        vm.ApplyCanvasSelection([id], []);
+        vm.DxfEditRotationDegrees = 90;
+        vm.RotateSelectedCadPadsCommand.Execute(null);
+        await vm.WaitForGridRebuildIdleAsync();
+        vm.ApplyCanvasSelection([], []);
+        var canvas = new SelectionLayerCanvasProbe();
+        vm.CanvasHost = canvas;
+        vm.OpenDxfEditChangeListAsync = list =>
+        {
+            list.FocusSelectedEntryCommand.Execute(null);
+            return Task.CompletedTask;
+        };
+
+        await vm.OpenRotatedDxfEditChangeListCommand.ExecuteAsync(null);
+
+        Assert.Equal(id, Assert.Single(canvas.SelectedCadIds));
+        Assert.Equal(1, canvas.FocusWithMinZoomCount);
+        Assert.Equal(id, vm.SelectionSummaryResult.ReferencePad?.Id);
+        Assert.Empty(vm.SelectedCadPadIds);
+    }
+
     [AvaloniaFact]
     public async Task RotatingThenDeletingAReferencePad_RebuildsTheGridAndUpdatesTheCountWarning()
     {
