@@ -234,6 +234,25 @@ public sealed class CadImportLayerQualityCharacterizationTests
         Assert.False(vm.IsCadLoadCanvasOverlayVisible);
     }
 
+    [AvaloniaFact]
+    public async Task DelayedOverlapCheckLeavesFilteredPadsUncheckedAsync()
+    {
+        using var files = new LoadingModeTestScope();
+        var vm = await DxfCharacterizationWorkspace.OpenAsync(files);
+        // Change the output after the check starts, without relying on analyzer timing.
+        using var filter = LoadingModeTestScope.OnNextChange(vm, nameof(vm.StatusText), () =>
+        {
+            Assert.True(vm.DxfWorkspace.IsCheckingDxfOverlap);
+            vm.LayerToggles[0].IsSelected = false;
+        });
+
+        await vm.CheckDxfQualityCommand.ExecuteAsync(null);
+
+        Assert.Single(vm.CadPads);
+        Assert.Equal(DxfOverlapResult.NotRunSummary, vm.DxfWorkspace.DxfOverlapSummary);
+        Assert.Equal("Not checked", vm.DxfCheckHeaderText);
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]

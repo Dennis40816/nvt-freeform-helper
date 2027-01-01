@@ -2,35 +2,30 @@
 
 using System.Collections.ObjectModel;
 using System.Globalization;
-using FreeformHelper.Domain.Pads;
+using FreeformHelper.Application.Services;
 using FreeformHelper.UI.Interaction;
 
 namespace FreeformHelper.UI.ViewModels;
 
 public sealed partial class DxfWorkspaceViewModel
 {
-    private int _overlapInputRevision;
-
-    internal void ResetDxfOverlap()
-    {
-        _overlapInputRevision++;
-        DxfOverlapResult = DxfOverlapResult.CreateNotRun();
-    }
+    internal void ResetDxfOverlap() => DxfOverlapResult = DxfOverlapResult.CreateNotRun();
 
     /// <summary>
     /// Performs a quality check on the loaded DXF data to detect duplicate and overlapping pads.
     /// Updates UI properties with a summary of findings and detailed issues.
     /// </summary>
-    internal async Task CheckDxfQualityAsync(bool isLoaded, IReadOnlyList<CadPad> pads, DxfOverlapOperations operations)
+    internal async Task CheckDxfQualityAsync(DxfOverlapOperations operations)
     {
-        if (!isLoaded)
+        var cad = BuildFilteredCadPadSet();
+        if (cad is null)
         {
             ResetDxfOverlap();
             operations.SetStatus("DXF check: no DXF loaded.");
             operations.Logger.Debug(CultureInfo.InvariantCulture, "DXF overlap check skipped: no DXF loaded.");
             return;
         }
-        if (pads.Count == 0)
+        if (cad.Pads.Count == 0)
         {
             ResetDxfOverlap();
             operations.SetStatus("DXF check: no CAD output pads (all layers off).");
@@ -39,39 +34,34 @@ public sealed partial class DxfWorkspaceViewModel
         }
 
         // The input can change while the spinner opens or while the analyzer runs.
-        var revision = _overlapInputRevision;
+        bool IsCurrent() => ReferenceEquals(cad, Document.FilteredCad);
+
         await operations.RunProgressAsync(
             operationName: "DXF overlap check",
             setBusy: busy => IsCheckingDxfOverlap = busy,
             setProgress: progress => DxfOverlapProgress = progress,
-            onStart: () =>
+            operationAsync: async reportProgress =>
             {
-                if (revision != _overlapInputRevision) return;
+                if (!IsCurrent()) return;
                 DxfOverlapResult = DxfOverlapResult with { Summary = "DXF check: running..." };
                 operations.SetStatus(DxfOverlapSummary);
-                operations.Logger.Info(CultureInfo.InvariantCulture, "DXF overlap check started (visible pads={0}).", pads.Count);
+                operations.Logger.Info(CultureInfo.InvariantCulture, "DXF overlap check started (visible pads={0}).", cad.Pads.Count);
+
+                var report = await Task.Run(() =>
+                    DxfOverlapAnalyzer.Analyze(cad, maxSamples: 300, reportProgress: reportProgress));
+                if (IsCurrent()) PublishOverlapResult(report, operations);
             },
-            operationAsync: reportProgress => CheckOverlapAsync(pads, revision, operations, reportProgress),
             onError: ex =>
             {
+                if (!IsCurrent()) return;
                 DxfOverlapResult = DxfOverlapResult.CreateNotRun() with { Summary = "DXF check failed." };
                 operations.SetStatusError("DXF overlap check failed", ex);
                 operations.Logger.Error(ex, "DXF overlap check failed.");
             });
     }
 
-    private async Task CheckOverlapAsync(
-        IReadOnlyList<CadPad> pads, int revision, DxfOverlapOperations operations, Action<double> reportProgress)
+    private void PublishOverlapResult(DxfOverlapReport report, DxfOverlapOperations operations)
     {
-        var cad = new CadPadSet(pads);
-        var report = await Task.Run(() =>
-            Application.Services.DxfOverlapAnalyzer.Analyze(
-                cad,
-                maxSamples: 300,
-                reportProgress: reportProgress));
-
-        if (revision != _overlapInputRevision) return;
-
         var highlightedIds = report.SampleIssues
             .SelectMany(issue => new[] { issue.PadAId, issue.PadBId })
             .Distinct()

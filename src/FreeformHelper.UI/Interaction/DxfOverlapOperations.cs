@@ -9,8 +9,7 @@ internal delegate Task DxfOverlapProgressOperation(
     Action<bool> setBusy,
     Action<double> setProgress,
     Func<Action<double>, Task> operationAsync,
-    Action<Exception> onError,
-    Action onStart);
+    Action<Exception> onError);
 
 internal sealed record DxfOverlapOperations(
     Action<IReadOnlyList<int>> SelectPads,
